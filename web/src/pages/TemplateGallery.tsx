@@ -754,49 +754,61 @@ export default function TemplateGallery() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="kora-bg min-h-screen text-slate-800 font-sans antialiased selection:bg-amber-200 selection:text-red-950">
       {/* Navigation */}
-      <nav className="bg-white border-b border-gray-200 sticky top-0 z-50">
+      <nav className="glass-nav border-b border-amber-200/70 sticky top-0 z-50 transition-all duration-200 shadow-xs">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
-            <Link to="/" className="flex items-center space-x-2">
-              <span className="text-2xl font-serif font-bold bg-gradient-to-r from-rose-500 to-rose-600 bg-clip-text text-transparent">
-                InviteHub
-              </span>
+            <Link to="/" className="flex items-center gap-2.5 group">
+              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-primary via-primary-container to-amber-600 flex items-center justify-center text-amber-200 shadow-gold-soft border border-amber-300/40">
+                <svg className="w-5 h-5 text-amber-200" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M12 2C12 2 15.5 6.5 15.5 9.5C15.5 11.5 14 13 12 13C10 13 8.5 11.5 8.5 9.5C8.5 6.5 12 2 12 2Z" />
+                  <path d="M4 14C4 18.4 7.6 22 12 22C16.4 22 20 18.4 20 14C20 13.5 19.5 13 19 13H5C4.5 13 4 13.5 4 14Z" opacity="0.85" />
+                  <circle cx="12" cy="7" fill="#FFF275" r="1.5" />
+                </svg>
+              </div>
+              <div className="flex flex-col">
+                <span className="font-serif text-xl font-bold tracking-tight text-slate-900 leading-none">
+                  Invite<span className="text-primary font-bold">Hub</span>
+                </span>
+                <span className="text-[9px] uppercase tracking-[0.22em] text-secondary font-bold mt-0.5">
+                  Indo-Chic Invitations
+                </span>
+              </div>
             </Link>
 
-            <div className="hidden md:flex items-center space-x-8">
-              <Link to="/#occasions" className="text-gray-700 hover:text-rose-600 transition font-medium">
+            <div className="hidden md:flex items-center space-x-7 text-sm font-medium text-slate-700">
+              <Link to="/#occasions" className="hover:text-primary transition-colors">
                 Occasions
               </Link>
-              <Link to="/templates" className="text-rose-600 font-medium">
-                Templates
+              <Link to="/templates" className="text-primary font-semibold border-b-2 border-primary pb-0.5">
+                Templates Catalog
               </Link>
-              <Link to="/#how-it-works" className="text-gray-700 hover:text-rose-600 transition font-medium">
+              <Link to="/#how-it-works" className="hover:text-primary transition-colors">
                 How It Works
               </Link>
               {isAuthenticated ? (
                 <>
-                  <Link to="/dashboard" className="text-gray-700 hover:text-rose-600 transition font-medium">
+                  <Link to="/dashboard" className="hover:text-primary transition-colors font-medium">
                     Dashboard
                   </Link>
                   <Link
                     to="/invitations/new"
-                    className="px-6 py-2 bg-gradient-to-r from-rose-500 to-rose-600 text-white rounded-full font-medium hover:from-rose-600 hover:to-rose-700 transition"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-primary via-primary-container to-amber-700 text-white font-semibold text-xs shadow-md shadow-red-900/20 active:scale-95 transition-all border border-amber-300/40"
                   >
-                    Create Invitation
+                    <span>Create Invitation</span>
                   </Link>
                 </>
               ) : (
                 <>
-                  <Link to="/login" className="text-gray-700 hover:text-rose-600 transition font-medium">
+                  <Link to="/login" className="hover:text-primary transition-colors font-medium">
                     Sign In
                   </Link>
                   <Link
                     to="/signup"
-                    className="px-6 py-2 bg-gradient-to-r from-rose-500 to-rose-600 text-white rounded-full font-medium hover:from-rose-600 hover:to-rose-700 transition"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-primary via-primary-container to-amber-700 text-white font-semibold text-xs shadow-md shadow-red-900/20 active:scale-95 transition-all border border-amber-300/40"
                   >
-                    Create Invitation
+                    <span>Create Invitation</span>
                   </Link>
                 </>
               )}
@@ -805,7 +817,7 @@ export default function TemplateGallery() {
             <button
               type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="md:hidden p-2 rounded-lg text-gray-700 hover:bg-gray-100"
+              className="md:hidden p-2 rounded-lg text-slate-700 hover:bg-amber-100/50"
               aria-label="Toggle navigation menu"
             >
               <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -819,36 +831,36 @@ export default function TemplateGallery() {
           </div>
 
           {mobileMenuOpen && (
-            <div className="md:hidden py-4 space-y-3 border-t border-gray-100">
-              <Link to="/#occasions" className="block px-4 py-2 text-gray-700 hover:bg-gray-50 rounded-lg">
+            <div className="md:hidden py-4 space-y-2 border-t border-amber-200/80">
+              <Link to="/#occasions" className="block px-3 py-2 text-sm font-medium text-slate-700 hover:bg-amber-50 rounded-lg">
                 Occasions
               </Link>
-              <Link to="/templates" className="block px-4 py-2 text-rose-600 bg-rose-50 rounded-lg font-medium">
-                Templates
+              <Link to="/templates" className="block px-3 py-2 text-sm font-semibold text-primary bg-amber-50 rounded-lg">
+                Templates Catalog
               </Link>
-              <Link to="/#how-it-works" className="block px-4 py-2 text-gray-700 hover:bg-gray-50 rounded-lg">
+              <Link to="/#how-it-works" className="block px-3 py-2 text-sm font-medium text-slate-700 hover:bg-amber-50 rounded-lg">
                 How It Works
               </Link>
               {isAuthenticated ? (
                 <>
-                  <Link to="/dashboard" className="block px-4 py-2 text-gray-700 hover:bg-gray-50 rounded-lg">
+                  <Link to="/dashboard" className="block px-3 py-2 text-sm font-medium text-slate-700 hover:bg-amber-50 rounded-lg">
                     Dashboard
                   </Link>
                   <Link
                     to="/invitations/new"
-                    className="block px-4 py-2 bg-gradient-to-r from-rose-500 to-rose-600 text-white rounded-lg text-center font-medium"
+                    className="block px-4 py-2 bg-gradient-to-r from-primary to-amber-700 text-white text-center rounded-xl font-semibold text-xs"
                   >
                     Create Invitation
                   </Link>
                 </>
               ) : (
                 <>
-                  <Link to="/login" className="block px-4 py-2 text-gray-700 hover:bg-gray-50 rounded-lg">
+                  <Link to="/login" className="block px-3 py-2 text-sm font-medium text-slate-700 hover:bg-amber-50 rounded-lg">
                     Sign In
                   </Link>
                   <Link
                     to="/signup"
-                    className="block px-4 py-2 bg-gradient-to-r from-rose-500 to-rose-600 text-white rounded-lg text-center font-medium"
+                    className="block px-4 py-2 bg-gradient-to-r from-primary to-amber-700 text-white text-center rounded-xl font-semibold text-xs"
                   >
                     Create Invitation
                   </Link>
@@ -868,7 +880,7 @@ export default function TemplateGallery() {
                 2
               </span>
               <span>
-                Step 2 of 3: Choose a design for your{' '}
+                Step 2 of 3: Choose an Indo-Chic design for your{' '}
                 <strong className="capitalize text-amber-950">{selectedCategory.replace('_', ' ')}</strong> invitation
                 {pendingTitle && (
                   <span className="text-amber-800"> (Title: "{pendingTitle}")</span>
@@ -880,7 +892,7 @@ export default function TemplateGallery() {
               onClick={() => {
                 sessionStorage.removeItem('selectedTemplate');
               }}
-              className="text-amber-800 hover:text-amber-950 font-semibold underline underline-offset-2 flex items-center gap-1"
+              className="text-primary hover:text-red-950 font-semibold underline underline-offset-2 flex items-center gap-1"
             >
               <span>← Change Category</span>
             </Link>
@@ -889,38 +901,44 @@ export default function TemplateGallery() {
       )}
 
       {/* Header */}
-      <div className="bg-gradient-to-b from-rose-50 to-white py-12 px-4">
-        <div className="max-w-7xl mx-auto">
-          <h1 className="text-4xl md:text-5xl font-serif font-bold text-gray-900 mb-4">
-            Browse Invitation Templates
+      <div className="pt-10 pb-8 px-4 text-center">
+        <div className="max-w-4xl mx-auto">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-gradient-to-r from-amber-100/90 to-red-50 border border-amber-300 text-primary text-xs font-semibold tracking-wide shadow-xs mb-3">
+            <span className="text-amber-600">✦</span>
+            <span className="font-serif italic">The Masterpiece Gallery</span>
+            <span className="text-amber-600">✦</span>
+          </div>
+          <h1 className="text-3xl sm:text-5xl font-serif font-bold text-slate-900 mb-3 tracking-tight">
+            Browse Royal &amp; Bespoke Templates
           </h1>
-          <p className="text-xl text-gray-600">
-            Choose from our collection of professionally designed invitation templates
+          <p className="text-sm sm:text-base text-slate-600 max-w-xl mx-auto leading-relaxed">
+            From heritage Rajasthani palaces to modern minimal lotus aesthetics, discover curated designs crafted for unforgettable celebrations.
           </p>
         </div>
       </div>
 
       {/* Filter Tabs */}
-      <div className="bg-white border-b border-gray-200 sticky top-16 z-40 shadow-xs">
+      <div className="glass-nav border-y border-amber-200/80 sticky top-16 z-40 shadow-xs">
         <div className="max-w-7xl mx-auto px-4">
           <div className="flex overflow-x-auto gap-2 py-3 scroll-smooth no-scrollbar" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
             {OCCASION_FILTERS.map((filter) => {
               const count = getTemplateCount(filter.id);
+              const isActive = selectedCategory === filter.id;
               return (
                 <button
                   key={filter.id}
                   onClick={() => handleCategoryChange(filter.id)}
-                  className={`flex items-center space-x-2 px-4 md:px-5 py-2 rounded-full whitespace-nowrap transition flex-shrink-0 ${
-                    selectedCategory === filter.id
-                      ? 'bg-rose-600 text-white shadow-sm'
-                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                  className={`flex items-center space-x-2 px-4 md:px-5 py-2 rounded-full whitespace-nowrap transition-all flex-shrink-0 cursor-pointer ${
+                    isActive
+                      ? 'bg-gradient-to-r from-primary to-amber-700 text-white font-semibold shadow-gold-soft border border-amber-300/40'
+                      : 'bg-white/80 text-slate-700 hover:bg-amber-50 border border-amber-200/80'
                   }`}
                 >
                   <span className="text-base">{filter.icon}</span>
-                  <span className="font-medium text-sm">{filter.name}</span>
+                  <span className="font-medium text-xs sm:text-sm">{filter.name}</span>
                   <span
                     className={`text-xs ${
-                      selectedCategory === filter.id ? 'text-rose-200' : 'text-gray-500'
+                      isActive ? 'text-amber-200 font-bold' : 'text-slate-500'
                     }`}
                   >
                     ({count})
@@ -933,13 +951,13 @@ export default function TemplateGallery() {
       </div>
 
       {/* Templates Grid */}
-      <div className="max-w-7xl mx-auto px-4 py-12">
+      <div className="max-w-7xl mx-auto px-4 py-10">
         {filteredTemplates.length > 0 ? (
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-7">
             {filteredTemplates.map((template) => (
               <div
                 key={template.id}
-                className="bg-white rounded-2xl shadow-sm hover:shadow-xl transition-shadow duration-300 overflow-hidden group"
+                className="bg-white/95 rounded-2xl shadow-sm hover:shadow-card-royal border border-amber-200/80 hover:border-amber-400 transition-all duration-300 overflow-hidden flex flex-col justify-between group"
               >
                 {/* Real Template Thumbnail */}
                 <div className="relative h-64 overflow-hidden bg-white">
@@ -954,32 +972,43 @@ export default function TemplateGallery() {
                     previewImageUrl={template.previewImageUrl}
                   />
                   {template.isFeatured && (
-                    <div className="absolute top-4 right-4 bg-rose-500 text-white px-3 py-1 rounded-full text-xs font-semibold z-10">
-                      Featured
+                    <div className="absolute top-3.5 right-3.5 bg-gradient-to-r from-amber-600 to-primary text-amber-100 border border-amber-300/80 px-2.5 py-0.5 rounded-full text-[10px] font-bold z-10 shadow-xs">
+                      ✦ Royal Edition
                     </div>
                   )}
                 </div>
 
                 {/* Template Info */}
-                <div className="p-6">
-                  <h3 className="text-xl font-semibold text-gray-900 mb-2">{template.name}</h3>
-                  <p className="text-sm text-gray-600 mb-4 line-clamp-2">{template.description}</p>
+                <div className="p-5 flex flex-col justify-between flex-grow">
+                  <div>
+                    <div className="flex items-center justify-between mb-1.5">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-primary bg-red-50 px-2 py-0.5 rounded border border-red-200/60">
+                        {template.category.replace('_', ' ')}
+                      </span>
+                      <span className="text-xs font-semibold text-secondary">
+                        {template.priceAmount > 0 ? `₹${(template.priceAmount / 100).toLocaleString('en-IN')}` : 'Free'}
+                      </span>
+                    </div>
 
-                  <div className="flex items-center justify-between mb-4">
-                    <span className="text-sm text-gray-500 capitalize">{template.category}</span>
+                    <h3 className="text-lg font-serif font-bold text-slate-900 mb-1 group-hover:text-primary transition-colors">
+                      {template.name}
+                    </h3>
+                    <p className="text-xs text-slate-600 mb-4 line-clamp-2 leading-relaxed">
+                      {template.description}
+                    </p>
                   </div>
 
-                  <div className="flex space-x-3">
+                  <div className="flex space-x-2.5 pt-3 border-t border-amber-100">
                     <Link
                       to={`/templates/${template.slug}`}
-                      className="flex-1 py-3 px-4 bg-gray-100 text-gray-900 text-center rounded-lg font-medium hover:bg-gray-200 transition"
+                      className="flex-1 py-2.5 px-3 bg-amber-50 hover:bg-amber-100 text-secondary border border-amber-200/80 text-center rounded-xl text-xs font-semibold transition"
                     >
                       Preview
                     </Link>
                     <button
                       type="button"
                       onClick={() => handleUseTemplate(template)}
-                      className="flex-1 py-3 px-4 bg-gradient-to-r from-rose-500 to-rose-600 text-white text-center rounded-lg font-medium hover:from-rose-600 hover:to-rose-700 transition shadow-sm"
+                      className="flex-1 py-2.5 px-3 bg-gradient-to-r from-primary via-primary-container to-amber-700 text-white text-center rounded-xl text-xs font-semibold hover:brightness-105 active:scale-95 transition-all shadow-xs border border-amber-300/40 cursor-pointer"
                     >
                       Use This
                     </button>
@@ -989,15 +1018,15 @@ export default function TemplateGallery() {
             ))}
           </div>
         ) : (
-          <div className="text-center py-20">
-            <div className="text-6xl mb-4">✨</div>
-            <h3 className="text-2xl font-semibold text-gray-900 mb-2">More Designs Coming Soon</h3>
-            <p className="text-gray-600 mb-8">
-              We're working on beautiful templates for this occasion. Check back soon!
+          <div className="text-center py-20 bg-white/70 rounded-3xl border border-amber-200">
+            <div className="text-5xl mb-3">🪔</div>
+            <h3 className="text-xl font-serif font-bold text-slate-900 mb-1.5">More Designs Coming Soon</h3>
+            <p className="text-xs sm:text-sm text-slate-600 mb-6 max-w-sm mx-auto">
+              We're crafting bespoke royal templates for this celebration. Check back soon or explore our master collection!
             </p>
             <button
               onClick={() => handleCategoryChange('all')}
-              className="px-6 py-3 bg-gradient-to-r from-rose-500 to-rose-600 text-white rounded-full font-medium hover:from-rose-600 hover:to-rose-700 transition"
+              className="px-6 py-2.5 bg-gradient-to-r from-primary to-amber-700 text-white rounded-xl text-xs font-semibold hover:brightness-105 transition shadow-sm cursor-pointer"
             >
               View All Templates
             </button>
