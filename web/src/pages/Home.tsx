@@ -237,74 +237,93 @@ export default function Home() {
       </header>
 
       {/* ========================================================
-          MAIN CONTENT AREA
+          MAIN CONTENT AREA (Expansive Responsive 12-Column Layout)
       ======================================================== */}
-      <main className="max-w-4xl mx-auto px-4 sm:px-6 relative overflow-hidden pb-24 flex-grow">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative overflow-hidden pb-24 flex-grow w-full">
         {/* Traditional Auspicious Ambient Accents */}
-        <div className="absolute -top-12 -left-16 w-80 h-80 bg-amber-300/20 rounded-full blur-3xl pointer-events-none -z-10" />
-        <div className="absolute top-48 -right-20 w-96 h-96 bg-red-400/15 rounded-full blur-3xl pointer-events-none -z-10" />
-        <div className="absolute top-[850px] -left-12 w-80 h-80 bg-amber-400/20 rounded-full blur-3xl pointer-events-none -z-10" />
+        <div className="absolute -top-12 -left-16 w-96 h-96 bg-amber-300/20 rounded-full blur-3xl pointer-events-none -z-10" />
+        <div className="absolute top-48 -right-20 w-[30rem] h-[30rem] bg-red-400/15 rounded-full blur-3xl pointer-events-none -z-10" />
+        <div className="absolute top-[850px] -left-12 w-96 h-96 bg-amber-400/20 rounded-full blur-3xl pointer-events-none -z-10" />
 
         {/* ----------------------------------------------------
-            HERO SECTION
+            HERO SECTION (12-Column Asymmetrical Editorial Grid)
         ---------------------------------------------------- */}
-        <section className="pt-8 sm:pt-12 pb-8 text-center" id="hero-section">
-          {/* Top Auspicious Micro Badge */}
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-gradient-to-r from-amber-100/90 to-red-50 border border-amber-300 text-primary text-xs font-semibold tracking-wide shadow-sm mb-4">
-            <span className="text-amber-600">✦</span>
-            <span className="font-serif italic text-xs sm:text-sm">Shubh Vivaha &amp; Modern Utsavs</span>
-            <span className="text-amber-600">✦</span>
-          </div>
+        <section className="pt-8 sm:pt-12 lg:pt-16 pb-10 lg:pb-16" id="hero-section">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+            {/* Left Column (7 cols): Editorial Copy & Primary CTAs */}
+            <div className="lg:col-span-7 flex flex-col items-center lg:items-start text-center lg:text-left">
+              {/* Top Auspicious Micro Badge */}
+              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-gradient-to-r from-amber-100/90 to-red-50 border border-amber-300 text-primary text-xs font-semibold tracking-wide shadow-xs mb-4">
+                <span className="text-amber-600">✦</span>
+                <span className="font-serif italic text-xs sm:text-sm">Shubh Vivaha &amp; Modern Utsavs</span>
+                <span className="text-amber-600">✦</span>
+              </div>
 
-          {/* Main Heading */}
-          <h1 className="text-4xl sm:text-6xl font-serif text-slate-900 leading-[1.15] font-bold tracking-tight">
-            Royal Grandeur, <br />
-            <span className="italic font-serif text-primary">Effortlessly Digital</span>
-          </h1>
+              {/* Main Heading */}
+              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-serif text-slate-900 leading-[1.12] font-bold tracking-tight">
+                Royal Grandeur, <br />
+                <span className="italic font-serif text-primary">Effortlessly Digital</span>
+              </h1>
 
-          <p className="mt-4 text-slate-600 text-sm sm:text-base leading-relaxed max-w-xl mx-auto">
-            Bespoke wedding and celebration e-cards inspired by heritage jaali, royal pichwai craft, and modern luxury.
-            Delivered instantly with seamless RSVP tracking via WhatsApp.
-          </p>
+              <p className="mt-5 text-slate-600 text-sm sm:text-base lg:text-lg leading-relaxed max-w-xl">
+                Bespoke wedding and celebration e-cards inspired by heritage jaali, royal pichwai craft, and modern luxury.
+                Delivered instantly with seamless RSVP tracking via WhatsApp.
+              </p>
 
-          {/* Primary Action Buttons */}
-          <div className="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3.5">
-            <Link
-              to="/templates"
-              className="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-gradient-to-r from-primary via-primary-container to-amber-700 text-white font-semibold text-sm shadow-sindoor-soft active:scale-[0.98] transition-all flex items-center justify-center gap-2 border border-amber-300/40 hover:brightness-105"
-            >
-              <span>Explore Royal Templates</span>
-              <ArrowRight className="w-4 h-4 text-amber-200" />
-            </Link>
+              {/* Primary Action Buttons */}
+              <div className="mt-8 flex flex-col sm:flex-row items-center gap-4 w-full sm:w-auto">
+                <Link
+                  to="/templates"
+                  className="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-gradient-to-r from-primary via-primary-container to-amber-700 text-white font-semibold text-sm shadow-sindoor-soft active:scale-[0.98] transition-all flex items-center justify-center gap-2.5 border border-amber-300/40 hover:brightness-105"
+                >
+                  <span>Explore Royal Templates</span>
+                  <ArrowRight className="w-4 h-4 text-amber-200" />
+                </Link>
 
-            <a
-              href="#occasions"
-              className="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-white/95 border border-amber-200 text-secondary font-semibold text-sm hover:bg-amber-50 active:scale-[0.98] transition-all shadow-sm flex items-center justify-center"
-            >
-              Curated Occasions
-            </a>
-          </div>
+                <a
+                  href="#occasions"
+                  className="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-white/95 border border-amber-200 text-secondary font-semibold text-sm hover:bg-amber-50 active:scale-[0.98] transition-all shadow-xs flex items-center justify-center"
+                >
+                  Curated Occasions
+                </a>
+              </div>
 
-          {/* Value Props Micro Highlights */}
-          <div className="mt-5 flex flex-wrap items-center justify-center gap-4 text-xs font-medium text-amber-900/80">
-            <div className="flex items-center gap-1.5">
-              <CheckCircle2 className="w-4 h-4 text-primary stroke-[2.5]" />
-              <span>Instant WhatsApp Share</span>
+              {/* Value Props Micro Highlights */}
+              <div className="mt-7 flex flex-wrap items-center justify-center lg:justify-start gap-4 sm:gap-6 text-xs font-medium text-amber-900/80">
+                <div className="flex items-center gap-1.5">
+                  <CheckCircle2 className="w-4 h-4 text-primary stroke-[2.5]" />
+                  <span>Instant WhatsApp Share</span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <CheckCircle2 className="w-4 h-4 text-primary stroke-[2.5]" />
+                  <span>Live Shagun &amp; RSVP</span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <CheckCircle2 className="w-4 h-4 text-primary stroke-[2.5]" />
+                  <span>Multi-Event Itinerary</span>
+                </div>
+              </div>
+
+              {/* Micro Trust Stats */}
+              <div className="mt-8 pt-6 border-t border-amber-200/60 grid grid-cols-3 gap-4 w-full max-w-md text-center lg:text-left">
+                <div>
+                  <div className="font-serif text-xl sm:text-2xl font-bold text-slate-900">18,000+</div>
+                  <div className="text-[11px] text-slate-500 font-medium">Couples Celebrated</div>
+                </div>
+                <div>
+                  <div className="font-serif text-xl sm:text-2xl font-bold text-primary">100%</div>
+                  <div className="text-[11px] text-slate-500 font-medium">WhatsApp Delivery</div>
+                </div>
+                <div>
+                  <div className="font-serif text-xl sm:text-2xl font-bold text-amber-700">4.96 ★</div>
+                  <div className="text-[11px] text-slate-500 font-medium">Guest Satisfaction</div>
+                </div>
+              </div>
             </div>
-            <div className="flex items-center gap-1.5">
-              <CheckCircle2 className="w-4 h-4 text-primary stroke-[2.5]" />
-              <span>Live Shagun &amp; RSVP</span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <CheckCircle2 className="w-4 h-4 text-primary stroke-[2.5]" />
-              <span>Multi-Event Itinerary</span>
-            </div>
-          </div>
 
-          {/* --------------------------------------------------
-              REDESIGNED HERO INVITATION CARD (Indo-Chic Craft)
-          -------------------------------------------------- */}
-          <div className="mt-9 relative max-w-lg mx-auto" id="invitation-hero">
+            {/* Right Column (5 cols): Jharokha Arch Showcase Card */}
+            <div className="lg:col-span-5 flex justify-center w-full">
+              <div className="relative w-full max-w-md" id="invitation-hero">
             {/* Floating Gold Foil Stamped Badge */}
             <div className="absolute -top-3.5 -left-2 z-20 bg-gradient-to-r from-amber-600 via-amber-700 to-primary text-amber-100 border border-amber-300/80 text-[11px] font-bold px-3.5 py-1 rounded-full shadow-md flex items-center gap-1.5">
               <span className="text-amber-300">✦</span>
@@ -413,89 +432,92 @@ export default function Home() {
               </div>
             </div>
           </div>
-        </section>
+        </div>
+      </div>
+    </section>
 
         {/* ----------------------------------------------------
-            CURATED OCCASIONS CAROUSEL SECTION
+            CURATED OCCASIONS CAROUSEL / GRID SECTION
         ---------------------------------------------------- */}
-        <section className="pt-10 pb-6" id="occasions">
-          <div className="mb-4 flex items-end justify-between">
+        <section className="pt-6 pb-8" id="occasions">
+          <div className="mb-6 flex items-end justify-between">
             <div>
-              <span className="text-[10px] font-bold text-primary tracking-widest uppercase">
+              <span className="text-[10px] sm:text-xs font-bold text-primary tracking-widest uppercase">
                 Curated Celebrations
               </span>
-              <h2 className="text-2xl font-serif font-bold text-slate-900">
+              <h2 className="text-2xl sm:text-3xl font-serif font-bold text-slate-900 mt-1">
                 Festive &amp; Global Occasions
               </h2>
             </div>
             <Link
               to="/templates"
-              className="text-xs font-semibold text-primary hover:text-red-900 flex items-center gap-0.5"
+              className="text-xs sm:text-sm font-semibold text-primary hover:text-red-900 flex items-center gap-0.5 group"
             >
-              View All <ChevronRight className="w-3.5 h-3.5" />
+              <span>View All</span>
+              <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
             </Link>
           </div>
 
-          {/* Horizontal Occasions Carousel */}
-          <div className="flex gap-3.5 overflow-x-auto no-scrollbar pb-3 pt-1 scroll-smooth snap-x snap-mandatory">
-            {/* Wedding */}
+          {/* Responsive Layout: Smooth swipeable row on mobile, full 5-column grid on md/lg */}
+          <div className="flex md:grid md:grid-cols-3 lg:grid-cols-5 gap-4 overflow-x-auto md:overflow-x-visible no-scrollbar pb-3 md:pb-0 pt-1 scroll-smooth snap-x snap-mandatory">
+            {/* Occasion 1: Wedding */}
             <div
               onClick={() => navigate('/templates?category=wedding')}
-              className="snap-start flex-shrink-0 w-36 sm:w-40 p-4 rounded-2xl bg-white/95 border border-amber-200 shadow-xs flex flex-col items-center text-center cursor-pointer active:scale-95 transition-all hover:border-amber-400 hover:shadow-md"
+              className="snap-start shrink-0 w-44 md:w-auto p-5 rounded-2xl bg-white/95 border border-amber-200 shadow-xs flex flex-col items-center text-center cursor-pointer active:scale-95 transition-all hover:border-amber-400 hover:shadow-md group"
             >
-              <div className="w-12 h-12 rounded-2xl bg-red-50 text-primary flex items-center justify-center mb-2.5 border border-red-100">
-                <Heart className="w-6 h-6" />
+              <div className="w-14 h-14 rounded-2xl bg-red-50 text-primary flex items-center justify-center mb-3 border border-red-100 group-hover:scale-105 transition-transform">
+                <Heart className="w-7 h-7" />
               </div>
-              <span className="text-xs sm:text-sm font-bold text-slate-900">Wedding &amp; Pre-Wedding</span>
-              <span className="text-[10px] text-amber-700 mt-1">Sangeet, Haldi, Mehendi</span>
+              <span className="text-sm font-bold text-slate-900">Wedding &amp; Pre-Wedding</span>
+              <span className="text-xs text-amber-700 mt-1">Sangeet, Haldi, Mehendi</span>
             </div>
 
-            {/* Puja & Rituals */}
+            {/* Occasion 2: Puja & Rituals */}
             <div
               onClick={() => navigate('/templates?category=religious')}
-              className="snap-start flex-shrink-0 w-36 sm:w-40 p-4 rounded-2xl bg-white/95 border border-amber-200 shadow-xs flex flex-col items-center text-center cursor-pointer active:scale-95 transition-all hover:border-amber-400 hover:shadow-md"
+              className="snap-start shrink-0 w-44 md:w-auto p-5 rounded-2xl bg-white/95 border border-amber-200 shadow-xs flex flex-col items-center text-center cursor-pointer active:scale-95 transition-all hover:border-amber-400 hover:shadow-md group"
             >
-              <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-700 flex items-center justify-center mb-2.5 border border-amber-100">
-                <Flame className="w-6 h-6" />
+              <div className="w-14 h-14 rounded-2xl bg-amber-50 text-amber-700 flex items-center justify-center mb-3 border border-amber-100 group-hover:scale-105 transition-transform">
+                <Flame className="w-7 h-7" />
               </div>
-              <span className="text-xs sm:text-sm font-bold text-slate-900">Puja &amp; Rituals</span>
-              <span className="text-[10px] text-amber-700 mt-1">Satyanarayan, Anand Karaj</span>
+              <span className="text-sm font-bold text-slate-900">Puja &amp; Rituals</span>
+              <span className="text-xs text-amber-700 mt-1">Satyanarayan, Anand Karaj</span>
             </div>
 
-            {/* Griha Pravesh */}
+            {/* Occasion 3: Griha Pravesh */}
             <div
               onClick={() => navigate('/templates?category=housewarming')}
-              className="snap-start flex-shrink-0 w-36 sm:w-40 p-4 rounded-2xl bg-white/95 border border-amber-200 shadow-xs flex flex-col items-center text-center cursor-pointer active:scale-95 transition-all hover:border-amber-400 hover:shadow-md"
+              className="snap-start shrink-0 w-44 md:w-auto p-5 rounded-2xl bg-white/95 border border-amber-200 shadow-xs flex flex-col items-center text-center cursor-pointer active:scale-95 transition-all hover:border-amber-400 hover:shadow-md group"
             >
-              <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mb-2.5 border border-amber-100">
-                <HomeIcon className="w-6 h-6" />
+              <div className="w-14 h-14 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mb-3 border border-amber-100 group-hover:scale-105 transition-transform">
+                <HomeIcon className="w-7 h-7" />
               </div>
-              <span className="text-xs sm:text-sm font-bold text-slate-900">Griha Pravesh</span>
-              <span className="text-[10px] text-amber-700 mt-1">Housewarming Puja</span>
+              <span className="text-sm font-bold text-slate-900">Griha Pravesh</span>
+              <span className="text-xs text-amber-700 mt-1">Housewarming Puja</span>
             </div>
 
-            {/* Milestone Birthdays */}
+            {/* Occasion 4: Milestone Birthdays */}
             <div
               onClick={() => navigate('/templates?category=birthday')}
-              className="snap-start flex-shrink-0 w-36 sm:w-40 p-4 rounded-2xl bg-white/95 border border-amber-200 shadow-xs flex flex-col items-center text-center cursor-pointer active:scale-95 transition-all hover:border-amber-400 hover:shadow-md"
+              className="snap-start shrink-0 w-44 md:w-auto p-5 rounded-2xl bg-white/95 border border-amber-200 shadow-xs flex flex-col items-center text-center cursor-pointer active:scale-95 transition-all hover:border-amber-400 hover:shadow-md group"
             >
-              <div className="w-12 h-12 rounded-2xl bg-red-50 text-red-700 flex items-center justify-center mb-2.5 border border-red-100">
-                <Cake className="w-6 h-6" />
+              <div className="w-14 h-14 rounded-2xl bg-red-50 text-red-700 flex items-center justify-center mb-3 border border-red-100 group-hover:scale-105 transition-transform">
+                <Cake className="w-7 h-7" />
               </div>
-              <span className="text-xs sm:text-sm font-bold text-slate-900">Milestone Birthdays</span>
-              <span className="text-[10px] text-amber-700 mt-1">1st Year, 30th, 50th Jubilee</span>
+              <span className="text-sm font-bold text-slate-900">Milestone Birthdays</span>
+              <span className="text-xs text-amber-700 mt-1">1st Year, 30th, 50th Jubilee</span>
             </div>
 
-            {/* Royal Galas / Anniversaries */}
+            {/* Occasion 5: Royal Galas */}
             <div
               onClick={() => navigate('/templates?category=anniversary')}
-              className="snap-start flex-shrink-0 w-36 sm:w-40 p-4 rounded-2xl bg-white/95 border border-amber-200 shadow-xs flex flex-col items-center text-center cursor-pointer active:scale-95 transition-all hover:border-amber-400 hover:shadow-md"
+              className="snap-start shrink-0 w-44 md:w-auto p-5 rounded-2xl bg-white/95 border border-amber-200 shadow-xs flex flex-col items-center text-center cursor-pointer active:scale-95 transition-all hover:border-amber-400 hover:shadow-md group"
             >
-              <div className="w-12 h-12 rounded-2xl bg-amber-50 text-secondary flex items-center justify-center mb-2.5 border border-amber-100">
-                <Crown className="w-6 h-6" />
+              <div className="w-14 h-14 rounded-2xl bg-amber-50 text-secondary flex items-center justify-center mb-3 border border-amber-100 group-hover:scale-105 transition-transform">
+                <Crown className="w-7 h-7" />
               </div>
-              <span className="text-xs sm:text-sm font-bold text-slate-900">Royal Galas</span>
-              <span className="text-[10px] text-amber-700 mt-1">Silver &amp; Golden Jubilee</span>
+              <span className="text-sm font-bold text-slate-900">Royal Galas</span>
+              <span className="text-xs text-amber-700 mt-1">Silver &amp; Golden Jubilee</span>
             </div>
           </div>
         </section>
@@ -503,58 +525,58 @@ export default function Home() {
         {/* ----------------------------------------------------
             HOW IT WORKS: 3 SIMPLE STEPS
         ---------------------------------------------------- */}
-        <section className="mt-8 px-6 py-8 bg-white/90 rounded-3xl border border-amber-200 shadow-sm" id="how-it-works">
-          <div className="text-center mb-6">
-            <span className="text-[10px] font-bold tracking-widest uppercase text-primary bg-red-50 px-3.5 py-1 rounded-full border border-red-200">
+        <section className="mt-8 px-6 sm:px-10 lg:px-14 py-10 lg:py-14 bg-white/90 rounded-3xl border border-amber-200 shadow-sm" id="how-it-works">
+          <div className="text-center mb-8 sm:mb-10">
+            <span className="text-[10px] sm:text-xs font-bold tracking-widest uppercase text-primary bg-red-50 px-3.5 py-1.5 rounded-full border border-red-200">
               Simplicity Meets Elegance
             </span>
-            <h2 className="text-2xl sm:text-3xl font-serif font-bold text-slate-900 mt-2.5">
+            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-serif font-bold text-slate-900 mt-3">
               Bespoke Invitations in 3 Steps
             </h2>
-            <p className="text-xs sm:text-sm text-slate-600 mt-1.5 max-w-md mx-auto">
+            <p className="text-sm sm:text-base text-slate-600 mt-2 max-w-xl mx-auto">
               Design, personalize ceremonies, and manage guest RSVPs seamlessly across timezones.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">
             {/* Step 1 */}
-            <div className="flex flex-col items-start p-4 rounded-2xl bg-amber-50/50 border border-amber-100">
-              <div className="w-9 h-9 rounded-full bg-primary text-white font-bold text-sm flex items-center justify-center mb-3 shadow-xs">
+            <div className="flex flex-col items-start p-6 rounded-2xl bg-amber-50/50 border border-amber-100 hover:border-amber-300 transition-colors">
+              <div className="w-11 h-11 rounded-2xl bg-primary text-white font-bold text-base flex items-center justify-center mb-4 shadow-xs">
                 1
               </div>
-              <h3 className="text-sm font-bold text-slate-900">Choose an Indo-Chic Theme</h3>
-              <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+              <h3 className="text-base font-bold text-slate-900">Choose an Indo-Chic Theme</h3>
+              <p className="text-xs sm:text-sm text-slate-600 mt-2 leading-relaxed">
                 Select from Royal Pichwai, Mughal Jaali filigree, or Modern Minimal Lotus palettes.
               </p>
             </div>
 
             {/* Step 2 */}
-            <div className="flex flex-col items-start p-4 rounded-2xl bg-amber-50/50 border border-amber-100">
-              <div className="w-9 h-9 rounded-full bg-amber-600 text-white font-bold text-sm flex items-center justify-center mb-3 shadow-xs">
+            <div className="flex flex-col items-start p-6 rounded-2xl bg-amber-50/50 border border-amber-100 hover:border-amber-300 transition-colors">
+              <div className="w-11 h-11 rounded-2xl bg-amber-600 text-white font-bold text-base flex items-center justify-center mb-4 shadow-xs">
                 2
               </div>
-              <h3 className="text-sm font-bold text-slate-900">Add Itinerary &amp; Custom Details</h3>
-              <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+              <h3 className="text-base font-bold text-slate-900">Add Itinerary &amp; Custom Details</h3>
+              <p className="text-xs sm:text-sm text-slate-600 mt-2 leading-relaxed">
                 Map out Sangeet, Baraat, Pheras timing, Google Map venue directions, and dress codes.
               </p>
             </div>
 
             {/* Step 3 */}
-            <div className="flex flex-col items-start p-4 rounded-2xl bg-amber-50/50 border border-amber-100">
-              <div className="w-9 h-9 rounded-full bg-secondary text-white font-bold text-sm flex items-center justify-center mb-3 shadow-xs">
+            <div className="flex flex-col items-start p-6 rounded-2xl bg-amber-50/50 border border-amber-100 hover:border-amber-300 transition-colors">
+              <div className="w-11 h-11 rounded-2xl bg-secondary text-white font-bold text-base flex items-center justify-center mb-4 shadow-xs">
                 3
               </div>
-              <h3 className="text-sm font-bold text-slate-900">Share via WhatsApp with Live RSVP</h3>
-              <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+              <h3 className="text-base font-bold text-slate-900">Share via WhatsApp with Live RSVP</h3>
+              <p className="text-xs sm:text-sm text-slate-600 mt-2 leading-relaxed">
                 Send directly to guest lists with personalized greeting cards and instant digital Shagun tracking.
               </p>
             </div>
           </div>
 
-          <div className="mt-6 text-center">
+          <div className="mt-8 sm:mt-10 text-center">
             <Link
               to="/invitations/new"
-              className="inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-xl bg-gradient-to-r from-primary via-primary-container to-amber-700 text-white font-semibold text-xs tracking-wider uppercase shadow-gold-soft active:scale-95 transition-all border border-amber-300/40 hover:brightness-105"
+              className="inline-flex items-center justify-center gap-2.5 px-8 py-3.5 rounded-xl bg-gradient-to-r from-primary via-primary-container to-amber-700 text-white font-semibold text-xs sm:text-sm tracking-wider uppercase shadow-gold-soft active:scale-95 transition-all border border-amber-300/40 hover:brightness-105"
             >
               <span>Start Your Invitation Free</span>
               <ChevronRight className="w-4 h-4 text-amber-200" />
@@ -565,28 +587,28 @@ export default function Home() {
         {/* ----------------------------------------------------
             MASTERPIECE TEMPLATES SHOWCASE
         ---------------------------------------------------- */}
-        <section className="mt-10" id="templates">
-          <div className="flex items-end justify-between mb-5">
+        <section className="mt-12 sm:mt-16" id="templates">
+          <div className="flex items-end justify-between mb-6">
             <div>
-              <span className="text-[10px] font-bold text-primary tracking-widest uppercase">
+              <span className="text-[10px] sm:text-xs font-bold text-primary tracking-widest uppercase">
                 Masterpiece Collection
               </span>
-              <h2 className="text-2xl font-serif font-bold text-slate-900">
+              <h2 className="text-2xl sm:text-3xl font-serif font-bold text-slate-900 mt-1">
                 Popular Invitations
               </h2>
             </div>
-            <span className="text-xs text-amber-800 font-semibold bg-amber-100/70 px-3 py-1 rounded-full border border-amber-300/50">
+            <span className="text-xs text-amber-800 font-semibold bg-amber-100/70 px-3.5 py-1 rounded-full border border-amber-300/50">
               Bespoke 2026/27
             </span>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
             {/* Card 1: The Royal Darbar / Imperial Burgundy */}
             <div className="bg-gradient-to-b from-[#1C1427] to-[#120B1C] rounded-3xl overflow-hidden border-2 border-amber-400/60 shadow-xl relative text-white flex flex-col justify-between">
               <div>
                 {/* Top Decorative Header */}
-                <div className="p-4 bg-gradient-to-r from-primary/90 via-red-950 to-amber-950 border-b border-amber-400/40 flex items-center justify-between">
-                  <span className="px-3 py-1 rounded-full bg-amber-400/20 text-amber-300 border border-amber-300/40 text-[10px] font-bold tracking-wider flex items-center gap-1.5">
+                <div className="p-4 sm:p-5 bg-gradient-to-r from-primary/90 via-red-950 to-amber-950 border-b border-amber-400/40 flex items-center justify-between">
+                  <span className="px-3.5 py-1 rounded-full bg-amber-400/20 text-amber-300 border border-amber-300/40 text-[11px] font-bold tracking-wider flex items-center gap-1.5">
                     <Crown className="w-3.5 h-3.5 text-amber-300" />
                     Heritage Pichwai &amp; Gold Foil
                   </span>
@@ -596,29 +618,29 @@ export default function Home() {
                 </div>
 
                 {/* Content */}
-                <div className="p-6 text-center relative">
-                  <span className="inline-block text-[10px] uppercase tracking-[0.2em] text-amber-400 font-semibold">
+                <div className="p-6 sm:p-8 text-center relative">
+                  <span className="inline-block text-[11px] uppercase tracking-[0.2em] text-amber-400 font-semibold">
                     Sangeet &amp; Wedding Gala
                   </span>
-                  <h3 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-white mt-1.5 gold-foil-shimmer">
+                  <h3 className="font-serif text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-white mt-2 gold-foil-shimmer">
                     The Royal Darbar
                   </h3>
-                  <p className="text-xs sm:text-sm text-amber-100/80 font-serif italic mt-1">
+                  <p className="text-xs sm:text-sm text-amber-100/80 font-serif italic mt-1.5">
                     Imperial Burgundy &amp; Antique Gold Filigree
                   </p>
 
                   {/* Badges */}
-                  <div className="mt-5 pt-4 border-t border-amber-400/20 flex flex-wrap items-center justify-center gap-2">
-                    <span className="px-2.5 py-1 rounded-full bg-emerald-950/80 border border-emerald-500/40 text-emerald-300 text-[10px] font-medium flex items-center gap-1">
-                      <MessageCircle className="w-3 h-3" />
+                  <div className="mt-6 pt-5 border-t border-amber-400/20 flex flex-wrap items-center justify-center gap-2.5">
+                    <span className="px-3 py-1 rounded-full bg-emerald-950/80 border border-emerald-500/40 text-emerald-300 text-[11px] font-medium flex items-center gap-1.5">
+                      <MessageCircle className="w-3.5 h-3.5" />
                       WhatsApp Ready
                     </span>
-                    <span className="px-2.5 py-1 rounded-full bg-amber-950/80 border border-amber-500/40 text-amber-300 text-[10px] font-medium flex items-center gap-1">
-                      <Calendar className="w-3 h-3" />
+                    <span className="px-3 py-1 rounded-full bg-amber-950/80 border border-amber-500/40 text-amber-300 text-[11px] font-medium flex items-center gap-1.5">
+                      <Calendar className="w-3.5 h-3.5" />
                       Multi-Event Schedule
                     </span>
-                    <span className="px-2.5 py-1 rounded-full bg-red-950/80 border border-red-500/40 text-red-200 text-[10px] font-medium flex items-center gap-1">
-                      <Gift className="w-3 h-3" />
+                    <span className="px-3 py-1 rounded-full bg-red-950/80 border border-red-500/40 text-red-200 text-[11px] font-medium flex items-center gap-1.5">
+                      <Gift className="w-3.5 h-3.5" />
                       Live Shagun Registry
                     </span>
                   </div>
@@ -626,15 +648,15 @@ export default function Home() {
               </div>
 
               {/* Bottom bar */}
-              <div className="p-4 flex items-center justify-between bg-white text-slate-900 border-t border-amber-200">
+              <div className="p-4 sm:p-5 flex items-center justify-between bg-white text-slate-900 border-t border-amber-200">
                 <div>
-                  <div className="text-xs font-bold text-slate-900">Udaipur Heritage Suite</div>
-                  <div className="text-[10px] text-slate-500">Gold foil embossing • Traditional music sync</div>
+                  <div className="text-xs sm:text-sm font-bold text-slate-900">Udaipur Heritage Suite</div>
+                  <div className="text-[10px] sm:text-xs text-slate-500">Gold foil embossing • Traditional music sync</div>
                 </div>
                 <button
                   type="button"
                   onClick={() => navigate('/templates/imperial-burgundy')}
-                  className="px-4 py-2 rounded-xl bg-gradient-to-r from-primary to-amber-700 text-white text-xs font-semibold hover:opacity-95 active:scale-95 transition-all shadow-xs cursor-pointer"
+                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-primary to-amber-700 text-white text-xs sm:text-sm font-semibold hover:opacity-95 active:scale-95 transition-all shadow-xs cursor-pointer"
                 >
                   Customize
                 </button>
@@ -644,8 +666,8 @@ export default function Home() {
             {/* Card 2: Modern Minimal Lotus / Coastal Pearl */}
             <div className="bg-gradient-to-b from-[#FFFDF9] to-[#FAF3E8] rounded-3xl overflow-hidden border border-amber-200/90 shadow-md flex flex-col justify-between">
               <div>
-                <div className="p-4 bg-gradient-to-r from-amber-50 to-rose-50 border-b border-amber-200/60 flex items-center justify-between">
-                  <span className="px-3 py-1 rounded-full bg-rose-100 text-rose-900 border border-rose-300 text-[10px] font-bold tracking-wide">
+                <div className="p-4 sm:p-5 bg-gradient-to-r from-amber-50 to-rose-50 border-b border-amber-200/60 flex items-center justify-between">
+                  <span className="px-3.5 py-1 rounded-full bg-rose-100 text-rose-900 border border-rose-300 text-[11px] font-bold tracking-wide">
                     Rose Gold &amp; Ivory
                   </span>
                   <span className="text-[10px] font-semibold text-amber-800 bg-amber-100/70 px-2.5 py-0.5 rounded border border-amber-300/50">
@@ -653,46 +675,46 @@ export default function Home() {
                   </span>
                 </div>
 
-                <div className="p-6 text-center">
-                  <div className="w-8 h-8 mx-auto rounded-full bg-rose-50 border border-rose-200 flex items-center justify-center text-rose-700 mb-1.5">
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
+                <div className="p-6 sm:p-8 text-center">
+                  <div className="w-9 h-9 mx-auto rounded-full bg-rose-50 border border-rose-200 flex items-center justify-center text-rose-700 mb-2">
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
                       <path d="M12 3c-1.5 3-4 6-4 9 0 2.2 1.8 4 4 4s4-1.8 4-4c0-3-2.5-6-4-9z" />
                       <path d="M12 16c-3 0-6-1.5-8-4 0 4 3 8 8 8s8-4 8-8c-2 2.5-5 4-8 4z" />
                     </svg>
                   </div>
-                  <span className="text-[10px] uppercase tracking-[0.2em] text-secondary font-semibold">
+                  <span className="text-[11px] uppercase tracking-[0.2em] text-secondary font-semibold">
                     Contemporary Indo-Western
                   </span>
-                  <h3 className="font-serif text-2xl sm:text-3xl font-bold text-slate-900 mt-1">
+                  <h3 className="font-serif text-2xl sm:text-3xl lg:text-4xl font-bold text-slate-900 mt-1.5">
                     Modern Minimal Lotus
                   </h3>
-                  <p className="text-xs sm:text-sm font-serif italic text-slate-500 mt-1">
+                  <p className="text-xs sm:text-sm font-serif italic text-slate-500 mt-1.5">
                     Subtle floral borders • Smart RSVP manager
                   </p>
 
-                  <div className="mt-5 pt-4 border-t border-amber-100 flex flex-wrap items-center justify-center gap-2">
-                    <span className="px-2.5 py-0.5 rounded-full bg-white border border-amber-200 text-slate-700 text-[10px] font-medium">
+                  <div className="mt-6 pt-5 border-t border-amber-100 flex flex-wrap items-center justify-center gap-2.5">
+                    <span className="px-3 py-1 rounded-full bg-white border border-amber-200 text-slate-700 text-[11px] font-medium shadow-2xs">
                       WhatsApp 1-Click Send
                     </span>
-                    <span className="px-2.5 py-0.5 rounded-full bg-white border border-amber-200 text-slate-700 text-[10px] font-medium">
+                    <span className="px-3 py-1 rounded-full bg-white border border-amber-200 text-slate-700 text-[11px] font-medium shadow-2xs">
                       Guest Dietary Selection
                     </span>
-                    <span className="px-2.5 py-0.5 rounded-full bg-white border border-amber-200 text-slate-700 text-[10px] font-medium">
+                    <span className="px-3 py-1 rounded-full bg-white border border-amber-200 text-slate-700 text-[11px] font-medium shadow-2xs">
                       Photo Gallery
                     </span>
                   </div>
                 </div>
               </div>
 
-              <div className="p-4 flex items-center justify-between bg-white border-t border-amber-100">
+              <div className="p-4 sm:p-5 flex items-center justify-between bg-white border-t border-amber-100">
                 <div>
-                  <div className="text-xs font-bold text-slate-900">Ivory Rose Elegance</div>
-                  <div className="text-[10px] text-slate-500">The Taj Mahal Palace, Mumbai Edition</div>
+                  <div className="text-xs sm:text-sm font-bold text-slate-900">Ivory Rose Elegance</div>
+                  <div className="text-[10px] sm:text-xs text-slate-500">The Taj Mahal Palace, Mumbai Edition</div>
                 </div>
                 <button
                   type="button"
                   onClick={() => navigate('/templates/coastal-pearl')}
-                  className="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-600 to-primary text-white text-xs font-semibold hover:opacity-95 active:scale-95 transition-all shadow-xs cursor-pointer"
+                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-600 to-primary text-white text-xs sm:text-sm font-semibold hover:opacity-95 active:scale-95 transition-all shadow-xs cursor-pointer"
                 >
                   Customize
                 </button>
@@ -704,22 +726,22 @@ export default function Home() {
         {/* ----------------------------------------------------
             SOCIAL PROOF & TESTIMONIALS
         ---------------------------------------------------- */}
-        <section className="mt-10">
-          <div className="rounded-3xl bg-white p-6 sm:p-8 border border-amber-200 shadow-sm text-center relative overflow-hidden">
-            <div className="flex items-center justify-center gap-1.5 text-amber-500 mb-2.5">
-              <Star className="w-4 h-4 fill-amber-400 text-amber-500" />
-              <Star className="w-4 h-4 fill-amber-400 text-amber-500" />
-              <Star className="w-4 h-4 fill-amber-400 text-amber-500" />
-              <Star className="w-4 h-4 fill-amber-400 text-amber-500" />
-              <Star className="w-4 h-4 fill-amber-400 text-amber-500" />
+        <section className="mt-12 sm:mt-16">
+          <div className="rounded-3xl bg-white p-8 sm:p-12 border border-amber-200 shadow-sm text-center relative overflow-hidden max-w-4xl mx-auto">
+            <div className="flex items-center justify-center gap-1.5 text-amber-500 mb-3">
+              <Star className="w-5 h-5 fill-amber-400 text-amber-500" />
+              <Star className="w-5 h-5 fill-amber-400 text-amber-500" />
+              <Star className="w-5 h-5 fill-amber-400 text-amber-500" />
+              <Star className="w-5 h-5 fill-amber-400 text-amber-500" />
+              <Star className="w-5 h-5 fill-amber-400 text-amber-500" />
             </div>
-            <div className="text-base font-bold text-slate-900">
+            <div className="text-lg sm:text-xl font-bold text-slate-900 font-serif">
               4.96 / 5 from over 18,000+ Celebrations
             </div>
-            <p className="text-xs sm:text-sm text-slate-600 mt-2.5 italic leading-relaxed font-serif max-w-xl mx-auto">
+            <p className="text-sm sm:text-base text-slate-600 mt-3 italic leading-relaxed font-serif max-w-2xl mx-auto">
               “Our families in India &amp; the US loved the WhatsApp invite! So regal yet modern. It made tracking 400+ guests for our Sangeet and Pheras totally effortless.”
             </p>
-            <div className="mt-3.5 text-xs font-semibold text-slate-800">
+            <div className="mt-4 text-xs sm:text-sm font-semibold text-slate-800">
               — Priyal &amp; Sameer, <span className="text-amber-800 font-normal">Delhi &amp; San Francisco</span>
             </div>
           </div>
@@ -728,16 +750,16 @@ export default function Home() {
         {/* ----------------------------------------------------
             BOTTOM CALL TO ACTION BANNER
         ---------------------------------------------------- */}
-        <section className="mt-10">
-          <div className="p-7 sm:p-10 rounded-3xl bg-gradient-to-tr from-[#1A1423] via-[#2A161E] to-[#760009] text-white text-center shadow-lg relative overflow-hidden border border-amber-400/40">
-            <div className="relative z-10 max-w-lg mx-auto">
-              <span className="inline-block text-amber-300 text-xs font-bold tracking-widest uppercase mb-1.5">
+        <section className="mt-12 sm:mt-16">
+          <div className="p-8 sm:p-12 lg:p-16 rounded-3xl bg-gradient-to-tr from-[#1A1423] via-[#2A161E] to-[#760009] text-white text-center shadow-xl relative overflow-hidden border border-amber-400/40">
+            <div className="relative z-10 max-w-2xl mx-auto">
+              <span className="inline-block text-amber-300 text-xs font-bold tracking-widest uppercase mb-2">
                 Begin Your Celebration
               </span>
-              <h3 className="font-serif text-2xl sm:text-3xl font-bold text-white mb-2.5">
+              <h3 className="font-serif text-2xl sm:text-4xl lg:text-5xl font-bold text-white mb-3">
                 Craft Your Royal Invitation Today
               </h3>
-              <p className="text-xs sm:text-sm text-amber-100/80 mb-5 leading-relaxed">
+              <p className="text-xs sm:text-base text-amber-100/80 mb-7 leading-relaxed">
                 Instant WhatsApp delivery, live guest counts, and opulent Indo-Chic designs that leave a lasting impression.
               </p>
               <button
@@ -746,7 +768,7 @@ export default function Home() {
                   triggerConfetti(e);
                   setTimeout(() => navigate('/invitations/new'), 500);
                 }}
-                className="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-gradient-to-r from-amber-500 via-amber-400 to-amber-600 hover:opacity-95 font-bold text-xs sm:text-sm tracking-wider uppercase text-slate-950 shadow-md active:scale-95 transition-all border border-amber-200 cursor-pointer"
+                className="w-full sm:w-auto px-10 py-4 rounded-xl bg-gradient-to-r from-amber-500 via-amber-400 to-amber-600 hover:opacity-95 font-bold text-xs sm:text-sm tracking-wider uppercase text-slate-950 shadow-md active:scale-95 transition-all border border-amber-200 cursor-pointer"
               >
                 Create Royal Invitation Free
               </button>
