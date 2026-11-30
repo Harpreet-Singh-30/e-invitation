@@ -1,21 +1,66 @@
-import * as Catalog from './catalog';
 import React from 'react';
-import IvoryKayal from './ivory-kayal/Template';
-import MarigoldCourtyard from './marigold-courtyard/Template';
-import MidnightVows from './midnight-vows/Template';
-import ArtDecoNoir from './art-deco-noir/Template';
-import BotanicalRomance from './botanical-romance/Template';
-import ImperialBurgundy from './imperial-burgundy/Template';
-import PhulkariCelebration from './phulkari-celebration/Template';
-import CoastalPearl from './coastal-pearl/Template';
-import GoldenMilestone from './golden-milestone/Template';
-import SilverJubilee from './silver-jubilee/Template';
-import CelestialLullaby from './celestial-lullaby/Template';
-import HearthHeritage from './hearth-heritage/Template';
-import MidnightSoiree from './midnight-soiree/Template';
-import DivyaMandap from './divya-mandap/Template';
-import HeritageReunion from './heritage-reunion/Template';
-import AuraGrandGala from './aura-grand-gala/Template';
+import type * as CatalogModule from './catalog';
+
+const lazyCatalog = (key: keyof typeof CatalogModule): React.ComponentType<{ data: any }> =>
+  React.lazy(() => import('./catalog').then((m) => ({ default: m[key] as React.ComponentType<{ data: any }> })));
+
+const Catalog = {
+  RetroSynthArcade: lazyCatalog('RetroSynthArcade'),
+  EnchantedStorybookBirthday: lazyCatalog('EnchantedStorybookBirthday'),
+  SafariWildOne: lazyCatalog('SafariWildOne'),
+  VintageDistilleryMilestone: lazyCatalog('VintageDistilleryMilestone'),
+  GoldenJubilee50th: lazyCatalog('GoldenJubilee50th'),
+  RubyRomance40th: lazyCatalog('RubyRomance40th'),
+  BohoSunsetVows: lazyCatalog('BohoSunsetVows'),
+  MonochromeFilmNoirAnniversary: lazyCatalog('MonochromeFilmNoirAnniversary'),
+  WoodlandFableShower: lazyCatalog('WoodlandFableShower'),
+  RoyalLittlePrincePrincess: lazyCatalog('RoyalLittlePrincePrincess'),
+  SunshineMeadowShower: lazyCatalog('SunshineMeadowShower'),
+  BohoRainbowMiracle: lazyCatalog('BohoRainbowMiracle'),
+  ScandiMinimalHaven: lazyCatalog('ScandiMinimalHaven'),
+  RajasthaniJharokhaGriha: lazyCatalog('RajasthaniJharokhaGriha'),
+  UrbanTerraceSoiree: lazyCatalog('UrbanTerraceSoiree'),
+  CoastalBreezeHome: lazyCatalog('CoastalBreezeHome'),
+  TropicalSunsetLuau: lazyCatalog('TropicalSunsetLuau'),
+  Studio54DiscoGlam: lazyCatalog('Studio54DiscoGlam'),
+  SpeakeasyRoaringTwenties: lazyCatalog('SpeakeasyRoaringTwenties'),
+  PoolsideSunDrenchedBash: lazyCatalog('PoolsideSunDrenchedBash'),
+  ShreeGaneshVandana: lazyCatalog('ShreeGaneshVandana'),
+  WaheguruAnandBlessings: lazyCatalog('WaheguruAnandBlessings'),
+  CathedralGraceCommunion: lazyCatalog('CathedralGraceCommunion'),
+  NoorEMehfilNikahEid: lazyCatalog('NoorEMehfilNikahEid'),
+  VintageRootsFamilyArchive: lazyCatalog('VintageRootsFamilyArchive'),
+  SunlitPicnicCarnival: lazyCatalog('SunlitPicnicCarnival'),
+  FestiveDiwaliFamilyMilan: lazyCatalog('FestiveDiwaliFamilyMilan'),
+  GenerationsAnchoredReunion: lazyCatalog('GenerationsAnchoredReunion'),
+  CommencementExcellence: lazyCatalog('CommencementExcellence'),
+  PhilanthropyCrystalBall: lazyCatalog('PhilanthropyCrystalBall'),
+  TechSummitFutureVision: lazyCatalog('TechSummitFutureVision'),
+  BonVoyageWanderlust: lazyCatalog('BonVoyageWanderlust'),
+};
+
+const IvoryKayal = React.lazy(() => import('./ivory-kayal/Template'));
+const MarigoldCourtyard = React.lazy(() => import('./marigold-courtyard/Template'));
+const MidnightVows = React.lazy(() => import('./midnight-vows/Template'));
+const ArtDecoNoir = React.lazy(() => import('./art-deco-noir/Template'));
+const BotanicalRomance = React.lazy(() => import('./botanical-romance/Template'));
+const ImperialBurgundy = React.lazy(() => import('./imperial-burgundy/Template'));
+const RoyalJaipur = React.lazy(() => import('./royal-jaipur/Template'));
+const UdaipurEditorial = React.lazy(() => import('./udaipur-editorial/Template'));
+const BhangraMela = React.lazy(() => import('./bhangra-mela/Template'));
+const TempleKanjeevaram = React.lazy(() => import('./temple-kanjeevaram/Template'));
+const MughalCharbagh = React.lazy(() => import('./mughal-charbagh/Template'));
+const KalamkariAtelier = React.lazy(() => import('./kalamkari-atelier/Template'));
+const PhulkariCelebration = React.lazy(() => import('./phulkari-celebration/Template'));
+const CoastalPearl = React.lazy(() => import('./coastal-pearl/Template'));
+const GoldenMilestone = React.lazy(() => import('./golden-milestone/Template'));
+const SilverJubilee = React.lazy(() => import('./silver-jubilee/Template'));
+const CelestialLullaby = React.lazy(() => import('./celestial-lullaby/Template'));
+const HearthHeritage = React.lazy(() => import('./hearth-heritage/Template'));
+const MidnightSoiree = React.lazy(() => import('./midnight-soiree/Template'));
+const DivyaMandap = React.lazy(() => import('./divya-mandap/Template'));
+const HeritageReunion = React.lazy(() => import('./heritage-reunion/Template'));
+const AuraGrandGala = React.lazy(() => import('./aura-grand-gala/Template'));
 
 export interface TemplateDefinition {
   id: string; // Internal template ID, e.g. 'art-deco-noir-01', 'imperial-burgundy-01'
@@ -48,6 +93,66 @@ export const TEMPLATE_DEFINITIONS: Record<string, TemplateDefinition> = {
     category: 'wedding',
     description: 'Royal palace grandeur with velvet burgundy, antique gold filigree, and double palace doors',
     component: ImperialBurgundy,
+  },
+  'royal-jaipur': {
+    id: 'royal-jaipur-01',
+    slug: 'royal-jaipur',
+    componentName: 'RoyalJaipurTemplate',
+    themeId: '9a4f3b20-1c8d-4e7a-9b52-8c6d1e0f4a10',
+    name: 'Royal Jaipur (Master Wedding)',
+    category: 'wedding',
+    description: 'Master full-featured royal wedding suite reflecting all InviteHub fields, preset themes, bilingual UI, interactive timeline, gallery albums, audio/video, RSVP, and guestbook',
+    component: RoyalJaipur,
+  },
+  'udaipur-editorial': {
+    id: 'udaipur-editorial-01',
+    slug: 'udaipur-editorial',
+    componentName: 'UdaipurEditorialTemplate',
+    themeId: '9a4f3b21-1c8d-4e7a-9b52-8c6d1e0f4a11',
+    name: 'Udaipur Editorial (Luxury Couture)',
+    category: 'wedding',
+    description: 'Vogue-inspired collector magazine issue with split cover, editorial drop caps, numbered archival plates, and Lake Pichola minimalism',
+    component: UdaipurEditorial,
+  },
+  'bhangra-mela': {
+    id: 'bhangra-mela-01',
+    slug: 'bhangra-mela',
+    componentName: 'BhangraMelaTemplate',
+    themeId: '9a4f3b22-1c8d-4e7a-9b52-8c6d1e0f4a12',
+    name: 'Patiala Di Baraat (Punjabi Mela)',
+    category: 'wedding',
+    description: 'Kinetic Punjabi wedding celebration with Phulkari geometric embroidery stitchwork, golden kaleere, and ceremony pass stubs',
+    component: BhangraMela,
+  },
+  'temple-kanjeevaram': {
+    id: 'temple-kanjeevaram-01',
+    slug: 'temple-kanjeevaram',
+    componentName: 'TempleKanjeevaramTemplate',
+    themeId: '9a4f3b23-1c8d-4e7a-9b52-8c6d1e0f4a13',
+    name: 'Kanchipuram Sanctuary (Temple Silk)',
+    category: 'wedding',
+    description: 'South Indian Chettinad courtyard heritage with carved rosewood doors, lit brass kuthuvilakku lamps, and woven Kanjeevaram zari borders',
+    component: TempleKanjeevaram,
+  },
+  'mughal-charbagh': {
+    id: 'mughal-charbagh-01',
+    slug: 'mughal-charbagh',
+    componentName: 'MughalCharbaghTemplate',
+    themeId: '9a4f3b24-1c8d-4e7a-9b52-8c6d1e0f4a14',
+    name: 'Noor-e-Charbagh (Moonlit Courtyard)',
+    category: 'wedding',
+    description: 'Enchanted midnight starlight reflecting-pool aesthetic with pierced jaali lattice gate, glowing fanoos lanterns, and Meenakari gold',
+    component: MughalCharbagh,
+  },
+  'kalamkari-atelier': {
+    id: 'kalamkari-atelier-01',
+    slug: 'kalamkari-atelier',
+    componentName: 'KalamkariAtelierTemplate',
+    themeId: '9a4f3b25-1c8d-4e7a-9b52-8c6d1e0f4a15',
+    name: 'Pichwai & Kalamkari Atelier',
+    category: 'wedding',
+    description: 'Artisanal Indian miniature & Pichwai painting keepsake with cotton rag parchment, lotus crests, and block-print broadsheets',
+    component: KalamkariAtelier,
   },
   'botanical-romance': {
     id: 'botanical-romance-01',
@@ -753,6 +858,19 @@ export const TEMPLATE_COMPONENTS: Record<string, React.ComponentType<{ data: any
   // Named components
   'ArtDecoNoirTemplate': ArtDecoNoir,
   'ImperialBurgundyTemplate': ImperialBurgundy,
+  'RoyalJaipurTemplate': RoyalJaipur,
+  'royal-jaipur': RoyalJaipur,
+  'royal-jaipur-01': RoyalJaipur,
+  'UdaipurEditorialTemplate': UdaipurEditorial,
+  'udaipur-editorial': UdaipurEditorial,
+  'BhangraMelaTemplate': BhangraMela,
+  'bhangra-mela': BhangraMela,
+  'TempleKanjeevaramTemplate': TempleKanjeevaram,
+  'temple-kanjeevaram': TempleKanjeevaram,
+  'MughalCharbaghTemplate': MughalCharbagh,
+  'mughal-charbagh': MughalCharbagh,
+  'KalamkariAtelierTemplate': KalamkariAtelier,
+  'kalamkari-atelier': KalamkariAtelier,
   'BotanicalRomanceTemplate': BotanicalRomance,
   'PhulkariCelebrationTemplate': PhulkariCelebration,
   'CoastalPearlTemplate': CoastalPearl,

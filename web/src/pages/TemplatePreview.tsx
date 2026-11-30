@@ -1,11 +1,158 @@
-import { useState, useEffect } from 'react';
+import { Suspense, useState, useEffect } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import { resolveTemplate, registerThemeInCatalog } from '../templates/registry';
+import { adaptInvitationToTemplateData } from '../templates/adapter';
+import {
+  MASTER_WEDDING_CUSTOM_FIELDS,
+  MASTER_WEDDING_EVENTS,
+  MASTER_WEDDING_WISHES,
+} from '@invitehub/shared';
 import { useAuth } from '../contexts/AuthContext';
 import MobilePhoneMockup from '../components/MobilePhoneMockup';
 import api from '../lib/api';
 
 export const DEMO_DATA: Record<string, any> = {
+  'royal-jaipur': adaptInvitationToTemplateData({
+    title: 'Aarav & Meera — Royal Wedding',
+    slug: 'royal-jaipur',
+    occasionType: 'wedding',
+    language: MASTER_WEDDING_CUSTOM_FIELDS.settings.language,
+    timezone: MASTER_WEDDING_CUSTOM_FIELDS.settings.timezone,
+    themePresetKey: MASTER_WEDDING_CUSTOM_FIELDS.settings.theme_color,
+    rsvpDeadline: MASTER_WEDDING_CUSTOM_FIELDS.rsvp.rsvp_deadline,
+    groomName: MASTER_WEDDING_CUSTOM_FIELDS.hero.partner1_name,
+    brideName: MASTER_WEDDING_CUSTOM_FIELDS.hero.partner2_name,
+    tagline: MASTER_WEDDING_CUSTOM_FIELDS.hero.tagline,
+    welcomeMessage: MASTER_WEDDING_CUSTOM_FIELDS.welcome.welcome_message,
+    storyContent: MASTER_WEDDING_CUSTOM_FIELDS.story.story_text,
+    familyInfo: MASTER_WEDDING_CUSTOM_FIELDS.family.request_line,
+    heroImageUrl: MASTER_WEDDING_CUSTOM_FIELDS.hero.hero_photo,
+    customFieldsJson: MASTER_WEDDING_CUSTOM_FIELDS,
+    events: MASTER_WEDDING_EVENTS.map((e, idx) => ({ id: `master-ev-${idx + 1}`, ...e })),
+    guestbookWishes: [...MASTER_WEDDING_WISHES],
+    isPreview: true,
+    previewWatermark: '',
+  }),
+  'udaipur-editorial': adaptInvitationToTemplateData({
+    title: 'Aarav & Meera — Lake Pichola Issue',
+    slug: 'udaipur-editorial',
+    occasionType: 'wedding',
+    language: MASTER_WEDDING_CUSTOM_FIELDS.settings.language,
+    timezone: MASTER_WEDDING_CUSTOM_FIELDS.settings.timezone,
+    themePresetKey: 'maroon-gold',
+    rsvpDeadline: MASTER_WEDDING_CUSTOM_FIELDS.rsvp.rsvp_deadline,
+    groomName: MASTER_WEDDING_CUSTOM_FIELDS.hero.partner1_name,
+    brideName: MASTER_WEDDING_CUSTOM_FIELDS.hero.partner2_name,
+    tagline: MASTER_WEDDING_CUSTOM_FIELDS.hero.tagline,
+    welcomeMessage: MASTER_WEDDING_CUSTOM_FIELDS.welcome.welcome_message,
+    storyContent: MASTER_WEDDING_CUSTOM_FIELDS.story.story_text,
+    familyInfo: MASTER_WEDDING_CUSTOM_FIELDS.family.request_line,
+    heroImageUrl: '/images/royal-jaipur/amber-fort-portrait.jpg',
+    customFieldsJson: {
+      ...MASTER_WEDDING_CUSTOM_FIELDS,
+      hero: { ...MASTER_WEDDING_CUSTOM_FIELDS.hero, hero_photo: '/images/royal-jaipur/amber-fort-portrait.jpg', wedding_city: 'Udaipur, Rajasthan' },
+    },
+    events: MASTER_WEDDING_EVENTS.map((e, idx) => ({ id: `ue-ev-${idx + 1}`, ...e })),
+    guestbookWishes: [...MASTER_WEDDING_WISHES],
+    isPreview: true,
+    previewWatermark: '',
+  }),
+  'bhangra-mela': adaptInvitationToTemplateData({
+    title: 'Aarav & Meera — Patiala Di Baraat',
+    slug: 'bhangra-mela',
+    occasionType: 'wedding',
+    language: MASTER_WEDDING_CUSTOM_FIELDS.settings.language,
+    timezone: MASTER_WEDDING_CUSTOM_FIELDS.settings.timezone,
+    themePresetKey: 'maroon-gold',
+    rsvpDeadline: MASTER_WEDDING_CUSTOM_FIELDS.rsvp.rsvp_deadline,
+    groomName: MASTER_WEDDING_CUSTOM_FIELDS.hero.partner1_name,
+    brideName: MASTER_WEDDING_CUSTOM_FIELDS.hero.partner2_name,
+    tagline: MASTER_WEDDING_CUSTOM_FIELDS.hero.tagline,
+    welcomeMessage: MASTER_WEDDING_CUSTOM_FIELDS.welcome.welcome_message,
+    storyContent: MASTER_WEDDING_CUSTOM_FIELDS.story.story_text,
+    familyInfo: MASTER_WEDDING_CUSTOM_FIELDS.family.request_line,
+    heroImageUrl: '/images/royal-jaipur/sangeet-palace.jpg',
+    customFieldsJson: {
+      ...MASTER_WEDDING_CUSTOM_FIELDS,
+      hero: { ...MASTER_WEDDING_CUSTOM_FIELDS.hero, hero_photo: '/images/royal-jaipur/sangeet-palace.jpg', wedding_city: 'Patiala & Chandigarh' },
+    },
+    events: MASTER_WEDDING_EVENTS.map((e, idx) => ({ id: `bm-ev-${idx + 1}`, ...e })),
+    guestbookWishes: [...MASTER_WEDDING_WISHES],
+    isPreview: true,
+    previewWatermark: '',
+  }),
+  'temple-kanjeevaram': adaptInvitationToTemplateData({
+    title: 'Aarav & Meera — Kanchipuram Sanctuary',
+    slug: 'temple-kanjeevaram',
+    occasionType: 'wedding',
+    language: MASTER_WEDDING_CUSTOM_FIELDS.settings.language,
+    timezone: MASTER_WEDDING_CUSTOM_FIELDS.settings.timezone,
+    themePresetKey: 'maroon-gold',
+    rsvpDeadline: MASTER_WEDDING_CUSTOM_FIELDS.rsvp.rsvp_deadline,
+    groomName: MASTER_WEDDING_CUSTOM_FIELDS.hero.partner1_name,
+    brideName: MASTER_WEDDING_CUSTOM_FIELDS.hero.partner2_name,
+    tagline: MASTER_WEDDING_CUSTOM_FIELDS.hero.tagline,
+    welcomeMessage: MASTER_WEDDING_CUSTOM_FIELDS.welcome.welcome_message,
+    storyContent: MASTER_WEDDING_CUSTOM_FIELDS.story.story_text,
+    familyInfo: MASTER_WEDDING_CUSTOM_FIELDS.family.request_line,
+    heroImageUrl: '/images/royal-jaipur/family-blessings.jpg',
+    customFieldsJson: {
+      ...MASTER_WEDDING_CUSTOM_FIELDS,
+      hero: { ...MASTER_WEDDING_CUSTOM_FIELDS.hero, hero_photo: '/images/royal-jaipur/family-blessings.jpg', wedding_city: 'Chennai & Mahabalipuram' },
+    },
+    events: MASTER_WEDDING_EVENTS.map((e, idx) => ({ id: `tk-ev-${idx + 1}`, ...e })),
+    guestbookWishes: [...MASTER_WEDDING_WISHES],
+    isPreview: true,
+    previewWatermark: '',
+  }),
+  'mughal-charbagh': adaptInvitationToTemplateData({
+    title: 'Aarav & Meera — Noor-e-Charbagh',
+    slug: 'mughal-charbagh',
+    occasionType: 'wedding',
+    language: MASTER_WEDDING_CUSTOM_FIELDS.settings.language,
+    timezone: MASTER_WEDDING_CUSTOM_FIELDS.settings.timezone,
+    themePresetKey: 'maroon-gold',
+    rsvpDeadline: MASTER_WEDDING_CUSTOM_FIELDS.rsvp.rsvp_deadline,
+    groomName: MASTER_WEDDING_CUSTOM_FIELDS.hero.partner1_name,
+    brideName: MASTER_WEDDING_CUSTOM_FIELDS.hero.partner2_name,
+    tagline: MASTER_WEDDING_CUSTOM_FIELDS.hero.tagline,
+    welcomeMessage: MASTER_WEDDING_CUSTOM_FIELDS.welcome.welcome_message,
+    storyContent: MASTER_WEDDING_CUSTOM_FIELDS.story.story_text,
+    familyInfo: MASTER_WEDDING_CUSTOM_FIELDS.family.request_line,
+    heroImageUrl: '/images/royal-jaipur/reception-ballroom.jpg',
+    customFieldsJson: {
+      ...MASTER_WEDDING_CUSTOM_FIELDS,
+      hero: { ...MASTER_WEDDING_CUSTOM_FIELDS.hero, hero_photo: '/images/royal-jaipur/reception-ballroom.jpg', wedding_city: 'Agra & Lucknow' },
+    },
+    events: MASTER_WEDDING_EVENTS.map((e, idx) => ({ id: `mc-ev-${idx + 1}`, ...e })),
+    guestbookWishes: [...MASTER_WEDDING_WISHES],
+    isPreview: true,
+    previewWatermark: '',
+  }),
+  'kalamkari-atelier': adaptInvitationToTemplateData({
+    title: 'Aarav & Meera — Pichwai Atelier',
+    slug: 'kalamkari-atelier',
+    occasionType: 'wedding',
+    language: MASTER_WEDDING_CUSTOM_FIELDS.settings.language,
+    timezone: MASTER_WEDDING_CUSTOM_FIELDS.settings.timezone,
+    themePresetKey: 'maroon-gold',
+    rsvpDeadline: MASTER_WEDDING_CUSTOM_FIELDS.rsvp.rsvp_deadline,
+    groomName: MASTER_WEDDING_CUSTOM_FIELDS.hero.partner1_name,
+    brideName: MASTER_WEDDING_CUSTOM_FIELDS.hero.partner2_name,
+    tagline: MASTER_WEDDING_CUSTOM_FIELDS.hero.tagline,
+    welcomeMessage: MASTER_WEDDING_CUSTOM_FIELDS.welcome.welcome_message,
+    storyContent: MASTER_WEDDING_CUSTOM_FIELDS.story.story_text,
+    familyInfo: MASTER_WEDDING_CUSTOM_FIELDS.family.request_line,
+    heroImageUrl: '/images/royal-jaipur/udaipur-proposal.jpg',
+    customFieldsJson: {
+      ...MASTER_WEDDING_CUSTOM_FIELDS,
+      hero: { ...MASTER_WEDDING_CUSTOM_FIELDS.hero, hero_photo: '/images/royal-jaipur/udaipur-proposal.jpg', wedding_city: 'Udaipur & Nathdwara' },
+    },
+    events: MASTER_WEDDING_EVENTS.map((e, idx) => ({ id: `ka-ev-${idx + 1}`, ...e })),
+    guestbookWishes: [...MASTER_WEDDING_WISHES],
+    isPreview: true,
+    previewWatermark: '',
+  }),
   'art-deco-noir': {
     couple: {
       groom: 'Alistair Sterling',
@@ -1787,7 +1934,9 @@ export default function TemplatePreview() {
 
   const savedSample = dbTheme?.sampleData || dbTheme?.defaultColors?.sampleData;
 
-  const customThemeDemo = dbTheme
+  const baseDemo = DEMO_DATA[templateDef.slug] || DEMO_DATA[slug];
+
+  const customThemeDemo = dbTheme && (savedSample?.couple || !baseDemo)
     ? {
         couple: savedSample?.couple
           ? {
@@ -1838,22 +1987,28 @@ export default function TemplatePreview() {
 
   const demoData =
     customThemeDemo ||
-    DEMO_DATA[templateDef.slug] ||
-    DEMO_DATA[slug] || {
-      couple: { groom: templateDef.name, bride: '', tagline: templateDef.description },
-      events: [
-        {
-          key: 'event-1',
-          title: templateDef.name,
-          date: '2027-08-15',
-          time: '6:30 PM',
-          venue: 'Grand Celebration Hall',
-          address: 'Main Avenue',
-        },
-      ],
-      message: templateDef.description,
-      occasionType: effectiveCategory,
-    };
+    (baseDemo
+      ? {
+          ...baseDemo,
+          ...(dbTheme?.defaultColors ? { themeColors: dbTheme.defaultColors, defaultColors: dbTheme.defaultColors } : {}),
+          ...(dbTheme?.defaultFonts ? { defaultFonts: dbTheme.defaultFonts } : {}),
+          occasionType: effectiveCategory,
+        }
+      : {
+          couple: { groom: templateDef.name, bride: '', tagline: templateDef.description },
+          events: [
+            {
+              key: 'event-1',
+              title: templateDef.name,
+              date: '2027-08-15',
+              time: '6:30 PM',
+              venue: 'Grand Celebration Hall',
+              address: 'Main Avenue',
+            },
+          ],
+          message: templateDef.description,
+          occasionType: effectiveCategory,
+        });
 
   // Dynamic CSS variables so custom palette is applied to the archetype
   const colors = dbTheme?.defaultColors || {};
@@ -1979,7 +2134,9 @@ export default function TemplatePreview() {
             <div className="w-full flex justify-center">
               <MobilePhoneMockup height={760} className="template-preview-container">
                 <div style={dynamicPreviewStyles}>
-                  <TemplateComponent data={demoData} />
+                  <Suspense fallback={<div className="p-10 text-center text-xs text-slate-400">Loading template...</div>}>
+                    <TemplateComponent data={demoData} />
+                  </Suspense>
                 </div>
               </MobilePhoneMockup>
             </div>
@@ -1989,7 +2146,9 @@ export default function TemplatePreview() {
                 className="bg-white shadow-2xl overflow-hidden relative transform-gpu template-preview-container rounded-xl"
                 style={dynamicPreviewStyles}
               >
-                <TemplateComponent data={demoData} />
+                <Suspense fallback={<div className="p-10 text-center text-xs text-slate-400">Loading template...</div>}>
+                  <TemplateComponent data={demoData} />
+                </Suspense>
               </div>
             </div>
           )}

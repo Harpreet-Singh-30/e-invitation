@@ -1,6 +1,8 @@
 import axios from 'axios';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+const rawApiUrl = import.meta.env.VITE_API_URL;
+const API_BASE_URL =
+  typeof rawApiUrl === 'string' && rawApiUrl.trim().length > 0 ? rawApiUrl.trim() : '';
 
 // Create axios instance
 export const api = axios.create({
@@ -27,9 +29,16 @@ api.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error.config;
+    const requestUrl = String(originalRequest?.url || '');
+    const isAuthCredentialRequest =
+      requestUrl.includes('/api/auth/login') ||
+      requestUrl.includes('/api/auth/signup') ||
+      requestUrl.includes('/api/auth/refresh') ||
+      requestUrl.includes('/api/auth/forgot-password') ||
+      requestUrl.includes('/api/auth/reset-password');
 
-    // If 401 and not already retrying, attempt token refresh
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    // If 401 on a non-auth request and not already retrying, attempt token refresh
+    if (error.response?.status === 401 && originalRequest && !originalRequest._retry && !isAuthCredentialRequest) {
       originalRequest._retry = true;
 
       try {
@@ -53,9 +62,9 @@ api.interceptors.response.use(
         localStorage.removeItem('accessToken');
         localStorage.removeItem('refreshToken');
         localStorage.removeItem('user');
-        if (window.location.pathname.startsWith('/admin')) {
+        if (window.location.pathname.startsWith('/admin') && window.location.pathname !== '/admin/login') {
           window.location.href = '/admin/login';
-        } else {
+        } else if (!window.location.pathname.startsWith('/admin') && window.location.pathname !== '/login') {
           window.location.href = '/login';
         }
         return Promise.reject(refreshError);

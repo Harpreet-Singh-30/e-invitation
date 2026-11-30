@@ -1,0 +1,26 @@
+{
+  "name": "@invitehub/shared",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Shared domain constants, Zod schemas, currency arithmetic, slug rules, and versioned normalizers for InviteHub",
+  "main": "./dist/cjs/index.js",
+  "module": "./dist/esm/index.js",
+  "types": "./dist/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "import": "./dist/esm/index.js",
+      "require": "./dist/cjs/index.js",
+      "default": "./dist/cjs/index.js"
+    }
+  },
+  "scripts": {
+    "clean": "node -e \"require('fs').rmSync('dist', { recursive: true, force: true })\"",
+    "build": "npm run clean && node ./scripts/build.mjs",
+    "typecheck": "node ../../server/node_modules/typescript/bin/tsc -p tsconfig.types.json --noEmit"
+  },
+  "dependencies": {
+    "zod": "^3.25.76"
+  }
+}
+

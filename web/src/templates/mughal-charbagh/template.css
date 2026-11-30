@@ -1,0 +1,171 @@
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;500;600&display=swap');
+
+.ih-mughal-charbagh {
+  --mc-bg: #0b1622;
+  --mc-bg-alt: #102030;
+  --mc-surface: rgba(18, 35, 52, 0.86);
+  --mc-ink: #f4efe6;
+  --mc-muted: #b3c0ce;
+  --mc-gold: #e6b86e;
+  --mc-teal: #3a9d8f;
+  --mc-border: rgba(230, 184, 110, 0.28);
+  background: var(--mc-bg);
+  background-image: radial-gradient(circle at 20% 20%, rgba(58, 157, 143, 0.12), transparent 45%),
+    radial-gradient(circle at 80% 10%, rgba(230, 184, 110, 0.1), transparent 40%);
+  color: var(--mc-ink);
+  font-family: 'Inter', -apple-system, sans-serif;
+  min-height: 100vh;
+  position: relative;
+  overflow-x: clip;
+}
+
+.ih-mughal-charbagh:not([data-entered="true"]) {
+  height: 100dvh;
+  min-height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+}
+
+.template-preview-container .ih-mughal-charbagh:not([data-entered="true"]) {
+  height: min(780px, calc(100dvh - 185px));
+  min-height: min(780px, calc(100dvh - 185px));
+  max-height: min(780px, calc(100dvh - 185px));
+}
+
+.mobile-preview-body .ih-mughal-charbagh:not([data-entered="true"]),
+.desktop-preview-body .ih-mughal-charbagh:not([data-entered="true"]) {
+  height: 100dvh;
+  min-height: 100dvh;
+  max-height: 100dvh;
+}
+
+.mobile-preview-body .ih-mughal-charbagh .mc-watermark {
+  display: none;
+}
+
+/* Presets */
+.ih-mughal-charbagh[data-theme="emerald-champagne"],
+.ih-mughal-charbagh[data-theme="emerald-fanoos"] {
+  --mc-bg: #081c16;
+  --mc-bg-alt: #0e2921;
+  --mc-surface: rgba(15, 45, 36, 0.88);
+  --mc-teal: #52b788;
+}
+
+.ih-mughal-charbagh[data-theme="blush-rosegold"],
+.ih-mughal-charbagh[data-theme="plum-noor"] {
+  --mc-bg: #1c0f1d;
+  --mc-bg-alt: #29162b;
+  --mc-surface: rgba(45, 23, 47, 0.88);
+  --mc-gold: #e6b8a2;
+  --mc-teal: #b56576;
+}
+
+.ih-mughal-charbagh[data-theme="royal-blue-silver"],
+.ih-mughal-charbagh[data-theme="sapphire-silver"] {
+  --mc-bg: #091326;
+  --mc-bg-alt: #101e3b;
+  --mc-surface: rgba(17, 32, 62, 0.88);
+  --mc-gold: #cfd8e3;
+  --mc-teal: #60a5fa;
+}
+
+.ih-mughal-charbagh .mc-cinzel { font-family: 'Cinzel', Georgia, serif; }
+.ih-mughal-charbagh .mc-serif { font-family: 'Cormorant Garamond', Georgia, serif; }
+
+.ih-mughal-charbagh .mc-watermark {
+  position: fixed;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 95;
+  padding: 0.25rem 0.9rem;
+  border-radius: 999px;
+  background: rgba(11, 22, 34, 0.92);
+  color: var(--mc-gold);
+  border: 1px solid var(--mc-gold);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+
+/* Pierced Jaali Lattice Cover Screen */
+.ih-mughal-charbagh .mc-gate {
+  position: relative;
+  height: 100%;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: radial-gradient(circle at top, #173049 0%, #0b1622 65%, #060d15 100%);
+}
+
+.ih-mughal-charbagh .mc-jaali-lattice {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(circle at center, transparent 48%, rgba(230, 184, 110, 0.08) 50%, transparent 52%);
+  background-size: 46px 46px;
+  transition: transform 0.75s ease, opacity 0.65s ease;
+  pointer-events: none;
+}
+
+.ih-mughal-charbagh .mc-gate.is-opening .mc-jaali-lattice {
+  transform: scale(1.16);
+  opacity: 0;
+}
+
+@keyframes mc-sway {
+  0%, 100% { transform: rotate(-2deg); }
+  50% { transform: rotate(2deg); }
+}
+
+.ih-mughal-charbagh .mc-lantern {
+  transform-origin: top center;
+  animation: mc-sway 5s ease-in-out infinite;
+}
+
+.ih-mughal-charbagh .mc-card {
+  background: var(--mc-surface);
+  border: 1px solid var(--mc-border);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 20px 50px -20px rgba(0, 0, 0, 0.65);
+}
+
+.ih-mughal-charbagh .mc-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.8rem 1.6rem;
+  border-radius: 999px;
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  transition: all 0.25s ease;
+  cursor: pointer;
+}
+
+.ih-mughal-charbagh .mc-btn-gold {
+  background: linear-gradient(135deg, #f3d28e, var(--mc-gold));
+  color: #111b26;
+}
+
+.ih-mughal-charbagh .mc-btn-outline {
+  border: 1px solid var(--mc-gold);
+  color: var(--mc-gold);
+  background: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ih-mughal-charbagh .mc-lantern {
+    animation: none !important;
+  }
+  .ih-mughal-charbagh .mc-jaali-lattice {
+    transition: none !important;
+  }
+}
+

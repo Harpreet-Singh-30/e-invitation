@@ -1,5 +1,6 @@
 import React from 'react';
 import { Navigate, useLocation, Link } from 'react-router-dom';
+import { isAdminRole } from '@invitehub/shared';
 import { useAuth } from '../contexts/AuthContext';
 
 interface AdminProtectedRouteProps {
@@ -25,7 +26,7 @@ export const AdminProtectedRoute: React.FC<AdminProtectedRouteProps> = ({ childr
     return <Navigate to="/admin/login" state={{ from: location }} replace />;
   }
 
-  if (user?.role !== 'admin') {
+  if (!isAdminRole(user?.role)) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-950 p-4 font-sans text-slate-100">
         <div className="max-w-md w-full bg-slate-900 border border-red-500/40 rounded-2xl p-8 text-center shadow-2xl">

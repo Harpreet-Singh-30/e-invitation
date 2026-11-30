@@ -172,3 +172,28 @@
   .ih-imperial-burgundy .ib-timeline::before{left:32px}
   .ih-imperial-burgundy .ib-card{padding:2rem 1rem;outline-offset:4px}
 }
+
+/* 4c / P2-P4 parity extensions */
+.ih-imperial-burgundy[lang='hi']{--serif:'Cormorant Garamond','Noto Sans Devanagari',Georgia,serif;--sans:'Plus Jakarta Sans','Noto Sans Devanagari',system-ui,sans-serif}
+.ih-imperial-burgundy[lang='pa']{--serif:'Cormorant Garamond','Noto Sans Gurmukhi',Georgia,serif;--sans:'Plus Jakarta Sans','Noto Sans Gurmukhi',system-ui,sans-serif}
+.ih-imperial-burgundy[data-theme='royal-blue-silver']{--burg:#0f1f3d;--wine:#1b3360;--gold:#cbd5e1;--ivory:#f8fafc;--cream:#e2e8f0;--deep:#091326}
+.ih-imperial-burgundy[data-theme='emerald-champagne']{--burg:#0d3326;--wine:#164a38;--gold:#e6c989;--ivory:#fcf9f2;--cream:#ede4d3;--deep:#071f17}
+.ih-imperial-burgundy[data-theme='blush-rosegold']{--burg:#4f242c;--wine:#6b343f;--gold:#dfb09d;--ivory:#fff9f6;--cream:#f5e4dc;--deep:#311318}
+.ih-imperial-burgundy .ib-watermark{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:70;padding:.35rem 1rem;border-radius:999px;background:rgba(42,9,18,.94);border:1px solid var(--gold);color:var(--gold);font-family:var(--sans);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.ih-imperial-burgundy .ib-event-art{margin-top:.7rem;max-width:180px;border-radius:8px;overflow:hidden;border:1px solid rgba(198,165,107,.5)}
+.ih-imperial-burgundy .ib-event-art img{width:100%;height:auto;display:block;object-fit:cover}
+.ih-imperial-burgundy .ib-album-tabs{display:flex;flex-wrap:wrap;justify-content:center;gap:.6rem;margin:1.6rem auto 0}
+.ih-imperial-burgundy .ib-album-tab{display:inline-flex;align-items:center;gap:.5rem;padding:.45rem 1rem;border-radius:999px;border:1px solid rgba(198,165,107,.55);background:rgba(42,9,18,.5);color:var(--cream);font-family:var(--sans);font-size:.78rem;transition:all .2s}
+.ih-imperial-burgundy .ib-album-tab.active,.ih-imperial-burgundy .ib-album-tab:hover{background:var(--gold);color:var(--deep);border-color:var(--gold)}
+.ih-imperial-burgundy .ib-album-thumb{width:24px;height:24px;border-radius:999px;object-fit:cover;border:1px solid currentColor;flex-shrink:0}
+.ih-imperial-burgundy .ib-subgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1.2rem;margin-top:2rem;text-align:left}
+.ih-imperial-burgundy .ib-panel{padding:1.25rem;background:rgba(248,242,231,.045);border:1px solid rgba(198,165,107,.35);border-radius:4px}
+.ih-imperial-burgundy .ib-panel h3{font-family:var(--cinzel);font-size:1.05rem;color:var(--gold);font-weight:400}
+.ih-imperial-burgundy .ib-input{width:100%;padding:.65rem .85rem;border-radius:4px;border:1px solid rgba(198,165,107,.5);background:rgba(42,9,18,.75);color:var(--ivory);font-family:var(--sans);font-size:.9rem}
+.ih-imperial-burgundy .ib-field-label{display:block;font-family:var(--sans);font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);margin-bottom:.35rem;text-align:left}
+.ih-imperial-burgundy .ib-acc-item{border:1px solid rgba(198,165,107,.4);border-radius:4px;background:rgba(248,242,231,.04);text-align:left;overflow:hidden}
+.ih-imperial-burgundy .ib-acc-btn{width:100%;display:flex;justify-content:space-between;align-items:center;padding:1rem 1.2rem;background:none;border:0;font-family:var(--cinzel);font-size:1rem;color:var(--gold);text-align:left}
+.ih-imperial-burgundy .ib-acc-body{padding:0 1.2rem 1rem;font-family:var(--sans);font-size:.9rem;color:var(--cream)}
+.ih-imperial-burgundy .ib-video-modal{position:fixed;inset:0;z-index:65;background:rgba(15,3,8,.92);display:grid;place-items:center;padding:1.5rem}
+.ih-imperial-burgundy .ib-video-dialog{position:relative;width:min(820px,96vw);background:var(--deep);border:1px solid var(--gold);border-radius:6px;padding:1.2rem;text-align:left}
+.ih-imperial-burgundy .ib-btn-sm{padding:.45rem 1rem;min-height:36px;font-size:.7rem}

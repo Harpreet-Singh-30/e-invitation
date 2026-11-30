@@ -1,123 +1,459 @@
 import { Router, Request, Response, NextFunction } from 'express';
+import bcrypt from 'bcryptjs';
 import { z } from 'zod';
-import { prisma } from '../lib/prisma';
-import { requireAuth, requireRole } from '../middleware/auth';
 import {
-  refineAdminPrompt,
-  generateTemplateFromRefinedPrompt,
+  AdjustmentType,
+  DiscountType,
+  InvitationStatus,
+  PaymentStatus,
+  Prisma,
+  RefundScope,
+  TemplateAvailability,
+  UserStatus,
+} from '@prisma/client';
+import { ADMIN_ROLE_SLUGS, isAdminRole, normalizeSlug, passwordSchema } from '@invitehub/shared';
+import { prisma } from '../lib/prisma';
+import {
+  evaluateStaffPermissions,
+  requireAuth,
+  requirePermission,
+  requireRole,
+} from '../middleware/auth';
+import { DEFAULT_TX_OPTIONS, DbClient } from '../modules/common/locks';
+import { recordAuditLog } from '../modules/common/audit';
+import {
+  ADMIN_THEME_INCLUDE as themeInclude,
+  formatAdminThemeResponse as formatThemeResponse,
+  PUBLIC_INVITATION_VIEW_INCLUDE,
+  formatPublicInvitationView,
+} from '../modules/common/adminFormatters';
+import { initiateRefund, settleRefundWebhook } from '../modules/refunds/refundService';
+import { applyZeroCashEntitlementAdjustment } from '../modules/entitlements/entitlementService';
+import { verifyAndPreparePublish } from '../modules/entitlements/quotaService';
+import {
   adjustTemplateWithFeedback,
+  generateTemplateFromRefinedPrompt,
+  refineAdminPrompt,
 } from '../services/geminiTemplateService';
+import adminOpsRouter from './adminOps';
 
 const router = Router();
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-// Protect all admin endpoints with authentication and admin role requirement
-router.use(requireAuth, requireRole(['admin']));
+function validateRequest<S extends z.ZodTypeAny>(schema: S, data: unknown): z.output<S> {
+  return schema.parse(data);
+}
 
-/**
- * GET /api/admin/me
- * Returns current admin profile
- */
-router.get('/me', async (req: Request, res: Response, next: NextFunction) => {
-  try {
-    const userId = req.user?.userId;
-    if (!userId) {
-      return res.status(401).json({ error: 'Unauthorized' });
-    }
+function getActorRoleKey(userRoles: Array<{ role: { key: string; isStaffRole: boolean } }>): string {
+  const staff = userRoles.find((ur) => ur.role.isStaffRole);
+  return staff?.role.key || userRoles[0]?.role.key || 'HOST';
+}
 
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
-      select: {
-        id: true,
-        email: true,
-        name: true,
-        role: true,
-        subscriptionTier: true,
-        createdAt: true,
+// Zod Schemas
+const themeManifestSchema = z.object({
+  id: z.string().uuid().optional(),
+  slug: z.string().min(2).max(100),
+  name: z.string().min(2).max(140),
+  description: z.string().nullable().optional(),
+  category: z.string().min(1).max(64).default('wedding'),
+  templateComponent: z.string().min(2).max(100).optional(),
+  archetypeKey: z.string().min(2).max(100).optional(),
+  previewImageUrl: z.string().nullable().optional(),
+  ogPreviewImageUrl: z.string().nullable().optional(),
+  defaultColors: z.record(z.unknown()).nullable().optional(),
+  designTokens: z.record(z.unknown()).nullable().optional(),
+  defaultFonts: z.record(z.unknown()).nullable().optional(),
+  typography: z.record(z.unknown()).nullable().optional(),
+  sampleData: z.record(z.unknown()).nullable().optional(),
+  sampleContent: z.record(z.unknown()).nullable().optional(),
+  features: z.array(z.string()).optional(),
+  availability: z.nativeEnum(TemplateAvailability).optional(),
+  isActive: z.boolean().optional(),
+  isFeatured: z.boolean().optional(),
+  priceTier: z.string().optional(),
+  priceAmount: z.number().int().min(0).optional(),
+  basePriceMinor: z.number().int().min(0).optional(),
+  priceAmountUsd: z.number().int().min(0).nullable().optional(),
+  currency: z.string().min(3).max(3).optional(),
+});
+
+const bulkImportSchema = z.union([
+  z.object({ themes: z.array(themeManifestSchema).min(1).max(100) }),
+  z.array(themeManifestSchema).min(1).max(100),
+  themeManifestSchema,
+]);
+
+const themePricingSchema = z.object({
+  currency: z.enum(['INR', 'USD']).default('INR'),
+  basePriceMinor: z.number().int().min(0),
+  promoDiscountType: z.nativeEnum(DiscountType).default(DiscountType.NONE),
+  promoDiscountValue: z.number().int().min(0).default(0),
+  promoStartsAt: z.string().datetime().nullable().optional(),
+  promoEndsAt: z.string().datetime().nullable().optional(),
+  isCouponEligible: z.boolean().optional(),
+  isActive: z.boolean().optional(),
+});
+
+export const createUserSchema = z.object({
+  name: z.string().trim().min(2, 'Name must be at least 2 characters').max(160),
+  email: z.string().trim().email('Invalid email address').max(255),
+  password: passwordSchema,
+  phone: z.string().trim().max(32).nullable().optional(),
+  roleKey: z.string().trim().min(2).max(64).default('HOST'),
+  status: z.nativeEnum(UserStatus).default(UserStatus.ACTIVE),
+  markEmailVerified: z.boolean().default(true),
+  reason: z.string().trim().max(500).optional(),
+});
+
+const updateUserSchema = z.object({
+  roleKey: z.string().min(2).max(64).optional(),
+  role: z.string().min(2).max(64).optional(),
+  status: z.nativeEnum(UserStatus).optional(),
+  name: z.string().min(1).max(160).optional(),
+  phone: z.string().trim().max(32).nullable().optional(),
+  reason: z.string().max(500).optional(),
+});
+
+const moderateInvitationSchema = z
+  .object({
+    status: z.nativeEnum(InvitationStatus).optional(),
+    reason: z.string().max(500).optional(),
+    field: z.enum(['isPublished', 'isLive']).optional(),
+    value: z.boolean().optional(),
+  })
+  .optional();
+
+const refundInitiateSchema = z.object({
+  paymentId: z.string().uuid(),
+  amountMinor: z.number().int().positive(),
+  refundScope: z.enum(['FULL_PAYMENT_REFUND', 'PARTIAL_RETURN', 'PRICE_ADJUSTMENT_REFUND']),
+  reason: z.string().min(3).max(500),
+  idempotencyKey: z.string().min(4).max(120).optional(),
+});
+
+const refundSettleSchema = z.object({
+  succeeded: z.boolean(),
+  gatewayRefundId: z.string().max(120).optional(),
+  failureReason: z.string().max(500).optional(),
+});
+
+const adjustmentSchema = z.object({
+  invitationId: z.string().uuid(),
+  adjustmentType: z.nativeEnum(AdjustmentType),
+  afterRequiredBackingMinor: z.number().int().min(0),
+  reason: z.string().min(3).max(500),
+});
+
+async function upsertThemeFromManifest(
+  db: DbClient,
+  raw: z.infer<typeof themeManifestSchema>,
+  actorUserId?: string,
+  targetIdOrSlug?: string
+) {
+  const componentKey = raw.templateComponent || raw.archetypeKey || 'BotanicalRomanceTemplate';
+  let archetype = await db.templateArchetype.findUnique({ where: { componentKey } });
+  if (!archetype) {
+    archetype = await db.templateArchetype.findFirst({ orderBy: { createdAt: 'asc' } });
+  }
+  if (!archetype) {
+    throw new Error(`No TemplateArchetype found in database (requested ${componentKey})`);
+  }
+
+  const contentType =
+    (await db.contentType.findUnique({ where: { slug: raw.category } })) ||
+    (await db.contentType.findUnique({ where: { slug: 'other' } }));
+
+  const existing = targetIdOrSlug
+    ? await db.theme.findFirst({
+        where: UUID_REGEX.test(targetIdOrSlug)
+          ? { OR: [{ id: targetIdOrSlug }, { slug: targetIdOrSlug }] }
+          : { slug: targetIdOrSlug },
+      })
+    : await db.theme.findUnique({ where: { slug: normalizeSlug(raw.slug) } });
+
+  if (targetIdOrSlug && !existing) {
+    return null;
+  }
+
+  const resolvedSlug = normalizeSlug(raw.slug);
+  const availability =
+    raw.availability ??
+    (raw.isActive === false ? TemplateAvailability.HIDDEN : TemplateAvailability.AVAILABLE);
+  const designTokens = (raw.defaultColors ?? raw.designTokens ?? {}) as Prisma.InputJsonValue;
+  const typography = (raw.defaultFonts ?? raw.typography ?? {}) as Prisma.InputJsonValue;
+  const sampleContent = (raw.sampleData ?? raw.sampleContent ?? {}) as Prisma.InputJsonValue;
+
+  const basePriceMinor =
+    raw.basePriceMinor ??
+    raw.priceAmount ??
+    (raw.priceTier === 'free' ? 0 : 49900);
+
+  let savedTheme;
+  if (existing) {
+    const nextVersion = existing.version + 1;
+    savedTheme = await db.theme.update({
+      where: { id: existing.id },
+      data: {
+        slug: resolvedSlug,
+        name: raw.name,
+        description: raw.description ?? existing.description,
+        archetypeId: archetype.id,
+        archetypeSchemaVersion: archetype.latestSchemaVersion,
+        primaryContentTypeId: contentType?.id ?? existing.primaryContentTypeId,
+        previewImageUrl: raw.previewImageUrl ?? existing.previewImageUrl,
+        ogPreviewImageUrl: raw.ogPreviewImageUrl ?? existing.ogPreviewImageUrl,
+        designTokensJson: designTokens,
+        typographyJson: typography,
+        sampleContentJson: sampleContent,
+        features: raw.features ?? existing.features,
+        availability,
+        isFeatured: raw.isFeatured ?? existing.isFeatured,
+        deletedAt: availability === TemplateAvailability.ARCHIVED ? existing.deletedAt ?? new Date() : null,
+        version: nextVersion,
+      },
+      include: themeInclude,
+    });
+  } else {
+    savedTheme = await db.theme.create({
+      data: {
+        slug: resolvedSlug,
+        name: raw.name,
+        description: raw.description ?? null,
+        archetypeId: archetype.id,
+        archetypeSchemaVersion: archetype.latestSchemaVersion,
+        primaryContentTypeId: contentType?.id ?? null,
+        previewImageUrl: raw.previewImageUrl ?? `/themes/${resolvedSlug}-preview.jpg`,
+        ogPreviewImageUrl: raw.ogPreviewImageUrl ?? null,
+        designTokensJson: designTokens,
+        typographyJson: typography,
+        sampleContentJson: sampleContent,
+        features: raw.features ?? ['animated_gate', 'countdown', 'rsvp_form', 'gallery', 'events_schedule'],
+        availability,
+        isFeatured: raw.isFeatured ?? false,
+        version: 1,
+      },
+      include: themeInclude,
+    });
+  }
+
+  await db.templatePricing.upsert({
+    where: { themeId_currency: { themeId: savedTheme.id, currency: 'INR' } },
+    update: {
+      basePriceMinor,
+      updatedById: actorUserId ?? null,
+      isActive: true,
+    },
+    create: {
+      themeId: savedTheme.id,
+      currency: 'INR',
+      basePriceMinor,
+      isCouponEligible: true,
+      isActive: true,
+      updatedById: actorUserId ?? null,
+    },
+  });
+
+  if (raw.priceAmountUsd !== undefined && raw.priceAmountUsd !== null) {
+    await db.templatePricing.upsert({
+      where: { themeId_currency: { themeId: savedTheme.id, currency: 'USD' } },
+      update: {
+        basePriceMinor: raw.priceAmountUsd,
+        updatedById: actorUserId ?? null,
+        isActive: true,
+      },
+      create: {
+        themeId: savedTheme.id,
+        currency: 'USD',
+        basePriceMinor: raw.priceAmountUsd,
+        isCouponEligible: true,
+        isActive: true,
+        updatedById: actorUserId ?? null,
       },
     });
+  }
 
+  const hydrated = await db.theme.findUniqueOrThrow({
+    where: { id: savedTheme.id },
+    include: themeInclude,
+  });
+
+  await db.themeRevision.create({
+    data: {
+      themeId: hydrated.id,
+      version: hydrated.version,
+      snapshotJson: {
+        slug: hydrated.slug,
+        name: hydrated.name,
+        availability: hydrated.availability,
+        archetype: hydrated.archetype.componentKey,
+        designTokens: hydrated.designTokensJson,
+        typography: hydrated.typographyJson,
+        sampleContent: hydrated.sampleContentJson,
+        features: hydrated.features,
+        basePriceMinor,
+      } as Prisma.InputJsonValue,
+      note: existing ? `Updated theme to v${hydrated.version}` : 'Initial theme creation',
+      editedById: actorUserId ?? null,
+    },
+  });
+
+  return hydrated;
+}
+
+// Strict Admin Authentication Gate across every /api/admin/* route
+router.use(requireAuth, requireRole([...ADMIN_ROLE_SLUGS]));
+router.use(adminOpsRouter);
+
+// ============================================================================
+// ADMIN PROFILE & OVERVIEW STATS
+// ============================================================================
+
+/** GET /api/admin/me — Return authenticated admin profile, active role key, and effective RBAC permissions. */
+router.get('/me', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const user = await prisma.user.findUnique({
+      where: { id: req.user!.userId },
+      include: {
+        userRoles: {
+          include: {
+            role: {
+              include: {
+                rolePermissions: { include: { permission: true } },
+              },
+            },
+          },
+        },
+      },
+    });
     if (!user) {
-      return res.status(404).json({ error: 'User not found' });
+      return res.status(404).json({ error: 'NOT_FOUND', message: 'Admin user not found' });
     }
 
-    res.json({ success: true, user });
+    const evalResult = evaluateStaffPermissions(user.userRoles, '*');
+    res.json({
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      status: user.status,
+      role: getActorRoleKey(user.userRoles),
+      roles: user.userRoles.map((ur) => ({
+        key: ur.role.key,
+        name: ur.role.name,
+        isStaffRole: ur.role.isStaffRole,
+      })),
+      permissions: evalResult.permissions,
+    });
   } catch (error) {
     next(error);
   }
 });
 
-/**
- * GET /api/admin/stats
- * Platform KPI metrics, occasion distribution, recent users and invitations
- */
-router.get('/stats', async (req: Request, res: Response, next: NextFunction) => {
+/** GET /api/admin/stats — Overview metrics and recent activity for the admin console. */
+router.get('/stats', async (_req: Request, res: Response, next: NextFunction) => {
   try {
     const [
       totalUsers,
+      activeUsers,
       totalInvitations,
       publishedInvitations,
-      liveInvitations,
+      paidOrders,
       totalThemes,
-      occasionsGroup,
-      recentUsers,
-      recentInvitations,
+      quarantinedPayments,
+      revenueAgg,
+      categoryRows,
+      recentUsersRaw,
+      recentInvitationsRaw,
     ] = await Promise.all([
-      prisma.user.count(),
-      prisma.invitation.count(),
-      prisma.invitation.count({ where: { isPublished: true } }),
-      prisma.invitation.count({ where: { isLive: true } }),
-      prisma.theme.count(),
-      prisma.invitation.groupBy({
-        by: ['eventType'],
-        _count: { id: true },
+      prisma.user.count({ where: { deletedAt: null } }),
+      prisma.user.count({ where: { deletedAt: null, status: UserStatus.ACTIVE } }),
+      prisma.invitation.count({ where: { deletedAt: null } }),
+      prisma.invitation.count({ where: { deletedAt: null, status: InvitationStatus.PUBLISHED } }),
+      prisma.order.count({ where: { status: 'PAID' } }),
+      prisma.theme.count({ where: { deletedAt: null } }),
+      prisma.payment.count({
+        where: { status: PaymentStatus.CAPTURED, wasAppliedToOrder: false },
+      }),
+      prisma.order.aggregate({
+        where: { status: 'PAID' },
+        _sum: { totalPayableMinor: true },
+      }),
+      prisma.contentType.findMany({
+        orderBy: { sortOrder: 'asc' },
+        select: {
+          slug: true,
+          name: true,
+          _count: { select: { invitations: { where: { deletedAt: null } } } },
+        },
       }),
       prisma.user.findMany({
+        where: { deletedAt: null },
         take: 6,
         orderBy: { createdAt: 'desc' },
         select: {
           id: true,
-          email: true,
           name: true,
-          role: true,
-          subscriptionTier: true,
+          email: true,
+          status: true,
           createdAt: true,
-          _count: { select: { invitations: true } },
+          userRoles: { include: { role: { select: { key: true, isStaffRole: true } } } },
         },
       }),
       prisma.invitation.findMany({
+        where: { deletedAt: null },
         take: 6,
         orderBy: { createdAt: 'desc' },
         select: {
           id: true,
           title: true,
           slug: true,
-          eventType: true,
-          isPublished: true,
-          isLive: true,
+          status: true,
           createdAt: true,
-          user: { select: { name: true, email: true } },
-          theme: { select: { name: true, category: true } },
+          contentType: { select: { slug: true, name: true } },
+          owner: { select: { name: true, email: true } },
+          draftTheme: { select: { name: true } },
         },
       }),
     ]);
 
-    // Format category distribution
-    const categoryDistribution = occasionsGroup.map((item) => ({
-      category: item.eventType,
-      count: item._count.id,
-    }));
-
     res.json({
-      success: true,
       stats: {
         totalUsers,
+        activeUsers,
         totalInvitations,
         publishedInvitations,
-        liveInvitations,
+        liveInvitations: publishedInvitations,
+        paidOrders,
         totalThemes,
-        categoryDistribution,
-        recentUsers,
-        recentInvitations,
+        quarantinedPayments,
+        totalRevenueMinor: revenueAgg._sum.totalPayableMinor ?? 0,
+        categoryDistribution: categoryRows.map((c) => ({
+          category: c.slug,
+          name: c.name,
+          count: c._count.invitations,
+        })),
+        recentUsers: recentUsersRaw.map((u) => ({
+          id: u.id,
+          name: u.name,
+          email: u.email,
+          status: u.status,
+          role: getActorRoleKey(u.userRoles),
+          createdAt: u.createdAt,
+        })),
+        recentInvitations: recentInvitationsRaw.map((inv) => ({
+          id: inv.id,
+          title: inv.title,
+          slug: inv.slug,
+          status: inv.status,
+          isPublished: inv.status === InvitationStatus.PUBLISHED || inv.status === InvitationStatus.PAUSED_BY_HOST,
+          eventType: inv.contentType.slug,
+          category: inv.contentType.slug,
+          categoryName: inv.contentType.name,
+          createdAt: inv.createdAt,
+          ownerName: inv.owner.name,
+          ownerEmail: inv.owner.email,
+          user: { name: inv.owner.name, email: inv.owner.email },
+          themeName: inv.draftTheme.name,
+        })),
       },
     });
   } catch (error) {
@@ -125,819 +461,1390 @@ router.get('/stats', async (req: Request, res: Response, next: NextFunction) => 
   }
 });
 
-/**
- * GET /api/admin/users
- * Search and filter users list
- */
-router.get('/users', async (req: Request, res: Response, next: NextFunction) => {
-  try {
-    const search = (req.query.search as string) || '';
-    const role = (req.query.role as string) || '';
-    const tier = (req.query.tier as string) || '';
-    const page = Math.max(1, parseInt(req.query.page as string) || 1);
-    const limit = Math.min(50, Math.max(1, parseInt(req.query.limit as string) || 20));
-    const skip = (page - 1) * limit;
+// ============================================================================
+// USER & RBAC MANAGEMENT
+// ============================================================================
 
-    const where: any = {};
-    if (search.trim()) {
+/** GET /api/admin/roles — List system & staff RBAC roles with attached permission keys. */
+router.get('/roles', requirePermission('users.manage'), async (_req: Request, res: Response, next: NextFunction) => {
+  try {
+    const roles = await prisma.role.findMany({
+      orderBy: [{ isStaffRole: 'desc' }, { key: 'asc' }],
+      include: {
+        rolePermissions: {
+          include: { permission: { select: { key: true, module: true, description: true } } },
+        },
+      },
+    });
+    res.json({
+      roles: roles.map((r) => ({
+        id: r.id,
+        key: r.key,
+        name: r.name,
+        description: r.description,
+        isSystem: r.isSystem,
+        isStaffRole: r.isStaffRole,
+        permissions: r.rolePermissions.map((rp) => rp.permission.key),
+      })),
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/** GET /api/admin/users — Filterable list of platform accounts and staff assignments. */
+router.get('/users', requirePermission('users.manage'), async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
+    const roleFilter = typeof req.query.role === 'string' ? req.query.role.trim() : '';
+    const statusFilter = typeof req.query.status === 'string' ? req.query.status.trim().toUpperCase() : '';
+
+    const where: Prisma.UserWhereInput = { deletedAt: null };
+    if (search) {
       where.OR = [
-        { name: { contains: search.trim(), mode: 'insensitive' } },
-        { email: { contains: search.trim(), mode: 'insensitive' } },
+        { email: { contains: search, mode: 'insensitive' } },
+        { name: { contains: search, mode: 'insensitive' } },
       ];
     }
-    if (role && role !== 'all') {
-      where.role = role;
+    if (statusFilter && statusFilter !== 'ALL' && statusFilter in UserStatus) {
+      where.status = statusFilter as UserStatus;
     }
-    if (tier && tier !== 'all') {
-      where.subscriptionTier = tier;
+    if (roleFilter && roleFilter.toLowerCase() !== 'all') {
+      if (roleFilter.toLowerCase() === 'admin') {
+        where.userRoles = { some: { role: { isStaffRole: true } } };
+      } else if (roleFilter.toLowerCase() === 'host') {
+        where.userRoles = {
+          some: { role: { key: 'HOST' } },
+          none: { role: { isStaffRole: true } },
+        };
+      } else {
+        where.userRoles = { some: { role: { key: roleFilter.toUpperCase() } } };
+      }
     }
 
-    const [users, total] = await Promise.all([
-      prisma.user.findMany({
-        where,
-        skip,
-        take: limit,
-        orderBy: { createdAt: 'desc' },
-        select: {
-          id: true,
-          email: true,
-          name: true,
-          role: true,
-          phone: true,
-          subscriptionTier: true,
-          subscriptionStatus: true,
-          createdAt: true,
-          lastLoginAt: true,
-          _count: { select: { invitations: true } },
-        },
-      }),
-      prisma.user.count({ where }),
-    ]);
-
-    res.json({
-      success: true,
-      users,
-      pagination: {
-        page,
-        limit,
-        total,
-        totalPages: Math.ceil(total / limit),
-      },
-    });
-  } catch (error) {
-    next(error);
-  }
-});
-
-/**
- * PUT /api/admin/users/:id
- * Update user role or subscription tier
- */
-router.put('/users/:id', async (req: Request, res: Response, next: NextFunction) => {
-  try {
-    const { id } = req.params;
-    const { role, subscriptionTier, name } = req.body;
-
-    const data: any = {};
-    if (role) data.role = role;
-    if (subscriptionTier) data.subscriptionTier = subscriptionTier;
-    if (name) data.name = name;
-
-    const updated = await prisma.user.update({
-      where: { id },
-      data,
+    const users = await prisma.user.findMany({
+      where,
+      orderBy: { createdAt: 'desc' },
       select: {
         id: true,
         email: true,
         name: true,
-        role: true,
-        subscriptionTier: true,
-        updatedAt: true,
+        phone: true,
+        status: true,
+        emailVerifiedAt: true,
+        lastLoginAt: true,
+        createdAt: true,
+        userRoles: { include: { role: true } },
+        _count: { select: { invitations: true, orders: true } },
       },
     });
 
     res.json({
-      success: true,
-      message: 'User updated successfully',
-      user: updated,
+      users: users.map((u) => ({
+        id: u.id,
+        email: u.email,
+        name: u.name,
+        phone: u.phone,
+        status: u.status,
+        role: getActorRoleKey(u.userRoles),
+        roles: u.userRoles.map((ur) => ({
+          key: ur.role.key,
+          name: ur.role.name,
+          isStaffRole: ur.role.isStaffRole,
+        })),
+        emailVerifiedAt: u.emailVerifiedAt,
+        lastLoginAt: u.lastLoginAt,
+        createdAt: u.createdAt,
+        invitationCount: u._count.invitations,
+        orderCount: u._count.orders,
+      })),
     });
   } catch (error) {
     next(error);
   }
 });
 
-/**
- * GET /api/admin/invitations
- * Search and filter all invitations across the platform
- */
-router.get('/invitations', async (req: Request, res: Response, next: NextFunction) => {
+/** POST /api/admin/users — Provision a new host or staff user account (strictly requires `users.manage`). */
+router.post('/users', requirePermission('users.manage'), async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const search = (req.query.search as string) || '';
-    const category = (req.query.category as string) || '';
-    const status = (req.query.status as string) || '';
-    const page = Math.max(1, parseInt(req.query.page as string) || 1);
-    const limit = Math.min(50, Math.max(1, parseInt(req.query.limit as string) || 20));
-    const skip = (page - 1) * limit;
+    const body = validateRequest(createUserSchema, req.body);
+    const normalizedEmail = body.email.toLowerCase();
+    const rawRole = body.roleKey;
+    const normalizedRoleKey =
+      rawRole.toLowerCase() === 'host'
+        ? 'HOST'
+        : rawRole.toLowerCase() === 'admin'
+          ? 'SUPER_ADMIN'
+          : rawRole.toUpperCase();
+    const cleanPhone = body.phone && body.phone.length > 0 ? body.phone : null;
+    const passwordHash = await bcrypt.hash(body.password, 12);
 
-    const where: any = {};
-    if (search.trim()) {
-      where.OR = [
-        { title: { contains: search.trim(), mode: 'insensitive' } },
-        { slug: { contains: search.trim(), mode: 'insensitive' } },
-        { user: { email: { contains: search.trim(), mode: 'insensitive' } } },
-        { user: { name: { contains: search.trim(), mode: 'insensitive' } } },
-      ];
+    const created = await prisma.$transaction(async (tx) => {
+      const existing = await tx.user.findUnique({ where: { email: normalizedEmail } });
+      if (existing) {
+        throw new Error('EMAIL_ALREADY_EXISTS');
+      }
+
+      const targetRole = await tx.role.findUnique({ where: { key: normalizedRoleKey } });
+      if (!targetRole) {
+        throw new Error(`UNKNOWN_ROLE:${normalizedRoleKey}`);
+      }
+
+      const newUser = await tx.user.create({
+        data: {
+          email: normalizedEmail,
+          name: body.name,
+          phone: cleanPhone,
+          passwordHash,
+          status: body.status,
+          emailVerifiedAt: body.markEmailVerified ? new Date() : null,
+        },
+      });
+
+      await tx.userRole.create({
+        data: {
+          userId: newUser.id,
+          roleId: targetRole.id,
+          assignedById: req.user!.userId,
+        },
+      });
+
+      const hydrated = await tx.user.findUniqueOrThrow({
+        where: { id: newUser.id },
+        select: {
+          id: true,
+          email: true,
+          name: true,
+          phone: true,
+          status: true,
+          emailVerifiedAt: true,
+          lastLoginAt: true,
+          createdAt: true,
+          userRoles: { include: { role: true } },
+        },
+      });
+
+      await recordAuditLog(tx, {
+        req,
+        action: 'USER_CREATED',
+        resourceType: 'user',
+        resourceId: hydrated.id,
+        afterJson: {
+          email: hydrated.email,
+          name: hydrated.name,
+          phone: hydrated.phone,
+          status: hydrated.status,
+          roleKey: targetRole.key,
+          emailVerified: Boolean(hydrated.emailVerifiedAt),
+        },
+        reason: body.reason || 'Created by administrator',
+      });
+
+      return hydrated;
+    }, DEFAULT_TX_OPTIONS);
+
+    res.status(201).json({
+      user: {
+        id: created.id,
+        email: created.email,
+        name: created.name,
+        phone: created.phone,
+        status: created.status,
+        role: getActorRoleKey(created.userRoles),
+        roles: created.userRoles.map((ur) => ({
+          key: ur.role.key,
+          name: ur.role.name,
+          isStaffRole: ur.role.isStaffRole,
+        })),
+        emailVerifiedAt: created.emailVerifiedAt,
+        lastLoginAt: created.lastLoginAt,
+        createdAt: created.createdAt,
+        invitationCount: 0,
+        orderCount: 0,
+      },
+      message: `User ${created.email} created cleanly`,
+    });
+  } catch (error: any) {
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({
+        error: 'VALIDATION_ERROR',
+        message: error.errors[0]?.message || 'Validation failed',
+        details: error.errors,
+      });
     }
-    if (category && category !== 'all') {
-      where.eventType = category;
+    if (error?.message === 'EMAIL_ALREADY_EXISTS') {
+      return res.status(409).json({
+        error: 'EMAIL_ALREADY_EXISTS',
+        message: 'An account with this email already exists.',
+      });
     }
-    if (status === 'published') {
-      where.isPublished = true;
-    } else if (status === 'draft') {
-      where.isPublished = false;
-    } else if (status === 'live') {
-      where.isLive = true;
+    if (typeof error?.message === 'string' && error.message.startsWith('UNKNOWN_ROLE:')) {
+      return res.status(400).json({
+        error: 'UNKNOWN_ROLE',
+        message: `Role ${error.message.replace('UNKNOWN_ROLE:', '')} does not exist`,
+      });
+    }
+    next(error);
+  }
+});
+
+/** PUT /api/admin/users/:id — Assign RBAC role or update account status with self-lockout protection & AuditLog. */
+router.put('/users/:id', requirePermission('users.manage'), async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const id = String(req.params.id);
+    if (!UUID_REGEX.test(id)) {
+      return res.status(400).json({ error: 'INVALID_ID', message: 'Invalid user ID' });
     }
 
-    const [invitations, total] = await Promise.all([
-      prisma.invitation.findMany({
+    const body = validateRequest(updateUserSchema, req.body);
+    const rawRoleInput = body.roleKey ?? body.role;
+    const normalizedRoleKey = rawRoleInput
+      ? rawRoleInput.toLowerCase() === 'host'
+        ? 'HOST'
+        : rawRoleInput.toLowerCase() === 'admin'
+          ? 'SUPER_ADMIN'
+          : rawRoleInput.toUpperCase()
+      : undefined;
+
+    if (req.user!.userId === id) {
+      if (body.status && body.status !== UserStatus.ACTIVE) {
+        return res.status(400).json({
+          error: 'CANNOT_MODIFY_SELF',
+          message: 'You cannot suspend or deactivate your own administrator account.',
+        });
+      }
+      if (normalizedRoleKey && !isAdminRole(normalizedRoleKey)) {
+        return res.status(400).json({
+          error: 'CANNOT_MODIFY_SELF',
+          message: 'You cannot demote your own administrator role.',
+        });
+      }
+    }
+
+    const updated = await prisma.$transaction(async (tx) => {
+      const existing = await tx.user.findUnique({
+        where: { id },
+        include: { userRoles: { include: { role: true } } },
+      });
+      if (!existing) return null;
+
+      const beforeSnapshot = {
+        status: existing.status,
+        name: existing.name,
+        roles: existing.userRoles.map((ur) => ur.role.key),
+      };
+
+      let targetRole: { id: string; key: string; name: string } | null = null;
+      if (normalizedRoleKey) {
+        targetRole = await tx.role.findUnique({ where: { key: normalizedRoleKey } });
+        if (!targetRole) {
+          throw new Error(`UNKNOWN_ROLE:${normalizedRoleKey}`);
+        }
+        await tx.userRole.deleteMany({ where: { userId: id } });
+        await tx.userRole.create({
+          data: {
+            userId: id,
+            roleId: targetRole.id,
+            assignedById: req.user!.userId,
+          },
+        });
+      }
+
+      const nextUser = await tx.user.update({
+        where: { id },
+        data: {
+          status: body.status ?? existing.status,
+          name: body.name ?? existing.name,
+        },
+        include: { userRoles: { include: { role: true } } },
+      });
+
+      await recordAuditLog(tx, {
+        req,
+        action: 'USER_UPDATED',
+        resourceType: 'user',
+        resourceId: id,
+        beforeJson: beforeSnapshot,
+        afterJson: {
+          status: nextUser.status,
+          name: nextUser.name,
+          roles: nextUser.userRoles.map((ur) => ur.role.key),
+        },
+        reason: body.reason ?? null,
+      });
+
+      return nextUser;
+    }, DEFAULT_TX_OPTIONS);
+
+    if (!updated) {
+      return res.status(404).json({ error: 'NOT_FOUND', message: 'User not found' });
+    }
+
+    res.json({
+      user: {
+        id: updated.id,
+        email: updated.email,
+        name: updated.name,
+        status: updated.status,
+        role: getActorRoleKey(updated.userRoles),
+        roles: updated.userRoles.map((ur) => ({
+          key: ur.role.key,
+          name: ur.role.name,
+          isStaffRole: ur.role.isStaffRole,
+        })),
+      },
+      message: 'User updated cleanly',
+    });
+  } catch (error: any) {
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ error: 'VALIDATION_ERROR', details: error.errors });
+    }
+    if (typeof error?.message === 'string' && error.message.startsWith('UNKNOWN_ROLE:')) {
+      return res.status(400).json({
+        error: 'UNKNOWN_ROLE',
+        message: `Role ${error.message.replace('UNKNOWN_ROLE:', '')} does not exist`,
+      });
+    }
+    next(error);
+  }
+});
+
+// ============================================================================
+// INVITATION MODERATION
+// ============================================================================
+
+/** GET /api/admin/invitations — Filterable directory of invitations across hosts. */
+router.get(
+  '/invitations',
+  requirePermission('invitations.moderate'),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
+      const statusParam = typeof req.query.status === 'string' ? req.query.status.trim().toUpperCase() : '';
+      const categoryParam = typeof req.query.category === 'string' ? req.query.category.trim().toLowerCase() : '';
+
+      const where: Prisma.InvitationWhereInput = {};
+      if (statusParam === 'ARCHIVED') {
+        where.status = InvitationStatus.ARCHIVED;
+      } else {
+        where.deletedAt = null;
+        if (statusParam && statusParam !== 'ALL') {
+          const aliasMap: Record<string, InvitationStatus> = {
+            PUBLISHED: InvitationStatus.PUBLISHED,
+            LIVE: InvitationStatus.PUBLISHED,
+            DRAFT: InvitationStatus.DRAFT,
+            TAKEN_DOWN: InvitationStatus.TAKEN_DOWN_BY_ADMIN,
+            TAKEN_DOWN_BY_ADMIN: InvitationStatus.TAKEN_DOWN_BY_ADMIN,
+            PAUSED_BY_HOST: InvitationStatus.PAUSED_BY_HOST,
+            SUSPENDED_UNPAID: InvitationStatus.SUSPENDED_UNPAID,
+          };
+          if (aliasMap[statusParam]) {
+            where.status = aliasMap[statusParam];
+          }
+        }
+      }
+
+      if (categoryParam && categoryParam !== 'all') {
+        where.contentType = { slug: categoryParam };
+      }
+
+      if (search) {
+        where.OR = [
+          { title: { contains: search, mode: 'insensitive' } },
+          { slug: { contains: search, mode: 'insensitive' } },
+          { owner: { email: { contains: search, mode: 'insensitive' } } },
+          { owner: { name: { contains: search, mode: 'insensitive' } } },
+        ];
+      }
+
+      const invitations = await prisma.invitation.findMany({
         where,
-        skip,
-        take: limit,
-        orderBy: { createdAt: 'desc' },
+        orderBy: { updatedAt: 'desc' },
         select: {
           id: true,
           title: true,
           slug: true,
-          eventType: true,
-          isPublished: true,
-          isLive: true,
+          status: true,
+          moderationReason: true,
+          publishedAt: true,
           createdAt: true,
           updatedAt: true,
-          user: { select: { id: true, name: true, email: true } },
-          theme: { select: { id: true, name: true, slug: true, category: true } },
-          _count: { select: { events: true, guests: true } },
+          contentType: { select: { slug: true, name: true } },
+          owner: { select: { id: true, name: true, email: true } },
+          draftTheme: { select: { id: true, name: true, slug: true } },
+          _count: { select: { guestParties: true, rsvpResponses: true } },
         },
-      }),
-      prisma.invitation.count({ where }),
-    ]);
+      });
 
-    res.json({
-      success: true,
-      invitations,
-      pagination: {
-        page,
-        limit,
-        total,
-        totalPages: Math.ceil(total / limit),
-      },
-    });
-  } catch (error) {
-    next(error);
-  }
-});
-
-/**
- * PUT /api/admin/invitations/:id/toggle-status
- * Toggle isPublished or isLive for any invitation
- */
-router.put('/invitations/:id/toggle-status', async (req: Request, res: Response, next: NextFunction) => {
-  try {
-    const { id } = req.params;
-    const { field, value } = req.body;
-
-    if (field !== 'isPublished' && field !== 'isLive') {
-      return res.status(400).json({ error: 'Invalid field. Must be isPublished or isLive' });
+      res.json({
+        invitations: invitations.map((inv) => ({
+          id: inv.id,
+          title: inv.title,
+          slug: inv.slug,
+          status: inv.status,
+          isPublished: inv.status === InvitationStatus.PUBLISHED || inv.status === InvitationStatus.PAUSED_BY_HOST,
+          isLive: inv.status === InvitationStatus.PUBLISHED,
+          eventType: inv.contentType.slug,
+          category: inv.contentType.slug,
+          categoryName: inv.contentType.name,
+          moderationReason: inv.moderationReason,
+          publishedAt: inv.publishedAt,
+          createdAt: inv.createdAt,
+          updatedAt: inv.updatedAt,
+          owner: inv.owner,
+          user: inv.owner,
+          theme: inv.draftTheme,
+          guestCount: inv._count.guestParties,
+          rsvpCount: inv._count.rsvpResponses,
+        })),
+      });
+    } catch (error) {
+      next(error);
     }
-
-    const updated = await prisma.invitation.update({
-      where: { id },
-      data: {
-        [field]: Boolean(value),
-        ...(field === 'isPublished' && value ? { publishedAt: new Date() } : {}),
-      },
-      select: {
-        id: true,
-        title: true,
-        isPublished: true,
-        isLive: true,
-      },
-    });
-
-    res.json({
-      success: true,
-      message: `Invitation ${field} updated`,
-      invitation: updated,
-    });
-  } catch (error) {
-    next(error);
   }
-});
+);
 
-/**
- * DELETE /api/admin/invitations/:id
- * Delete invitation and cascading records
- */
-router.delete('/invitations/:id', async (req: Request, res: Response, next: NextFunction) => {
-  try {
-    const { id } = req.params;
+/** GET /api/admin/invitations/:id/preview — Authorized Admin preview for DRAFT, paused, or taken-down invitations. */
+router.get(
+  '/invitations/:id/preview',
+  requirePermission('invitations.moderate'),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const param = String(req.params.id).trim();
+      const invitation = await prisma.invitation.findFirst({
+        where: UUID_REGEX.test(param) ? { OR: [{ id: param }, { slug: param }] } : { slug: param },
+        include: PUBLIC_INVITATION_VIEW_INCLUDE,
+      });
 
-    await prisma.invitation.delete({
-      where: { id },
-    });
+      if (!invitation) {
+        return res.status(404).json({ error: 'NOT_FOUND', message: 'Invitation not found' });
+      }
 
-    res.json({
-      success: true,
-      message: 'Invitation deleted successfully',
-    });
-  } catch (error) {
-    next(error);
+      return res.json({
+        success: true,
+        isAdminPreview: true,
+        invitation: formatPublicInvitationView(invitation, {
+          preferDraftTheme: invitation.status !== InvitationStatus.PUBLISHED,
+        }),
+      });
+    } catch (error) {
+      next(error);
+    }
   }
-});
+);
 
-/**
- * GET /api/admin/themes
- * List all themes with usage statistics
- */
-router.get('/themes', async (req: Request, res: Response, next: NextFunction) => {
+/** PUT /api/admin/invitations/:id/toggle-status — Suspend, restore, or set moderation status on an invitation. */
+router.put(
+  '/invitations/:id/toggle-status',
+  requirePermission('invitations.moderate'),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const id = String(req.params.id);
+      if (!UUID_REGEX.test(id)) {
+        return res.status(400).json({ error: 'INVALID_ID', message: 'Invalid invitation ID' });
+      }
+      const body = validateRequest(moderateInvitationSchema, req.body) ?? {};
+
+      const updated = await prisma.$transaction(async (tx) => {
+        const existing = await tx.invitation.findUnique({ where: { id } });
+        if (!existing) return null;
+
+        const nextStatus =
+          body.status ??
+          (body.field === 'isPublished'
+            ? body.value
+              ? InvitationStatus.PUBLISHED
+              : InvitationStatus.DRAFT
+            : body.field === 'isLive'
+              ? body.value
+                ? InvitationStatus.PUBLISHED
+                : InvitationStatus.TAKEN_DOWN_BY_ADMIN
+              : existing.status === InvitationStatus.TAKEN_DOWN_BY_ADMIN
+                ? existing.publishedAt
+                  ? InvitationStatus.PUBLISHED
+                  : InvitationStatus.DRAFT
+                : InvitationStatus.TAKEN_DOWN_BY_ADMIN);
+
+        let expiresAt = existing.expiresAt;
+        let retentionUntil = existing.retentionUntil;
+        if (nextStatus === InvitationStatus.PUBLISHED) {
+          const prep = await verifyAndPreparePublish(tx, id);
+          expiresAt = prep.expiresAt;
+          retentionUntil = prep.retentionUntil;
+        }
+
+        const nextInv = await tx.invitation.update({
+          where: { id },
+          data: {
+            status: nextStatus,
+            ...(nextStatus === InvitationStatus.PUBLISHED
+              ? {
+                  publishedThemeId: existing.publishedThemeId || existing.draftThemeId,
+                  publishedAt: existing.publishedAt || new Date(),
+                  expiresAt,
+                  retentionUntil,
+                }
+              : {}),
+            moderatedById: req.user!.userId,
+            moderationReason:
+              body.reason ??
+              (nextStatus === InvitationStatus.TAKEN_DOWN_BY_ADMIN
+                ? 'Moderated by platform administrator'
+                : null),
+          },
+          select: { id: true, slug: true, title: true, status: true, moderationReason: true },
+        });
+
+        await recordAuditLog(tx, {
+          req,
+          action: 'INVITATION_STATUS_UPDATED',
+          resourceType: 'invitation',
+          resourceId: id,
+          beforeJson: { status: existing.status },
+          afterJson: { status: nextInv.status },
+          reason: body.reason ?? nextInv.moderationReason,
+        });
+
+        return nextInv;
+      }, DEFAULT_TX_OPTIONS);
+
+      if (!updated) {
+        return res.status(404).json({ error: 'NOT_FOUND', message: 'Invitation not found' });
+      }
+
+      res.json({ invitation: updated, message: `Invitation status set to ${updated.status}` });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: 'VALIDATION_ERROR', details: error.errors });
+      }
+      next(error);
+    }
+  }
+);
+
+/** DELETE /api/admin/invitations/:id — Soft-archive invitation (preserves PG immutability triggers). */
+router.delete(
+  '/invitations/:id',
+  requirePermission('invitations.moderate'),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const id = String(req.params.id);
+      if (!UUID_REGEX.test(id)) {
+        return res.status(400).json({ error: 'INVALID_ID', message: 'Invalid invitation ID' });
+      }
+
+      const archived = await prisma.$transaction(async (tx) => {
+        const existing = await tx.invitation.findUnique({ where: { id } });
+        if (!existing) return null;
+
+        const nextInv = await tx.invitation.update({
+          where: { id },
+          data: {
+            status: InvitationStatus.ARCHIVED,
+            deletedAt: existing.deletedAt ?? new Date(),
+            moderatedById: req.user!.userId,
+            moderationReason: 'Archived by administrator',
+          },
+          select: { id: true, slug: true, status: true, deletedAt: true },
+        });
+
+        await recordAuditLog(tx, {
+          req,
+          action: 'INVITATION_ARCHIVED',
+          resourceType: 'invitation',
+          resourceId: id,
+          beforeJson: { status: existing.status, deletedAt: existing.deletedAt },
+          afterJson: { status: nextInv.status, deletedAt: nextInv.deletedAt },
+        });
+
+        return nextInv;
+      }, DEFAULT_TX_OPTIONS);
+
+      if (!archived) {
+        return res.status(404).json({ error: 'NOT_FOUND', message: 'Invitation not found' });
+      }
+
+      res.json({ invitation: archived, message: 'Invitation archived cleanly' });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+// ============================================================================
+// CATALOG THEMES & STUDIO MANAGEMENT
+// ============================================================================
+
+/** GET /api/admin/themes — Filterable template catalog for Admin Dashboard & Studio. */
+router.get('/themes', requirePermission('catalog.read'), async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const category = (req.query.category as string) || '';
-    const search = (req.query.search as string) || '';
+    const category = typeof req.query.category === 'string' ? req.query.category.trim().toLowerCase() : '';
+    const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
+    const availability =
+      typeof req.query.availability === 'string' ? req.query.availability.trim().toUpperCase() : '';
+    const includeArchived = req.query.includeArchived === 'true';
 
-    const where: any = {};
+    const where: Prisma.ThemeWhereInput = {};
+    if (!includeArchived && availability !== TemplateAvailability.ARCHIVED) {
+      where.deletedAt = null;
+    }
+    if (availability && availability !== 'ALL' && availability in TemplateAvailability) {
+      where.availability = availability as TemplateAvailability;
+    }
     if (category && category !== 'all') {
-      where.category = category;
+      where.primaryContentType = { slug: category };
     }
-    if (search.trim()) {
+    if (search) {
       where.OR = [
-        { name: { contains: search.trim(), mode: 'insensitive' } },
-        { slug: { contains: search.trim(), mode: 'insensitive' } },
+        { name: { contains: search, mode: 'insensitive' } },
+        { slug: { contains: search, mode: 'insensitive' } },
+        { description: { contains: search, mode: 'insensitive' } },
       ];
     }
 
     const themes = await prisma.theme.findMany({
       where,
-      orderBy: [{ category: 'asc' }, { name: 'asc' }],
-      select: {
-        id: true,
-        name: true,
-        slug: true,
-        category: true,
-        description: true,
-        templateComponent: true,
-        previewImageUrl: true,
-        previewUrl: true,
-        defaultColors: true,
-        defaultFonts: true,
-        features: true,
-        tags: true,
-        priceTier: true,
-        priceAmount: true,
-        isActive: true,
-        isFeatured: true,
-        createdAt: true,
-        _count: { select: { invitations: true } },
-      },
+      orderBy: [{ isFeatured: 'desc' }, { updatedAt: 'desc' }],
+      include: themeInclude,
     });
 
-    res.json({
-      success: true,
-      themes,
-      total: themes.length,
-    });
+    res.json({ themes: themes.map(formatThemeResponse) });
   } catch (error) {
     next(error);
   }
 });
 
-/**
- * GET /api/admin/themes/:id
- * Retrieve single theme by ID or slug
- */
-router.get('/themes/:id', async (req: Request, res: Response, next: NextFunction) => {
+/** GET /api/admin/themes/:id/export — Export portable theme manifest JSON. */
+router.get(
+  '/themes/:id/export',
+  requirePermission('catalog.read'),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const param = String(req.params.id);
+      const theme = await prisma.theme.findFirst({
+        where: UUID_REGEX.test(param) ? { OR: [{ id: param }, { slug: param }] } : { slug: param },
+        include: themeInclude,
+      });
+
+      if (!theme) {
+        return res.status(404).json({ error: 'NOT_FOUND', message: 'Theme not found' });
+      }
+
+      const formatted = formatThemeResponse(theme);
+      res.setHeader('Content-Disposition', `attachment; filename="theme-${formatted.slug}.json"`);
+      res.json({
+        name: formatted.name,
+        slug: formatted.slug,
+        category: formatted.category,
+        description: formatted.description,
+        templateComponent: formatted.templateComponent,
+        availability: formatted.availability,
+        isActive: formatted.isActive,
+        isFeatured: formatted.isFeatured,
+        previewImageUrl: formatted.previewImageUrl,
+        defaultColors: formatted.defaultColors,
+        defaultFonts: formatted.defaultFonts,
+        features: formatted.features,
+        sampleData: formatted.sampleData,
+        priceAmount: formatted.priceAmount,
+        priceAmountUsd: formatted.priceAmountUsd,
+        currency: formatted.currency,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+/** GET /api/admin/themes/:id — Retrieve single theme by UUID or slug for Template Studio. */
+router.get('/themes/:id', requirePermission('catalog.read'), async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const { id } = req.params;
+    const param = String(req.params.id);
     const theme = await prisma.theme.findFirst({
-      where: {
-        OR: [{ id }, { slug: id }],
-      },
-      include: {
-        _count: { select: { invitations: true } },
-      },
+      where: UUID_REGEX.test(param) ? { OR: [{ id: param }, { slug: param }] } : { slug: param },
+      include: themeInclude,
     });
-
     if (!theme) {
-      return res.status(404).json({ error: 'Theme not found' });
+      return res.status(404).json({ error: 'NOT_FOUND', message: 'Theme not found' });
     }
-
-    const defaultColors: any = theme.defaultColors || {};
-    const sampleData = defaultColors?.sampleData || null;
-    const cleanColors = { ...defaultColors };
-    delete cleanColors.sampleData;
-
-    res.json({
-      success: true,
-      theme: {
-        ...theme,
-        defaultColors: cleanColors,
-        sampleData,
-      },
-    });
+    res.json({ theme: formatThemeResponse(theme) });
   } catch (error) {
     next(error);
   }
 });
 
-/**
- * PUT /api/admin/themes/:id
- * Update an existing theme's properties, styling or sample data
- */
-router.put('/themes/:id', async (req: Request, res: Response, next: NextFunction) => {
+/** POST /api/admin/themes — Create or upsert a single theme manifest with pricing & ThemeRevision. */
+router.post('/themes', requirePermission('catalog.write'), async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const { id } = req.params;
-    const parseResult = themeManifestSchema.partial().safeParse(req.body);
-    if (!parseResult.success) {
-      return res.status(400).json({
-        error: 'Validation failed',
-        errors: parseResult.error.errors.map((e) => e.message),
+    const body = validateRequest(themeManifestSchema, req.body);
+
+    const saved = await prisma.$transaction(async (tx) => {
+      const theme = await upsertThemeFromManifest(tx, body, req.user!.userId);
+      if (!theme) return null;
+      await recordAuditLog(tx, {
+        req,
+        action: 'THEME_UPSERTED',
+        resourceType: 'theme',
+        resourceId: theme.id,
+        afterJson: { slug: theme.slug, name: theme.name, version: theme.version, availability: theme.availability },
       });
+      return theme;
+    }, DEFAULT_TX_OPTIONS);
+
+    if (!saved) {
+      return res.status(400).json({ error: 'UPSERT_FAILED', message: 'Unable to save theme' });
     }
 
-    const valid = parseResult.data;
-    const existing = await prisma.theme.findFirst({
-      where: { OR: [{ id }, { slug: id }] },
-    });
-
-    if (!existing) {
-      return res.status(404).json({ error: 'Theme not found' });
-    }
-
-    // Embed sampleData into defaultColors if provided
-    let colorsToSave: any = valid.defaultColors !== undefined ? valid.defaultColors : existing.defaultColors;
-    if (valid.sampleData) {
-      colorsToSave = {
-        ...(typeof colorsToSave === 'object' && colorsToSave !== null ? colorsToSave : {}),
-        sampleData: valid.sampleData,
-      };
-    }
-
-    const updated = await prisma.theme.update({
-      where: { id: existing.id },
-      data: {
-        ...(valid.name && { name: valid.name }),
-        ...(valid.slug && { slug: valid.slug }),
-        ...(valid.category && { category: valid.category }),
-        ...(valid.description !== undefined && { description: valid.description }),
-        ...(valid.tags && { tags: valid.tags }),
-        ...(valid.templateComponent && { templateComponent: valid.templateComponent }),
-        ...(valid.previewImageUrl !== undefined && { previewImageUrl: valid.previewImageUrl }),
-        ...(valid.previewUrl !== undefined && { previewUrl: valid.previewUrl }),
-        ...(valid.defaultColors !== undefined || valid.sampleData !== undefined ? { defaultColors: colorsToSave } : {}),
-        ...(valid.defaultFonts !== undefined && { defaultFonts: valid.defaultFonts }),
-        ...(valid.features !== undefined && { features: valid.features }),
-        ...(valid.priceTier && { priceTier: valid.priceTier }),
-        ...(valid.priceAmount !== undefined && { priceAmount: valid.priceAmount }),
-        ...(valid.currency && { currency: valid.currency }),
-        ...(valid.isActive !== undefined && { isActive: valid.isActive }),
-        ...(valid.isFeatured !== undefined && { isFeatured: valid.isFeatured }),
-        updatedAt: new Date(),
-      },
-    });
-
-    res.json({
-      success: true,
-      message: 'Theme updated successfully',
-      theme: updated,
-    });
+    res.status(201).json({ theme: formatThemeResponse(saved), message: 'Theme saved successfully' });
   } catch (error) {
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ error: 'VALIDATION_ERROR', details: error.errors });
+    }
     next(error);
   }
 });
 
-/**
- * PUT /api/admin/themes/:id/toggle-active
- * Toggle theme active state
- */
-router.put('/themes/:id/toggle-active', async (req: Request, res: Response, next: NextFunction) => {
-  try {
-    const { id } = req.params;
-    const { isActive } = req.body;
+/** POST /api/admin/themes/import — Bulk import JSON manifests inside a single transaction. */
+router.post(
+  '/themes/import',
+  requirePermission('catalog.write'),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const parsed = validateRequest(bulkImportSchema, req.body);
+      const list = Array.isArray(parsed)
+        ? parsed
+        : 'themes' in parsed
+          ? parsed.themes
+          : [parsed];
 
-    const updated = await prisma.theme.update({
-      where: { id },
-      data: { isActive: Boolean(isActive) },
-      select: { id: true, name: true, isActive: true },
-    });
-
-    res.json({
-      success: true,
-      message: `Theme ${updated.isActive ? 'activated' : 'deactivated'}`,
-      theme: updated,
-    });
-  } catch (error) {
-    next(error);
-  }
-});
-
-// ============================================================================
-// TEMPLATE IMPORT & EXPORT SPECIFICATION
-// ============================================================================
-
-const themeManifestSchema = z.object({
-  name: z.string().min(2, 'Template name must be at least 2 characters').max(100),
-  slug: z.string().min(2).max(100).regex(/^[a-z0-9-]+$/, 'Slug must be lowercase alphanumeric with hyphens'),
-  category: z.enum([
-    'wedding',
-    'birthday',
-    'anniversary',
-    'baby_shower',
-    'housewarming',
-    'party',
-    'religious',
-    'family_celebration',
-    'other',
-  ], { errorMap: () => ({ message: 'Invalid category. Must be one of: wedding, birthday, anniversary, baby_shower, housewarming, party, religious, family_celebration, other' }) }),
-  description: z.string().max(500).optional().default(''),
-  tags: z.array(z.string()).optional().default([]),
-  templateComponent: z.string().min(2, 'Template component archetype is required'),
-  previewImageUrl: z.string().optional().default('/templates/default-preview.jpg'),
-  previewUrl: z.string().optional(),
-  defaultColors: z.record(z.any()).optional().default({}),
-  defaultFonts: z.record(z.any()).optional().default({}),
-  features: z.array(z.string()).optional().default(['animated_gate', 'audio_player', 'interactive_rsvp']),
-  priceTier: z.enum(['free', 'premium']).optional().default('premium'),
-  priceAmount: z.number().int().nonnegative().optional().default(49900),
-  currency: z.string().optional().default('INR'),
-  isActive: z.boolean().optional().default(true),
-  isFeatured: z.boolean().optional().default(false),
-  sampleData: z.any().optional(),
-});
-
-/**
- * POST /api/admin/themes/import
- * Import single or multiple templates via JSON manifest
- */
-router.post('/themes/import', async (req: Request, res: Response, next: NextFunction) => {
-  try {
-    let rawTemplates: any[] = [];
-
-    if (Array.isArray(req.body)) {
-      rawTemplates = req.body;
-    } else if (req.body.templates && Array.isArray(req.body.templates)) {
-      rawTemplates = req.body.templates;
-    } else if (typeof req.body === 'object' && req.body !== null) {
-      rawTemplates = [req.body];
-    } else {
-      return res.status(400).json({
-        error: 'Invalid format',
-        message: 'Request body must be a template object or an array of template objects',
-      });
-    }
-
-    if (rawTemplates.length === 0) {
-      return res.status(400).json({ error: 'No templates provided in payload' });
-    }
-
-    const importedResults: any[] = [];
-    const validationErrors: { index: number; name?: string; errors: string[] }[] = [];
-
-    for (let i = 0; i < rawTemplates.length; i++) {
-      const item = rawTemplates[i];
-      const parseResult = themeManifestSchema.safeParse(item);
-
-      if (!parseResult.success) {
-        validationErrors.push({
-          index: i + 1,
-          name: item.name || `Template #${i + 1}`,
-          errors: parseResult.error.errors.map((e) => `${e.path.join('.')}: ${e.message}`),
+      const imported = await prisma.$transaction(async (tx) => {
+        const results = [];
+        for (const item of list) {
+          const saved = await upsertThemeFromManifest(tx, item, req.user!.userId);
+          if (saved) results.push(saved);
+        }
+        await recordAuditLog(tx, {
+          req,
+          action: 'THEMES_BULK_IMPORTED',
+          resourceType: 'theme',
+          afterJson: { importedCount: results.length, slugs: results.map((t) => t.slug) },
         });
-        continue;
+        return results;
+      }, DEFAULT_TX_OPTIONS);
+
+      res.status(201).json({
+        importedCount: imported.length,
+        themes: imported.map(formatThemeResponse),
+        message: `Imported ${imported.length} theme(s)`,
+      });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: 'VALIDATION_ERROR', details: error.errors });
+      }
+      next(error);
+    }
+  }
+);
+
+/** PUT /api/admin/themes/:id — Update theme configuration, tokens, sampleData & pricing from Template Studio. */
+router.put('/themes/:id', requirePermission('catalog.write'), async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const param = String(req.params.id);
+    const body = validateRequest(themeManifestSchema, req.body);
+
+    const updated = await prisma.$transaction(async (tx) => {
+      const theme = await upsertThemeFromManifest(tx, body, req.user!.userId, param);
+      if (!theme) return null;
+      await recordAuditLog(tx, {
+        req,
+        action: 'THEME_UPDATED',
+        resourceType: 'theme',
+        resourceId: theme.id,
+        afterJson: { slug: theme.slug, name: theme.name, version: theme.version, availability: theme.availability },
+      });
+      return theme;
+    }, DEFAULT_TX_OPTIONS);
+
+    if (!updated) {
+      return res.status(404).json({ error: 'NOT_FOUND', message: 'Theme not found' });
+    }
+
+    res.json({ theme: formatThemeResponse(updated), message: 'Theme updated successfully' });
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ error: 'VALIDATION_ERROR', details: error.errors });
+    }
+    next(error);
+  }
+});
+
+/** PUT /api/admin/themes/:id/toggle-active — Toggle AVAILABLE <-> HIDDEN (or set explicit availability). */
+router.put(
+  '/themes/:id/toggle-active',
+  requirePermission('catalog.write'),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const param = String(req.params.id);
+      const updated = await prisma.$transaction(async (tx) => {
+        const existing = await tx.theme.findFirst({
+          where: UUID_REGEX.test(param) ? { OR: [{ id: param }, { slug: param }] } : { slug: param },
+        });
+        if (!existing) return null;
+
+        const nextAvailability =
+          existing.availability === TemplateAvailability.AVAILABLE
+            ? TemplateAvailability.HIDDEN
+            : TemplateAvailability.AVAILABLE;
+
+        const nextTheme = await tx.theme.update({
+          where: { id: existing.id },
+          data: {
+            availability: nextAvailability,
+            deletedAt: null,
+            version: existing.version + 1,
+          },
+          include: themeInclude,
+        });
+
+        await recordAuditLog(tx, {
+          req,
+          action: 'THEME_AVAILABILITY_UPDATED',
+          resourceType: 'theme',
+          resourceId: existing.id,
+          beforeJson: { availability: existing.availability },
+          afterJson: { availability: nextTheme.availability },
+        });
+
+        return nextTheme;
+      }, DEFAULT_TX_OPTIONS);
+
+      if (!updated) {
+        return res.status(404).json({ error: 'NOT_FOUND', message: 'Theme not found' });
       }
 
-      const valid = parseResult.data;
+      res.json({ theme: formatThemeResponse(updated), message: `Theme visibility set to ${updated.availability}` });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
 
-      let colorsToSave: any = valid.defaultColors || {};
-      if (valid.sampleData) {
-        colorsToSave = {
-          ...(typeof colorsToSave === 'object' && colorsToSave !== null ? colorsToSave : {}),
-          sampleData: valid.sampleData,
-        };
+/** PUT /api/admin/themes/:id/pricing — Update theme pricing & promotional discount rules. */
+router.put(
+  '/themes/:id/pricing',
+  requirePermission('pricing.manage'),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const param = String(req.params.id);
+      const body = validateRequest(themePricingSchema, req.body);
+
+      const result = await prisma.$transaction(async (tx) => {
+        const theme = await tx.theme.findFirst({
+          where: UUID_REGEX.test(param) ? { OR: [{ id: param }, { slug: param }] } : { slug: param },
+        });
+        if (!theme) return null;
+
+        const existingPricing = await tx.templatePricing.findUnique({
+          where: { themeId_currency: { themeId: theme.id, currency: body.currency } },
+        });
+
+        const pricing = await tx.templatePricing.upsert({
+          where: { themeId_currency: { themeId: theme.id, currency: body.currency } },
+          update: {
+            basePriceMinor: body.basePriceMinor,
+            promoDiscountType: body.promoDiscountType,
+            promoDiscountValue: body.promoDiscountValue,
+            promoStartsAt: body.promoStartsAt ? new Date(body.promoStartsAt) : null,
+            promoEndsAt: body.promoEndsAt ? new Date(body.promoEndsAt) : null,
+            isCouponEligible: body.isCouponEligible ?? true,
+            isActive: body.isActive ?? true,
+            updatedById: req.user!.userId,
+          },
+          create: {
+            themeId: theme.id,
+            currency: body.currency,
+            basePriceMinor: body.basePriceMinor,
+            promoDiscountType: body.promoDiscountType,
+            promoDiscountValue: body.promoDiscountValue,
+            promoStartsAt: body.promoStartsAt ? new Date(body.promoStartsAt) : null,
+            promoEndsAt: body.promoEndsAt ? new Date(body.promoEndsAt) : null,
+            isCouponEligible: body.isCouponEligible ?? true,
+            isActive: body.isActive ?? true,
+            updatedById: req.user!.userId,
+          },
+        });
+
+        await recordAuditLog(tx, {
+          req,
+          action: 'THEME_PRICING_UPDATED',
+          resourceType: 'template_pricing',
+          resourceId: theme.id,
+          beforeJson: existingPricing
+            ? { currency: existingPricing.currency, basePriceMinor: existingPricing.basePriceMinor }
+            : null,
+          afterJson: {
+            currency: pricing.currency,
+            basePriceMinor: pricing.basePriceMinor,
+            promoDiscountType: pricing.promoDiscountType,
+            promoDiscountValue: pricing.promoDiscountValue,
+          },
+        });
+
+        return pricing;
+      }, DEFAULT_TX_OPTIONS);
+
+      if (!result) {
+        return res.status(404).json({ error: 'NOT_FOUND', message: 'Theme not found' });
       }
 
-      // Upsert into PostgreSQL database
-      const theme = await prisma.theme.upsert({
-        where: { slug: valid.slug },
-        update: {
-          name: valid.name,
-          category: valid.category,
-          description: valid.description,
-          tags: valid.tags,
-          templateComponent: valid.templateComponent,
-          previewImageUrl: valid.previewImageUrl,
-          previewUrl: valid.previewUrl || `/templates/${valid.slug}/preview`,
-          defaultColors: colorsToSave,
-          defaultFonts: valid.defaultFonts,
-          features: valid.features,
-          priceTier: valid.priceTier,
-          priceAmount: valid.priceAmount,
-          currency: valid.currency,
-          isActive: valid.isActive,
-          isFeatured: valid.isFeatured,
-          updatedAt: new Date(),
-        },
-        create: {
-          name: valid.name,
-          slug: valid.slug,
-          category: valid.category,
-          description: valid.description,
-          tags: valid.tags,
-          templateComponent: valid.templateComponent,
-          previewImageUrl: valid.previewImageUrl,
-          previewUrl: valid.previewUrl || `/templates/${valid.slug}/preview`,
-          defaultColors: colorsToSave,
-          defaultFonts: valid.defaultFonts,
-          features: valid.features,
-          priceTier: valid.priceTier,
-          priceAmount: valid.priceAmount,
-          currency: valid.currency,
-          isActive: valid.isActive,
-          isFeatured: valid.isFeatured,
-        },
-      });
-
-      importedResults.push(theme);
+      res.json({ pricing: result, message: 'Theme pricing updated' });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: 'VALIDATION_ERROR', details: error.errors });
+      }
+      next(error);
     }
-
-    if (validationErrors.length > 0 && importedResults.length === 0) {
-      return res.status(422).json({
-        error: 'Validation failed',
-        message: 'Failed to import templates due to validation errors',
-        validationErrors,
-      });
-    }
-
-    res.json({
-      success: true,
-      message: `Successfully imported ${importedResults.length} template(s)${
-        validationErrors.length > 0 ? ` (${validationErrors.length} skipped due to errors)` : ''
-      }`,
-      importedCount: importedResults.length,
-      themes: importedResults,
-      validationErrors: validationErrors.length > 0 ? validationErrors : undefined,
-    });
-  } catch (error) {
-    next(error);
   }
-});
+);
 
-/**
- * POST /api/admin/themes
- * Create a single new template manually from admin form
- */
-router.post('/themes', async (req: Request, res: Response, next: NextFunction) => {
-  try {
-    const parseResult = themeManifestSchema.safeParse(req.body);
-    if (!parseResult.success) {
-      return res.status(400).json({
-        error: 'Validation failed',
-        errors: parseResult.error.errors.map((e) => e.message),
-      });
+/** DELETE /api/admin/themes/:id — Soft-archive theme (preserves PG immutability triggers). */
+router.delete(
+  '/themes/:id',
+  requirePermission('catalog.write'),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const param = String(req.params.id);
+      const archived = await prisma.$transaction(async (tx) => {
+        const existing = await tx.theme.findFirst({
+          where: UUID_REGEX.test(param) ? { OR: [{ id: param }, { slug: param }] } : { slug: param },
+        });
+        if (!existing) return null;
+
+        const nextTheme = await tx.theme.update({
+          where: { id: existing.id },
+          data: {
+            availability: TemplateAvailability.ARCHIVED,
+            isFeatured: false,
+            deletedAt: existing.deletedAt ?? new Date(),
+            version: existing.version + 1,
+          },
+          include: themeInclude,
+        });
+
+        await recordAuditLog(tx, {
+          req,
+          action: 'THEME_ARCHIVED',
+          resourceType: 'theme',
+          resourceId: existing.id,
+          beforeJson: { availability: existing.availability, deletedAt: existing.deletedAt },
+          afterJson: { availability: nextTheme.availability, deletedAt: nextTheme.deletedAt },
+        });
+
+        return nextTheme;
+      }, DEFAULT_TX_OPTIONS);
+
+      if (!archived) {
+        return res.status(404).json({ error: 'NOT_FOUND', message: 'Theme not found' });
+      }
+
+      res.json({ theme: formatThemeResponse(archived), message: 'Theme archived cleanly' });
+    } catch (error) {
+      next(error);
     }
-
-    const valid = parseResult.data;
-
-    let colorsToSave: any = valid.defaultColors || {};
-    if (valid.sampleData) {
-      colorsToSave = {
-        ...(typeof colorsToSave === 'object' && colorsToSave !== null ? colorsToSave : {}),
-        sampleData: valid.sampleData,
-      };
-    }
-
-    // Check slug collision
-    const existing = await prisma.theme.findUnique({
-      where: { slug: valid.slug },
-    });
-
-    if (existing) {
-      return res.status(409).json({
-        error: 'Conflict',
-        message: `A template with slug "${valid.slug}" already exists. Please choose a different slug.`,
-      });
-    }
-
-    const created = await prisma.theme.create({
-      data: {
-        name: valid.name,
-        slug: valid.slug,
-        category: valid.category,
-        description: valid.description,
-        tags: valid.tags,
-        templateComponent: valid.templateComponent,
-        previewImageUrl: valid.previewImageUrl,
-        previewUrl: valid.previewUrl || `/templates/${valid.slug}/preview`,
-        defaultColors: colorsToSave,
-        defaultFonts: valid.defaultFonts,
-        features: valid.features,
-        priceTier: valid.priceTier,
-        priceAmount: valid.priceAmount,
-        currency: valid.currency,
-        isActive: valid.isActive,
-        isFeatured: valid.isFeatured,
-      },
-    });
-
-    res.status(201).json({
-      success: true,
-      message: 'Template created successfully',
-      theme: created,
-    });
-  } catch (error) {
-    next(error);
   }
-});
+);
 
-/**
- * GET /api/admin/themes/:id/export
- * Export theme specification as standardized JSON manifest
- */
-router.get('/themes/:id/export', async (req: Request, res: Response, next: NextFunction) => {
+// ============================================================================
+// AI TEMPLATE STUDIO ENDPOINTS
+// ============================================================================
+
+/** POST /api/admin/ai/refine-prompt — Step 1 AI brief refinement. */
+router.post(
+  '/ai/refine-prompt',
+  requirePermission('catalog.write'),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { prompt, category = 'wedding' } = z
+        .object({ prompt: z.string().min(3).max(2000), category: z.string().optional() })
+        .parse(req.body);
+      const result = await refineAdminPrompt(prompt, category);
+      res.json(result);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: 'VALIDATION_ERROR', details: error.errors });
+      }
+      next(error);
+    }
+  }
+);
+
+/** POST /api/admin/ai/generate-template — Single or multi-step AI theme manifest generation. */
+router.post(
+  '/ai/generate-template',
+  requirePermission('catalog.write'),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { prompt, refinedPrompt, category = 'wedding' } = z
+        .object({
+          prompt: z.string().min(3).max(2000),
+          refinedPrompt: z.string().optional(),
+          category: z.string().optional(),
+        })
+        .parse(req.body);
+
+      const brief = refinedPrompt
+        ? { refinedPrompt, creativeDirection: null }
+        : await refineAdminPrompt(prompt, category);
+
+      const generated = await generateTemplateFromRefinedPrompt(brief.refinedPrompt, category, prompt);
+      await recordAuditLog(prisma, {
+        req,
+        action: 'AI_TEMPLATE_GENERATED',
+        resourceType: 'theme',
+        afterJson: { slug: generated.template?.slug, category },
+      });
+
+      res.json({
+        refinedPrompt: generated.refinedPrompt,
+        creativeDirection: brief.creativeDirection,
+        template: generated.template,
+        isFallback: generated.isFallback ?? false,
+      });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: 'VALIDATION_ERROR', details: error.errors });
+      }
+      next(error);
+    }
+  }
+);
+
+/** POST /api/admin/ai/adjust-template — Apply conversational design tweaks to draft manifest. */
+router.post(
+  '/ai/adjust-template',
+  requirePermission('catalog.write'),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { currentTemplate, feedback } = z
+        .object({
+          currentTemplate: z.record(z.unknown()),
+          feedback: z.string().min(2).max(2000),
+        })
+        .parse(req.body);
+      const result = await adjustTemplateWithFeedback(currentTemplate as any, feedback);
+      res.json(result);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: 'VALIDATION_ERROR', details: error.errors });
+      }
+      next(error);
+    }
+  }
+);
+
+// ============================================================================
+// FINANCE, REFUNDS, ENTITLEMENTS & AUDIT LOGS
+// ============================================================================
+
+/** GET /api/admin/orders — Order ledger directory with payment summary. */
+router.get('/orders', requirePermission('finance.refunds'), async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const { id } = req.params;
+    const statusParam = typeof req.query.status === 'string' ? req.query.status.trim().toUpperCase() : '';
+    const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
 
-    const theme = await prisma.theme.findUnique({
-      where: { id },
-    });
-
-    if (!theme) {
-      return res.status(404).json({ error: 'Theme not found' });
+    const where: Prisma.OrderWhereInput = {};
+    if (statusParam && statusParam !== 'ALL') {
+      where.status = statusParam as any;
+    }
+    if (search) {
+      where.OR = [
+        { orderNumber: { contains: search, mode: 'insensitive' } },
+        { user: { email: { contains: search, mode: 'insensitive' } } },
+        { invitation: { title: { contains: search, mode: 'insensitive' } } },
+      ];
     }
 
-    const manifest = {
-      name: theme.name,
-      slug: theme.slug,
-      category: theme.category,
-      description: theme.description || '',
-      tags: theme.tags || [],
-      templateComponent: theme.templateComponent,
-      previewImageUrl: theme.previewImageUrl,
-      previewUrl: theme.previewUrl,
-      defaultColors: theme.defaultColors || {},
-      defaultFonts: theme.defaultFonts || {},
-      features: theme.features || [],
-      priceTier: theme.priceTier,
-      priceAmount: theme.priceAmount,
-      currency: theme.currency,
-      isActive: theme.isActive,
-      isFeatured: theme.isFeatured,
-    };
-
-    res.setHeader('Content-Type', 'application/json');
-    res.setHeader('Content-Disposition', `attachment; filename="template-${theme.slug}.json"`);
-    res.json(manifest);
-  } catch (error) {
-    next(error);
-  }
-});
-
-/**
- * DELETE /api/admin/themes/:id
- * Remove template if not actively used by host invitations
- */
-router.delete('/themes/:id', async (req: Request, res: Response, next: NextFunction) => {
-  try {
-    const { id } = req.params;
-
-    const theme = await prisma.theme.findUnique({
-      where: { id },
+    const orders = await prisma.order.findMany({
+      where,
+      take: 100,
+      orderBy: { createdAt: 'desc' },
       include: {
-        _count: {
-          select: { invitations: true },
+        user: { select: { id: true, name: true, email: true } },
+        invitation: { select: { id: true, title: true, slug: true } },
+        items: { select: { themeNameSnapshot: true, finalLineMinor: true } },
+        payments: {
+          select: {
+            id: true,
+            status: true,
+            wasAppliedToOrder: true,
+            amountMinor: true,
+            refundedTotalMinor: true,
+            refundPendingMinor: true,
+          },
         },
       },
     });
 
-    if (!theme) {
-      return res.status(404).json({ error: 'Theme not found' });
-    }
-
-    if (theme._count.invitations > 0) {
-      return res.status(400).json({
-        error: 'Cannot delete active theme',
-        message: `This theme is currently used in ${theme._count.invitations} celebration invitation(s). Please deactivate it instead of deleting.`,
-      });
-    }
-
-    await prisma.theme.delete({
-      where: { id },
-    });
-
-    res.json({
-      success: true,
-      message: `Theme "${theme.name}" deleted successfully`,
-    });
+    res.json({ orders });
   } catch (error) {
     next(error);
   }
 });
 
-// ============================================================================
-// GEMINI AI TEMPLATE STUDIO ROUTES
-// ============================================================================
+/** GET /api/admin/payments — Inspect captured payments, including quarantined late captures. */
+router.get(
+  '/payments',
+  requirePermission('finance.refunds'),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const quarantinedOnly = req.query.quarantined === 'true';
+      const where: Prisma.PaymentWhereInput = {};
+      if (quarantinedOnly) {
+        where.status = PaymentStatus.CAPTURED;
+        where.wasAppliedToOrder = false;
+      }
 
-/**
- * POST /api/admin/ai/refine-prompt
- * Takes raw admin prompt, enriches and refines it with Gemini AI
- */
-router.post('/ai/refine-prompt', async (req: Request, res: Response, next: NextFunction) => {
-  try {
-    const { prompt, category = 'wedding' } = req.body;
-    if (!prompt || typeof prompt !== 'string' || !prompt.trim()) {
-      return res.status(400).json({ error: 'Prompt is required' });
+      const payments = await prisma.payment.findMany({
+        where,
+        take: 100,
+        orderBy: { createdAt: 'desc' },
+        include: {
+          user: { select: { id: true, name: true, email: true } },
+          order: { select: { id: true, orderNumber: true, status: true, invitationId: true } },
+        },
+      });
+
+      res.json({ payments });
+    } catch (error) {
+      next(error);
     }
+  }
+);
 
-    const result = await refineAdminPrompt(prompt.trim(), category);
-    res.json({
-      success: true,
-      refinedPrompt: result.refinedPrompt,
-      creativeDirection: result.creativeDirection,
+/** GET /api/admin/refunds — List recent refund requests and settlements. */
+router.get('/refunds', requirePermission('finance.refunds'), async (_req: Request, res: Response, next: NextFunction) => {
+  try {
+    const refunds = await prisma.refund.findMany({
+      take: 100,
+      orderBy: { createdAt: 'desc' },
+      include: {
+        order: {
+          select: {
+            orderNumber: true,
+            invitation: { select: { title: true, slug: true } },
+            user: { select: { name: true, email: true } },
+          },
+        },
+      },
     });
-  } catch (error: any) {
-    console.error('[AI Refine Error]', error);
-    res.status(500).json({
-      error: 'AI Refine Failed',
-      message: error.message || 'Failed to refine prompt with Gemini AI',
-    });
+    res.json({ refunds });
+  } catch (error) {
+    next(error);
   }
 });
 
-/**
- * POST /api/admin/ai/generate-template
- * Runs prompt refinement (if needed) and generates complete template manifest
- */
-router.post('/ai/generate-template', async (req: Request, res: Response, next: NextFunction) => {
+/** POST /api/admin/refunds — Initiate idempotent refund with automatic credit lot & tax credit note debit. */
+router.post('/refunds', requirePermission('finance.refunds'), async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const { prompt, refinedPrompt: existingRefined, category = 'wedding' } = req.body;
-    if (!prompt || typeof prompt !== 'string' || !prompt.trim()) {
-      return res.status(400).json({ error: 'Prompt is required' });
-    }
+    const body = validateRequest(refundInitiateSchema, req.body);
+    const idempotencyKey =
+      body.idempotencyKey || `admin-refund:${body.paymentId}:${Date.now()}`;
 
-    let refinedPrompt = existingRefined;
-    let creativeDirection: any = null;
-
-    if (!refinedPrompt) {
-      const refineRes = await refineAdminPrompt(prompt.trim(), category);
-      refinedPrompt = refineRes.refinedPrompt;
-      creativeDirection = refineRes.creativeDirection;
-    }
-
-    const result = await generateTemplateFromRefinedPrompt(
-      refinedPrompt,
-      category,
-      prompt.trim()
-    );
-
-    res.json({
-      success: true,
-      template: result.template,
-      refinedPrompt,
-      creativeDirection,
+    const result = await initiateRefund(prisma, {
+      paymentId: body.paymentId,
+      amountMinor: body.amountMinor,
+      refundScope: body.refundScope as Exclude<RefundScope, 'LATE_CAPTURE_AUTO_REFUND'>,
+      reason: body.reason,
+      idempotencyKey,
+      initiatedByAdminId: req.user!.userId,
     });
-  } catch (error: any) {
-    console.error('[AI Generate Error]', error);
-    res.status(500).json({
-      error: 'AI Generation Failed',
-      message: error.message || 'Failed to generate template with Gemini AI',
+
+    await recordAuditLog(prisma, {
+      req,
+      action: 'REFUND_INITIATED',
+      resourceType: 'refund',
+      resourceId: result.refund.id,
+      afterJson: {
+        paymentId: body.paymentId,
+        amountMinor: body.amountMinor,
+        refundScope: body.refundScope,
+        status: result.refund.status,
+      },
+      reason: body.reason,
     });
+
+    res.status(result.idempotentReplay ? 200 : 201).json(result);
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ error: 'VALIDATION_ERROR', details: error.errors });
+    }
+    next(error);
   }
 });
 
-/**
- * POST /api/admin/ai/adjust-template
- * Adjusts an existing template manifest according to admin feedback
- */
-router.post('/ai/adjust-template', async (req: Request, res: Response, next: NextFunction) => {
-  try {
-    const { currentTemplate, feedback } = req.body;
-    if (!currentTemplate || typeof currentTemplate !== 'object') {
-      return res.status(400).json({ error: 'Current template manifest is required' });
-    }
-    if (!feedback || typeof feedback !== 'string' || !feedback.trim()) {
-      return res.status(400).json({ error: 'Feedback / adjustment instructions are required' });
-    }
+/** POST /api/admin/refunds/:id/settle — Reconcile / settle a requested or processing refund. */
+router.post(
+  '/refunds/:id/settle',
+  requirePermission('finance.refunds'),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const refundId = String(req.params.id);
+      if (!UUID_REGEX.test(refundId)) {
+        return res.status(400).json({ error: 'INVALID_ID', message: 'Invalid refund ID' });
+      }
+      const body = validateRequest(refundSettleSchema, req.body);
 
-    const result = await adjustTemplateWithFeedback(currentTemplate, feedback.trim());
-    res.json({
-      success: true,
-      updatedTemplate: result.updatedTemplate,
-      changesSummary: result.changesSummary,
+      const result = await settleRefundWebhook(prisma, {
+        refundId,
+        succeeded: body.succeeded,
+        gatewayRefundId: body.gatewayRefundId ?? null,
+        failureReason: body.failureReason ?? null,
+      });
+
+      await recordAuditLog(prisma, {
+        req,
+        action: 'REFUND_SETTLED',
+        resourceType: 'refund',
+        resourceId: refundId,
+        afterJson: result,
+        reason: body.failureReason ?? null,
+      });
+
+      res.json(result);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: 'VALIDATION_ERROR', details: error.errors });
+      }
+      next(error);
+    }
+  }
+);
+
+/** POST /api/admin/entitlements/:id/adjust — Grant immutable zero-cash entitlement waiver or override. */
+router.post(
+  '/entitlements/:id/adjust',
+  requirePermission('finance.adjustments'),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const entitlementId = String(req.params.id);
+      if (!UUID_REGEX.test(entitlementId)) {
+        return res.status(400).json({ error: 'INVALID_ID', message: 'Invalid entitlement ID' });
+      }
+      const body = validateRequest(adjustmentSchema, req.body);
+
+      const adjustment = await applyZeroCashEntitlementAdjustment(prisma, {
+        invitationId: body.invitationId,
+        entitlementId,
+        adminUserId: req.user!.userId,
+        adjustmentType: body.adjustmentType,
+        afterRequiredBackingMinor: body.afterRequiredBackingMinor,
+        reason: body.reason,
+      });
+
+      await recordAuditLog(prisma, {
+        req,
+        action: 'ENTITLEMENT_ADJUSTED',
+        resourceType: 'invitation_entitlement',
+        resourceId: entitlementId,
+        afterJson: {
+          invitationId: body.invitationId,
+          adjustmentType: body.adjustmentType,
+          afterRequiredBackingMinor: body.afterRequiredBackingMinor,
+        },
+        reason: body.reason,
+      });
+
+      res.status(201).json({ adjustment });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: 'VALIDATION_ERROR', details: error.errors });
+      }
+      next(error);
+    }
+  }
+);
+
+/** POST /api/admin/invitations/:id/comp-entitlement — Grant audited complimentary entitlement for an invitation. */
+router.post(
+  '/invitations/:id/comp-entitlement',
+  requirePermission('finance.adjustments'),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const id = String(req.params.id);
+      if (!UUID_REGEX.test(id)) {
+        return res.status(400).json({ error: 'INVALID_ID', message: 'Invalid invitation ID' });
+      }
+      const body = validateRequest(
+        z.object({
+          reason: z.string().trim().min(5, 'Reason must be at least 5 characters').max(500),
+          themeId: z.string().uuid().optional(),
+        }),
+        req.body
+      );
+
+      const result = await prisma.$transaction(async (tx) => {
+        const inv = await tx.invitation.findFirst({ where: { id, deletedAt: null } });
+        if (!inv) return null;
+        const targetThemeId = body.themeId || inv.draftThemeId;
+        const existingActive = await tx.invitationEntitlement.findFirst({
+          where: { invitationId: id, themeId: targetThemeId, status: 'ACTIVE' },
+        });
+        const ent =
+          existingActive ||
+          (await tx.invitationEntitlement.create({
+            data: {
+              invitationId: id,
+              themeId: targetThemeId,
+              userId: inv.userId,
+              sourceType: 'ADMIN_COMP',
+              status: 'ACTIVE',
+              requiredBackingMinor: 0,
+              shortfallMinor: 0,
+              currency: 'INR',
+            },
+          }));
+        await recordAuditLog(tx, {
+          req,
+          action: 'ADMIN_COMP_GRANTED',
+          resourceType: 'invitation_entitlement',
+          resourceId: ent.id,
+          afterJson: { invitationId: id, themeId: targetThemeId, sourceType: ent.sourceType },
+          reason: body.reason,
+        });
+        return ent;
+      }, DEFAULT_TX_OPTIONS);
+
+      if (!result) {
+        return res.status(404).json({ error: 'NOT_FOUND', message: 'Invitation not found' });
+      }
+      return res.status(201).json({ success: true, entitlement: result });
+    } catch (error) {
+      return next(error);
+    }
+  }
+);
+
+/** GET /api/admin/audit-logs — Read immutable audit trail across admin actions. */
+router.get('/audit-logs', requirePermission('audit.read'), async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const resourceType = typeof req.query.resourceType === 'string' ? req.query.resourceType.trim() : '';
+    const action = typeof req.query.action === 'string' ? req.query.action.trim() : '';
+    const rawLimit = Number(req.query.limit ?? 50);
+    const take = Number.isFinite(rawLimit) ? Math.min(Math.max(1, rawLimit), 100) : 50;
+
+    const where: Prisma.AuditLogWhereInput = {};
+    if (resourceType) where.resourceType = resourceType;
+    if (action) where.action = action;
+
+    const logs = await prisma.auditLog.findMany({
+      where,
+      take,
+      orderBy: { createdAt: 'desc' },
     });
-  } catch (error: any) {
-    console.error('[AI Adjust Error]', error);
-    res.status(500).json({
-      error: 'AI Adjustment Failed',
-      message: error.message || 'Failed to adjust template with Gemini AI',
-    });
+
+    res.json({ logs });
+  } catch (error) {
+    next(error);
   }
 });
 

@@ -15,6 +15,12 @@ const OCCASION_TYPES = [
 ];
 
 const TEMPLATE_NAMES: Record<string, string> = {
+  'royal-jaipur': 'Royal Jaipur (Master Wedding)',
+  'udaipur-editorial': 'Udaipur Editorial (Luxury Couture)',
+  'bhangra-mela': 'Patiala Di Baraat (Punjabi Mela)',
+  'temple-kanjeevaram': 'Kanchipuram Sanctuary (Temple Silk)',
+  'mughal-charbagh': 'Noor-e-Charbagh (Moonlit Courtyard)',
+  'kalamkari-atelier': 'Pichwai & Kalamkari Atelier',
   'art-deco-noir': 'Art Deco Noir',
   'imperial-burgundy': 'Imperial Burgundy',
   'botanical-romance': 'Botanical Romance',

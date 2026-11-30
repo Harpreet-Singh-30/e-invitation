@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+import { isAdminRole } from '@invitehub/shared';
 import { useAuth } from '../../contexts/AuthContext';
 
 export default function AdminLogin() {
   const navigate = useNavigate();
-  const { login } = useAuth();
+  const { login, logout } = useAuth();
   const [formData, setFormData] = useState({
     email: '',
     password: '',
@@ -18,12 +19,10 @@ export default function AdminLogin() {
     setError('');
 
     try {
-      await login(formData.email, formData.password);
-      // Read updated user from localStorage
-      const stored = localStorage.getItem('user');
-      const user = stored ? JSON.parse(stored) : null;
+      const authenticatedUser = await login(formData.email, formData.password);
 
-      if (user?.role !== 'admin') {
+      if (!isAdminRole(authenticatedUser?.role)) {
+        await logout();
         setError('Access denied: This account does not have administrator privileges.');
         return;
       }
@@ -33,25 +32,16 @@ export default function AdminLogin() {
       console.error('Admin login failed:', err);
       setError(
         err.response?.data?.message ||
-        err.message ||
-        'Invalid email or password. Please verify admin credentials.'
+          err.message ||
+          'Invalid email or password. Please verify admin credentials.'
       );
     } finally {
       setLoading(false);
     }
   };
 
-  const handleFillDemoAdmin = () => {
-    setFormData({
-      email: 'admin@wedding-saas.com',
-      password: 'admin123',
-    });
-    setError('');
-  };
-
   return (
     <div className="min-h-screen bg-slate-950 flex flex-col justify-center py-12 sm:px-6 lg:px-8 font-sans text-slate-100 relative overflow-hidden select-none">
-      {/* Background radial ambient glow */}
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[500px] bg-gradient-to-b from-amber-500/10 via-rose-500/5 to-transparent blur-3xl pointer-events-none" />
 
       <div className="sm:mx-auto sm:w-full sm:max-w-md relative z-10 text-center">
@@ -59,10 +49,10 @@ export default function AdminLogin() {
           <span className="text-3xl">🛡️</span>
         </div>
         <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
-          InviteHub Master Admin
+          InviteHub Admin Console
         </h1>
         <p className="mt-2 text-sm text-slate-400">
-          Centralized management console for platform operations
+          Sign in with an authorized administrator account
         </p>
       </div>
 
@@ -77,26 +67,36 @@ export default function AdminLogin() {
 
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+              <label
+                htmlFor="admin-email"
+                className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5"
+              >
                 Admin Email Address
               </label>
               <input
+                id="admin-email"
                 type="email"
                 required
+                autoComplete="username"
                 value={formData.email}
                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                 className="w-full px-4 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-transparent transition"
-                placeholder="admin@wedding-saas.com"
+                placeholder="you@company.com"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
-                Master Password
+              <label
+                htmlFor="admin-password"
+                className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5"
+              >
+                Password
               </label>
               <input
+                id="admin-password"
                 type="password"
                 required
+                autoComplete="current-password"
                 value={formData.password}
                 onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                 className="w-full px-4 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-transparent transition"
@@ -122,19 +122,6 @@ export default function AdminLogin() {
               )}
             </button>
           </form>
-
-          {/* Quick 1-Click Fill Pill */}
-          <div className="mt-6 pt-5 border-t border-slate-800 text-center">
-            <p className="text-xs text-slate-500 mb-2 font-mono">Quick Development Access:</p>
-            <button
-              type="button"
-              onClick={handleFillDemoAdmin}
-              className="px-3.5 py-1.5 bg-slate-800/80 hover:bg-slate-700 border border-slate-700 rounded-full text-xs text-amber-300 font-mono transition flex items-center justify-center gap-1.5 mx-auto"
-            >
-              <span>🔑</span>
-              <span>Fill Admin: admin@wedding-saas.com</span>
-            </button>
-          </div>
 
           <div className="mt-6 text-center">
             <Link

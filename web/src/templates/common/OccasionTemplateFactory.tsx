@@ -63,7 +63,7 @@ export interface ThemedTemplateConfig {
 
 export function createThemedTemplate(config: ThemedTemplateConfig) {
   return function ThemedOccasionTemplate({ data }: { data: any }) {
-    const isThumbnail = Boolean(data?._isThumbnail || data?.options?.intro === false);
+    const isThumbnail = Boolean(data?._isThumbnail || data?.options?.intro === false || data?.previewOpened);
     const [opened, setOpened] = useState(isThumbnail);
     const [isPlaying, setIsPlaying] = useState(false);
     const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -72,8 +72,14 @@ export function createThemedTemplate(config: ThemedTemplateConfig) {
     const [rsvpOption, setRsvpOption] = useState('');
     const playerRef = useRef<ReturnType<typeof createAmbientPlayer> | null>(null);
 
-    const hostName = data?.couple?.groom || config.defaultData.groom;
-    const coHostName = data?.couple?.bride || config.defaultData.bride;
+    useEffect(() => {
+      if (data?._isThumbnail || data?.options?.intro === false || data?.previewOpened) {
+        setOpened(true);
+      }
+    }, [data?._isThumbnail, data?.options?.intro, data?.previewOpened]);
+
+    const hostName = data?.couple ? (data.couple.groom || config.defaultData.groom) : config.defaultData.groom;
+    const coHostName = data?.couple ? (data.couple.bride || '') : config.defaultData.bride;
     const tagline = data?.couple?.tagline || config.defaultData.tagline;
     const message = data?.message || config.defaultData.message;
 

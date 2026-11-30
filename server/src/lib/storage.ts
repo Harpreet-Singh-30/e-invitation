@@ -1,6 +1,9 @@
 import path from 'path';
 import fs from 'fs';
 import { nanoid } from 'nanoid';
+import jwt from 'jsonwebtoken';
+import { validateUploadedMedia, type SupportedUploadMime } from './mediaValidation';
+import { getEnvConfig } from '../config/env';
 
 export interface UploadResult {
   url: string;
@@ -15,29 +18,95 @@ export interface UploadOptions {
   originalFilename?: string;
   mimeType: string;
   folder?: string;
+  fixedFilename?: string;
+  allowVideo?: boolean;
+  skipValidation?: boolean;
+  maxBytes?: number;
 }
 
-const LOCAL_UPLOADS_DIR = process.env.UPLOAD_DIR || (process.env.VERCEL ? '/tmp/uploads' : path.join(process.cwd(), 'uploads'));
+export interface DirectUploadTokenClaims {
+  purpose: 'media_direct_upload';
+  assetId: string;
+  invitationId: string;
+  userId: string;
+  filename: string;
+  mimeType: SupportedUploadMime;
+  maxBytes: number;
+}
 
-// Ensure local directory exists for fallback
+export function getLocalUploadsDir(): string {
+  return process.env.UPLOAD_DIR || (process.env.VERCEL ? '/tmp/uploads' : path.join(process.cwd(), 'uploads'));
+}
+
 try {
-  if (!fs.existsSync(LOCAL_UPLOADS_DIR)) {
-    fs.mkdirSync(LOCAL_UPLOADS_DIR, { recursive: true });
+  const dir = getLocalUploadsDir();
+  if (!fs.existsSync(dir)) {
+    fs.mkdirSync(dir, { recursive: true });
   }
 } catch {
   // Read-only serverless environment
 }
 
-/**
- * Upload file to configured storage provider (Supabase Storage, Cloudinary, or Local Disk fallback)
- */
+export function generateDirectUploadToken(claims: Omit<DirectUploadTokenClaims, 'purpose'>, ttlSeconds = 900): string {
+  const env = getEnvConfig();
+  return jwt.sign({ ...claims, purpose: 'media_direct_upload' }, env.JWT_SECRET, { expiresIn: ttlSeconds });
+}
+
+export function verifyDirectUploadToken(token: string): DirectUploadTokenClaims {
+  const env = getEnvConfig();
+  const decoded = jwt.verify(token, env.JWT_SECRET) as DirectUploadTokenClaims;
+  if (!decoded || decoded.purpose !== 'media_direct_upload') {
+    throw new Error('INVALID_UPLOAD_TOKEN');
+  }
+  return decoded;
+}
+
+/** Report active storage provider capabilities honestly (Supabase Storage vs Cloudinary vs Local Disk + ffmpeg). */
+export function getStorageProviderCapabilities() {
+  const supabaseConfigured = Boolean(
+    process.env.SUPABASE_URL && (process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_KEY)
+  );
+  const cloudinaryConfigured = Boolean(process.env.CLOUDINARY_CLOUD_NAME && process.env.CLOUDINARY_UPLOAD_PRESET);
+  return {
+    activeProvider: supabaseConfigured ? 'supabase' : cloudinaryConfigured ? 'cloudinary' : 'local',
+    supportsSignedDirectUpload: true,
+    supabaseConfigured,
+    cloudinaryConfigured,
+    localDiskDir: getLocalUploadsDir(),
+  };
+}
+
+/** Upload validated binary payload (or pre-processed variant artifact) to active storage backend. */
 export async function uploadMedia(options: UploadOptions): Promise<UploadResult> {
-  const { buffer, originalFilename = 'file', mimeType, folder = 'invitations' } = options;
-  const ext = path.extname(originalFilename) || (mimeType === 'image/png' ? '.png' : mimeType === 'image/webp' ? '.webp' : '.jpg');
-  const uniqueName = `${nanoid(16)}${ext}`;
+  const {
+    buffer,
+    originalFilename = 'file',
+    mimeType,
+    folder = 'invitations',
+    fixedFilename,
+    allowVideo = false,
+    skipValidation = false,
+    maxBytes,
+  } = options;
+
+  let canonicalMime = mimeType;
+  let ext = path.extname(originalFilename || '').toLowerCase() || '';
+  if (!skipValidation) {
+    const validated = validateUploadedMedia({
+      buffer,
+      mimeType,
+      originalFilename,
+      maxBytes: maxBytes ?? getEnvConfig().MAX_FILE_SIZE,
+      allowVideo,
+    });
+    canonicalMime = validated.mimeType;
+    ext = validated.extension;
+  }
+
+  const uniqueName = fixedFilename || `${nanoid(16)}${ext}`;
   const storagePath = `${folder}/${uniqueName}`;
 
-  // 1. Check for Supabase Storage (Free 1GB tier)
+  // 1. Supabase Storage
   const supabaseUrl = process.env.SUPABASE_URL;
   const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_KEY;
   const supabaseBucket = process.env.SUPABASE_STORAGE_BUCKET || 'invitation-assets';
@@ -52,7 +121,7 @@ export async function uploadMedia(options: UploadOptions): Promise<UploadResult>
         headers: {
           Authorization: `Bearer ${supabaseKey}`,
           apikey: supabaseKey,
-          'Content-Type': mimeType,
+          'Content-Type': canonicalMime,
           'x-upsert': 'true',
         },
         body: buffer,
@@ -64,27 +133,26 @@ export async function uploadMedia(options: UploadOptions): Promise<UploadResult>
           url: publicUrl,
           filename: uniqueName,
           size: buffer.length,
-          mimeType,
+          mimeType: canonicalMime,
           provider: 'supabase',
         };
-      } else {
-        const errText = await res.text();
-        console.warn(`Supabase storage upload failed (${res.status}): ${errText}. Falling back to local disk.`);
       }
+      const errText = await res.text();
+      console.warn(`Supabase storage upload failed (${res.status}): ${errText}. Falling back to local disk.`);
     } catch (err) {
       console.warn('Supabase storage error, falling back to local disk:', err);
     }
   }
 
-  // 2. Check for Cloudinary (Free 25GB tier)
+  // 2. Cloudinary
   const cloudinaryCloud = process.env.CLOUDINARY_CLOUD_NAME;
   const cloudinaryPreset = process.env.CLOUDINARY_UPLOAD_PRESET;
 
   if (cloudinaryCloud && cloudinaryPreset) {
     try {
       const formData = new FormData();
-      const blob = new Blob([buffer], { type: mimeType });
-      formData.append('file', blob, originalFilename);
+      const blob = new Blob([buffer], { type: canonicalMime });
+      formData.append('file', blob, `${nanoid(8)}${ext}`);
       formData.append('upload_preset', cloudinaryPreset);
       formData.append('folder', folder);
 
@@ -94,12 +162,12 @@ export async function uploadMedia(options: UploadOptions): Promise<UploadResult>
       });
 
       if (res.ok) {
-        const data = await res.json() as any;
+        const data = (await res.json()) as any;
         return {
           url: data.secure_url || data.url,
           filename: uniqueName,
           size: buffer.length,
-          mimeType,
+          mimeType: canonicalMime,
           provider: 'cloudinary',
         };
       }
@@ -108,23 +176,54 @@ export async function uploadMedia(options: UploadOptions): Promise<UploadResult>
     }
   }
 
-  // 3. Fallback: Local Disk Storage
-  const localTarget = path.join(LOCAL_UPLOADS_DIR, uniqueName);
+  // 3. Local Disk
+  const dir = getLocalUploadsDir();
+  if (!fs.existsSync(dir)) {
+    fs.mkdirSync(dir, { recursive: true });
+  }
+  const localTarget = path.join(dir, path.basename(uniqueName));
   await fs.promises.writeFile(localTarget, buffer);
 
   return {
-    url: `/uploads/${uniqueName}`,
-    filename: uniqueName,
+    url: `/uploads/${path.basename(uniqueName)}`,
+    filename: path.basename(uniqueName),
     size: buffer.length,
-    mimeType,
+    mimeType: canonicalMime,
     provider: 'local',
   };
 }
 
-/**
- * Delete a media file from storage
- */
-export async function deleteMedia(filename: string, folder = 'invitations'): Promise<boolean> {
+/** Issue a direct-to-storage signed upload instruction (Supabase signed URL if available, else app-signed PUT). */
+export async function issueSignedDirectUploadTarget(input: {
+  assetId: string;
+  invitationId: string;
+  userId: string;
+  mimeType: SupportedUploadMime;
+  ext: string;
+  maxBytes: number;
+  folder: string;
+}): Promise<{
+  provider: 'supabase' | 'local';
+  filename: string;
+  storageKey: string;
+  uploadUrl: string;
+  method: 'PUT';
+  headers: Record<string, string>;
+  publicUrl: string;
+  uploadToken: string;
+}> {
+  const filename = `${nanoid(16)}${input.ext}`;
+  const storageKey = `${input.invitationId}/${filename}`;
+  const storagePath = `${input.folder}/${filename}`;
+  const uploadToken = generateDirectUploadToken({
+    assetId: input.assetId,
+    invitationId: input.invitationId,
+    userId: input.userId,
+    filename,
+    mimeType: input.mimeType,
+    maxBytes: input.maxBytes,
+  });
+
   const supabaseUrl = process.env.SUPABASE_URL;
   const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_KEY;
   const supabaseBucket = process.env.SUPABASE_STORAGE_BUCKET || 'invitation-assets';
@@ -132,7 +231,60 @@ export async function deleteMedia(filename: string, folder = 'invitations'): Pro
   if (supabaseUrl && supabaseKey) {
     try {
       const cleanUrl = supabaseUrl.replace(/\/+$/, '');
-      const storagePath = `${folder}/${filename}`;
+      const signRes = await fetch(`${cleanUrl}/storage/v1/object/upload/sign/${supabaseBucket}/${storagePath}`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${supabaseKey}`,
+          apikey: supabaseKey,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({}),
+      });
+      if (signRes.ok) {
+        const signJson = (await signRes.json()) as { url?: string; signedURL?: string };
+        const signedRel = signJson.url || signJson.signedURL;
+        if (signedRel) {
+          const uploadUrl = signedRel.startsWith('http') ? signedRel : `${cleanUrl}/storage/v1${signedRel}`;
+          return {
+            provider: 'supabase',
+            filename,
+            storageKey,
+            uploadUrl,
+            method: 'PUT',
+            headers: { 'Content-Type': input.mimeType },
+            publicUrl: `${cleanUrl}/storage/v1/object/public/${supabaseBucket}/${storagePath}`,
+            uploadToken,
+          };
+        }
+      }
+    } catch {
+      // Fallback cleanly to app-signed direct upload
+    }
+  }
+
+  return {
+    provider: 'local',
+    filename,
+    storageKey,
+    uploadUrl: `/api/host/invitations/${input.invitationId}/media/direct-upload?token=${encodeURIComponent(uploadToken)}`,
+    method: 'PUT',
+    headers: { 'Content-Type': input.mimeType },
+    publicUrl: `/uploads/${filename}`,
+    uploadToken,
+  };
+}
+
+/** Delete a media file from storage */
+export async function deleteMedia(filename: string, folder = 'invitations'): Promise<boolean> {
+  const safeName = path.basename(filename);
+  const supabaseUrl = process.env.SUPABASE_URL;
+  const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_KEY;
+  const supabaseBucket = process.env.SUPABASE_STORAGE_BUCKET || 'invitation-assets';
+
+  if (supabaseUrl && supabaseKey) {
+    try {
+      const cleanUrl = supabaseUrl.replace(/\/+$/, '');
+      const storagePath = `${folder}/${safeName}`;
       const deleteEndpoint = `${cleanUrl}/storage/v1/object/${supabaseBucket}/${storagePath}`;
 
       await fetch(deleteEndpoint, {
@@ -142,15 +294,13 @@ export async function deleteMedia(filename: string, folder = 'invitations'): Pro
           apikey: supabaseKey,
         },
       });
-      return true;
     } catch (err) {
       console.warn('Supabase delete error:', err);
     }
   }
 
-  // Fallback to local
   try {
-    const localTarget = path.join(LOCAL_UPLOADS_DIR, filename);
+    const localTarget = path.join(getLocalUploadsDir(), safeName);
     if (fs.existsSync(localTarget)) {
       await fs.promises.unlink(localTarget);
     }
@@ -159,4 +309,3 @@ export async function deleteMedia(filename: string, folder = 'invitations'): Pro
     return false;
   }
 }
-

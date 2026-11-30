@@ -1,5 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
+import { isAdminRole } from '@invitehub/shared';
 import { verifyAccessToken, JWTPayload } from '../lib/jwt';
+import { prisma } from '../lib/prisma';
 
 /**
  * Authentication Middleware
@@ -12,6 +14,7 @@ declare global {
   namespace Express {
     interface Request {
       user?: JWTPayload;
+      userPermissions?: string[];
     }
   }
 }
@@ -100,9 +103,9 @@ export function requireRole(allowedRoles: string[]) {
     }
     
     const userRole = req.user.role;
-    
-    // Admin bypasses all role checks
-    if (userRole === 'admin') {
+
+    // Any verified administrative role bypasses basic role checks until granular RBAC lands in Phase 3
+    if (isAdminRole(userRole)) {
       return next();
     }
     
@@ -114,6 +117,81 @@ export function requireRole(allowedRoles: string[]) {
     }
     
     next();
+  };
+}
+
+export interface StaffAssignmentLike {
+  role: {
+    key: string;
+    isStaffRole?: boolean;
+    rolePermissions: Array<{ permission: { key: string } }>;
+  };
+}
+
+/** Pure RBAC permission evaluator shared by HTTP middleware and unit tests. */
+export function evaluateStaffPermissions(
+  assignments: StaffAssignmentLike[],
+  requiredPermission: string
+): { allowed: boolean; permissions: string[]; isSuperAdmin: boolean } {
+  const staffAssignments = assignments.filter((a) => a.role.isStaffRole !== false);
+  const isSuperAdmin = staffAssignments.some((a) => a.role.key === 'SUPER_ADMIN');
+  const permSet = new Set<string>();
+  for (const assignment of staffAssignments) {
+    for (const rp of assignment.role.rolePermissions) {
+      permSet.add(rp.permission.key);
+    }
+  }
+  const permissions = Array.from(permSet);
+  return {
+    allowed: isSuperAdmin || permSet.has(requiredPermission),
+    permissions,
+    isSuperAdmin,
+  };
+}
+
+/**
+ * Middleware: Enforce granular v6.1 RBAC permission (`role_permissions` -> `permissions.key`).
+ * `SUPER_ADMIN` holds full administrative authority across all modules.
+ */
+export function requirePermission(permissionKey: string) {
+  return async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({
+          error: 'UNAUTHORIZED',
+          message: 'User not authenticated',
+        });
+      }
+
+      const assignments = await prisma.userRole.findMany({
+        where: { userId: req.user.userId },
+        include: {
+          role: {
+            select: {
+              key: true,
+              isStaffRole: true,
+              rolePermissions: {
+                include: { permission: { select: { key: true } } },
+              },
+            },
+          },
+        },
+      });
+
+      const evaluated = evaluateStaffPermissions(assignments, permissionKey);
+      req.userPermissions = evaluated.permissions;
+
+      if (evaluated.allowed) {
+        return next();
+      }
+
+      return res.status(403).json({
+        error: 'FORBIDDEN_PERMISSION',
+        message: `Missing required permission: ${permissionKey}`,
+      });
+    } catch (error) {
+      return next(error);
+    }
   };
 }
 

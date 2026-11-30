@@ -1,0 +1,180 @@
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400&family=Nunito+Sans:wght@400;600;700&display=swap');
+
+.ih-temple-kanjeevaram {
+  --tk-bg: #fbf6ec;
+  --tk-bg-alt: #f3ead8;
+  --tk-surface: #fffdf7;
+  --tk-primary: #8b1e24;
+  --tk-zari: #b8860b;
+  --tk-leaf: #2d5a36;
+  --tk-ink: #2a1a14;
+  --tk-muted: #685549;
+  --tk-border: rgba(184, 134, 11, 0.35);
+  background: var(--tk-bg);
+  color: var(--tk-ink);
+  font-family: 'Nunito Sans', -apple-system, sans-serif;
+  min-height: 100vh;
+  position: relative;
+  overflow-x: clip;
+}
+
+.ih-temple-kanjeevaram:not([data-entered="true"]) {
+  height: 100dvh;
+  min-height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+}
+
+.template-preview-container .ih-temple-kanjeevaram:not([data-entered="true"]) {
+  height: min(780px, calc(100dvh - 185px));
+  min-height: min(780px, calc(100dvh - 185px));
+  max-height: min(780px, calc(100dvh - 185px));
+}
+
+.mobile-preview-body .ih-temple-kanjeevaram:not([data-entered="true"]),
+.desktop-preview-body .ih-temple-kanjeevaram:not([data-entered="true"]) {
+  height: 100dvh;
+  min-height: 100dvh;
+  max-height: 100dvh;
+}
+
+.mobile-preview-body .ih-temple-kanjeevaram .tk-watermark {
+  display: none;
+}
+
+/* Presets */
+.ih-temple-kanjeevaram[data-theme="royal-blue-silver"],
+.ih-temple-kanjeevaram[data-theme="peacock-brass"] {
+  --tk-primary: #144d53;
+  --tk-zari: #b8860b;
+  --tk-bg: #f6f9f8;
+  --tk-bg-alt: #e7f0ee;
+}
+
+.ih-temple-kanjeevaram[data-theme="emerald-champagne"],
+.ih-temple-kanjeevaram[data-theme="sandalwood-leaf"] {
+  --tk-primary: #2d5a36;
+  --tk-zari: #9c7224;
+  --tk-bg: #f9f6ee;
+  --tk-bg-alt: #ede7d6;
+}
+
+.ih-temple-kanjeevaram[data-theme="blush-rosegold"],
+.ih-temple-kanjeevaram[data-theme="lotus-silk"] {
+  --tk-primary: #992b49;
+  --tk-zari: #b57b5b;
+  --tk-bg: #fdf6f5;
+  --tk-bg-alt: #f7e9e7;
+}
+
+.ih-temple-kanjeevaram .tk-cinzel {
+  font-family: 'Cinzel', Georgia, serif;
+}
+
+.ih-temple-kanjeevaram .tk-serif {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+}
+
+.ih-temple-kanjeevaram .tk-watermark {
+  position: fixed;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 95;
+  padding: 0.25rem 0.85rem;
+  border-radius: 999px;
+  background: #2a1a14;
+  color: #f4d88a;
+  border: 1px solid var(--tk-zari);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+
+/* Carved Rosewood Chettinad Gate */
+.ih-temple-kanjeevaram .tk-gate {
+  position: relative;
+  height: 100%;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at center, #5c2614 0%, #2a140d 72%, #1a0b06 100%);
+  color: #fbf6ec;
+  overflow: hidden;
+}
+
+.ih-temple-kanjeevaram .tk-gate-panel {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(184, 134, 11, 0.06) 0px,
+    rgba(184, 134, 11, 0.06) 2px,
+    transparent 2px,
+    transparent 36px
+  );
+  transition: transform 0.7s cubic-bezier(0.7, 0, 0.2, 1);
+  z-index: 2;
+}
+
+.ih-temple-kanjeevaram .tk-gate-panel.is-left { left: 0; border-right: 2px solid rgba(184, 134, 11, 0.45); }
+.ih-temple-kanjeevaram .tk-gate-panel.is-right { right: 0; border-left: 2px solid rgba(184, 134, 11, 0.45); }
+.ih-temple-kanjeevaram .tk-gate.is-opening .tk-gate-panel.is-left { transform: translateX(-100%); }
+.ih-temple-kanjeevaram .tk-gate.is-opening .tk-gate-panel.is-right { transform: translateX(100%); }
+
+@keyframes tk-flicker {
+  0%, 100% { opacity: 0.92; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.06); }
+}
+
+.ih-temple-kanjeevaram .tk-flame {
+  transform-origin: center;
+  animation: tk-flicker 2.6s ease-in-out infinite;
+}
+
+.ih-temple-kanjeevaram .tk-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.78rem 1.55rem;
+  border-radius: 8px;
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  transition: all 0.25s ease;
+  cursor: pointer;
+}
+
+.ih-temple-kanjeevaram .tk-btn-zari {
+  background: linear-gradient(135deg, #d4af37, var(--tk-zari));
+  color: #211208;
+  box-shadow: 0 8px 20px -6px rgba(184, 134, 11, 0.45);
+}
+
+.ih-temple-kanjeevaram .tk-btn-kumkum {
+  background: var(--tk-primary);
+  color: #fffdf7;
+}
+
+.ih-temple-kanjeevaram .tk-btn-outline {
+  border: 1.5px solid var(--tk-zari);
+  color: var(--tk-primary);
+  background: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ih-temple-kanjeevaram .tk-flame {
+    animation: none !important;
+  }
+  .ih-temple-kanjeevaram .tk-gate-panel {
+    transition: none !important;
+  }
+}
+

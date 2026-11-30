@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { Suspense, useState, useEffect, useMemo } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import api from '../../lib/api';
 import { resolveTemplate, registerThemeInCatalog } from '../../templates/registry';
@@ -1322,7 +1322,9 @@ export default function TemplateStudio() {
                     className="min-h-full w-full bg-slate-950 text-slate-100 overflow-x-hidden"
                   >
                     {RenderedTemplateComponent ? (
-                      <RenderedTemplateComponent data={adaptedPreviewData} />
+                      <Suspense fallback={<div className="p-8 text-center text-xs text-slate-400">Loading template...</div>}>
+                        <RenderedTemplateComponent data={adaptedPreviewData} />
+                      </Suspense>
                     ) : (
                       <div className="p-8 text-center text-slate-400">
                         <p className="text-base font-bold text-rose-400">Archetype Component Not Found</p>
@@ -1339,7 +1341,9 @@ export default function TemplateStudio() {
                 className="w-full h-full max-w-4xl bg-slate-950 border border-slate-800 rounded-2xl shadow-2xl overflow-y-auto transform-gpu relative isolate"
               >
                 {RenderedTemplateComponent ? (
-                  <RenderedTemplateComponent data={adaptedPreviewData} />
+                  <Suspense fallback={<div className="p-8 text-center text-xs text-slate-400">Loading template...</div>}>
+                    <RenderedTemplateComponent data={adaptedPreviewData} />
+                  </Suspense>
                 ) : (
                   <div className="p-8 text-center text-slate-400">
                     <p className="text-base font-bold text-rose-400">Archetype Component Not Found</p>

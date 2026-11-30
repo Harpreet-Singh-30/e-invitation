@@ -1,0 +1,263 @@
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,600&family=Plus+Jakarta+Sans:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap');
+
+.ih-udaipur-editorial {
+  --ue-bg: #faf7f2;
+  --ue-bg-alt: #f2ece1;
+  --ue-surface: #ffffff;
+  --ue-ink: #181512;
+  --ue-muted: #665e55;
+  --ue-accent: #9a743b;
+  --ue-accent-soft: #d9c39b;
+  --ue-border: rgba(24, 21, 18, 0.14);
+  --ue-cover-bg: #151210;
+  --ue-cover-ink: #faf7f2;
+  background: var(--ue-bg);
+  color: var(--ue-ink);
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  min-height: 100vh;
+  position: relative;
+  overflow-x: clip;
+}
+
+.ih-udaipur-editorial:not([data-entered="true"]) {
+  height: 100dvh;
+  min-height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+}
+
+.template-preview-container .ih-udaipur-editorial:not([data-entered="true"]) {
+  height: min(780px, calc(100dvh - 185px));
+  min-height: min(780px, calc(100dvh - 185px));
+  max-height: min(780px, calc(100dvh - 185px));
+}
+
+.mobile-preview-body .ih-udaipur-editorial:not([data-entered="true"]),
+.desktop-preview-body .ih-udaipur-editorial:not([data-entered="true"]) {
+  height: 100dvh;
+  min-height: 100dvh;
+  max-height: 100dvh;
+}
+
+.mobile-preview-body .ih-udaipur-editorial .ue-watermark {
+  display: none;
+}
+
+/* Color presets mapped to both editorial keys & standard wedding preset swatches */
+.ih-udaipur-editorial[data-theme="royal-blue-silver"],
+.ih-udaipur-editorial[data-theme="espresso-silk"] {
+  --ue-bg: #f6f8fb;
+  --ue-bg-alt: #eaeff5;
+  --ue-ink: #101b2d;
+  --ue-muted: #506076;
+  --ue-accent: #3d5d8a;
+  --ue-accent-soft: #a4b8d1;
+  --ue-border: rgba(16, 27, 45, 0.14);
+  --ue-cover-bg: #0f1726;
+}
+
+.ih-udaipur-editorial[data-theme="emerald-champagne"],
+.ih-udaipur-editorial[data-theme="sage-travertine"] {
+  --ue-bg: #f5f7f3;
+  --ue-bg-alt: #e8ede3;
+  --ue-ink: #14241c;
+  --ue-muted: #4f6358;
+  --ue-accent: #7f6b3a;
+  --ue-accent-soft: #c5b894;
+  --ue-border: rgba(20, 36, 28, 0.14);
+  --ue-cover-bg: #122019;
+}
+
+.ih-udaipur-editorial[data-theme="blush-rosegold"],
+.ih-udaipur-editorial[data-theme="sindoor-cream"] {
+  --ue-bg: #fcf6f4;
+  --ue-bg-alt: #f5e8e4;
+  --ue-ink: #2c1419;
+  --ue-muted: #715157;
+  --ue-accent: #a64d59;
+  --ue-accent-soft: #dfb5b8;
+  --ue-border: rgba(44, 20, 25, 0.14);
+  --ue-cover-bg: #2a1116;
+}
+
+.ih-udaipur-editorial .ue-serif {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+}
+
+.ih-udaipur-editorial .ue-mono {
+  font-family: 'Space Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+.ih-udaipur-editorial .ue-watermark {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 95;
+  padding: 0.25rem 0.85rem;
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  background: var(--ue-ink);
+  color: var(--ue-accent-soft);
+  border: 1px solid var(--ue-accent);
+  pointer-events: none;
+}
+
+/* Split Magazine Collector's Cover */
+.ih-udaipur-editorial .ue-cover {
+  position: relative;
+  height: 100%;
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr;
+  background: var(--ue-cover-bg);
+  color: var(--ue-cover-ink);
+  overflow: hidden;
+}
+
+@media (min-width: 768px) {
+  .ih-udaipur-editorial .ue-cover {
+    grid-template-columns: 46% 54%;
+  }
+}
+
+.ih-udaipur-editorial .ue-cover-left,
+.ih-udaipur-editorial .ue-cover-right {
+  position: relative;
+  transition: transform 0.72s cubic-bezier(0.76, 0, 0.24, 1), opacity 0.55s ease;
+}
+
+.ih-udaipur-editorial .ue-cover.is-opening .ue-cover-left {
+  transform: translateX(-104%);
+  opacity: 0.2;
+}
+
+.ih-udaipur-editorial .ue-cover.is-opening .ue-cover-right {
+  transform: translateX(104%);
+  opacity: 0.2;
+}
+
+.ih-udaipur-editorial .ue-cover-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.95rem 2rem;
+  border: 1px solid var(--ue-accent-soft);
+  background: transparent;
+  color: #faf7f2;
+  font-family: 'Space Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 0.3s ease, color 0.3s ease;
+}
+
+.ih-udaipur-editorial .ue-cover-cta:hover {
+  background: var(--ue-accent-soft);
+  color: #151210;
+}
+
+/* Print registration corner marks */
+.ih-udaipur-editorial .ue-reg-mark {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+}
+
+.ih-udaipur-editorial .ue-reg-mark::before,
+.ih-udaipur-editorial .ue-reg-mark::after {
+  content: '';
+  position: absolute;
+  background: var(--ue-accent);
+  opacity: 0.7;
+}
+
+.ih-udaipur-editorial .ue-reg-mark.is-tl { top: 10px; left: 10px; }
+.ih-udaipur-editorial .ue-reg-mark.is-tl::before { width: 14px; height: 1px; top: 0; left: 0; }
+.ih-udaipur-editorial .ue-reg-mark.is-tl::after { width: 1px; height: 14px; top: 0; left: 0; }
+
+.ih-udaipur-editorial .ue-reg-mark.is-tr { top: 10px; right: 10px; }
+.ih-udaipur-editorial .ue-reg-mark.is-tr::before { width: 14px; height: 1px; top: 0; right: 0; }
+.ih-udaipur-editorial .ue-reg-mark.is-tr::after { width: 1px; height: 14px; top: 0; right: 0; }
+
+.ih-udaipur-editorial .ue-reg-mark.is-bl { bottom: 10px; left: 10px; }
+.ih-udaipur-editorial .ue-reg-mark.is-bl::before { width: 14px; height: 1px; bottom: 0; left: 0; }
+.ih-udaipur-editorial .ue-reg-mark.is-bl::after { width: 1px; height: 14px; bottom: 0; left: 0; }
+
+.ih-udaipur-editorial .ue-reg-mark.is-br { bottom: 10px; right: 10px; }
+.ih-udaipur-editorial .ue-reg-mark.is-br::before { width: 14px; height: 1px; bottom: 0; right: 0; }
+.ih-udaipur-editorial .ue-reg-mark.is-br::after { width: 1px; height: 14px; bottom: 0; right: 0; }
+
+/* Masthead Navigation */
+.ih-udaipur-editorial .ue-masthead {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: rgba(250, 247, 242, 0.9);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--ue-border);
+}
+
+.ih-udaipur-editorial[data-theme="royal-blue-silver"] .ue-masthead,
+.ih-udaipur-editorial[data-theme="espresso-silk"] .ue-masthead {
+  background: rgba(246, 248, 251, 0.9);
+}
+
+/* Drop-cap magazine lead paragraph */
+.ih-udaipur-editorial .ue-dropcap::first-letter {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  float: left;
+  font-size: 3.5rem;
+  line-height: 0.85;
+  padding-right: 0.65rem;
+  padding-top: 0.15rem;
+  color: var(--ue-accent);
+  font-style: italic;
+}
+
+.ih-udaipur-editorial .ue-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.78rem 1.5rem;
+  font-family: 'Space Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  border: 1px solid var(--ue-ink);
+  transition: all 0.25s ease;
+  cursor: pointer;
+}
+
+.ih-udaipur-editorial .ue-btn-ink {
+  background: var(--ue-ink);
+  color: var(--ue-bg);
+}
+
+.ih-udaipur-editorial .ue-btn-ink:hover {
+  background: var(--ue-accent);
+  border-color: var(--ue-accent);
+  color: #fff;
+}
+
+.ih-udaipur-editorial .ue-btn-outline {
+  background: transparent;
+  color: var(--ue-ink);
+}
+
+.ih-udaipur-editorial .ue-btn-outline:hover {
+  background: var(--ue-bg-alt);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ih-udaipur-editorial .ue-cover-left,
+  .ih-udaipur-editorial .ue-cover-right {
+    transition: none !important;
+    transform: none !important;
+  }
+}
+

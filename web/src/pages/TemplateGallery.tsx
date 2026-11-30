@@ -38,6 +38,84 @@ const OCCASION_FILTERS = [
 // NOTE: Theme IDs are from actual database records (see seed.ts)
 const AVAILABLE_TEMPLATES: Template[] = [
   {
+    id: 'royal-jaipur',
+    name: 'Royal Jaipur (Master Wedding)',
+    slug: 'royal-jaipur',
+    description: 'Master full-featured royal wedding suite reflecting every InviteHub field: curtain intro, countdown, families, story milestones, multi-event posters, albums, films, RSVP, guest info, contacts, guestbook & 4 preset themes',
+    category: 'wedding',
+    previewImageUrl: '/templates/royal-jaipur-preview.jpg',
+    priceTier: 'premium',
+    priceAmount: 99900,
+    isFeatured: true,
+    templateComponent: 'RoyalJaipurTemplate',
+    themeId: '9a4f3b20-1c8d-4e7a-9b52-8c6d1e0f4a10',
+  },
+  {
+    id: 'udaipur-editorial',
+    name: 'Udaipur Editorial (Luxury Couture)',
+    slug: 'udaipur-editorial',
+    description: 'Modern Vogue-inspired collector magazine wedding issue with split diptych cover, drop-cap prose, and Lake Pichola lookbook plates',
+    category: 'wedding',
+    previewImageUrl: '/images/royal-jaipur/amber-fort-portrait.jpg',
+    priceTier: 'premium',
+    priceAmount: 99900,
+    isFeatured: true,
+    templateComponent: 'UdaipurEditorialTemplate',
+    themeId: '9a4f3b21-1c8d-4e7a-9b52-8c6d1e0f4a11',
+  },
+  {
+    id: 'bhangra-mela',
+    name: 'Patiala Di Baraat (Punjabi Mela)',
+    slug: 'bhangra-mela',
+    description: 'Vibrant Punjabi wedding celebration with Phulkari geometric embroidery, golden kaleere, and festive ceremony pass stubs',
+    category: 'wedding',
+    previewImageUrl: '/images/royal-jaipur/sangeet-palace.jpg',
+    priceTier: 'premium',
+    priceAmount: 99900,
+    isFeatured: true,
+    templateComponent: 'BhangraMelaTemplate',
+    themeId: '9a4f3b22-1c8d-4e7a-9b52-8c6d1e0f4a12',
+  },
+  {
+    id: 'temple-kanjeevaram',
+    name: 'Kanchipuram Sanctuary (Temple Silk)',
+    slug: 'temple-kanjeevaram',
+    description: 'South Indian Chettinad courtyard heritage with carved rosewood doors, brass kuthuvilakku lamps, and Kanjeevaram zari silk',
+    category: 'wedding',
+    previewImageUrl: '/images/royal-jaipur/family-blessings.jpg',
+    priceTier: 'premium',
+    priceAmount: 99900,
+    isFeatured: true,
+    templateComponent: 'TempleKanjeevaramTemplate',
+    themeId: '9a4f3b23-1c8d-4e7a-9b52-8c6d1e0f4a13',
+  },
+  {
+    id: 'mughal-charbagh',
+    name: 'Noor-e-Charbagh (Moonlit Courtyard)',
+    slug: 'mughal-charbagh',
+    description: 'Midnight starlight reflecting-pool luxury with pierced jaali filigree gate, glowing fanoos lanterns, and Meenakari gold',
+    category: 'wedding',
+    previewImageUrl: '/images/royal-jaipur/reception-ballroom.jpg',
+    priceTier: 'premium',
+    priceAmount: 99900,
+    isFeatured: true,
+    templateComponent: 'MughalCharbaghTemplate',
+    themeId: '9a4f3b24-1c8d-4e7a-9b52-8c6d1e0f4a14',
+  },
+  {
+    id: 'kalamkari-atelier',
+    name: 'Pichwai & Kalamkari Atelier',
+    slug: 'kalamkari-atelier',
+    description: 'Artisanal Indian miniature & Pichwai painting keepsake on handmade cotton parchment with lotus crests and block-print seals',
+    category: 'wedding',
+    previewImageUrl: '/images/royal-jaipur/udaipur-proposal.jpg',
+    priceTier: 'premium',
+    priceAmount: 99900,
+    isFeatured: true,
+    templateComponent: 'KalamkariAtelierTemplate',
+    themeId: '9a4f3b25-1c8d-4e7a-9b52-8c6d1e0f4a15',
+  },
+  {
     id: 'art-deco-noir',
     name: 'Art Deco Noir',
     slug: 'art-deco-noir',
@@ -670,6 +748,7 @@ export default function TemplateGallery() {
   const [selectedCategory, setSelectedCategory] = useState(searchParams.get('category') || 'all');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [dbTemplates, setDbTemplates] = useState<Template[]>([]);
+  const [dbLoaded, setDbLoaded] = useState(false);
   const [pendingTitle] = useState(sessionStorage.getItem('invitationTitle') || '');
 
   useEffect(() => {
@@ -696,6 +775,7 @@ export default function TemplateGallery() {
             defaultFonts: t.defaultFonts,
           }));
           setDbTemplates(mapped);
+          setDbLoaded(true);
         }
       })
       .catch((err) => {
@@ -710,15 +790,17 @@ export default function TemplateGallery() {
     }
   }, [searchParams]);
 
-  // Combine static catalog with any newly imported dynamic database templates
+  // Authoritatively show DB-published themes once loaded so unpublished/hidden templates never appear;
+  // enrich with local metadata if present, and only use static fallback when API is unreachable.
   const allTemplates = (() => {
-    const map = new Map<string, Template>();
-    AVAILABLE_TEMPLATES.forEach((t) => map.set(t.slug, t));
-    dbTemplates.forEach((t) => {
-      const existing = map.get(t.slug);
-      map.set(t.slug, existing ? { ...existing, ...t } : t);
-    });
-    return Array.from(map.values());
+    const staticBySlug = new Map<string, Template>(AVAILABLE_TEMPLATES.map((t) => [t.slug, t]));
+    if (dbLoaded) {
+      return dbTemplates.map((t) => {
+        const fallbackMeta = staticBySlug.get(t.slug);
+        return fallbackMeta ? { ...fallbackMeta, ...t } : t;
+      });
+    }
+    return AVAILABLE_TEMPLATES;
   })();
 
   const handleUseTemplate = (template: Template) => {

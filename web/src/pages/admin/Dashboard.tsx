@@ -1,25 +1,62 @@
-import { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { lazy, Suspense, useState, useEffect } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { isAdminRole, formatMinorCurrency } from '@invitehub/shared';
 import { api } from '../../lib/api';
 import { useAuth } from '../../contexts/AuthContext';
 import TemplateImportModal from '../../components/admin/TemplateImportModal';
 
+const AdminFinancePanel = lazy(() => import('../../components/admin/AdminFinancePanel'));
+const AdminCampaignsPanel = lazy(() => import('../../components/admin/AdminCampaignsPanel'));
+const AdminCmsPanel = lazy(() => import('../../components/admin/AdminCmsPanel'));
+const AdminSettingsPanel = lazy(() => import('../../components/admin/AdminSettingsPanel'));
+const AdminCategoryDetailPanel = lazy(() => import('../../components/admin/AdminCategoryDetailPanel'));
+
 export default function AdminDashboard() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { user, logout } = useAuth();
 
-  const [activeTab, setActiveTab] = useState<'overview' | 'users' | 'invitations' | 'themes'>('overview');
+  const initialCatMatch = location.pathname.match(/^\/admin\/categories\/([^/]+)/);
+  const [selectedCategorySlug, setSelectedCategorySlug] = useState<string | null>(
+    initialCatMatch ? decodeURIComponent(initialCatMatch[1]) : null
+  );
+  const [activeTab, setActiveTab] = useState<
+    'overview' | 'users' | 'invitations' | 'themes' | 'finance' | 'campaigns' | 'cms' | 'settings' | 'category'
+  >(initialCatMatch ? 'category' : 'overview');
   const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState<any>(null);
   const [usersList, setUsersList] = useState<any[]>([]);
   const [invitationsList, setInvitationsList] = useState<any[]>([]);
   const [themesList, setThemesList] = useState<any[]>([]);
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
+  const [pricingDraft, setPricingDraft] = useState<{
+    themeId: string;
+    name: string;
+    basePriceMinor: string;
+    promoDiscountType: 'NONE' | 'PERCENTAGE' | 'FIXED_AMOUNT' | 'OVERRIDE_PRICE';
+    promoDiscountValue: string;
+    isCouponEligible: boolean;
+  } | null>(null);
 
   // Filters & Search
   const [userSearch, setUserSearch] = useState('');
   const [userRoleFilter, setUserRoleFilter] = useState('all');
-  const [userTierFilter, setUserTierFilter] = useState('all');
+  const [userStatusFilter, setUserStatusFilter] = useState('all');
+  const [rolesList, setRolesList] = useState<Array<{ key: string; name: string; isStaffRole: boolean }>>([]);
+  const [createUserModalOpen, setCreateUserModalOpen] = useState(false);
+  const [createUserSubmitting, setCreateUserSubmitting] = useState(false);
+  const [createUserError, setCreateUserError] = useState<string | null>(null);
+  const [showNewUserPassword, setShowNewUserPassword] = useState(false);
+  const [newUserForm, setNewUserForm] = useState({
+    name: '',
+    email: '',
+    phone: '',
+    password: '',
+    roleKey: 'HOST',
+    status: 'ACTIVE' as 'ACTIVE' | 'SUSPENDED',
+    markEmailVerified: true,
+    reason: '',
+  });
 
   const [invitationSearch, setInvitationSearch] = useState('');
   const [invitationCategoryFilter, setInvitationCategoryFilter] = useState('all');
@@ -37,8 +74,36 @@ export default function AdminDashboard() {
   };
 
   useEffect(() => {
+    const match = location.pathname.match(/^\/admin\/categories\/([^/]+)/);
+    if (match) {
+      const slug = decodeURIComponent(match[1]);
+      setSelectedCategorySlug(slug);
+      setActiveTab('category');
+    } else if (activeTab === 'category') {
+      setSelectedCategorySlug(null);
+      setActiveTab('overview');
+    }
+  }, [location.pathname]);
+
+  useEffect(() => {
     loadDashboardData();
   }, [activeTab]);
+
+  const openCategoryWorkspace = (slug: string) => {
+    setSelectedCategorySlug(slug);
+    setActiveTab('category');
+    navigate(`/admin/categories/${encodeURIComponent(slug)}`);
+  };
+
+  const selectTab = (
+    tab: 'overview' | 'users' | 'invitations' | 'themes' | 'finance' | 'campaigns' | 'cms' | 'settings'
+  ) => {
+    setSelectedCategorySlug(null);
+    setActiveTab(tab);
+    if (location.pathname !== '/admin/dashboard') {
+      navigate('/admin/dashboard');
+    }
+  };
 
   const loadDashboardData = async () => {
     try {
@@ -55,58 +120,132 @@ export default function AdminDashboard() {
       }
     } catch (err: any) {
       console.error('Failed to load admin data:', err);
-      if (err.response?.status === 401 || err.response?.status === 403) {
+      if (err.response?.status === 401) {
         navigate('/admin/login');
+      } else if (err.response?.status === 403) {
+        showToast(err.response?.data?.message || 'Permission denied for this admin tab');
       }
     } finally {
       setLoading(false);
     }
   };
 
-  const fetchUsers = async () => {
-    const params: any = {};
-    if (userSearch) params.search = userSearch;
-    if (userRoleFilter !== 'all') params.role = userRoleFilter;
-    if (userTierFilter !== 'all') params.tier = userTierFilter;
-    const res = await api.get('/api/admin/users', { params });
-    setUsersList(res.data.users);
+  const handleSaveThemePricing = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!pricingDraft) return;
+    try {
+      await api.put(`/api/admin/themes/${pricingDraft.themeId}/pricing`, {
+        currency: 'INR',
+        basePriceMinor: Number(pricingDraft.basePriceMinor),
+        promoDiscountType: pricingDraft.promoDiscountType,
+        promoDiscountValue: Number(pricingDraft.promoDiscountValue || 0),
+        isCouponEligible: pricingDraft.isCouponEligible,
+      });
+      showToast(`Pricing updated for "${pricingDraft.name}"`);
+      setPricingDraft(null);
+      fetchThemes();
+    } catch (err: any) {
+      alert(err.response?.data?.message || 'Failed to save theme pricing');
+    }
   };
 
-  const fetchInvitations = async () => {
-    const params: any = {};
+  const fetchUsers = async (roleOverride?: string, statusOverride?: string) => {
+    const params: Record<string, string> = {};
+    const activeRole = roleOverride ?? userRoleFilter;
+    const activeStatus = statusOverride ?? userStatusFilter;
+    if (userSearch) params.search = userSearch;
+    if (activeRole !== 'all') params.role = activeRole;
+    if (activeStatus !== 'all') params.status = activeStatus;
+    const [usersRes, rolesRes] = await Promise.all([
+      api.get('/api/admin/users', { params }),
+      rolesList.length === 0 ? api.get('/api/admin/roles').catch(() => ({ data: { roles: [] } })) : Promise.resolve(null),
+    ]);
+    setUsersList(usersRes.data.users);
+    if (rolesRes?.data?.roles) {
+      setRolesList(rolesRes.data.roles);
+    }
+  };
+
+  const fetchInvitations = async (categoryOverride?: string) => {
+    const params: Record<string, string> = {};
+    const activeCat = categoryOverride ?? invitationCategoryFilter;
     if (invitationSearch) params.search = invitationSearch;
-    if (invitationCategoryFilter !== 'all') params.category = invitationCategoryFilter;
+    if (activeCat !== 'all') params.category = activeCat;
     if (invitationStatusFilter !== 'all') params.status = invitationStatusFilter;
     const res = await api.get('/api/admin/invitations', { params });
     setInvitationsList(res.data.invitations);
   };
 
-  const fetchThemes = async () => {
-    const params: any = {};
-    if (themeCategoryFilter !== 'all') params.category = themeCategoryFilter;
+  const fetchThemes = async (categoryOverride?: string) => {
+    const params: Record<string, string> = {};
+    const activeCategory = categoryOverride ?? themeCategoryFilter;
+    if (activeCategory !== 'all') params.category = activeCategory;
     if (themeSearch) params.search = themeSearch;
     const res = await api.get('/api/admin/themes', { params });
     setThemesList(res.data.themes);
   };
 
-  const handleToggleUserRole = async (targetUser: any) => {
-    const newRole = targetUser.role === 'admin' ? 'host' : 'admin';
+  const handleChangeUserRole = async (targetUser: any, roleKey: string) => {
     try {
-      await api.put(`/api/admin/users/${targetUser.id}`, { role: newRole });
-      showToast(`User ${targetUser.email} role updated to ${newRole}`);
+      await api.put(`/api/admin/users/${targetUser.id}`, { roleKey });
+      showToast(`User ${targetUser.email} role updated to ${roleKey}`);
       fetchUsers();
     } catch (err: any) {
       alert(err.response?.data?.message || 'Failed to update user role');
     }
   };
 
-  const handleChangeUserTier = async (targetUser: any, tier: string) => {
+  const handleChangeUserStatus = async (targetUser: any, nextStatus: string) => {
     try {
-      await api.put(`/api/admin/users/${targetUser.id}`, { subscriptionTier: tier });
-      showToast(`Subscription tier for ${targetUser.email} set to ${tier}`);
+      await api.put(`/api/admin/users/${targetUser.id}`, { status: nextStatus });
+      showToast(`Account ${targetUser.email} status set to ${nextStatus}`);
       fetchUsers();
     } catch (err: any) {
-      alert(err.response?.data?.message || 'Failed to update tier');
+      alert(err.response?.data?.message || 'Failed to update account status');
+    }
+  };
+
+  const handleGenerateTempPassword = () => {
+    const suffix = Math.random().toString(36).slice(-6).toUpperCase();
+    setNewUserForm((prev) => ({ ...prev, password: `Invite#${suffix}9a` }));
+    setShowNewUserPassword(true);
+  };
+
+  const handleCreateUser = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setCreateUserError(null);
+    setCreateUserSubmitting(true);
+    try {
+      await api.post('/api/admin/users', {
+        name: newUserForm.name.trim(),
+        email: newUserForm.email.trim(),
+        phone: newUserForm.phone.trim() || null,
+        password: newUserForm.password,
+        roleKey: newUserForm.roleKey,
+        status: newUserForm.status,
+        markEmailVerified: newUserForm.markEmailVerified,
+        reason: newUserForm.reason.trim() || undefined,
+      });
+      showToast(`User ${newUserForm.email.trim()} created (${newUserForm.roleKey})`);
+      setCreateUserModalOpen(false);
+      setNewUserForm({
+        name: '',
+        email: '',
+        phone: '',
+        password: '',
+        roleKey: 'HOST',
+        status: 'ACTIVE',
+        markEmailVerified: true,
+        reason: '',
+      });
+      setShowNewUserPassword(false);
+      void fetchUsers();
+    } catch (err: any) {
+      setCreateUserError(
+        err.response?.data?.message || err.message || 'Failed to create user'
+      );
+    } finally {
+      setCreateUserSubmitting(false);
     }
   };
 
@@ -208,7 +347,7 @@ export default function AdminDashboard() {
           {/* Navigation Links */}
           <nav className="space-y-1.5">
             <button
-              onClick={() => setActiveTab('overview')}
+              onClick={() => selectTab('overview')}
               className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition ${
                 activeTab === 'overview'
                   ? 'bg-amber-500/10 text-amber-400 border border-amber-500/30'
@@ -220,7 +359,7 @@ export default function AdminDashboard() {
             </button>
 
             <button
-              onClick={() => setActiveTab('users')}
+              onClick={() => selectTab('users')}
               className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition ${
                 activeTab === 'users'
                   ? 'bg-amber-500/10 text-amber-400 border border-amber-500/30'
@@ -232,7 +371,7 @@ export default function AdminDashboard() {
             </button>
 
             <button
-              onClick={() => setActiveTab('invitations')}
+              onClick={() => selectTab('invitations')}
               className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition ${
                 activeTab === 'invitations'
                   ? 'bg-amber-500/10 text-amber-400 border border-amber-500/30'
@@ -244,7 +383,7 @@ export default function AdminDashboard() {
             </button>
 
             <button
-              onClick={() => setActiveTab('themes')}
+              onClick={() => selectTab('themes')}
               className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition ${
                 activeTab === 'themes'
                   ? 'bg-amber-500/10 text-amber-400 border border-amber-500/30'
@@ -253,6 +392,54 @@ export default function AdminDashboard() {
             >
               <span>🎨</span>
               <span>Themes &amp; Catalog</span>
+            </button>
+
+            <button
+              onClick={() => selectTab('finance')}
+              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition ${
+                activeTab === 'finance'
+                  ? 'bg-amber-500/10 text-amber-400 border border-amber-500/30'
+                  : 'text-slate-400 hover:bg-slate-800 hover:text-white'
+              }`}
+            >
+              <span>💰</span>
+              <span>Finance &amp; Audit</span>
+            </button>
+
+            <button
+              onClick={() => selectTab('campaigns')}
+              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition ${
+                activeTab === 'campaigns'
+                  ? 'bg-amber-500/10 text-amber-400 border border-amber-500/30'
+                  : 'text-slate-400 hover:bg-slate-800 hover:text-white'
+              }`}
+            >
+              <span>🏷️</span>
+              <span>Campaigns &amp; Coupons</span>
+            </button>
+
+            <button
+              onClick={() => selectTab('cms')}
+              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition ${
+                activeTab === 'cms'
+                  ? 'bg-amber-500/10 text-amber-400 border border-amber-500/30'
+                  : 'text-slate-400 hover:bg-slate-800 hover:text-white'
+              }`}
+            >
+              <span>🧩</span>
+              <span>CMS &amp; Taxonomies</span>
+            </button>
+
+            <button
+              onClick={() => selectTab('settings')}
+              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition ${
+                activeTab === 'settings'
+                  ? 'bg-amber-500/10 text-amber-400 border border-amber-500/30'
+                  : 'text-slate-400 hover:bg-slate-800 hover:text-white'
+              }`}
+            >
+              <span>⚙️</span>
+              <span>Platform Settings</span>
             </button>
           </nav>
         </div>
@@ -296,6 +483,11 @@ export default function AdminDashboard() {
               {activeTab === 'users' && 'User Accounts & Access Control'}
               {activeTab === 'invitations' && 'Celebration Invitations & Live Sites'}
               {activeTab === 'themes' && 'Theme Catalog & Template Library'}
+              {activeTab === 'finance' && 'Finance Ledger, Refunds & Audit Logs'}
+              {activeTab === 'campaigns' && 'Promotional Campaigns & Coupon Codes'}
+              {activeTab === 'cms' && 'CMS Content Types & Taxonomies'}
+              {activeTab === 'settings' && 'Platform Commercial & Safety Settings'}
+              {activeTab === 'category' && `Category Workspace — ${(selectedCategorySlug || '').replace('_', ' ')}`}
             </h2>
             <p className="text-xs text-slate-400 mt-0.5">
               Live operational metrics and system configurations
@@ -322,66 +514,114 @@ export default function AdminDashboard() {
               <div className="space-y-8">
                 {/* Metric Cards Grid */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                  <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-xl">
+                  <button
+                    type="button"
+                    onClick={() => selectTab('users')}
+                    className="text-left bg-slate-900/90 hover:bg-slate-900 border border-slate-800 hover:border-emerald-500/40 rounded-2xl p-5 shadow-xl transition cursor-pointer group"
+                  >
                     <div className="flex justify-between items-center mb-2">
                       <span className="text-xs text-slate-400 uppercase tracking-wider font-semibold">Total Users</span>
                       <span className="text-xl">👥</span>
                     </div>
                     <p className="text-3xl font-black text-white">{stats.totalUsers}</p>
-                    <p className="text-[11px] text-emerald-400 mt-1">Registered host accounts</p>
-                  </div>
+                    <p className="text-[11px] text-emerald-400 mt-1 flex items-center justify-between">
+                      <span>Registered host accounts</span>
+                      <span className="opacity-0 group-hover:opacity-100 transition">Manage →</span>
+                    </p>
+                  </button>
 
-                  <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-xl">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setInvitationCategoryFilter('all');
+                      selectTab('invitations');
+                    }}
+                    className="text-left bg-slate-900/90 hover:bg-slate-900 border border-slate-800 hover:border-amber-500/40 rounded-2xl p-5 shadow-xl transition cursor-pointer group"
+                  >
                     <div className="flex justify-between items-center mb-2">
                       <span className="text-xs text-slate-400 uppercase tracking-wider font-semibold">Invitations</span>
                       <span className="text-xl">💌</span>
                     </div>
                     <p className="text-3xl font-black text-white">{stats.totalInvitations}</p>
-                    <p className="text-[11px] text-amber-400 mt-1">
-                      {stats.publishedInvitations} Published • {stats.liveInvitations} Live
+                    <p className="text-[11px] text-amber-400 mt-1 flex items-center justify-between">
+                      <span>{stats.publishedInvitations} Published • {stats.liveInvitations} Live</span>
+                      <span className="opacity-0 group-hover:opacity-100 transition">Moderate →</span>
                     </p>
-                  </div>
+                  </button>
 
-                  <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-xl">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setThemeCategoryFilter('all');
+                      selectTab('themes');
+                    }}
+                    className="text-left bg-slate-900/90 hover:bg-slate-900 border border-slate-800 hover:border-cyan-500/40 rounded-2xl p-5 shadow-xl transition cursor-pointer group"
+                  >
                     <div className="flex justify-between items-center mb-2">
                       <span className="text-xs text-slate-400 uppercase tracking-wider font-semibold">Active Themes</span>
                       <span className="text-xl">🎨</span>
                     </div>
                     <p className="text-3xl font-black text-white">{stats.totalThemes}</p>
-                    <p className="text-[11px] text-cyan-400 mt-1">Across 9 occasion categories</p>
-                  </div>
+                    <p className="text-[11px] text-cyan-400 mt-1 flex items-center justify-between">
+                      <span>Across {(stats.categoryDistribution || []).length || 9} occasion categories</span>
+                      <span className="opacity-0 group-hover:opacity-100 transition">Catalog →</span>
+                    </p>
+                  </button>
 
-                  <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-xl">
+                  <button
+                    type="button"
+                    onClick={() => selectTab('cms')}
+                    className="text-left bg-slate-900/90 hover:bg-slate-900 border border-slate-800 hover:border-fuchsia-500/40 rounded-2xl p-5 shadow-xl transition cursor-pointer group"
+                  >
                     <div className="flex justify-between items-center mb-2">
                       <span className="text-xs text-slate-400 uppercase tracking-wider font-semibold">Categories</span>
                       <span className="text-xl">✨</span>
                     </div>
-                    <p className="text-3xl font-black text-white">9</p>
-                    <p className="text-[11px] text-fuchsia-400 mt-1">Weddings, Birthdays, etc.</p>
-                  </div>
+                    <p className="text-3xl font-black text-white">{(stats.categoryDistribution || []).length || 9}</p>
+                    <p className="text-[11px] text-fuchsia-400 mt-1 flex items-center justify-between">
+                      <span>Weddings, Birthdays, etc.</span>
+                      <span className="opacity-0 group-hover:opacity-100 transition">CMS →</span>
+                    </p>
+                  </button>
                 </div>
 
-                {/* Occasion Distribution Progress Bars */}
+                {/* Occasion Distribution Progress Bars (Clickable Drilldowns) */}
                 <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 shadow-xl">
-                  <h3 className="text-sm font-bold uppercase tracking-wider text-slate-300 mb-4">
-                    Invitations Distribution by Category
-                  </h3>
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="text-sm font-bold uppercase tracking-wider text-slate-300">
+                      Invitations Distribution by Category
+                    </h3>
+                    <span className="text-[11px] text-slate-400">
+                      Click any category to inspect invitations, templates &amp; revenue
+                    </span>
+                  </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {stats.categoryDistribution.map((item: any) => (
-                      <div key={item.category} className="p-3 bg-slate-950 border border-slate-800 rounded-xl">
-                        <div className="flex justify-between items-center text-xs font-semibold mb-1.5">
-                          <span className="capitalize text-slate-300">{item.category.replace('_', ' ')}</span>
+                    {(stats.categoryDistribution || []).map((item: any) => (
+                      <button
+                        type="button"
+                        key={item.category}
+                        onClick={() => openCategoryWorkspace(item.category)}
+                        className="text-left p-3.5 bg-slate-950 hover:bg-slate-900 border border-slate-800 hover:border-amber-500/50 rounded-xl transition cursor-pointer group"
+                      >
+                        <div className="flex justify-between items-center text-xs font-semibold mb-2">
+                          <span className="capitalize text-slate-200 group-hover:text-amber-300 transition flex items-center gap-1.5">
+                            <span>{item.name || item.category.replace('_', ' ')}</span>
+                            <span className="opacity-0 group-hover:opacity-100 text-[10px] text-amber-400 transition">→</span>
+                          </span>
                           <span className="text-amber-400 font-mono font-bold">{item.count}</span>
                         </div>
                         <div className="w-full bg-slate-800 rounded-full h-2 overflow-hidden">
                           <div
-                            className="bg-gradient-to-r from-amber-500 to-rose-500 h-2 rounded-full"
+                            className="bg-gradient-to-r from-amber-500 to-rose-500 h-2 rounded-full transition-all duration-300"
                             style={{
-                              width: `${Math.min(100, Math.max(10, (item.count / (stats.totalInvitations || 1)) * 100))}%`,
+                              width:
+                                item.count > 0
+                                  ? `${Math.min(100, Math.max(8, (item.count / (stats.totalInvitations || 1)) * 100))}%`
+                                  : '0%',
                             }}
                           />
                         </div>
-                      </div>
+                      </button>
                     ))}
                   </div>
                 </div>
@@ -392,12 +632,12 @@ export default function AdminDashboard() {
                   <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 shadow-xl">
                     <div className="flex justify-between items-center mb-4">
                       <h3 className="text-sm font-bold uppercase tracking-wider text-slate-300">Recent Users</h3>
-                      <button onClick={() => setActiveTab('users')} className="text-xs text-amber-400 hover:underline">
+                      <button onClick={() => selectTab('users')} className="text-xs text-amber-400 hover:underline">
                         View All →
                       </button>
                     </div>
                     <div className="divide-y divide-slate-800">
-                      {stats.recentUsers.map((u: any) => (
+                      {(stats.recentUsers || []).map((u: any) => (
                         <div key={u.id} className="py-3 flex justify-between items-center text-xs">
                           <div>
                             <p className="font-bold text-white">{u.name}</p>
@@ -405,7 +645,7 @@ export default function AdminDashboard() {
                           </div>
                           <div className="text-right">
                             <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-800 text-slate-300">
-                              {u.subscriptionTier.toUpperCase()}
+                              {(u.role || 'HOST').toUpperCase()}
                             </span>
                             <p className="text-[10px] text-slate-500 mt-1">{new Date(u.createdAt).toLocaleDateString()}</p>
                           </div>
@@ -418,16 +658,16 @@ export default function AdminDashboard() {
                   <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 shadow-xl">
                     <div className="flex justify-between items-center mb-4">
                       <h3 className="text-sm font-bold uppercase tracking-wider text-slate-300">Recent Invitations</h3>
-                      <button onClick={() => setActiveTab('invitations')} className="text-xs text-amber-400 hover:underline">
+                      <button onClick={() => selectTab('invitations')} className="text-xs text-amber-400 hover:underline">
                         View All →
                       </button>
                     </div>
                     <div className="divide-y divide-slate-800">
-                      {stats.recentInvitations.map((inv: any) => (
+                      {(stats.recentInvitations || []).map((inv: any) => (
                         <div key={inv.id} className="py-3 flex justify-between items-center text-xs">
                           <div>
                             <p className="font-bold text-white">{inv.title}</p>
-                            <p className="text-slate-400 text-[11px]">{inv.user?.name} • <span className="text-amber-400 capitalize">{inv.eventType}</span></p>
+                            <p className="text-slate-400 text-[11px]">{inv.user?.name || inv.ownerName} • <span className="text-amber-400 capitalize">{(inv.eventType || inv.category || 'other').replace('_', ' ')}</span></p>
                           </div>
                           <div className="text-right">
                             <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
@@ -464,30 +704,53 @@ export default function AdminDashboard() {
                   <div className="flex gap-3 w-full sm:w-auto">
                     <select
                       value={userRoleFilter}
-                      onChange={(e) => { setUserRoleFilter(e.target.value); }}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setUserRoleFilter(val);
+                        fetchUsers(val, undefined);
+                      }}
                       className="px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-slate-300 focus:outline-none"
                     >
                       <option value="all">All Roles</option>
-                      <option value="host">Host</option>
-                      <option value="admin">Admin</option>
+                      <option value="host">Host Only</option>
+                      <option value="admin">All Staff Admins</option>
+                      {rolesList.map((r) => (
+                        <option key={r.key} value={r.key}>
+                          {r.name} ({r.key})
+                        </option>
+                      ))}
                     </select>
 
                     <select
-                      value={userTierFilter}
-                      onChange={(e) => { setUserTierFilter(e.target.value); }}
+                      value={userStatusFilter}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setUserStatusFilter(val);
+                        fetchUsers(undefined, val);
+                      }}
                       className="px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-slate-300 focus:outline-none"
                     >
-                      <option value="all">All Tiers</option>
-                      <option value="free">Free</option>
-                      <option value="pro">Pro</option>
-                      <option value="business">Business</option>
+                      <option value="all">All Statuses</option>
+                      <option value="ACTIVE">Active</option>
+                      <option value="SUSPENDED">Suspended</option>
                     </select>
 
                     <button
-                      onClick={fetchUsers}
-                      className="px-4 py-2 bg-amber-500 text-slate-950 font-bold rounded-xl text-xs hover:bg-amber-400 transition"
+                      onClick={() => fetchUsers()}
+                      className="px-4 py-2 bg-amber-500 text-slate-950 font-bold rounded-xl text-xs hover:bg-amber-400 transition cursor-pointer"
                     >
                       Filter
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCreateUserError(null);
+                        setCreateUserModalOpen(true);
+                      }}
+                      className="px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-xl text-xs transition cursor-pointer whitespace-nowrap"
+                    >
+                      + Add User
                     </button>
                   </div>
                 </div>
@@ -499,8 +762,8 @@ export default function AdminDashboard() {
                       <thead className="bg-slate-950/80 text-slate-400 uppercase tracking-wider text-[10px] border-b border-slate-800">
                         <tr>
                           <th className="py-3.5 px-4 font-semibold">User Details</th>
-                          <th className="py-3.5 px-4 font-semibold">Role</th>
-                          <th className="py-3.5 px-4 font-semibold">Subscription</th>
+                          <th className="py-3.5 px-4 font-semibold">RBAC Role</th>
+                          <th className="py-3.5 px-4 font-semibold">Account Status</th>
                           <th className="py-3.5 px-4 font-semibold">Invitations</th>
                           <th className="py-3.5 px-4 font-semibold">Created At</th>
                           <th className="py-3.5 px-4 font-semibold text-right">Actions</th>
@@ -510,41 +773,77 @@ export default function AdminDashboard() {
                         {usersList.map((u) => (
                           <tr key={u.id} className="hover:bg-slate-800/40 transition">
                             <td className="py-3.5 px-4">
-                              <p className="font-bold text-white">{u.name}</p>
+                              <p className="font-bold text-white flex items-center gap-2">
+                                <span>{u.name}</span>
+                                {u.emailVerifiedAt ? (
+                                  <span className="text-[10px] font-semibold text-emerald-400" title="Email verified">
+                                    ✓
+                                  </span>
+                                ) : (
+                                  <span className="text-[10px] font-semibold text-amber-400" title="Email unverified">
+                                    • Unverified
+                                  </span>
+                                )}
+                              </p>
                               <p className="text-slate-400 font-mono text-[11px]">{u.email}</p>
-                            </td>
-                            <td className="py-3.5 px-4">
-                              <span className={`px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider ${
-                                u.role === 'admin'
-                                  ? 'bg-purple-500/20 text-purple-300 border border-purple-500/40'
-                                  : 'bg-slate-800 text-slate-300'
-                              }`}>
-                                {u.role}
-                              </span>
+                              {u.phone && (
+                                <p className="text-slate-500 font-mono text-[10px]">{u.phone}</p>
+                              )}
                             </td>
                             <td className="py-3.5 px-4">
                               <select
-                                value={u.subscriptionTier}
-                                onChange={(e) => handleChangeUserTier(u, e.target.value)}
-                                className="bg-slate-950 border border-slate-700 text-amber-300 px-2.5 py-1 rounded-lg text-xs font-semibold focus:outline-none"
+                                value={u.role || 'HOST'}
+                                onChange={(e) => handleChangeUserRole(u, e.target.value)}
+                                disabled={u.id === user?.id}
+                                className={`px-2.5 py-1 rounded-lg text-xs font-semibold border focus:outline-none disabled:opacity-60 ${
+                                  isAdminRole(u.role)
+                                    ? 'bg-purple-500/20 text-purple-200 border-purple-500/40'
+                                    : 'bg-slate-950 border-slate-700 text-slate-200'
+                                }`}
                               >
-                                <option value="free">FREE</option>
-                                <option value="pro">PRO</option>
-                                <option value="business">BUSINESS</option>
+                                {(rolesList.length > 0
+                                  ? rolesList
+                                  : [
+                                      { key: 'HOST', name: 'Event Host' },
+                                      { key: 'SUPER_ADMIN', name: 'Super Admin' },
+                                      { key: 'CATALOG_ADMIN', name: 'Catalog Admin' },
+                                      { key: 'FINANCE_OPS', name: 'Finance Ops' },
+                                      { key: 'SUPPORT_OPS', name: 'Support Ops' },
+                                      { key: 'CMS_EDITOR', name: 'CMS Editor' },
+                                    ]
+                                ).map((r) => (
+                                  <option key={r.key} value={r.key} className="bg-slate-950 text-slate-200">
+                                    {r.key}
+                                  </option>
+                                ))}
                               </select>
                             </td>
+                            <td className="py-3.5 px-4">
+                              <span
+                                className={`px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider ${
+                                  u.status === 'ACTIVE'
+                                    ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                                    : 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
+                                }`}
+                              >
+                                {u.status || 'ACTIVE'}
+                              </span>
+                            </td>
                             <td className="py-3.5 px-4 font-mono font-bold text-amber-400">
-                              {u._count?.invitations || 0}
+                              {u.invitationCount ?? u._count?.invitations ?? 0}
                             </td>
                             <td className="py-3.5 px-4 text-slate-400">
                               {new Date(u.createdAt).toLocaleDateString()}
                             </td>
                             <td className="py-3.5 px-4 text-right">
                               <button
-                                onClick={() => handleToggleUserRole(u)}
-                                className="px-3 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 rounded-lg text-[11px] font-medium transition cursor-pointer"
+                                onClick={() =>
+                                  handleChangeUserStatus(u, u.status === 'SUSPENDED' ? 'ACTIVE' : 'SUSPENDED')
+                                }
+                                disabled={u.id === user?.id}
+                                className="px-3 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 rounded-lg text-[11px] font-medium transition cursor-pointer disabled:opacity-40"
                               >
-                                {u.role === 'admin' ? 'Demote to Host' : 'Promote to Admin'}
+                                {u.status === 'SUSPENDED' ? 'Activate' : 'Suspend'}
                               </button>
                             </td>
                           </tr>
@@ -602,7 +901,7 @@ export default function AdminDashboard() {
                     </select>
 
                     <button
-                      onClick={fetchInvitations}
+                      onClick={() => fetchInvitations()}
                       className="px-4 py-2 bg-amber-500 text-slate-950 font-bold rounded-xl text-xs hover:bg-amber-400 transition"
                     >
                       Filter
@@ -633,7 +932,7 @@ export default function AdminDashboard() {
                             </td>
                             <td className="py-3.5 px-4">
                               <span className="px-2 py-0.5 rounded text-[10px] font-bold capitalize bg-slate-800 text-amber-300 border border-slate-700">
-                                {inv.eventType.replace('_', ' ')}
+                                {(inv.eventType || inv.category || 'other').replace('_', ' ')}
                               </span>
                             </td>
                             <td className="py-3.5 px-4">
@@ -665,7 +964,7 @@ export default function AdminDashboard() {
                                 {inv.isPublished ? 'Unpublish' : 'Publish'}
                               </button>
                               <Link
-                                to={`/invitation/${inv.slug}`}
+                                to={`/i/${inv.slug}?preview=admin`}
                                 target="_blank"
                                 className="inline-block px-2.5 py-1 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/30 rounded-lg text-[10px] font-medium transition"
                               >
@@ -732,7 +1031,10 @@ export default function AdminDashboard() {
                     {['all', 'wedding', 'birthday', 'anniversary', 'baby_shower', 'housewarming', 'party', 'religious', 'family_celebration', 'other'].map((cat) => (
                       <button
                         key={cat}
-                        onClick={() => { setThemeCategoryFilter(cat); }}
+                        onClick={() => {
+                          setThemeCategoryFilter(cat);
+                          fetchThemes(cat);
+                        }}
                         className={`px-3 py-1.5 rounded-lg text-xs font-bold capitalize whitespace-nowrap transition ${
                           themeCategoryFilter === cat
                             ? 'bg-amber-500 text-slate-950 shadow-md'
@@ -767,9 +1069,29 @@ export default function AdminDashboard() {
 
                       <div className="pt-3 border-t border-slate-800 flex items-center justify-between">
                         <span className="text-xs text-slate-400">
-                          Used in <strong className="text-white">{t._count?.invitations || 0}</strong> invites
+                          <strong className="text-amber-300 font-mono">
+                            {formatMinorCurrency(t.priceAmount ?? 0, 'INR')}
+                          </strong>{' '}
+                          • <strong className="text-white">{t._count?.invitations || 0}</strong> invites
                         </span>
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex items-center gap-1.5 flex-wrap justify-end">
+                          <button
+                            title="Edit Pricing & Promo"
+                            onClick={() => {
+                              const inrP = (t.pricing || []).find((p: any) => p.currency === 'INR');
+                              setPricingDraft({
+                                themeId: t.id,
+                                name: t.name,
+                                basePriceMinor: String(inrP?.basePriceMinor ?? t.priceAmount ?? 49900),
+                                promoDiscountType: inrP?.promoDiscountType ?? 'NONE',
+                                promoDiscountValue: String(inrP?.promoDiscountValue ?? 0),
+                                isCouponEligible: inrP?.isCouponEligible ?? true,
+                              });
+                            }}
+                            className="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 text-xs rounded-lg transition cursor-pointer"
+                          >
+                            ₹
+                          </button>
                           <Link
                             to={`/admin/studio/${t.id}`}
                             title="Edit in Template Studio"
@@ -818,9 +1140,289 @@ export default function AdminDashboard() {
                 </div>
               </div>
             )}
+
+            <Suspense fallback={<div className="py-12 text-center text-xs text-slate-400">Loading module...</div>}>
+              {activeTab === 'category' && selectedCategorySlug && (
+                <AdminCategoryDetailPanel
+                  categorySlug={selectedCategorySlug}
+                  onBack={() => selectTab('overview')}
+                  onNotify={showToast}
+                  onOpenInvitations={(slug) => {
+                    setInvitationCategoryFilter(slug);
+                    selectTab('invitations');
+                  }}
+                  onOpenThemes={(slug) => {
+                    setThemeCategoryFilter(slug);
+                    selectTab('themes');
+                  }}
+                  onOpenCms={() => selectTab('cms')}
+                />
+              )}
+              {activeTab === 'finance' && <AdminFinancePanel onNotify={showToast} />}
+              {activeTab === 'campaigns' && <AdminCampaignsPanel onNotify={showToast} />}
+              {activeTab === 'cms' && <AdminCmsPanel onNotify={showToast} />}
+              {activeTab === 'settings' && <AdminSettingsPanel onNotify={showToast} />}
+            </Suspense>
           </>
         )}
       </main>
+
+      {/* Theme Pricing & Promo Modal */}
+      {pricingDraft && (
+        <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+          <form
+            onSubmit={handleSaveThemePricing}
+            className="bg-slate-900 border border-slate-700 rounded-2xl p-6 w-full max-w-md space-y-4"
+          >
+            <h3 className="text-base font-bold text-white">Pricing &amp; Promo — {pricingDraft.name}</h3>
+            <div>
+              <label className="block text-[11px] text-slate-400 mb-1">
+                Base Price INR (Paise — e.g. 49900 = ₹499)
+              </label>
+              <input
+                type="number"
+                required
+                min={0}
+                value={pricingDraft.basePriceMinor}
+                onChange={(e) => setPricingDraft({ ...pricingDraft, basePriceMinor: e.target.value })}
+                className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-xs text-white font-mono"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] text-slate-400 mb-1">Template Promo Type</label>
+              <select
+                value={pricingDraft.promoDiscountType}
+                onChange={(e) => setPricingDraft({ ...pricingDraft, promoDiscountType: e.target.value as any })}
+                className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-xs text-white"
+              >
+                <option value="NONE">NONE</option>
+                <option value="PERCENTAGE">PERCENTAGE (bps)</option>
+                <option value="FIXED_AMOUNT">FIXED_AMOUNT (paise)</option>
+                <option value="OVERRIDE_PRICE">OVERRIDE_PRICE (paise)</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-[11px] text-slate-400 mb-1">Promo Value</label>
+              <input
+                type="number"
+                min={0}
+                value={pricingDraft.promoDiscountValue}
+                onChange={(e) => setPricingDraft({ ...pricingDraft, promoDiscountValue: e.target.value })}
+                className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-xs text-white font-mono"
+              />
+            </div>
+            <label className="flex items-center gap-2 text-xs text-slate-300">
+              <input
+                type="checkbox"
+                checked={pricingDraft.isCouponEligible}
+                onChange={(e) => setPricingDraft({ ...pricingDraft, isCouponEligible: e.target.checked })}
+              />
+              Coupon Eligible
+            </label>
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setPricingDraft(null)}
+                className="px-3 py-1.5 bg-slate-800 rounded-lg text-xs"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="px-4 py-1.5 bg-amber-500 text-slate-950 font-bold rounded-lg text-xs cursor-pointer"
+              >
+                Save Pricing
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Create User Modal */}
+      {createUserModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+          <form
+            onSubmit={handleCreateUser}
+            className="bg-slate-900 border border-slate-700 rounded-2xl p-6 w-full max-w-lg space-y-4 shadow-2xl"
+          >
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <div>
+                <h3 className="text-base font-bold text-white">Add New Platform User</h3>
+                <p className="text-[11px] text-slate-400">
+                  Provision a Host or granular Staff Admin account (`users.manage`)
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCreateUserModalOpen(false)}
+                className="text-slate-400 hover:text-white text-sm px-2 py-1 cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+
+            {createUserError && (
+              <div className="p-3 bg-rose-500/10 border border-rose-500/30 rounded-xl text-xs text-rose-300">
+                {createUserError}
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[11px] text-slate-400 mb-1">Full Name *</label>
+                <input
+                  type="text"
+                  required
+                  minLength={2}
+                  maxLength={160}
+                  placeholder="e.g. Priya Sharma"
+                  value={newUserForm.name}
+                  onChange={(e) => setNewUserForm({ ...newUserForm, name: e.target.value })}
+                  className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-xs text-white focus:outline-none focus:border-amber-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] text-slate-400 mb-1">Phone Number</label>
+                <input
+                  type="tel"
+                  maxLength={32}
+                  placeholder="+91-9876543210"
+                  value={newUserForm.phone}
+                  onChange={(e) => setNewUserForm({ ...newUserForm, phone: e.target.value })}
+                  className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-xs text-white focus:outline-none focus:border-amber-500"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-[11px] text-slate-400 mb-1">Email Address *</label>
+              <input
+                type="email"
+                required
+                placeholder="user@example.com"
+                value={newUserForm.email}
+                onChange={(e) => setNewUserForm({ ...newUserForm, email: e.target.value })}
+                className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-xs text-white font-mono focus:outline-none focus:border-amber-500"
+              />
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between mb-1">
+                <label className="text-[11px] text-slate-400">
+                  Initial Password * (min 8 chars, upper + lower + number)
+                </label>
+                <button
+                  type="button"
+                  onClick={handleGenerateTempPassword}
+                  className="text-[11px] text-amber-400 hover:underline cursor-pointer"
+                >
+                  Generate Strong
+                </button>
+              </div>
+              <div className="flex gap-2">
+                <input
+                  type={showNewUserPassword ? 'text' : 'password'}
+                  required
+                  minLength={8}
+                  placeholder="StrongPass123!"
+                  value={newUserForm.password}
+                  onChange={(e) => setNewUserForm({ ...newUserForm, password: e.target.value })}
+                  className="flex-1 px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-xs text-white font-mono focus:outline-none focus:border-amber-500"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowNewUserPassword((v) => !v)}
+                  className="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg text-[11px] cursor-pointer"
+                >
+                  {showNewUserPassword ? 'Hide' : 'Show'}
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[11px] text-slate-400 mb-1">RBAC Role *</label>
+                <select
+                  value={newUserForm.roleKey}
+                  onChange={(e) => setNewUserForm({ ...newUserForm, roleKey: e.target.value })}
+                  className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-xs text-white"
+                >
+                  {(rolesList.length > 0
+                    ? rolesList
+                    : [
+                        { key: 'HOST', name: 'Event Host' },
+                        { key: 'SUPER_ADMIN', name: 'Super Administrator' },
+                        { key: 'CATALOG_ADMIN', name: 'Catalog & Template Admin' },
+                        { key: 'FINANCE_OPS', name: 'Finance & Refunds Ops' },
+                        { key: 'SUPPORT_OPS', name: 'Customer Support Ops' },
+                        { key: 'CMS_EDITOR', name: 'CMS Schema Editor' },
+                      ]
+                  ).map((r) => (
+                    <option key={r.key} value={r.key}>
+                      {r.name} ({r.key})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[11px] text-slate-400 mb-1">Account Status</label>
+                <select
+                  value={newUserForm.status}
+                  onChange={(e) =>
+                    setNewUserForm({ ...newUserForm, status: e.target.value as 'ACTIVE' | 'SUSPENDED' })
+                  }
+                  className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-xs text-white"
+                >
+                  <option value="ACTIVE">ACTIVE</option>
+                  <option value="SUSPENDED">SUSPENDED</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-[11px] text-slate-400 mb-1">Audit Note / Reason</label>
+              <input
+                type="text"
+                maxLength={500}
+                placeholder="Optional note recorded in AuditLog"
+                value={newUserForm.reason}
+                onChange={(e) => setNewUserForm({ ...newUserForm, reason: e.target.value })}
+                className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-xs text-white"
+              />
+            </div>
+
+            <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={newUserForm.markEmailVerified}
+                onChange={(e) =>
+                  setNewUserForm({ ...newUserForm, markEmailVerified: e.target.checked })
+                }
+              />
+              Mark email as verified immediately
+            </label>
+
+            <div className="flex justify-end gap-2 pt-2 border-t border-slate-800">
+              <button
+                type="button"
+                onClick={() => setCreateUserModalOpen(false)}
+                className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={createUserSubmitting}
+                className="px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-xl text-xs cursor-pointer disabled:opacity-60"
+              >
+                {createUserSubmitting ? 'Creating...' : 'Create User'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
 
       {/* Template Import Modal */}
       <TemplateImportModal

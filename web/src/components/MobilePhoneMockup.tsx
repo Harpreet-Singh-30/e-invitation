@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { attachPreviewIframeSync } from '../lib/previewIframeSync';
 
 interface MobilePhoneMockupProps {
   children: React.ReactNode;
@@ -31,76 +32,10 @@ export default function MobilePhoneMockup({
   // Setup iframe styles and portal mount node
   useEffect(() => {
     if (isRealMobile) return;
-
     const iframe = iframeRef.current;
     if (!iframe) return;
 
-    const initIframe = () => {
-      const doc = iframe.contentDocument;
-      if (!doc) return;
-
-      // Ensure viewport meta
-      if (!doc.head.querySelector('meta[name="viewport"]')) {
-        const meta = doc.createElement('meta');
-        meta.name = 'viewport';
-        meta.content = 'width=device-width, initial-scale=1.0, maximum-scale=1.0';
-        doc.head.appendChild(meta);
-      }
-
-      // Sync all stylesheets from host document into iframe
-      const syncStyles = () => {
-        // Remove previously synced styles
-        doc.head.querySelectorAll('[data-synced-style]').forEach(el => el.remove());
-
-        const hostElements = document.querySelectorAll('style, link[rel="stylesheet"]');
-        hostElements.forEach((el) => {
-          const clone = el.cloneNode(true) as HTMLElement;
-          clone.setAttribute('data-synced-style', 'true');
-          doc.head.appendChild(clone);
-        });
-
-        // Add preview visibility guarantee override style
-        const overrideStyle = doc.createElement('style');
-        overrideStyle.setAttribute('data-synced-style', 'true');
-        overrideStyle.textContent = `
-          .mobile-preview-body [class*="reveal"],
-          .mobile-preview-body .ib-reveal,
-          .mobile-preview-body .br-reveal,
-          .mobile-preview-body .cp-reveal {
-            opacity: 1 !important;
-            transform: none !important;
-            visibility: visible !important;
-          }
-        `;
-        doc.head.appendChild(overrideStyle);
-      };
-
-      syncStyles();
-
-      // Setup body styling
-      doc.body.style.margin = '0';
-      doc.body.style.padding = '0';
-      doc.body.style.overflowX = 'hidden';
-      doc.body.style.backgroundColor = '#ffffff';
-      doc.body.className = 'mobile-preview-body';
-
-      // Observe dynamically added styles in parent document (e.g. Vite HMR or lazy fonts)
-      const observer = new MutationObserver(() => {
-        syncStyles();
-      });
-      observer.observe(document.head, { childList: true, subtree: true });
-
-      setMountNode(doc.body);
-
-      return () => observer.disconnect();
-    };
-
-    if (iframe.contentDocument?.readyState === 'complete') {
-      initIframe();
-    } else {
-      iframe.addEventListener('load', initIframe);
-      return () => iframe.removeEventListener('load', initIframe);
-    }
+    return attachPreviewIframeSync(iframe, 'mobile-preview-body', setMountNode);
   }, [isRealMobile]);
 
   // If already on an actual mobile device, render directly full width

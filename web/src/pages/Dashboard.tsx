@@ -316,6 +316,14 @@ export default function Dashboard() {
 
                         <button
                           type="button"
+                          onClick={() => navigate(`/invitations/${invitation.id}/manage`)}
+                          className="px-3.5 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-lg text-xs font-semibold transition flex items-center gap-1"
+                        >
+                          <span>👥 Manage</span>
+                        </button>
+
+                        <button
+                          type="button"
                           onClick={() => navigate(`/invitations/${invitation.id}/edit`)}
                           className="px-3.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg text-xs font-semibold transition flex items-center gap-1"
                         >

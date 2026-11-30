@@ -1,0 +1,141 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  computeTaxInclusiveSplit,
+  computeTaxExclusiveSplit,
+  toMinorUnits,
+  validateSlug,
+  normalizeSlug,
+  isAdminRole,
+  signupSchema,
+  createInvitationSchema,
+  normalizeArchetypeTokens,
+  normalizeSectionConfig,
+  FIELD_REGISTRY,
+  UI_STRING_REVIEW_CATALOG,
+  buildUiStringsReviewCsv,
+  MASTER_WEDDING_CUSTOM_FIELDS,
+  MASTER_WEDDING_EVENTS,
+  buildInvitationContentSchema,
+  registryEventSchema,
+} from '../dist/cjs/index.js';
+
+test('@invitehub/shared currency & GST integer arithmetic', () => {
+  assert.equal(toMinorUnits(399), 39900);
+  assert.deepEqual(computeTaxInclusiveSplit(39900, 1800), {
+    taxableMinor: 33814,
+    taxInvoiceMinor: 6086,
+    taxAddedMinor: 0,
+    totalMinor: 39900,
+  });
+  assert.deepEqual(computeTaxInclusiveSplit(60000, 1800), {
+    taxableMinor: 50847,
+    taxInvoiceMinor: 9153,
+    taxAddedMinor: 0,
+    totalMinor: 60000,
+  });
+  assert.deepEqual(computeTaxExclusiveSplit(10000, 1800), {
+    taxableMinor: 10000,
+    taxInvoiceMinor: 1800,
+    taxAddedMinor: 1800,
+    totalMinor: 11800,
+  });
+});
+
+test('@invitehub/shared slug normalization & reserved-path guards', () => {
+  assert.equal(normalizeSlug('  Aarav & Meera 2027!! '), 'aarav-meera-2027');
+  assert.equal(validateSlug('aarav-meera-2027').valid, true);
+  assert.equal(validateSlug('admin').valid, false);
+  assert.equal(validateSlug('ab').valid, false);
+  assert.equal(validateSlug('aarav--meera').valid, false);
+});
+
+test('@invitehub/shared admin role & Zod validation schemas', () => {
+  assert.equal(isAdminRole('admin'), true);
+  assert.equal(isAdminRole('SUPER_ADMIN'), true);
+  assert.equal(isAdminRole('host'), false);
+  assert.equal(isAdminRole(undefined), false);
+
+  assert.equal(
+    signupSchema.safeParse({ email: 'host@example.com', password: 'Password1', name: 'Host' }).success,
+    true
+  );
+  assert.equal(
+    signupSchema.safeParse({ email: 'host@example.com', password: 'weak', name: 'Host' }).success,
+    false
+  );
+  assert.equal(
+    createInvitationSchema.safeParse({ title: 'Royal Wedding', occasionType: 'WEDDING' }).success,
+    true
+  );
+});
+
+test('@invitehub/shared backward-compatible versioned normalizers', () => {
+  const tokens = normalizeArchetypeTokens({ colors: { primary: '#7f1d1d' }, customBorder: 'gold' }, 2);
+  assert.equal(tokens.schemaVersion, 2);
+  assert.equal(tokens.motionPreset, 'subtle');
+  assert.deepEqual(tokens.extra, { customBorder: 'gold' });
+
+  const sec = normalizeSectionConfig('RSVP_FORM', { title: 'RSVP' }, 1);
+  assert.equal(sec.enabled, true);
+  assert.equal(sec.sectionKey, 'RSVP_FORM');
+});
+
+
+test('@invitehub/shared P4 timezone field registry & P6 native review catalog + CSV', () => {
+  const tzField = FIELD_REGISTRY.find((f: any) => f.key === 'settings.timezone');
+  assert.ok(tzField, 'FIELD_REGISTRY must include settings.timezone');
+  assert.equal(tzField.defaultValue, 'Asia/Kolkata');
+
+  assert.ok(UI_STRING_REVIEW_CATALOG.length >= 90);
+  for (const row of UI_STRING_REVIEW_CATALOG) {
+    assert.equal(row.hi.needsNativeReview, true);
+    assert.equal(row.pa.needsNativeReview, true);
+    assert.ok(row.en.length > 0 && row.hi.text.length > 0 && row.pa.text.length > 0);
+  }
+
+  const csv = buildUiStringsReviewCsv();
+  const lines = csv.trim().split('\n');
+  assert.equal(lines[0], 'key,en,hi,pa,needsNativeReview');
+  assert.equal(lines.length, UI_STRING_REVIEW_CATALOG.length + 1);
+});
+
+test('@invitehub/shared Master Wedding sample validates cleanly against registry schemas', () => {
+  const parsedContent = buildInvitationContentSchema().parse(MASTER_WEDDING_CUSTOM_FIELDS);
+  assert.equal(parsedContent.hero?.partner1_name, 'Aarav');
+  assert.equal(parsedContent.hero?.partner2_name, 'Meera');
+  assert.ok((parsedContent.family?.family_members?.length || 0) > 0);
+  assert.ok((parsedContent.story?.milestones?.length || 0) > 0);
+  assert.ok((parsedContent.gallery?.albums?.length || 0) > 0);
+  assert.ok((parsedContent.gallery?.photos?.length || 0) > 0);
+  assert.ok((parsedContent.video?.videos?.length || 0) > 0);
+  assert.ok((parsedContent.guest_info?.info_blocks?.length || 0) > 0);
+  assert.ok((parsedContent.contact?.contacts?.length || 0) > 0);
+
+  assert.ok(MASTER_WEDDING_EVENTS.length >= 1);
+  for (const ev of MASTER_WEDDING_EVENTS) {
+    const parsedEvent = registryEventSchema.parse({
+      event_name: ev.name,
+      event_subtitle: ev.subtitle,
+      event_quote: ev.quote,
+      event_description: ev.description,
+      event_date: ev.eventDate,
+      start_time: ev.startTime,
+      end_time: ev.endTime,
+      time_note: ev.timeNote,
+      timezone: ev.timezone,
+      venue_name: ev.venueName,
+      venue_address: ev.venueAddress,
+      venue_city: ev.venueCity,
+      venue_area_public: ev.venueAreaPublic,
+      hide_full_address_until_rsvp: ev.hideFullAddressUntilRsvp,
+      google_maps_link: ev.mapLink,
+      dress_code: ev.dressCode,
+      event_artwork: ev.eventArtwork,
+      rsvp_required_for_event: ev.rsvpRequiredForEvent,
+      show_event: ev.showEvent,
+      sort_order: ev.orderIndex,
+    });
+    assert.ok(parsedEvent.event_name.length > 0);
+  }
+});

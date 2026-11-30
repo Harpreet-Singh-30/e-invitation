@@ -17,7 +17,8 @@
     "noFallthroughCasesInSwitch": true,
     "baseUrl": ".",
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "@invitehub/shared": ["../packages/shared/dist/types/index.d.ts"]
     }
   },
   "include": ["src"],

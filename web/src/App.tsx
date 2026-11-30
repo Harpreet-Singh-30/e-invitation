@@ -1,49 +1,47 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { AdminProtectedRoute } from './components/AdminProtectedRoute';
-import Home from './pages/Home';
-import Landing from './pages/Landing';
-import TemplateGallery from './pages/TemplateGallery';
-import TemplatePreview from './pages/TemplatePreview';
-import Login from './pages/Login';
-import Signup from './pages/Signup';
-import Dashboard from './pages/Dashboard';
-import CreateInvitation from './pages/CreateInvitation';
-import InvitationEditor from './pages/InvitationEditor';
-import Editor from './pages/Editor';
-import PublishedSite from './pages/PublishedSite';
-import AdminLogin from './pages/admin/Login';
-import AdminDashboard from './pages/admin/Dashboard';
-import TemplateStudio from './pages/admin/TemplateStudio';
-import PublicInvitationView from './pages/PublicInvitationView';
+
+const Home = lazy(() => import('./pages/Home'));
+const TemplateGallery = lazy(() => import('./pages/TemplateGallery'));
+const TemplatePreview = lazy(() => import('./pages/TemplatePreview'));
+const Login = lazy(() => import('./pages/Login'));
+const Signup = lazy(() => import('./pages/Signup'));
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const CreateInvitation = lazy(() => import('./pages/CreateInvitation'));
+const InvitationEditor = lazy(() => import('./pages/InvitationEditor'));
+const InvitationManagement = lazy(() => import('./pages/InvitationManagement'));
+const AdminLogin = lazy(() => import('./pages/admin/Login'));
+const AdminDashboard = lazy(() => import('./pages/admin/Dashboard'));
+const TemplateStudio = lazy(() => import('./pages/admin/TemplateStudio'));
+const PublicInvitationView = lazy(() => import('./pages/PublicInvitationView'));
+
+function RouteLoader() {
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-slate-950 text-slate-200">
+      <div className="text-center space-y-3">
+        <div className="w-10 h-10 border-4 border-amber-400 border-t-transparent rounded-full animate-spin mx-auto" />
+        <p className="text-xs tracking-widest uppercase text-amber-200/80">Loading...</p>
+      </div>
+    </div>
+  );
+}
 
 declare global {
   interface Window {
-    __SITE_DATA__?: {
-      slug: string;
-      templateId: string;
-      data: any;
-    };
     __PAGE_DATA__?: any;
   }
 }
 
 function App() {
-  // Check if this is a published site (has site data injected)
-  const siteData = window.__SITE_DATA__;
-  
-  if (siteData) {
-    return <PublishedSite data={siteData} />;
-  }
-  
-  // Main app routing
   return (
     <AuthProvider>
       <BrowserRouter>
-        <Routes>
+        <Suspense fallback={<RouteLoader />}>
+          <Routes>
           <Route path="/" element={<Home />} />
-          <Route path="/old-landing" element={<Landing />} />
           <Route path="/templates" element={<TemplateGallery />} />
           <Route path="/templates/:slug" element={<TemplatePreview />} />
           <Route path="/templates/:slug/preview" element={<TemplatePreview />} />
@@ -82,10 +80,17 @@ function App() {
               </ProtectedRoute>
             }
           />
+          <Route
+            path="/invitations/:id/manage"
+            element={
+              <ProtectedRoute>
+                <InvitationManagement />
+              </ProtectedRoute>
+            }
+          />
           <Route path="/i/new" element={<Navigate to="/invitations/new" replace />} />
           <Route path="/i/:slug" element={<PublicInvitationView />} />
           <Route path="/invites/:slug" element={<PublicInvitationView />} />
-          <Route path="/edit/:token" element={<Editor />} />
           <Route path="/admin/login" element={<AdminLogin />} />
           <Route
             path="/admin/studio"
@@ -111,8 +116,9 @@ function App() {
               </AdminProtectedRoute>
             }
           />
-          <Route path="*" element={<NotFound />} />
-        </Routes>
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </Suspense>
       </BrowserRouter>
     </AuthProvider>
   );

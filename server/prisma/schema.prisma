@@ -1,6 +1,3 @@
-// This is your Prisma schema file for the NEW SaaS model
-// Learn more about it in the docs: https://pris.ly/d/prisma-schema
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -11,316 +8,1645 @@ datasource db {
   directUrl = env("DIRECT_URL")
 }
 
+// ============================================================================
+// ENUMS
+// ============================================================================
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  DELETED
+}
+
+enum FieldType {
+  SHORT_TEXT
+  LONG_TEXT
+  RICH_TEXT
+  DATE
+  TIME
+  DATETIME
+  URL
+  EMAIL
+  PHONE
+  NUMBER
+  BOOLEAN
+  SELECT
+  MULTI_SELECT
+  MEDIA_IMAGE
+  MEDIA_AUDIO
+  COLOR
+  JSON
+}
+
+enum TemplateAvailability {
+  AVAILABLE
+  DRAFT_ONLY
+  HIDDEN
+  ARCHIVED
+}
+
+enum DiscountType {
+  NONE
+  PERCENTAGE
+  FIXED_AMOUNT
+  OVERRIDE_PRICE
+}
+
+enum CampaignStatus {
+  DRAFT
+  SCHEDULED
+  ACTIVE
+  PAUSED
+  ENDED
+  CANCELLED
+}
+
+enum StackingPolicy {
+  EXCLUSIVE
+  STACK_WITH_COUPON
+  STACK_WITH_TEMPLATE_PROMO
+  STACK_ALL
+}
+
+enum PromoTargetScope {
+  ALL_TEMPLATES
+  CONTENT_TYPE
+  TAXONOMY_TERM
+  TEMPLATE
+}
+
+enum CouponRedemptionStatus {
+  RESERVED
+  APPLIED
+  RELEASED
+  REVOKED
+}
+
+enum CampaignReservationStatus {
+  RESERVED
+  APPLIED
+  RELEASED
+  EXPIRED
+}
+
+enum OrderType {
+  INITIAL_PURCHASE
+  TEMPLATE_UPGRADE
+  LATERAL_SWITCH_FEE
+  BALANCE_SETTLEMENT
+}
+
+enum OrderStatus {
+  PENDING
+  AWAITING_PAYMENT
+  PAID
+  FAILED
+  CANCELLED
+  EXPIRED
+  PARTIALLY_REFUNDED
+  REFUNDED
+}
+
+enum TaxMode {
+  TAX_INCLUSIVE
+  TAX_EXCLUSIVE
+}
+
+enum PaymentGateway {
+  RAZORPAY
+  STRIPE
+  FREE_SETTLEMENT
+  ADMIN_COMP
+}
+
+enum PaymentStatus {
+  CREATED
+  AUTHORIZED
+  CAPTURED
+  FAILED
+  PARTIALLY_REFUNDED
+  REFUNDED
+}
+
+enum RefundScope {
+  FULL_PAYMENT_REFUND
+  PARTIAL_RETURN
+  PRICE_ADJUSTMENT_REFUND
+  LATE_CAPTURE_AUTO_REFUND
+}
+
+enum RefundStatus {
+  REQUESTED
+  PROCESSING
+  SUCCEEDED
+  FAILED
+}
+
+enum AdjustmentType {
+  PROMO_MATCH_WAIVER
+  SHORTFALL_WAIVER
+  ADMIN_BACKING_OVERRIDE
+}
+
+enum EntitlementStatus {
+  ACTIVE
+  SUSPENDED_BALANCE_DUE
+  REVOKED_REFUNDED
+  REVOKED_ADMIN
+}
+
+enum EntitlementSource {
+  PAID_ORDER
+  FREE_CLAIM
+  LATERAL_SWAP
+  POST_ALLOWANCE_FEE_SWITCH
+  UPGRADE_ORDER
+  BALANCE_SETTLEMENT
+  ADMIN_COMP
+}
+
+enum CreditLotStatus {
+  ACTIVE
+  CONSOLIDATED
+  EXHAUSTED_REFUNDED
+}
+
+enum CreditTxType {
+  PAYMENT_CREDIT_ADDED
+  UPGRADE_CREDIT_RESERVED
+  UPGRADE_CREDIT_CONSUMED
+  UPGRADE_CREDIT_RELEASED
+  CONSOLIDATED_ROLLOVER_IN
+  LATERAL_SWAP_RECORDED
+  REFUND_DEBIT
+  FEE_NON_CREDITABLE
+  ADMIN_ADJUSTMENT
+}
+
+enum CreditReservationStatus {
+  ACTIVE
+  CONSUMED
+  RELEASED
+  EXPIRED
+}
+
+enum InvitationStatus {
+  DRAFT
+  PUBLISHED
+  PAUSED_BY_HOST
+  TAKEN_DOWN_BY_ADMIN
+  SUSPENDED_UNPAID
+  EXPIRED
+  ARCHIVED
+}
+
+enum VisibilityMode {
+  PUBLIC_LINK
+  GUEST_TOKEN_ONLY
+  PASSCODE_PROTECTED
+}
+
+enum CollaboratorRole {
+  CO_HOST_EDITOR
+  RSVP_VIEWER
+  CHECKIN_STAFF
+}
+
+enum GuestbookStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+// ============================================================================
+// PLATFORM SETTINGS
+// ============================================================================
+
+model PlatformSetting {
+  key         String   @id @db.VarChar(100)
+  valueJson   Json     @map("value_json") @db.JsonB
+  description String?
+  updatedById String?  @map("updated_by_id") @db.Uuid
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  updatedBy User? @relation("SettingUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@map("platform_settings")
+}
+
+// ============================================================================
+// IDENTITY, SESSIONS & GRANULAR RBAC
+// ============================================================================
+
 model User {
-  id                  String   @id @default(uuid())
-  email               String   @unique
-  passwordHash        String   @map("password_hash")
-  name                String
-  phone               String?
-  role                String   @default("host")
-  emailVerified       Boolean  @default(false) @map("email_verified")
-  subscriptionTier    String   @default("free") @map("subscription_tier")
-  subscriptionStatus  String   @default("active") @map("subscription_status")
-  createdAt           DateTime @default(now()) @map("created_at")
-  updatedAt           DateTime @updatedAt @map("updated_at")
-  lastLoginAt         DateTime? @map("last_login_at")
-  
-  invitations         Invitation[]
-  subscription        Subscription?
-  payments            Payment[]
-  themePurchases      ThemePurchase[]
-  
+  id              String     @id @default(uuid()) @db.Uuid
+  email           String     @unique @db.VarChar(255)
+  passwordHash    String     @map("password_hash")
+  name            String     @db.VarChar(160)
+  phone           String?    @db.VarChar(32)
+  status          UserStatus @default(ACTIVE)
+  emailVerifiedAt DateTime?  @map("email_verified_at") @db.Timestamptz(6)
+  lastLoginAt     DateTime?  @map("last_login_at") @db.Timestamptz(6)
+  createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt       DateTime?  @map("deleted_at") @db.Timestamptz(6)
+
+  sessions                   RefreshSession[]
+  authTokens                 AuthVerificationToken[]
+  userRoles                  UserRole[]               @relation("UserRoleUser")
+  assignedRoles              UserRole[]               @relation("UserRoleAssigner")
+  invitations                Invitation[]             @relation("InvitationOwner")
+  moderatedInvitations       Invitation[]             @relation("InvitationModerator")
+  collaborations             InvitationCollaborator[] @relation("CollaboratorUser")
+  invitedCollaborators       InvitationCollaborator[] @relation("CollaboratorInviter")
+  orders                     Order[]
+  payments                   Payment[]
+  entitlements               InvitationEntitlement[]
+  entitlementAdjustments     EntitlementAdjustment[]  @relation("EntitlementAdjustmentActor")
+  couponRedemptions          CouponRedemption[]
+  campaignReservations       CampaignReservation[]
+  mediaAssets                MediaAsset[]
+  updatedSettings            PlatformSetting[]        @relation("SettingUpdatedBy")
+  updatedPricings            TemplatePricing[]        @relation("PricingUpdatedBy")
+  createdCampaigns           PromotionCampaign[]      @relation("CampaignCreatedBy")
+  createdCoupons             CouponCode[]             @relation("CouponCreatedBy")
+  createdContentTypeVersions ContentTypeVersion[]     @relation("ContentTypeVersionCreator")
+  fieldHistories             FieldDefinitionHistory[] @relation("FieldHistoryActor")
+  fieldMigrations            FieldMigrationJob[]      @relation("FieldMigrationCreator")
+  editedThemeRevisions       ThemeRevision[]          @relation("ThemeRevisionEditor")
+  createdInvitationRevisions InvitationRevision[]     @relation("InvitationRevisionCreator")
+  initiatedRefunds           Refund[]                 @relation("RefundInitiator")
+  auditLogs                  AuditLog[]               @relation("AuditActor")
+
   @@index([email])
-  @@index([role])
-  @@index([subscriptionTier])
+  @@index([status])
+  @@index([deletedAt])
   @@map("users")
 }
 
-model Invitation {
-  id                    String   @id @default(uuid())
-  userId                String   @map("user_id")
-  themeId               String?  @map("theme_id")
-  title                 String
-  slug                  String   @unique
-  eventType             String   @map("event_type")
-  tagline               String?
-  welcomeMessage        String?  @map("welcome_message")
-  storyContent          String?  @map("story_content")
-  familyInfo            String?  @map("family_info")
-  musicUrl              String?  @map("music_url")
-  heroImageUrl          String?  @map("hero_image_url")
-  language              String   @default("en")
-  allowLanguageToggle   Boolean  @default(true) @map("allow_language_toggle")
-  allowGuestRsvpEdit    Boolean  @default(true) @map("allow_guest_rsvp_edit")
-  isLive                Boolean  @default(false) @map("is_live")
-  isPublished           Boolean  @default(false) @map("is_published")
-  expiresAt             DateTime? @map("expires_at")
-  createdAt             DateTime @default(now()) @map("created_at")
-  updatedAt             DateTime @updatedAt @map("updated_at")
-  publishedAt           DateTime? @map("published_at")
-  
-  user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  theme                 Theme?   @relation(fields: [themeId], references: [id], onDelete: SetNull)
-  events                Event[]
-  guests                Guest[]
-  mediaAssets           MediaAsset[]
-  
-  @@index([userId])
-  @@index([slug])
-  @@index([eventType])
-  @@index([isLive])
-  @@index([isPublished])
-  @@map("invitations")
+model RefreshSession {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  familyId   String    @map("family_id") @db.Uuid
+  tokenHash  String    @unique @map("token_hash") @db.VarChar(128)
+  userAgent  String?   @map("user_agent")
+  ipAddress  String?   @map("ip_address") @db.VarChar(64)
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(6)
+  revokedAt  DateTime? @map("revoked_at") @db.Timestamptz(6)
+  replacedBy String?   @map("replaced_by") @db.Uuid
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
+  @@index([familyId])
+  @@index([expiresAt])
+  @@map("refresh_sessions")
 }
 
-model Event {
-  id                    String   @id @default(uuid())
-  invitationId          String   @map("invitation_id")
-  name                  String
-  description           String?
-  eventDate             DateTime @map("event_date") @db.Date
-  startTime             DateTime? @map("start_time") @db.Time
-  endTime               DateTime? @map("end_time") @db.Time
-  timezone              String   @default("Asia/Kolkata")
-  venueName             String?  @map("venue_name")
-  venueAddress          String?  @map("venue_address")
-  venueCity             String?  @map("venue_city")
-  venueState            String?  @map("venue_state")
-  venueCountry          String   @default("India") @map("venue_country")
-  mapLatitude           Decimal? @map("map_latitude") @db.Decimal(10, 8)
-  mapLongitude          Decimal? @map("map_longitude") @db.Decimal(11, 8)
-  mapLink               String?  @map("map_link")
-  dressCode             String?  @map("dress_code")
-  dressCodeDescription  String?  @map("dress_code_description")
-  orderIndex            Int      @default(0) @map("order_index")
-  isMainEvent           Boolean  @default(false) @map("is_main_event")
-  showCountdown         Boolean  @default(false) @map("show_countdown")
-  coverImageUrl         String?  @map("cover_image_url")
-  createdAt             DateTime @default(now()) @map("created_at")
-  updatedAt             DateTime @updatedAt @map("updated_at")
-  
-  invitation            Invitation @relation(fields: [invitationId], references: [id], onDelete: Cascade)
-  
+model AuthVerificationToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  purpose   String    @db.VarChar(40)
+  tokenHash String    @unique @map("token_hash") @db.VarChar(128)
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(6)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose])
+  @@index([expiresAt])
+  @@map("auth_verification_tokens")
+}
+
+model Role {
+  id          String   @id @default(uuid()) @db.Uuid
+  key         String   @unique @db.VarChar(64)
+  name        String   @db.VarChar(100)
+  description String?
+  isSystem    Boolean  @default(false) @map("is_system")
+  isStaffRole Boolean  @default(false) @map("is_staff_role")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  rolePermissions RolePermission[]
+  userRoles       UserRole[]
+
+  @@map("roles")
+}
+
+model Permission {
+  id          String  @id @default(uuid()) @db.Uuid
+  key         String  @unique @db.VarChar(100)
+  module      String  @db.VarChar(50)
+  description String?
+
+  rolePermissions RolePermission[]
+
+  @@index([module])
+  @@map("permissions")
+}
+
+model RolePermission {
+  roleId       String @map("role_id") @db.Uuid
+  permissionId String @map("permission_id") @db.Uuid
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model UserRole {
+  userId       String   @map("user_id") @db.Uuid
+  roleId       String   @map("role_id") @db.Uuid
+  assignedById String?  @map("assigned_by_id") @db.Uuid
+  assignedAt   DateTime @default(now()) @map("assigned_at") @db.Timestamptz(6)
+
+  user       User  @relation("UserRoleUser", fields: [userId], references: [id], onDelete: Cascade)
+  role       Role  @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  assignedBy User? @relation("UserRoleAssigner", fields: [assignedById], references: [id], onDelete: SetNull)
+
+  @@id([userId, roleId])
+  @@map("user_roles")
+}
+
+// ============================================================================
+// CMS CONTENT TYPES, SECTION & ARCHETYPE VERSIONING, TAXONOMIES
+// ============================================================================
+
+model ContentType {
+  id                   String   @id @default(uuid()) @db.Uuid
+  slug                 String   @unique @db.VarChar(64)
+  name                 String   @db.VarChar(120)
+  icon                 String?  @db.VarChar(32)
+  description          String?
+  latestSchemaVersion  Int      @default(1) @map("latest_schema_version")
+  supportsMultiEvent   Boolean  @default(true) @map("supports_multi_event")
+  defaultSectionLayout Json     @default("[]") @map("default_section_layout") @db.JsonB
+  uiLabelsJson         Json     @default("{}") @map("ui_labels_json") @db.JsonB
+  isSystem             Boolean  @default(false) @map("is_system")
+  isActive             Boolean  @default(true) @map("is_active")
+  sortOrder            Int      @default(0) @map("sort_order")
+  createdAt            DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  versions        ContentTypeVersion[]
+  fields          FieldDefinition[]
+  migrationJobs   FieldMigrationJob[]
+  invitations     Invitation[]
+  primaryThemes   Theme[]
+  discountTargets DiscountRuleTarget[]
+  couponTargets   CouponTarget[]
+
+  @@index([isActive, sortOrder])
+  @@map("content_types")
+}
+
+model ContentTypeVersion {
+  id                 String   @id @default(uuid()) @db.Uuid
+  contentTypeId      String   @map("content_type_id") @db.Uuid
+  schemaVersion      Int      @map("schema_version")
+  fieldsSnapshotJson Json     @map("fields_snapshot_json") @db.JsonB
+  changeSummary      String?  @map("change_summary")
+  createdById        String?  @map("created_by_id") @db.Uuid
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  contentType       ContentType              @relation(fields: [contentTypeId], references: [id], onDelete: Restrict)
+  createdBy         User?                    @relation("ContentTypeVersionCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  fieldHistories    FieldDefinitionHistory[]
+  fromMigrationJobs FieldMigrationJob[]      @relation("MigrationFromVersion")
+  toMigrationJobs   FieldMigrationJob[]      @relation("MigrationToVersion")
+  invitations       Invitation[]             @relation("InvitationSchemaVersion")
+
+  @@unique([contentTypeId, schemaVersion])
+  @@map("content_type_versions")
+}
+
+model FieldDefinition {
+  id                  String    @id @default(uuid()) @db.Uuid
+  contentTypeId       String    @map("content_type_id") @db.Uuid
+  key                 String    @db.VarChar(80)
+  legacyKeys          String[]  @default([]) @map("legacy_keys")
+  label               String    @db.VarChar(120)
+  fieldType           FieldType @map("field_type")
+  uiGroup             String    @default("details") @map("ui_group") @db.VarChar(50)
+  placeholder         String?
+  helpText            String?   @map("help_text")
+  isRequired          Boolean   @default(false) @map("is_required")
+  isTranslatable      Boolean   @default(false) @map("is_translatable")
+  validationRules     Json      @default("{}") @map("validation_rules") @db.JsonB
+  defaultValue        Json?     @map("default_value") @db.JsonB
+  introducedInVersion Int       @default(1) @map("introduced_in_version")
+  deprecatedInVersion Int?      @map("deprecated_in_version")
+  orderIndex          Int       @default(0) @map("order_index")
+  isActive            Boolean   @default(true) @map("is_active")
+  deactivatedAt       DateTime? @map("deactivated_at") @db.Timestamptz(6)
+  updatedAt           DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  contentType ContentType              @relation(fields: [contentTypeId], references: [id], onDelete: Restrict)
+  history     FieldDefinitionHistory[]
+
+  @@unique([id, contentTypeId])
+  @@unique([contentTypeId, key])
+  @@index([contentTypeId, isActive, orderIndex])
+  @@map("field_definitions")
+}
+
+model FieldDefinitionHistory {
+  id                String   @id @default(uuid()) @db.Uuid
+  fieldDefinitionId String   @map("field_definition_id") @db.Uuid
+  contentTypeId     String   @map("content_type_id") @db.Uuid
+  schemaVersion     Int      @map("schema_version")
+  fieldKeySnapshot  String   @map("field_key_snapshot") @db.VarChar(80)
+  action            String   @db.VarChar(40)
+  snapshotJson      Json     @map("snapshot_json") @db.JsonB
+  changedById       String?  @map("changed_by_id") @db.Uuid
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  fieldDefinition    FieldDefinition    @relation(fields: [fieldDefinitionId, contentTypeId], references: [id, contentTypeId], onDelete: Restrict)
+  contentTypeVersion ContentTypeVersion @relation(fields: [contentTypeId, schemaVersion], references: [contentTypeId, schemaVersion], onDelete: Restrict)
+  changedBy          User?              @relation("FieldHistoryActor", fields: [changedById], references: [id], onDelete: SetNull)
+
+  @@index([fieldDefinitionId, schemaVersion])
+  @@index([contentTypeId, schemaVersion])
+  @@map("field_definition_history")
+}
+
+model FieldMigrationJob {
+  id                String    @id @default(uuid()) @db.Uuid
+  contentTypeId     String    @map("content_type_id") @db.Uuid
+  fromSchemaVersion Int       @map("from_schema_version")
+  toSchemaVersion   Int       @map("to_schema_version")
+  rulesJson         Json      @map("rules_json") @db.JsonB
+  status            String    @default("PENDING") @db.VarChar(24)
+  totalInvitations  Int       @default(0) @map("total_invitations")
+  migratedCount     Int       @default(0) @map("migrated_count")
+  errorCount        Int       @default(0) @map("error_count")
+  errorReportJson   Json      @default("[]") @map("error_report_json") @db.JsonB
+  createdById       String?   @map("created_by_id") @db.Uuid
+  startedAt         DateTime? @map("started_at") @db.Timestamptz(6)
+  completedAt       DateTime? @map("completed_at") @db.Timestamptz(6)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  contentType ContentType        @relation(fields: [contentTypeId], references: [id], onDelete: Restrict)
+  fromVersion ContentTypeVersion @relation("MigrationFromVersion", fields: [contentTypeId, fromSchemaVersion], references: [contentTypeId, schemaVersion], onDelete: Restrict)
+  toVersion   ContentTypeVersion @relation("MigrationToVersion", fields: [contentTypeId, toSchemaVersion], references: [contentTypeId, schemaVersion], onDelete: Restrict)
+  createdBy   User?              @relation("FieldMigrationCreator", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([contentTypeId, status])
+  @@map("field_migration_jobs")
+}
+
+model SectionDefinition {
+  key                   String  @id @db.VarChar(64)
+  displayName           String  @map("display_name") @db.VarChar(120)
+  isRepeatable          Boolean @default(false) @map("is_repeatable")
+  maxInstancesPerInvite Int?    @map("max_instances_per_invite")
+  latestConfigVersion   Int     @default(1) @map("latest_config_version")
+  configSchemaJson      Json    @default("{}") @map("config_schema_json") @db.JsonB
+  isActive              Boolean @default(true) @map("is_active")
+
+  versions           SectionDefinitionVersion[]
+  invitationSections InvitationSection[]
+
+  @@map("section_definitions")
+}
+
+model SectionDefinitionVersion {
+  id               String   @id @default(uuid()) @db.Uuid
+  sectionKey       String   @map("section_key") @db.VarChar(64)
+  schemaVersion    Int      @map("schema_version")
+  configSchemaJson Json     @map("config_schema_json") @db.JsonB
+  changeSummary    String?  @map("change_summary")
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  sectionDefinition  SectionDefinition   @relation(fields: [sectionKey], references: [key], onDelete: Restrict)
+  invitationSections InvitationSection[]
+
+  @@unique([sectionKey, schemaVersion])
+  @@map("section_definition_versions")
+}
+
+model Taxonomy {
+  id             String   @id @default(uuid()) @db.Uuid
+  slug           String   @unique @db.VarChar(64)
+  name           String   @db.VarChar(100)
+  description    String?
+  isHierarchical Boolean  @default(true) @map("is_hierarchical")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  terms TaxonomyTerm[]
+
+  @@map("taxonomies")
+}
+
+model TaxonomyTerm {
+  id           String  @id @default(uuid()) @db.Uuid
+  taxonomyId   String  @map("taxonomy_id") @db.Uuid
+  parentId     String? @map("parent_id") @db.Uuid
+  slug         String  @db.VarChar(80)
+  name         String  @db.VarChar(120)
+  metadataJson Json?   @map("metadata_json") @db.JsonB
+  sortOrder    Int     @default(0) @map("sort_order")
+  isActive     Boolean @default(true) @map("is_active")
+
+  taxonomy        Taxonomy             @relation(fields: [taxonomyId], references: [id], onDelete: Restrict)
+  parent          TaxonomyTerm?        @relation("TermHierarchy", fields: [parentId], references: [id], onDelete: Restrict)
+  children        TaxonomyTerm[]       @relation("TermHierarchy")
+  entityTerms     EntityTerm[]
+  discountTargets DiscountRuleTarget[]
+  couponTargets   CouponTarget[]
+
+  @@unique([id, taxonomyId])
+  @@unique([taxonomyId, slug])
+  @@index([taxonomyId, parentId, sortOrder])
+  @@map("taxonomy_terms")
+}
+
+model EntityTerm {
+  id           String  @id @default(uuid()) @db.Uuid
+  termId       String  @map("term_id") @db.Uuid
+  themeId      String? @map("theme_id") @db.Uuid
+  invitationId String? @map("invitation_id") @db.Uuid
+
+  term       TaxonomyTerm @relation(fields: [termId], references: [id], onDelete: Restrict)
+  theme      Theme?       @relation(fields: [themeId], references: [id], onDelete: Cascade)
+  invitation Invitation?  @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+
+  @@index([termId])
+  @@index([themeId])
   @@index([invitationId])
-  @@index([eventDate])
-  @@index([invitationId, orderIndex])
-  @@map("events")
+  @@map("entity_terms")
 }
 
-model Guest {
-  id                    String   @id @default(uuid())
-  invitationId          String   @map("invitation_id")
-  householdName         String   @map("household_name")
-  token                 String   @unique
-  maxGuests             Int      @default(1) @map("max_guests")
-  allowedEvents         String[] @map("allowed_events")
-  email                 String?
-  phone                 String?
-  linkOpenedAt          DateTime? @map("link_opened_at")
-  linkOpenCount         Int      @default(0) @map("link_open_count")
-  createdAt             DateTime @default(now()) @map("created_at")
-  updatedAt             DateTime @updatedAt @map("updated_at")
-  
-  invitation            Invitation @relation(fields: [invitationId], references: [id], onDelete: Cascade)
-  rsvp                  Rsvp?
-  members               GuestMember[]
-  
-  @@index([invitationId])
-  @@index([token])
-  @@index([invitationId, householdName])
-  @@map("guests")
+// ============================================================================
+// TEMPLATE ARCHETYPES (VERSIONED), THEMES & MARKETPLACE PRICING
+// ============================================================================
+
+model TemplateArchetype {
+  id                  String   @id @default(uuid()) @db.Uuid
+  componentKey        String   @unique @map("component_key") @db.VarChar(100)
+  displayName         String   @map("display_name") @db.VarChar(120)
+  latestSchemaVersion Int      @default(1) @map("latest_schema_version")
+  supportedSections   String[] @map("supported_sections")
+  tokenSchemaJson     Json     @default("{}") @map("token_schema_json") @db.JsonB
+  isFactory           Boolean  @default(false) @map("is_factory")
+  isActive            Boolean  @default(true) @map("is_active")
+  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  versions TemplateArchetypeVersion[]
+  themes   Theme[]
+
+  @@map("template_archetypes")
 }
 
-model GuestMember {
-  id                    String   @id @default(uuid())
-  guestId               String   @map("guest_id")
-  name                  String
-  relationship          String?
-  ageGroup              String?  @map("age_group")
-  createdAt             DateTime @default(now()) @map("created_at")
-  
-  guest                 Guest    @relation(fields: [guestId], references: [id], onDelete: Cascade)
-  
-  @@index([guestId])
-  @@map("guest_members")
-}
+model TemplateArchetypeVersion {
+  id                String   @id @default(uuid()) @db.Uuid
+  archetypeId       String   @map("archetype_id") @db.Uuid
+  schemaVersion     Int      @map("schema_version")
+  supportedSections String[] @map("supported_sections")
+  tokenSchemaJson   Json     @map("token_schema_json") @db.JsonB
+  changeSummary     String?  @map("change_summary")
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
-model Rsvp {
-  id                    String   @id @default(uuid())
-  guestId               String   @unique @map("guest_id")
-  isAttending           Boolean  @map("is_attending")
-  attendingCount        Int      @default(0) @map("attending_count")
-  eventsAttending       String[] @map("events_attending")
-  dietaryRestrictions   String?  @map("dietary_restrictions")
-  specialRequests       String?  @map("special_requests")
-  message               String?
-  respondedAt           DateTime @default(now()) @map("responded_at")
-  updatedAt             DateTime @updatedAt @map("updated_at")
-  
-  guest                 Guest    @relation(fields: [guestId], references: [id], onDelete: Cascade)
-  
-  @@index([guestId])
-  @@index([respondedAt])
-  @@index([isAttending])
-  @@map("rsvps")
-}
+  archetype TemplateArchetype @relation(fields: [archetypeId], references: [id], onDelete: Restrict)
+  themes    Theme[]           @relation("ThemeArchetypeVersion")
 
-model MediaAsset {
-  id                    String   @id @default(uuid())
-  invitationId          String   @map("invitation_id")
-  type                  String
-  filename              String
-  originalFilename      String?  @map("original_filename")
-  url                   String
-  fileSize              Int?     @map("file_size")
-  mimeType              String?  @map("mime_type")
-  width                 Int?
-  height                Int?
-  duration              Int?
-  caption               String?
-  altText               String?  @map("alt_text")
-  orderIndex            Int      @default(0) @map("order_index")
-  eventId               String?  @map("event_id")
-  uploadedAt            DateTime @default(now()) @map("uploaded_at")
-  
-  invitation            Invitation @relation(fields: [invitationId], references: [id], onDelete: Cascade)
-  
-  @@index([invitationId])
-  @@index([type])
-  @@index([invitationId, orderIndex])
-  @@map("media_assets")
+  @@unique([archetypeId, schemaVersion])
+  @@map("template_archetype_versions")
 }
 
 model Theme {
-  id                    String   @id @default(uuid())
-  name                  String
-  slug                  String   @unique
-  description           String?
-  category              String
-  tags                  String[]
-  templateComponent     String   @map("template_component")
-  previewImageUrl       String?  @map("preview_image_url")
-  previewUrl            String?  @map("preview_url")
-  defaultColors         Json?    @map("default_colors")
-  defaultFonts          Json?    @map("default_fonts")
-  features              String[]
-  priceTier             String   @default("free") @map("price_tier")
-  priceAmount           Int      @default(0) @map("price_amount")
-  currency              String   @default("INR")
-  isActive              Boolean  @default(true) @map("is_active")
-  isFeatured            Boolean  @default(false) @map("is_featured")
-  createdAt             DateTime @default(now()) @map("created_at")
-  updatedAt             DateTime @updatedAt @map("updated_at")
-  
-  invitations           Invitation[]
-  purchases             ThemePurchase[]
-  
-  @@index([category])
-  @@index([priceTier])
-  @@index([isActive])
+  id                     String               @id @default(uuid()) @db.Uuid
+  slug                   String               @unique @db.VarChar(100)
+  name                   String               @db.VarChar(140)
+  description            String?
+  archetypeId            String               @map("archetype_id") @db.Uuid
+  archetypeSchemaVersion Int                  @default(1) @map("archetype_schema_version")
+  primaryContentTypeId   String?              @map("primary_content_type_id") @db.Uuid
+  previewImageUrl        String?              @map("preview_image_url")
+  ogPreviewImageUrl      String?              @map("og_preview_image_url")
+  designTokensJson       Json                 @default("{}") @map("design_tokens_json") @db.JsonB
+  typographyJson         Json                 @default("{}") @map("typography_json") @db.JsonB
+  factoryConfigJson      Json?                @map("factory_config_json") @db.JsonB
+  sampleContentJson      Json                 @default("{}") @map("sample_content_json") @db.JsonB
+  features               String[]
+  availability           TemplateAvailability @default(DRAFT_ONLY)
+  isFeatured             Boolean              @default(false) @map("is_featured")
+  version                Int                  @default(1)
+  createdAt              DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt              DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt              DateTime?            @map("deleted_at") @db.Timestamptz(6)
+
+  archetype            TemplateArchetype        @relation(fields: [archetypeId], references: [id], onDelete: Restrict)
+  archetypeVersion     TemplateArchetypeVersion @relation("ThemeArchetypeVersion", fields: [archetypeId, archetypeSchemaVersion], references: [archetypeId, schemaVersion], onDelete: Restrict)
+  primaryContentType   ContentType?             @relation(fields: [primaryContentTypeId], references: [id], onDelete: SetNull)
+  pricing              TemplatePricing[]
+  revisions            ThemeRevision[]
+  entityTerms          EntityTerm[]
+  draftInvitations     Invitation[]             @relation("InvitationDraftTheme")
+  publishedInvitations Invitation[]             @relation("InvitationPublishedTheme")
+  discountTargets      DiscountRuleTarget[]
+  couponTargets        CouponTarget[]
+  orderItems           OrderItem[]
+  entitlements         InvitationEntitlement[]
+
+  @@index([availability, isFeatured])
+  @@index([primaryContentTypeId, availability])
+  @@index([archetypeId, archetypeSchemaVersion])
   @@map("themes")
 }
 
-model Subscription {
-  id                    String   @id @default(uuid())
-  userId                String   @unique @map("user_id")
-  plan                  String
-  status                String   @default("active")
-  billingCycle          String?  @map("billing_cycle")
-  amount                Int?
-  currency              String   @default("INR")
-  stripeSubscriptionId  String?  @map("stripe_subscription_id")
-  stripeCustomerId      String?  @map("stripe_customer_id")
-  razorpaySubscriptionId String? @map("razorpay_subscription_id")
-  currentPeriodStart    DateTime? @map("current_period_start")
-  currentPeriodEnd      DateTime? @map("current_period_end")
-  trialEnd              DateTime? @map("trial_end")
-  cancelAtPeriodEnd     Boolean  @default(false) @map("cancel_at_period_end")
-  cancelledAt           DateTime? @map("cancelled_at")
-  cancellationReason    String?  @map("cancellation_reason")
-  createdAt             DateTime @default(now()) @map("created_at")
-  updatedAt             DateTime @updatedAt @map("updated_at")
-  
-  user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
-  @@index([status])
-  @@index([stripeSubscriptionId])
-  @@map("subscriptions")
+model ThemeRevision {
+  id           String   @id @default(uuid()) @db.Uuid
+  themeId      String   @map("theme_id") @db.Uuid
+  version      Int
+  snapshotJson Json     @map("snapshot_json") @db.JsonB
+  editedById   String?  @map("edited_by_id") @db.Uuid
+  note         String?
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  theme    Theme @relation(fields: [themeId], references: [id], onDelete: Restrict)
+  editedBy User? @relation("ThemeRevisionEditor", fields: [editedById], references: [id], onDelete: SetNull)
+
+  @@unique([themeId, version])
+  @@map("theme_revisions")
+}
+
+model TemplatePricing {
+  id                 String       @id @default(uuid()) @db.Uuid
+  themeId            String       @map("theme_id") @db.Uuid
+  currency           String       @default("INR") @db.VarChar(3)
+  basePriceMinor     Int          @map("base_price_minor")
+  promoDiscountType  DiscountType @default(NONE) @map("promo_discount_type")
+  promoDiscountValue Int          @default(0) @map("promo_discount_value")
+  promoStartsAt      DateTime?    @map("promo_starts_at") @db.Timestamptz(6)
+  promoEndsAt        DateTime?    @map("promo_ends_at") @db.Timestamptz(6)
+  isCouponEligible   Boolean      @default(true) @map("is_coupon_eligible")
+  isActive           Boolean      @default(true) @map("is_active")
+  updatedById        String?      @map("updated_by_id") @db.Uuid
+  createdAt          DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  theme     Theme @relation(fields: [themeId], references: [id], onDelete: Restrict)
+  updatedBy User? @relation("PricingUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@unique([themeId, currency])
+  @@index([currency, isActive, basePriceMinor])
+  @@index([promoStartsAt, promoEndsAt])
+  @@map("template_pricing")
+}
+
+// ============================================================================
+// PROMOTIONAL CAMPAIGNS, GRANULAR RESERVATIONS & COUPONS
+// ============================================================================
+
+model PromotionCampaign {
+  id                  String         @id @default(uuid()) @db.Uuid
+  name                String         @db.VarChar(140)
+  slug                String         @unique @db.VarChar(100)
+  description         String?
+  status              CampaignStatus @default(DRAFT)
+  currency            String         @default("INR") @db.VarChar(3)
+  startsAt            DateTime       @map("starts_at") @db.Timestamptz(6)
+  endsAt              DateTime       @map("ends_at") @db.Timestamptz(6)
+  stackingPolicy      StackingPolicy @default(EXCLUSIVE) @map("stacking_policy")
+  priority            Int            @default(100)
+  maxTotalRedemptions Int?           @map("max_total_redemptions")
+  reservedRedemptions Int            @default(0) @map("reserved_redemptions")
+  currentRedemptions  Int            @default(0) @map("current_redemptions")
+  budgetCapMinor      Int?           @map("budget_cap_minor")
+  reservedBudgetMinor Int            @default(0) @map("reserved_budget_minor")
+  budgetUsedMinor     Int            @default(0) @map("budget_used_minor")
+  createdById         String?        @map("created_by_id") @db.Uuid
+  createdAt           DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  createdBy    User?                 @relation("CampaignCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  rules        DiscountRule[]
+  coupons      CouponCode[]
+  reservations CampaignReservation[]
+
+  @@unique([id, currency])
+  @@index([status, startsAt, endsAt])
+  @@index([priority])
+  @@map("promotion_campaigns")
+}
+
+model DiscountRule {
+  id                          String           @id @default(uuid()) @db.Uuid
+  campaignId                  String           @map("campaign_id") @db.Uuid
+  name                        String           @db.VarChar(140)
+  scopeType                   PromoTargetScope @map("scope_type")
+  discountType                DiscountType     @map("discount_type")
+  discountValue               Int              @map("discount_value")
+  maxDiscountMinor            Int?             @map("max_discount_minor")
+  minOrderAmountMinor         Int?             @map("min_order_amount_minor")
+  combinableWithTemplatePromo Boolean          @default(false) @map("combinable_with_template_promo")
+  combinableWithCoupons       Boolean          @default(false) @map("combinable_with_coupons")
+  priority                    Int              @default(100)
+  isActive                    Boolean          @default(true) @map("is_active")
+
+  campaign         PromotionCampaign         @relation(fields: [campaignId], references: [id], onDelete: Restrict)
+  targets          DiscountRuleTarget[]
+  reservationItems CampaignReservationItem[]
+
+  @@unique([id, scopeType])
+  @@unique([id, campaignId])
+  @@index([campaignId, isActive, priority])
+  @@map("discount_rules")
+}
+
+model DiscountRuleTarget {
+  id            String           @id @default(uuid()) @db.Uuid
+  ruleId        String           @map("rule_id") @db.Uuid
+  scopeType     PromoTargetScope @map("scope_type")
+  themeId       String?          @map("theme_id") @db.Uuid
+  contentTypeId String?          @map("content_type_id") @db.Uuid
+  termId        String?          @map("term_id") @db.Uuid
+
+  rule        DiscountRule  @relation(fields: [ruleId, scopeType], references: [id, scopeType], onDelete: Cascade)
+  theme       Theme?        @relation(fields: [themeId], references: [id], onDelete: Cascade)
+  contentType ContentType?  @relation(fields: [contentTypeId], references: [id], onDelete: Cascade)
+  term        TaxonomyTerm? @relation(fields: [termId], references: [id], onDelete: Cascade)
+
+  @@index([ruleId])
+  @@index([themeId])
+  @@index([contentTypeId])
+  @@index([termId])
+  @@map("discount_rule_targets")
+}
+
+model CampaignReservation {
+  id                    String                    @id @default(uuid()) @db.Uuid
+  campaignId            String                    @map("campaign_id") @db.Uuid
+  orderId               String                    @map("order_id") @db.Uuid
+  userId                String                    @map("user_id") @db.Uuid
+  currency              String                    @default("INR") @db.VarChar(3)
+  discountReservedMinor Int                       @map("discount_reserved_minor")
+  discountAppliedMinor  Int                       @default(0) @map("discount_applied_minor")
+  discountReleasedMinor Int                       @default(0) @map("discount_released_minor")
+  status                CampaignReservationStatus @default(RESERVED)
+  expiresAt             DateTime                  @map("expires_at") @db.Timestamptz(6)
+  resolvedAt            DateTime?                 @map("resolved_at") @db.Timestamptz(6)
+  createdAt             DateTime                  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  campaign PromotionCampaign         @relation(fields: [campaignId, currency], references: [id, currency], onDelete: Restrict)
+  order    Order                     @relation(fields: [orderId, userId, currency], references: [id, userId, currency], onDelete: Restrict)
+  user     User                      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  items    CampaignReservationItem[]
+
+  @@unique([orderId, campaignId])
+  @@unique([id, campaignId, orderId])
+  @@index([campaignId, status, expiresAt])
+  @@map("campaign_reservations")
+}
+
+model CampaignReservationItem {
+  id                    String           @id @default(uuid()) @db.Uuid
+  campaignReservationId String           @map("campaign_reservation_id") @db.Uuid
+  campaignId            String           @map("campaign_id") @db.Uuid
+  orderId               String           @map("order_id") @db.Uuid
+  orderItemId           String           @map("order_item_id") @db.Uuid
+  ruleId                String           @map("rule_id") @db.Uuid
+  ruleNameSnapshot      String           @map("rule_name_snapshot") @db.VarChar(140)
+  scopeTypeSnapshot     PromoTargetScope @map("scope_type_snapshot")
+  discountTypeSnapshot  DiscountType     @map("discount_type_snapshot")
+  discountValueSnapshot Int              @map("discount_value_snapshot")
+  discountAmountMinor   Int              @map("discount_amount_minor")
+  createdAt             DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  reservation CampaignReservation @relation(fields: [campaignReservationId, campaignId, orderId], references: [id, campaignId, orderId], onDelete: Restrict)
+  rule        DiscountRule        @relation(fields: [ruleId, campaignId], references: [id, campaignId], onDelete: Restrict)
+  orderItem   OrderItem           @relation(fields: [orderItemId, orderId], references: [id, orderId], onDelete: Restrict)
+
+  @@unique([campaignReservationId, ruleId, orderItemId])
+  @@index([ruleId])
+  @@index([orderItemId])
+  @@map("campaign_reservation_items")
+}
+
+model CouponCode {
+  id                       String           @id @default(uuid()) @db.Uuid
+  campaignId               String?          @map("campaign_id") @db.Uuid
+  code                     String           @unique @db.VarChar(48)
+  description              String?
+  currency                 String           @default("INR") @db.VarChar(3)
+  discountType             DiscountType     @map("discount_type")
+  discountValue            Int              @map("discount_value")
+  maxDiscountMinor         Int?             @map("max_discount_minor")
+  minOrderAmountMinor      Int?             @map("min_order_amount_minor")
+  scopeType                PromoTargetScope @default(ALL_TEMPLATES) @map("scope_type")
+  isCombinableWithCampaign Boolean          @default(false) @map("is_combinable_with_campaign")
+  maxTotalUses             Int?             @map("max_total_uses")
+  maxUsesPerUser           Int?             @default(1) @map("max_uses_per_user")
+  reservedUses             Int              @default(0) @map("reserved_uses")
+  currentUses              Int              @default(0) @map("current_uses")
+  startsAt                 DateTime         @map("starts_at") @db.Timestamptz(6)
+  endsAt                   DateTime         @map("ends_at") @db.Timestamptz(6)
+  isActive                 Boolean          @default(true) @map("is_active")
+  createdById              String?          @map("created_by_id") @db.Uuid
+  createdAt                DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  campaign    PromotionCampaign? @relation(fields: [campaignId], references: [id], onDelete: Restrict)
+  createdBy   User?              @relation("CouponCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  targets     CouponTarget[]
+  redemptions CouponRedemption[]
+  orders      Order[]
+
+  @@unique([id, scopeType])
+  @@unique([id, currency])
+  @@index([code, isActive])
+  @@index([startsAt, endsAt])
+  @@map("coupon_codes")
+}
+
+model CouponTarget {
+  id            String           @id @default(uuid()) @db.Uuid
+  couponId      String           @map("coupon_id") @db.Uuid
+  scopeType     PromoTargetScope @map("scope_type")
+  themeId       String?          @map("theme_id") @db.Uuid
+  contentTypeId String?          @map("content_type_id") @db.Uuid
+  termId        String?          @map("term_id") @db.Uuid
+
+  coupon      CouponCode    @relation(fields: [couponId, scopeType], references: [id, scopeType], onDelete: Cascade)
+  theme       Theme?        @relation(fields: [themeId], references: [id], onDelete: Cascade)
+  contentType ContentType?  @relation(fields: [contentTypeId], references: [id], onDelete: Cascade)
+  term        TaxonomyTerm? @relation(fields: [termId], references: [id], onDelete: Cascade)
+
+  @@index([couponId])
+  @@map("coupon_targets")
+}
+
+model CouponRedemption {
+  id                   String                 @id @default(uuid()) @db.Uuid
+  couponId             String                 @map("coupon_id") @db.Uuid
+  userId               String                 @map("user_id") @db.Uuid
+  orderId              String                 @unique @map("order_id") @db.Uuid
+  invitationId         String                 @map("invitation_id") @db.Uuid
+  currency             String                 @default("INR") @db.VarChar(3)
+  discountAppliedMinor Int                    @map("discount_applied_minor")
+  status               CouponRedemptionStatus @default(RESERVED)
+  expiresAt            DateTime               @map("expires_at") @db.Timestamptz(6)
+  createdAt            DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  coupon     CouponCode @relation(fields: [couponId, currency], references: [id, currency], onDelete: Restrict)
+  user       User       @relation(fields: [userId], references: [id], onDelete: Restrict)
+  order      Order      @relation(fields: [orderId, userId, invitationId, currency], references: [id, userId, invitationId, currency], onDelete: Restrict)
+  invitation Invitation @relation(fields: [invitationId], references: [id], onDelete: Restrict)
+
+  @@unique([orderId, userId, invitationId, currency])
+  @@index([couponId, userId, status])
+  @@index([status, expiresAt])
+  @@map("coupon_redemptions")
+}
+
+// ============================================================================
+// INVITATIONS (VERSIONED SCHEMA + SECTIONS + GUEST LIMITS), EVENTS & GUESTS
+// ============================================================================
+
+model Invitation {
+  id                    String           @id @default(uuid()) @db.Uuid
+  userId                String           @map("user_id") @db.Uuid
+  contentTypeId         String           @map("content_type_id") @db.Uuid
+  contentSchemaVersion  Int              @default(1) @map("content_schema_version")
+  draftThemeId          String           @map("draft_theme_id") @db.Uuid
+  publishedThemeId      String?          @map("published_theme_id") @db.Uuid
+  title                 String           @db.VarChar(255)
+  slug                  String           @unique @db.VarChar(120)
+  status                InvitationStatus @default(DRAFT)
+  visibilityMode        VisibilityMode   @default(PUBLIC_LINK) @map("visibility_mode")
+  passcodeHash          String?          @map("passcode_hash")
+  allowSearchIndexing   Boolean          @default(false) @map("allow_search_indexing")
+  maxTotalGuests        Int?             @map("max_total_guests")
+  tagline               String?          @db.VarChar(255)
+  welcomeMessage        String?          @map("welcome_message")
+  storyContent          String?          @map("story_content")
+  familyInfo            String?          @map("family_info")
+  customFieldsJson      Json             @default("{}") @map("custom_fields_json") @db.JsonB
+  publishedSnapshotJson Json?            @map("published_snapshot_json") @db.JsonB
+  publishedRevision     Int?             @map("published_revision")
+  language              String           @default("en") @db.VarChar(10)
+  themePresetKey        String?          @map("theme_preset_key") @db.VarChar(64)
+  allowLanguageToggle   Boolean          @default(true) @map("allow_language_toggle")
+  allowGuestRsvpEdit    Boolean          @default(true) @map("allow_guest_rsvp_edit")
+  rsvpDeadline          DateTime?        @map("rsvp_deadline") @db.Timestamptz(6)
+  moderatedById         String?          @map("moderated_by_id") @db.Uuid
+  moderationReason      String?          @map("moderation_reason")
+  publishedAt           DateTime?        @map("published_at") @db.Timestamptz(6)
+  expiresAt             DateTime?        @map("expires_at") @db.Timestamptz(6)
+  retentionUntil        DateTime?        @map("retention_until") @db.Timestamptz(6)
+  createdAt             DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt             DateTime?        @map("deleted_at") @db.Timestamptz(6)
+
+  owner                  User                     @relation("InvitationOwner", fields: [userId], references: [id], onDelete: Restrict)
+  moderatedBy            User?                    @relation("InvitationModerator", fields: [moderatedById], references: [id], onDelete: SetNull)
+  contentType            ContentType              @relation(fields: [contentTypeId], references: [id], onDelete: Restrict)
+  schemaVersionRef       ContentTypeVersion       @relation("InvitationSchemaVersion", fields: [contentTypeId, contentSchemaVersion], references: [contentTypeId, schemaVersion], onDelete: Restrict)
+  draftTheme             Theme                    @relation("InvitationDraftTheme", fields: [draftThemeId], references: [id], onDelete: Restrict)
+  publishedTheme         Theme?                   @relation("InvitationPublishedTheme", fields: [publishedThemeId], references: [id], onDelete: Restrict)
+  sections               InvitationSection[]
+  revisions              InvitationRevision[]
+  collaborators          InvitationCollaborator[]
+  events                 Event[]
+  guestParties           GuestParty[]
+  rsvpResponses          RsvpResponse[]
+  guestbookWishes        GuestbookWish[]
+  mediaAssets            MediaAttachment[]
+  entityTerms            EntityTerm[]
+  creditAccount          InvitationCreditAccount?
+  entitlements           InvitationEntitlement[]
+  entitlementAdjustments EntitlementAdjustment[]
+  orders                 Order[]
+  couponRedemptions      CouponRedemption[]
+
+  @@index([userId, status, deletedAt])
+  @@index([slug, status])
+  @@index([contentTypeId, contentSchemaVersion])
+  @@map("invitations")
+}
+
+model InvitationCollaborator {
+  id           String           @id @default(uuid()) @db.Uuid
+  invitationId String           @map("invitation_id") @db.Uuid
+  userId       String           @map("user_id") @db.Uuid
+  role         CollaboratorRole @default(CO_HOST_EDITOR)
+  invitedById  String?          @map("invited_by_id") @db.Uuid
+  createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  invitation Invitation @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+  user       User       @relation("CollaboratorUser", fields: [userId], references: [id], onDelete: Cascade)
+  invitedBy  User?      @relation("CollaboratorInviter", fields: [invitedById], references: [id], onDelete: SetNull)
+
+  @@unique([invitationId, userId])
+  @@map("invitation_collaborators")
+}
+
+model InvitationSection {
+  id                  String  @id @default(uuid()) @db.Uuid
+  invitationId        String  @map("invitation_id") @db.Uuid
+  sectionType         String  @map("section_type") @db.VarChar(64)
+  configSchemaVersion Int     @default(1) @map("config_schema_version")
+  instanceKey         String  @map("instance_key") @db.VarChar(80)
+  title               String? @db.VarChar(140)
+  isEnabled           Boolean @default(true) @map("is_enabled")
+  orderIndex          Int     @default(0) @map("order_index")
+  configJson          Json    @default("{}") @map("config_json") @db.JsonB
+
+  invitation        Invitation               @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+  sectionDefinition SectionDefinition        @relation(fields: [sectionType], references: [key], onDelete: Restrict)
+  sectionVersion    SectionDefinitionVersion @relation(fields: [sectionType, configSchemaVersion], references: [sectionKey, schemaVersion], onDelete: Restrict)
+
+  @@unique([invitationId, instanceKey])
+  @@index([invitationId, orderIndex])
+  @@index([sectionType, configSchemaVersion])
+  @@map("invitation_sections")
+}
+
+model InvitationRevision {
+  id           String   @id @default(uuid()) @db.Uuid
+  invitationId String   @map("invitation_id") @db.Uuid
+  revisionNum  Int      @map("revision_num")
+  snapshotJson Json     @map("snapshot_json") @db.JsonB
+  createdById  String?  @map("created_by_id") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  invitation Invitation @relation(fields: [invitationId], references: [id], onDelete: Restrict)
+  createdBy  User?      @relation("InvitationRevisionCreator", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@unique([invitationId, revisionNum])
+  @@map("invitation_revisions")
+}
+
+model Event {
+  id                       String    @id @default(uuid()) @db.Uuid
+  invitationId             String    @map("invitation_id") @db.Uuid
+  name                     String    @db.VarChar(160)
+  subtitle                 String?   @db.VarChar(200)
+  quote                    String?   @db.VarChar(300)
+  description              String?
+  eventDate                DateTime  @map("event_date") @db.Date
+  startTime                DateTime? @map("start_time") @db.Time(6)
+  endTime                  DateTime? @map("end_time") @db.Time(6)
+  timeNote                 String?   @map("time_note") @db.VarChar(160)
+  timezone                 String    @default("Asia/Kolkata") @db.VarChar(64)
+  venueName                String?   @map("venue_name") @db.VarChar(200)
+  venueAddress             String?   @map("venue_address")
+  venueAreaPublic          String?   @map("venue_area_public") @db.VarChar(200)
+  hideFullAddressUntilRsvp Boolean   @default(false) @map("hide_full_address_until_rsvp")
+  venueCity                String?   @map("venue_city") @db.VarChar(100)
+  mapLink                  String?
+  dressCode                String?   @map("dress_code") @db.VarChar(160)
+  eventArtwork             String    @default("wedding") @map("event_artwork") @db.VarChar(32)
+  posterImageUrl           String?   @map("poster_image_url")
+  rsvpRequiredForEvent     Boolean   @default(true) @map("rsvp_required_for_event")
+  showEvent                Boolean   @default(true) @map("show_event")
+  orderIndex               Int       @default(0) @map("order_index")
+  isMainEvent              Boolean   @default(false) @map("is_main_event")
+  showCountdown            Boolean   @default(false) @map("show_countdown")
+  createdAt                DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  invitation      Invitation            @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+  guestAccess     GuestEventAccess[]
+  rsvpAttendances RsvpEventAttendance[]
+
+  @@unique([id, invitationId])
+  @@index([invitationId, orderIndex])
+  @@index([eventDate])
+  @@map("events")
+}
+
+model GuestParty {
+  id                  String    @id @default(uuid()) @db.Uuid
+  invitationId        String    @map("invitation_id") @db.Uuid
+  householdName       String    @map("household_name") @db.VarChar(160)
+  tokenHash           String    @unique @map("token_hash") @db.VarChar(128)
+  inviteCodeHash      String?   @map("invite_code_hash") @db.VarChar(128)
+  inviteCodeEncrypted String?   @map("invite_code_encrypted") @db.Text
+  keyVersion          Int       @default(1) @map("key_version")
+  maxGuests           Int       @default(1) @map("max_guests")
+  email           String?   @db.VarChar(255)
+  phone           String?   @db.VarChar(32)
+  source          String    @default("PUBLIC_RSVP") @db.VarChar(32)
+  linkOpenedAt    DateTime? @map("link_opened_at") @db.Timestamptz(6)
+  linkOpenCount   Int       @default(0) @map("link_open_count")
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  invitation      Invitation         @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+  members         GuestMember[]
+  allowedEvents   GuestEventAccess[]
+  rsvp            RsvpResponse?
+  guestbookWishes GuestbookWish[]
+
+  @@unique([id, invitationId])
+  @@unique([invitationId, inviteCodeHash])
+  @@index([invitationId, householdName])
+  @@map("guest_parties")
+}
+
+model GuestMember {
+  id           String  @id @default(uuid()) @db.Uuid
+  guestPartyId String  @map("guest_party_id") @db.Uuid
+  name         String  @db.VarChar(140)
+  relationship String? @db.VarChar(64)
+  ageGroup     String? @map("age_group") @db.VarChar(32)
+
+  guestParty GuestParty @relation(fields: [guestPartyId], references: [id], onDelete: Cascade)
+
+  @@index([guestPartyId])
+  @@map("guest_members")
+}
+
+model GuestEventAccess {
+  guestPartyId String @map("guest_party_id") @db.Uuid
+  eventId      String @map("event_id") @db.Uuid
+  invitationId String @map("invitation_id") @db.Uuid
+
+  guestParty GuestParty @relation(fields: [guestPartyId, invitationId], references: [id, invitationId], onDelete: Cascade)
+  event      Event      @relation(fields: [eventId, invitationId], references: [id, invitationId], onDelete: Cascade)
+
+  @@id([guestPartyId, eventId])
+  @@index([invitationId])
+  @@map("guest_event_access")
+}
+
+model RsvpResponse {
+  id                  String   @id @default(uuid()) @db.Uuid
+  invitationId        String   @map("invitation_id") @db.Uuid
+  guestPartyId        String   @unique @map("guest_party_id") @db.Uuid
+  isAttending         Boolean  @map("is_attending")
+  totalAttendingCount Int      @default(0) @map("total_attending_count")
+  mealPreference      String?  @map("meal_preference") @db.VarChar(80)
+  accommodationNeeded Boolean  @default(false) @map("accommodation_needed")
+  customAnswer        String?  @map("custom_answer")
+  dietaryNotes        String?  @map("dietary_notes")
+  wishesMessage       String?  @map("wishes_message")
+  respondedAt         DateTime @default(now()) @map("responded_at") @db.Timestamptz(6)
+  updatedAt           DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  invitation      Invitation            @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+  guestParty      GuestParty            @relation(fields: [guestPartyId, invitationId], references: [id, invitationId], onDelete: Cascade)
+  eventAttendance RsvpEventAttendance[]
+
+  @@unique([id, invitationId])
+  @@unique([guestPartyId, invitationId])
+  @@index([invitationId, isAttending, respondedAt])
+  @@map("rsvp_responses")
+}
+
+model GuestbookWish {
+  id            String          @id @default(uuid()) @db.Uuid
+  invitationId  String          @map("invitation_id") @db.Uuid
+  guestPartyId  String?         @map("guest_party_id") @db.Uuid
+  authorName    String          @map("author_name") @db.VarChar(140)
+  relation      String?         @db.VarChar(100)
+  message       String
+  status        GuestbookStatus @default(PENDING)
+  ipHash        String?         @map("ip_hash") @db.VarChar(128)
+  moderatedById String?         @map("moderated_by_id") @db.Uuid
+  moderatedAt   DateTime?       @map("moderated_at") @db.Timestamptz(6)
+  createdAt     DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  invitation Invitation  @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+  guestParty GuestParty? @relation(fields: [guestPartyId], references: [id], onDelete: SetNull)
+
+  @@index([invitationId, status, createdAt])
+  @@map("guestbook_wishes")
+}
+
+model RsvpEventAttendance {
+  rsvpId         String  @map("rsvp_id") @db.Uuid
+  eventId        String  @map("event_id") @db.Uuid
+  invitationId   String  @map("invitation_id") @db.Uuid
+  isAttending    Boolean @map("is_attending")
+  attendingCount Int     @default(1) @map("attending_count")
+
+  rsvp  RsvpResponse @relation(fields: [rsvpId, invitationId], references: [id, invitationId], onDelete: Cascade)
+  event Event        @relation(fields: [eventId, invitationId], references: [id, invitationId], onDelete: Cascade)
+
+  @@id([rsvpId, eventId])
+  @@index([invitationId])
+  @@map("rsvp_event_attendance")
+}
+
+// ============================================================================
+// DEFINITIVE COMMERCE LEDGER, CREDIT PROVENANCE & ENTITLEMENT ACCOUNTING
+// ============================================================================
+
+model InvitationCreditAccount {
+  id                     String   @id @default(uuid()) @db.Uuid
+  invitationId           String   @unique @map("invitation_id") @db.Uuid
+  currency               String   @default("INR") @db.VarChar(3)
+  totalCreatedMinor      Int      @default(0) @map("total_created_minor")
+  totalTransferredMinor  Int      @default(0) @map("total_transferred_minor")
+  totalRefundedMinor     Int      @default(0) @map("total_refunded_minor")
+  availableCreditMinor   Int      @default(0) @map("available_credit_minor")
+  reservedCreditMinor    Int      @default(0) @map("reserved_credit_minor")
+  lateralSwapsUsed       Int      @default(0) @map("lateral_swaps_used")
+  maxLateralSwapsAllowed Int?     @map("max_lateral_swaps_allowed")
+  version                Int      @default(0)
+  updatedAt              DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  invitation   Invitation          @relation(fields: [invitationId], references: [id], onDelete: Restrict)
+  creditLots   PurchaseCreditLot[]
+  lineages     CreditLotLineage[]
+  reservations CreditReservation[]
+  transactions CreditTransaction[]
+  orders       Order[]
+
+  @@unique([id, invitationId])
+  @@unique([invitationId, currency])
+  @@unique([id, invitationId, currency])
+  @@map("invitation_credit_accounts")
+}
+
+model PurchaseCreditLot {
+  id                        String          @id @default(uuid()) @db.Uuid
+  creditAccountId           String          @map("credit_account_id") @db.Uuid
+  invitationId              String          @map("invitation_id") @db.Uuid
+  sourceOrderId             String          @map("source_order_id") @db.Uuid
+  sourceOrderItemId         String          @map("source_order_item_id") @db.Uuid
+  sourcePaymentId           String          @map("source_payment_id") @db.Uuid
+  paymentWasApplied         Boolean         @default(true) @map("payment_was_applied")
+  status                    CreditLotStatus @default(ACTIVE)
+  currency                  String          @default("INR") @db.VarChar(3)
+  freshCashNetMinor         Int             @map("fresh_cash_net_minor")
+  rolledCreditMinor         Int             @default(0) @map("rolled_credit_minor")
+  taxInvoiceMinor           Int             @default(0) @map("tax_invoice_minor")
+  totalLotValueMinor        Int             @map("total_lot_value_minor")
+  remainingMinor            Int             @map("remaining_minor")
+  reservedMinor             Int             @default(0) @map("reserved_minor")
+  transferredOutMinor       Int             @default(0) @map("transferred_out_minor")
+  refundedOutMinor          Int             @default(0) @map("refunded_out_minor")
+  cashRefundedLifetimeMinor Int             @default(0) @map("cash_refunded_lifetime_minor")
+  createdAt                 DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  creditAccount    InvitationCreditAccount @relation(fields: [creditAccountId, invitationId, currency], references: [id, invitationId, currency], onDelete: Restrict)
+  sourceOrder      Order                   @relation("LotSourceOrder", fields: [sourceOrderId, invitationId, currency], references: [id, invitationId, currency], onDelete: Restrict)
+  sourceOrderItem  OrderItem               @relation("LotSourceOrderItem", fields: [sourceOrderItemId, sourceOrderId, invitationId, currency], references: [id, orderId, invitationId, currency], onDelete: Restrict)
+  sourcePayment    Payment                 @relation("LotSourcePayment", fields: [sourcePaymentId, sourceOrderId, currency, paymentWasApplied], references: [id, orderId, currency, wasAppliedToOrder], onDelete: Restrict)
+  parentLineages   CreditLotLineage[]      @relation("LineageChildLot")
+  childLineage     CreditLotLineage?       @relation("LineageParentLot")
+  reservationItems CreditReservationItem[]
+  transactions     CreditTransaction[]     @relation("TxCreditLot")
+
+  @@unique([sourceOrderItemId])
+  @@unique([sourceOrderItemId, sourceOrderId, invitationId, currency])
+  @@unique([sourcePaymentId])
+  @@unique([id, creditAccountId])
+  @@unique([id, creditAccountId, invitationId])
+  @@index([creditAccountId, status, remainingMinor])
+  @@map("purchase_credit_lots")
+}
+
+model CreditLotLineage {
+  id               String   @id @default(uuid()) @db.Uuid
+  creditAccountId  String   @map("credit_account_id") @db.Uuid
+  invitationId     String   @map("invitation_id") @db.Uuid
+  parentLotId      String   @unique @map("parent_lot_id") @db.Uuid
+  childLotId       String   @map("child_lot_id") @db.Uuid
+  transferredMinor Int      @map("transferred_minor")
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  creditAccount InvitationCreditAccount @relation(fields: [creditAccountId, invitationId], references: [id, invitationId], onDelete: Restrict)
+  parentLot     PurchaseCreditLot       @relation("LineageParentLot", fields: [parentLotId, creditAccountId, invitationId], references: [id, creditAccountId, invitationId], onDelete: Restrict)
+  childLot      PurchaseCreditLot       @relation("LineageChildLot", fields: [childLotId, creditAccountId, invitationId], references: [id, creditAccountId, invitationId], onDelete: Restrict)
+
+  @@unique([parentLotId, childLotId])
+  @@unique([parentLotId, creditAccountId, invitationId])
+  @@index([creditAccountId])
+  @@index([childLotId])
+  @@map("credit_lot_lineage")
+}
+
+model CreditReservation {
+  id              String                  @id @default(uuid()) @db.Uuid
+  creditAccountId String                  @map("credit_account_id") @db.Uuid
+  invitationId    String                  @map("invitation_id") @db.Uuid
+  orderId         String                  @unique @map("order_id") @db.Uuid
+  currency        String                  @default("INR") @db.VarChar(3)
+  reservedMinor   Int                     @map("reserved_minor")
+  status          CreditReservationStatus @default(ACTIVE)
+  expiresAt       DateTime                @map("expires_at") @db.Timestamptz(6)
+  createdAt       DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
+  resolvedAt      DateTime?               @map("resolved_at") @db.Timestamptz(6)
+
+  creditAccount InvitationCreditAccount @relation(fields: [creditAccountId, invitationId, currency], references: [id, invitationId, currency], onDelete: Restrict)
+  order         Order                   @relation(fields: [orderId, invitationId, currency], references: [id, invitationId, currency], onDelete: Restrict)
+  items         CreditReservationItem[]
+
+  @@unique([id, creditAccountId])
+  @@unique([orderId, invitationId, currency])
+  @@index([creditAccountId, status, expiresAt])
+  @@map("credit_reservations")
+}
+
+model CreditReservationItem {
+  id                  String @id @default(uuid()) @db.Uuid
+  creditReservationId String @map("credit_reservation_id") @db.Uuid
+  creditAccountId     String @map("credit_account_id") @db.Uuid
+  creditLotId         String @map("credit_lot_id") @db.Uuid
+  reservedMinor       Int    @map("reserved_minor")
+
+  creditReservation CreditReservation @relation(fields: [creditReservationId, creditAccountId], references: [id, creditAccountId], onDelete: Cascade)
+  creditLot         PurchaseCreditLot @relation(fields: [creditLotId, creditAccountId], references: [id, creditAccountId], onDelete: Restrict)
+
+  @@unique([creditReservationId, creditLotId])
+  @@index([creditLotId])
+  @@map("credit_reservation_items")
+}
+
+model CreditTransaction {
+  id                  String       @id @default(uuid()) @db.Uuid
+  creditAccountId     String       @map("credit_account_id") @db.Uuid
+  invitationId        String       @map("invitation_id") @db.Uuid
+  creditLotId         String?      @map("credit_lot_id") @db.Uuid
+  creditReservationId String?      @map("credit_reservation_id") @db.Uuid
+  orderId             String?      @map("order_id") @db.Uuid
+  paymentId           String?      @map("payment_id") @db.Uuid
+  refundId            String?      @map("refund_id") @db.Uuid
+  adjustmentId        String?      @map("adjustment_id") @db.Uuid
+  txType              CreditTxType @map("tx_type")
+  amountMinorDelta    Int          @map("amount_minor_delta")
+  reservedDeltaMinor  Int          @default(0) @map("reserved_delta_minor")
+  availableAfterMinor Int          @map("available_after_minor")
+  reservedAfterMinor  Int          @map("reserved_after_minor")
+  currency            String       @db.VarChar(3)
+  metadataJson        Json         @default("{}") @map("metadata_json") @db.JsonB
+  createdAt           DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  creditAccount InvitationCreditAccount @relation(fields: [creditAccountId, invitationId, currency], references: [id, invitationId, currency], onDelete: Restrict)
+  creditLot     PurchaseCreditLot?      @relation("TxCreditLot", fields: [creditLotId], references: [id], onDelete: Restrict)
+  order         Order?                  @relation("TxOrder", fields: [orderId], references: [id], onDelete: Restrict)
+  payment       Payment?                @relation("TxPayment", fields: [paymentId], references: [id], onDelete: Restrict)
+  refund        Refund?                 @relation("TxRefund", fields: [refundId], references: [id], onDelete: Restrict)
+  adjustment    EntitlementAdjustment?  @relation("TxAdjustment", fields: [adjustmentId], references: [id], onDelete: Restrict)
+
+  @@index([creditAccountId, createdAt])
+  @@index([creditLotId])
+  @@index([orderId])
+  @@index([paymentId])
+  @@index([refundId])
+  @@index([adjustmentId])
+  @@map("credit_transactions")
+}
+
+model Order {
+  id                         String      @id @default(uuid()) @db.Uuid
+  orderNumber                String      @unique @map("order_number") @db.VarChar(40)
+  userId                     String      @map("user_id") @db.Uuid
+  invitationId               String      @map("invitation_id") @db.Uuid
+  orderType                  OrderType   @map("order_type")
+  status                     OrderStatus @default(PENDING)
+  currency                   String      @default("INR") @db.VarChar(3)
+  taxMode                    TaxMode     @default(TAX_INCLUSIVE) @map("tax_mode")
+  subtotalMinor              Int         @map("subtotal_minor")
+  templatePromoDiscountMinor Int         @default(0) @map("template_promo_discount_minor")
+  campaignDiscountMinor      Int         @default(0) @map("campaign_discount_minor")
+  couponDiscountMinor        Int         @default(0) @map("coupon_discount_minor")
+  creditAppliedMinor         Int         @default(0) @map("credit_applied_minor")
+  switchFeeMinor             Int         @default(0) @map("switch_fee_minor")
+  taxableAmountMinor         Int         @map("taxable_amount_minor")
+  taxRateBps                 Int         @default(0) @map("tax_rate_bps")
+  taxInvoiceMinor            Int         @default(0) @map("tax_invoice_minor")
+  taxAddedMinor              Int         @default(0) @map("tax_added_minor")
+  totalPayableMinor          Int         @map("total_payable_minor")
+  refundedTotalMinor         Int         @default(0) @map("refunded_total_minor")
+  appliedCouponId            String?     @map("applied_coupon_id") @db.Uuid
+  appliedCouponCode          String?     @map("applied_coupon_code") @db.VarChar(48)
+  pricingContextSnapshotJson Json        @map("pricing_context_snapshot_json") @db.JsonB
+  idempotencyKey             String      @unique @map("idempotency_key") @db.VarChar(100)
+  quoteExpiresAt             DateTime    @map("quote_expires_at") @db.Timestamptz(6)
+  paidAt                     DateTime?   @map("paid_at") @db.Timestamptz(6)
+  createdAt                  DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                  DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user                 User                    @relation(fields: [userId], references: [id], onDelete: Restrict)
+  invitation           Invitation              @relation(fields: [invitationId], references: [id], onDelete: Restrict)
+  creditAccount        InvitationCreditAccount @relation(fields: [invitationId, currency], references: [invitationId, currency], onDelete: Restrict)
+  appliedCoupon        CouponCode?             @relation(fields: [appliedCouponId], references: [id], onDelete: Restrict)
+  items                OrderItem[]
+  payments             Payment[]
+  refunds              Refund[]
+  couponRedemption     CouponRedemption?
+  campaignReservations CampaignReservation[]
+  creditReservation    CreditReservation?
+  mintedCreditLots     PurchaseCreditLot[]     @relation("LotSourceOrder")
+  creditTransactions   CreditTransaction[]     @relation("TxOrder")
+
+  @@unique([id, userId, currency])
+  @@unique([id, invitationId, currency])
+  @@unique([id, userId, currency, taxMode])
+  @@unique([id, invitationId, currency, taxMode])
+  @@unique([id, userId, invitationId, currency])
+  @@index([userId, createdAt])
+  @@index([invitationId, status])
+  @@index([status, quoteExpiresAt])
+  @@map("orders")
+}
+
+model OrderItem {
+  id                      String   @id @default(uuid()) @db.Uuid
+  orderId                 String   @map("order_id") @db.Uuid
+  invitationId            String   @map("invitation_id") @db.Uuid
+  themeId                 String   @map("theme_id") @db.Uuid
+  currency                String   @default("INR") @db.VarChar(3)
+  themeNameSnapshot       String   @map("theme_name_snapshot") @db.VarChar(140)
+  themeSlugSnapshot       String   @map("theme_slug_snapshot") @db.VarChar(100)
+  basePriceMinor          Int      @map("base_price_minor")
+  afterTemplatePromoMinor Int      @map("after_template_promo_minor")
+  afterCampaignPromoMinor Int      @map("after_campaign_promo_minor")
+  afterCouponMinor        Int      @map("after_coupon_minor")
+  creditAppliedMinor      Int      @default(0) @map("credit_applied_minor")
+  switchFeeMinor          Int      @default(0) @map("switch_fee_minor")
+  taxableLineMinor        Int      @map("taxable_line_minor")
+  taxInvoiceLineMinor     Int      @default(0) @map("tax_invoice_line_minor")
+  taxAddedLineMinor       Int      @default(0) @map("tax_added_line_minor")
+  finalLineMinor          Int      @map("final_line_minor")
+  discountBreakdownJson   Json     @map("discount_breakdown_json") @db.JsonB
+  createdAt               DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  order                    Order                     @relation(fields: [orderId, invitationId, currency], references: [id, invitationId, currency], onDelete: Restrict)
+  theme                    Theme                     @relation(fields: [themeId], references: [id], onDelete: Restrict)
+  entitlements             InvitationEntitlement[]
+  creditLot                PurchaseCreditLot?        @relation("LotSourceOrderItem")
+  campaignReservationItems CampaignReservationItem[]
+
+  @@unique([id, orderId])
+  @@unique([id, invitationId, themeId])
+  @@unique([id, orderId, invitationId, currency])
+  @@index([orderId])
+  @@index([themeId])
+  @@map("order_items")
 }
 
 model Payment {
-  id                    String   @id @default(uuid())
-  userId                String   @map("user_id")
-  amount                Int
-  currency              String   @default("INR")
-  status                String
-  paymentMethod         String?  @map("payment_method")
-  gateway               String?
-  gatewayTransactionId  String?  @map("gateway_transaction_id")
-  gatewayPaymentIntentId String? @map("gateway_payment_intent_id")
-  purpose               String
-  referenceId           String?  @map("reference_id")
-  metadata              Json?
-  receiptUrl            String?  @map("receipt_url")
-  createdAt             DateTime @default(now()) @map("created_at")
-  succeededAt           DateTime? @map("succeeded_at")
-  failedAt              DateTime? @map("failed_at")
-  
-  user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
-  @@index([userId])
-  @@index([status])
-  @@index([gatewayTransactionId])
+  id                       String         @id @default(uuid()) @db.Uuid
+  orderId                  String         @map("order_id") @db.Uuid
+  userId                   String         @map("user_id") @db.Uuid
+  gateway                  PaymentGateway
+  gatewayOrderId           String?        @unique @map("gateway_order_id") @db.VarChar(120)
+  gatewayPaymentId         String?        @unique @map("gateway_payment_id") @db.VarChar(120)
+  gatewaySignatureVerified Boolean        @default(false) @map("gateway_signature_verified")
+  wasAppliedToOrder        Boolean        @default(false) @map("was_applied_to_order")
+  method                   String?        @db.VarChar(40)
+  currency                 String         @db.VarChar(3)
+  taxMode                  TaxMode        @default(TAX_INCLUSIVE) @map("tax_mode")
+  amountMinor              Int            @map("amount_minor")
+  taxInvoiceMinor          Int            @default(0) @map("tax_invoice_minor")
+  taxAddedMinor            Int            @default(0) @map("tax_added_minor")
+  feeMinor                 Int            @default(0) @map("fee_minor")
+  netCreditableMinor       Int            @default(0) @map("net_creditable_minor")
+  refundPendingMinor       Int            @default(0) @map("refund_pending_minor")
+  refundedTotalMinor       Int            @default(0) @map("refunded_total_minor")
+  status                   PaymentStatus  @default(CREATED)
+  failureCode              String?        @map("failure_code") @db.VarChar(80)
+  failureReason            String?        @map("failure_reason")
+  rawGatewayMetaJson       Json           @default("{}") @map("raw_gateway_meta_json") @db.JsonB
+  capturedAt               DateTime?      @map("captured_at") @db.Timestamptz(6)
+  createdAt                DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  order              Order               @relation(fields: [orderId, userId, currency, taxMode], references: [id, userId, currency, taxMode], onDelete: Restrict)
+  user               User                @relation(fields: [userId], references: [id], onDelete: Restrict)
+  refunds            Refund[]
+  creditLots         PurchaseCreditLot[] @relation("LotSourcePayment")
+  creditTransactions CreditTransaction[] @relation("TxPayment")
+
+  @@unique([id, orderId, currency])
+  @@unique([id, orderId, currency, taxMode])
+  @@unique([id, orderId, currency, wasAppliedToOrder])
+  @@index([orderId, status])
+  @@index([userId, createdAt])
   @@map("payments")
 }
 
-model ThemePurchase {
-  id                    String   @id @default(uuid())
-  userId                String   @map("user_id")
-  themeId               String   @map("theme_id")
-  paymentId             String?  @map("payment_id")
-  pricePaid             Int      @map("price_paid")
-  currency              String   @default("INR")
-  purchasedAt           DateTime @default(now()) @map("purchased_at")
-  
-  user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  theme                 Theme    @relation(fields: [themeId], references: [id], onDelete: Cascade)
-  
-  @@unique([userId, themeId])
-  @@index([userId])
-  @@index([themeId])
-  @@map("theme_purchases")
+model Refund {
+  id                       String       @id @default(uuid()) @db.Uuid
+  paymentId                String       @map("payment_id") @db.Uuid
+  orderId                  String       @map("order_id") @db.Uuid
+  invitationId             String       @map("invitation_id") @db.Uuid
+  gatewayRefundId          String?      @unique @map("gateway_refund_id") @db.VarChar(120)
+  idempotencyKey           String       @unique @map("idempotency_key") @db.VarChar(120)
+  refundScope              RefundScope  @default(PARTIAL_RETURN) @map("refund_scope")
+  currency                 String       @db.VarChar(3)
+  taxMode                  TaxMode      @default(TAX_INCLUSIVE) @map("tax_mode")
+  amountMinor              Int          @map("amount_minor")
+  netCreditDebitMinor      Int          @map("net_credit_debit_minor")
+  taxRefundMinor           Int          @default(0) @map("tax_refund_minor")
+  taxCreditNoteMinor       Int          @default(0) @map("tax_credit_note_minor")
+  feeRefundMinor           Int          @default(0) @map("fee_refund_minor")
+  unappliedCashRefundMinor Int          @default(0) @map("unapplied_cash_refund_minor")
+  reason                   String
+  status                   RefundStatus @default(REQUESTED)
+  failureReason            String?      @map("failure_reason")
+  initiatedByAdminId       String?      @map("initiated_by_admin_id") @db.Uuid
+  processedAt              DateTime?    @map("processed_at") @db.Timestamptz(6)
+  createdAt                DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  payment            Payment             @relation(fields: [paymentId, orderId, currency, taxMode], references: [id, orderId, currency, taxMode], onDelete: Restrict)
+  order              Order               @relation(fields: [orderId, invitationId, currency, taxMode], references: [id, invitationId, currency, taxMode], onDelete: Restrict)
+  initiatedByAdmin   User?               @relation("RefundInitiator", fields: [initiatedByAdminId], references: [id], onDelete: SetNull)
+  creditTransactions CreditTransaction[] @relation("TxRefund")
+
+  @@unique([id, paymentId, orderId, invitationId, currency])
+  @@index([paymentId])
+  @@index([orderId, status])
+  @@map("refunds")
 }
 
-// Admin tables
-model AdminUser {
-  id          String   @id @default(uuid())
-  username    String   @unique
-  passwordHash String  @map("password_hash")
-  email       String   @unique
-  role        String   @default("admin")
-  isActive    Boolean  @default(true) @map("is_active")
-  createdAt   DateTime @default(now()) @map("created_at")
-  lastLoginAt DateTime? @map("last_login_at")
-  
-  @@map("admin_users")
+model EntitlementAdjustment {
+  id                         String         @id @default(uuid()) @db.Uuid
+  invitationId               String         @map("invitation_id") @db.Uuid
+  entitlementId              String         @map("entitlement_id") @db.Uuid
+  themeId                    String         @map("theme_id") @db.Uuid
+  currency                   String         @default("INR") @db.VarChar(3)
+  adjustmentType             AdjustmentType @map("adjustment_type")
+  beforeRequiredBackingMinor Int            @map("before_required_backing_minor")
+  afterRequiredBackingMinor  Int            @map("after_required_backing_minor")
+  beforeShortfallMinor       Int            @map("before_shortfall_minor")
+  afterShortfallMinor        Int            @map("after_shortfall_minor")
+  reason                     String
+  adjustedByAdminId          String?        @map("adjusted_by_admin_id") @db.Uuid
+  createdAt                  DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  invitation         Invitation            @relation(fields: [invitationId], references: [id], onDelete: Restrict)
+  entitlement        InvitationEntitlement @relation(fields: [entitlementId, invitationId, themeId, currency], references: [id, invitationId, themeId, currency], onDelete: Restrict)
+  adjustedByAdmin    User?                 @relation("EntitlementAdjustmentActor", fields: [adjustedByAdminId], references: [id], onDelete: SetNull)
+  creditTransactions CreditTransaction[]   @relation("TxAdjustment")
+
+  @@unique([id, invitationId, currency])
+  @@index([entitlementId])
+  @@index([invitationId, createdAt])
+  @@map("entitlement_adjustments")
+}
+
+model WebhookEvent {
+  id             String         @id @default(uuid()) @db.Uuid
+  gateway        PaymentGateway
+  eventId        String         @map("event_id") @db.VarChar(140)
+  eventType      String         @map("event_type") @db.VarChar(100)
+  signatureValid Boolean        @map("signature_valid")
+  payloadHash    String         @map("payload_hash") @db.VarChar(128)
+  payloadJson    Json           @map("payload_json") @db.JsonB
+  processError   String?        @map("process_error")
+  processedAt    DateTime?      @map("processed_at") @db.Timestamptz(6)
+  receivedAt     DateTime       @default(now()) @map("received_at") @db.Timestamptz(6)
+
+  @@unique([gateway, eventId])
+  @@index([receivedAt])
+  @@map("webhook_events")
+}
+
+model InvitationEntitlement {
+  id                   String            @id @default(uuid()) @db.Uuid
+  invitationId         String            @map("invitation_id") @db.Uuid
+  themeId              String            @map("theme_id") @db.Uuid
+  userId               String            @map("user_id") @db.Uuid
+  orderItemId          String?           @map("order_item_id") @db.Uuid
+  sourceType           EntitlementSource @map("source_type")
+  status               EntitlementStatus @default(ACTIVE)
+  requiredBackingMinor Int               @map("required_backing_minor")
+  shortfallMinor       Int               @default(0) @map("shortfall_minor")
+  currency             String            @default("INR") @db.VarChar(3)
+  grantedAt            DateTime          @default(now()) @map("granted_at") @db.Timestamptz(6)
+  revokedAt            DateTime?         @map("revoked_at") @db.Timestamptz(6)
+  revocationReason     String?           @map("revocation_reason")
+
+  invitation  Invitation              @relation(fields: [invitationId], references: [id], onDelete: Restrict)
+  theme       Theme                   @relation(fields: [themeId], references: [id], onDelete: Restrict)
+  user        User                    @relation(fields: [userId], references: [id], onDelete: Restrict)
+  orderItem   OrderItem?              @relation(fields: [orderItemId], references: [id], onDelete: Restrict)
+  adjustments EntitlementAdjustment[]
+
+  @@unique([id, invitationId, themeId, currency])
+  @@index([invitationId, themeId, status])
+  @@index([userId])
+  @@map("invitation_entitlements")
+}
+
+// ============================================================================
+// MEDIA LIBRARY & AUDIT LOGGING
+// ============================================================================
+
+model MediaAsset {
+  id               String    @id @default(uuid()) @db.Uuid
+  ownerUserId      String    @map("owner_user_id") @db.Uuid
+  storageKey       String    @unique @map("storage_key")
+  cdnUrl           String    @map("cdn_url")
+  originalFilename String?   @map("original_filename")
+  mimeType         String    @map("mime_type") @db.VarChar(64)
+  fileSize         Int       @map("file_size")
+  width            Int?
+  height           Int?
+  durationSeconds  Float?    @map("duration_seconds")
+  status           String    @default("ready") @db.VarChar(20)
+  processingError  String?   @map("processing_error")
+  variantsJson     Json      @default("{}") @map("variants_json") @db.JsonB
+  checksumSha256   String    @map("checksum_sha256") @db.VarChar(64)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  deletedAt        DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  owner       User              @relation(fields: [ownerUserId], references: [id], onDelete: Restrict)
+  attachments MediaAttachment[]
+
+  @@index([ownerUserId, deletedAt])
+  @@map("media_assets")
+}
+
+model MediaAttachment {
+  id           String  @id @default(uuid()) @db.Uuid
+  mediaAssetId String  @map("media_asset_id") @db.Uuid
+  invitationId String  @map("invitation_id") @db.Uuid
+  slot         String  @db.VarChar(40)
+  caption      String?
+  altText      String? @map("alt_text")
+  orderIndex   Int     @default(0) @map("order_index")
+
+  mediaAsset MediaAsset @relation(fields: [mediaAssetId], references: [id], onDelete: Restrict)
+  invitation Invitation @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+
+  @@index([invitationId, slot, orderIndex])
+  @@map("media_attachments")
 }
 
 model AuditLog {
-  id            String   @id @default(uuid())
-  userId        String?  @map("user_id")
-  adminUserId   String?  @map("admin_user_id")
-  actorType     String?  @map("actor_type")
-  action        String
-  resourceType  String?  @map("resource_type")
-  resourceId    String?  @map("resource_id")
-  details       Json?
-  ipAddress     String?  @map("ip_address")
-  userAgent     String?  @map("user_agent")
-  createdAt     DateTime @default(now()) @map("created_at")
-  
-  @@index([userId])
-  @@index([action])
-  @@index([createdAt])
-  @@map("audit_log")
+  id                 String   @id @default(uuid()) @db.Uuid
+  actorUserId        String?  @map("actor_user_id") @db.Uuid
+  actorEmailSnapshot String?  @map("actor_email_snapshot") @db.VarChar(255)
+  actorRoleKey       String?  @map("actor_role_key") @db.VarChar(64)
+  action             String   @db.VarChar(100)
+  resourceType       String   @map("resource_type") @db.VarChar(64)
+  resourceId         String?  @map("resource_id") @db.Uuid
+  beforeJson         Json?    @map("before_json") @db.JsonB
+  afterJson          Json?    @map("after_json") @db.JsonB
+  reason             String?
+  ipAddress          String?  @map("ip_address") @db.VarChar(64)
+  userAgent          String?  @map("user_agent")
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  actorUser User? @relation("AuditActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([resourceType, resourceId, createdAt])
+  @@index([actorUserId, createdAt])
+  @@index([action, createdAt])
+  @@map("audit_logs")
+}
+
+model RateLimitEntry {
+  key     String   @id @db.VarChar(255)
+  hits    Int      @default(0)
+  resetAt DateTime @map("reset_at") @db.Timestamptz(6)
+
+  @@index([resetAt])
+  @@map("rate_limit_entries")
 }

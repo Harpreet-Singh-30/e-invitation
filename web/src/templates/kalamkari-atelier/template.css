@@ -1,0 +1,159 @@
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Karla:wght@400;500;700&display=swap');
+
+.ih-kalamkari-atelier {
+  --ka-bg: #f5eedb;
+  --ka-bg-alt: #ebe0c7;
+  --ka-surface: #fcf8ee;
+  --ka-indigo: #1e3d58;
+  --ka-terracotta: #b84a27;
+  --ka-lotus: #c95b6e;
+  --ka-olive: #425c3a;
+  --ka-ink: #24211c;
+  --ka-muted: #665d4f;
+  --ka-border: rgba(30, 61, 88, 0.24);
+  background: var(--ka-bg);
+  background-image: radial-gradient(rgba(184, 74, 39, 0.05) 1px, transparent 1px);
+  background-size: 18px 18px;
+  color: var(--ka-ink);
+  font-family: 'Karla', -apple-system, sans-serif;
+  min-height: 100vh;
+  position: relative;
+  overflow-x: clip;
+}
+
+.ih-kalamkari-atelier:not([data-entered="true"]) {
+  height: 100dvh;
+  min-height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+}
+
+.template-preview-container .ih-kalamkari-atelier:not([data-entered="true"]) {
+  height: min(780px, calc(100dvh - 185px));
+  min-height: min(780px, calc(100dvh - 185px));
+  max-height: min(780px, calc(100dvh - 185px));
+}
+
+.mobile-preview-body .ih-kalamkari-atelier:not([data-entered="true"]),
+.desktop-preview-body .ih-kalamkari-atelier:not([data-entered="true"]) {
+  height: 100dvh;
+  min-height: 100dvh;
+  max-height: 100dvh;
+}
+
+.mobile-preview-body .ih-kalamkari-atelier .ka-watermark {
+  display: none;
+}
+
+/* Presets */
+.ih-kalamkari-atelier[data-theme="emerald-champagne"],
+.ih-kalamkari-atelier[data-theme="terracotta-sage"] {
+  --ka-indigo: #2e4a34;
+  --ka-terracotta: #b55433;
+  --ka-lotus: #d4894a;
+}
+
+.ih-kalamkari-atelier[data-theme="royal-blue-silver"],
+.ih-kalamkari-atelier[data-theme="indigo-marigold"] {
+  --ka-indigo: #183654;
+  --ka-terracotta: #c87d1a;
+  --ka-lotus: #3b7ea1;
+}
+
+.ih-kalamkari-atelier[data-theme="blush-rosegold"],
+.ih-kalamkari-atelier[data-theme="ochre-plum"] {
+  --ka-indigo: #5b2540;
+  --ka-terracotta: #c46d3b;
+  --ka-lotus: #c95b6e;
+}
+
+.ih-kalamkari-atelier .ka-serif {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+}
+
+.ih-kalamkari-atelier .ka-watermark {
+  position: fixed;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 95;
+  padding: 0.25rem 0.9rem;
+  border-radius: 999px;
+  background: var(--ka-indigo);
+  color: #fcf8ee;
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+
+/* Wax-Sealed Parchment Scroll Gate */
+.ih-kalamkari-atelier .ka-gate {
+  position: relative;
+  height: 100%;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(155deg, #1b3650 0%, #2a4842 52%, #523026 100%);
+  overflow: hidden;
+}
+
+.ih-kalamkari-atelier .ka-scroll-card {
+  transition: transform 0.65s ease, opacity 0.6s ease;
+}
+
+.ih-kalamkari-atelier .ka-gate.is-opening .ka-scroll-card {
+  transform: scale(1.06);
+  opacity: 0;
+}
+
+.ih-kalamkari-atelier .ka-corner {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  pointer-events: none;
+}
+.ih-kalamkari-atelier .ka-corner.is-tl { top: 8px; left: 8px; }
+.ih-kalamkari-atelier .ka-corner.is-tr { top: 8px; right: 8px; transform: scaleX(-1); }
+.ih-kalamkari-atelier .ka-corner.is-bl { bottom: 8px; left: 8px; transform: scaleY(-1); }
+.ih-kalamkari-atelier .ka-corner.is-br { bottom: 8px; right: 8px; transform: scale(-1); }
+
+.ih-kalamkari-atelier .ka-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.78rem 1.55rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  transition: all 0.25s ease;
+  cursor: pointer;
+}
+
+.ih-kalamkari-atelier .ka-btn-terracotta {
+  background: var(--ka-terracotta);
+  color: #fcf8ee;
+  box-shadow: 0 8px 18px -6px rgba(184, 74, 39, 0.45);
+}
+
+.ih-kalamkari-atelier .ka-btn-indigo {
+  background: var(--ka-indigo);
+  color: #fcf8ee;
+}
+
+.ih-kalamkari-atelier .ka-btn-outline {
+  border: 1.5px solid var(--ka-indigo);
+  color: var(--ka-indigo);
+  background: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ih-kalamkari-atelier .ka-scroll-card {
+    transition: none !important;
+  }
+}
+

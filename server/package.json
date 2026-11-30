@@ -5,12 +5,13 @@
   "main": "dist/index.js",
   "scripts": {
     "dev": "tsx watch src/index.ts",
-    "build": "prisma generate && tsc",
-    "vercel-build": "prisma generate && tsc",
+    "build": "node -e \"require('fs').rmSync('dist', { recursive: true, force: true })\" && prisma generate && tsc",
+    "vercel-build": "npm --prefix .. run build:shared && node -e \"require('fs').rmSync('dist', { recursive: true, force: true })\" && prisma generate && tsc",
     "start": "node dist/index.js",
     "test:db": "tsx src/test-db.ts",
-    "db:migrate": "prisma migrate dev",
-    "db:push": "prisma db push",
+    "db:migrate": "node ./scripts/safe-migrate.mjs migrate dev",
+    "db:migrate:deploy": "node ./scripts/safe-migrate.mjs migrate deploy",
+    "db:push": "node ./scripts/safe-migrate.mjs db push",
     "db:seed": "prisma db seed",
     "db:studio": "prisma studio",
     "db:reset": "prisma migrate reset",
@@ -20,6 +21,7 @@
     "seed": "tsx prisma/seed.ts"
   },
   "dependencies": {
+    "@invitehub/shared": "^1.0.0",
     "@prisma/client": "^5.7.1",
     "@types/bcryptjs": "^2.4.6",
     "bcryptjs": "^3.0.3",

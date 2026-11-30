@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, Suspense } from 'react';
 import { resolveTemplate } from '../templates/registry';
 import { DEMO_DATA } from '../pages/TemplatePreview';
 
@@ -26,6 +26,30 @@ interface TemplateThumbnailProps {
 
 // Sample data for thumbnail previews
 const THUMBNAIL_DATA: Record<string, any> = {
+  'royal-jaipur': {
+    couple: {
+      groom: 'Aarav',
+      bride: 'Meera',
+      tagline: 'Two souls, one royal promise',
+    },
+    events: [
+      {
+        key: 'wedding',
+        title: 'Shubh Vivaah & Royal Pheras',
+        name: 'Shubh Vivaah & Royal Pheras',
+        date: '2027-02-15',
+        eventDate: '2027-02-15',
+        time: '4:30 PM',
+        startTime: '4:30 PM',
+        venue: 'Rambagh Palace',
+        venueName: 'Rambagh Palace',
+        address: 'Jaipur, Rajasthan',
+        venueAddress: 'Jaipur, Rajasthan',
+      },
+    ],
+    gallery: [],
+    message: 'Join us in Jaipur for three days of royal wedding celebrations.',
+  },
   'art-deco-noir': {
     couple: {
       groom: 'Alistair',
@@ -562,7 +586,9 @@ const TemplateThumbnail = memo(({
           userSelect: 'none',
         }}
       >
-        <TemplateComponent data={thumbnailData} />
+        <Suspense fallback={null}>
+          <TemplateComponent data={thumbnailData} />
+        </Suspense>
       </div>
       <div className="absolute inset-0 bg-transparent" style={{ pointerEvents: 'none' }} />
     </div>

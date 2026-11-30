@@ -1,0 +1,218 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Playfair+Display:ital,wght@0,600;0,700;1,500&family=Yatra+One&display=swap');
+
+.ih-bhangra-mela {
+  --bm-bg: #fffbf2;
+  --bm-bg-alt: #fff2dc;
+  --bm-surface: #ffffff;
+  --bm-primary: #9e1b52;
+  --bm-accent: #e08d00;
+  --bm-emerald: #1b7a43;
+  --bm-indigo: #1e2b58;
+  --bm-ink: #2b1820;
+  --bm-muted: #6c505a;
+  --bm-border: rgba(158, 27, 82, 0.22);
+  background: var(--bm-bg);
+  background-image: radial-gradient(rgba(224, 141, 0, 0.08) 1.2px, transparent 1.2px);
+  background-size: 22px 22px;
+  color: var(--bm-ink);
+  font-family: 'DM Sans', -apple-system, sans-serif;
+  min-height: 100vh;
+  position: relative;
+  overflow-x: clip;
+}
+
+.ih-bhangra-mela:not([data-entered="true"]) {
+  height: 100dvh;
+  min-height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+}
+
+.template-preview-container .ih-bhangra-mela:not([data-entered="true"]) {
+  height: min(780px, calc(100dvh - 185px));
+  min-height: min(780px, calc(100dvh - 185px));
+  max-height: min(780px, calc(100dvh - 185px));
+}
+
+.mobile-preview-body .ih-bhangra-mela:not([data-entered="true"]),
+.desktop-preview-body .ih-bhangra-mela:not([data-entered="true"]) {
+  height: 100dvh;
+  min-height: 100dvh;
+  max-height: 100dvh;
+}
+
+.mobile-preview-body .ih-bhangra-mela .bm-watermark {
+  display: none;
+}
+
+/* 4 Festive Preset Themes */
+.ih-bhangra-mela[data-theme="emerald-champagne"],
+.ih-bhangra-mela[data-theme="phulkari-emerald"] {
+  --bm-primary: #146c43;
+  --bm-accent: #d98200;
+  --bm-emerald: #b51d5b;
+  --bm-bg-alt: #edf8f1;
+  --bm-border: rgba(20, 108, 67, 0.24);
+}
+
+.ih-bhangra-mela[data-theme="royal-blue-silver"],
+.ih-bhangra-mela[data-theme="mustard-indigo"] {
+  --bm-primary: #1e3163;
+  --bm-accent: #e09100;
+  --bm-emerald: #b51d5b;
+  --bm-bg-alt: #eef2fa;
+  --bm-border: rgba(30, 49, 99, 0.24);
+}
+
+.ih-bhangra-mela[data-theme="blush-rosegold"],
+.ih-bhangra-mela[data-theme="ruby-tangerine"] {
+  --bm-primary: #c0284d;
+  --bm-accent: #e66a22;
+  --bm-emerald: #207557;
+  --bm-bg-alt: #fff0f2;
+}
+
+.ih-bhangra-mela .bm-display {
+  font-family: 'Yatra One', 'Playfair Display', Georgia, serif;
+}
+
+.ih-bhangra-mela .bm-serif {
+  font-family: 'Playfair Display', Georgia, serif;
+}
+
+.ih-bhangra-mela .bm-watermark {
+  position: fixed;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 95;
+  padding: 0.25rem 0.9rem;
+  border-radius: 999px;
+  background: var(--bm-primary);
+  color: #fff6e0;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+
+/* Phulkari Embroidered Curtain Gate */
+.ih-bhangra-mela .bm-gate {
+  position: relative;
+  height: 100%;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: linear-gradient(135deg, #630a32 0%, #9e1b52 48%, #c96800 100%);
+  color: #fffdf8;
+}
+
+.ih-bhangra-mela .bm-gate-wing {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  background-image: repeating-linear-gradient(
+      45deg,
+      rgba(255, 224, 130, 0.08) 0px,
+      rgba(255, 224, 130, 0.08) 12px,
+      transparent 12px,
+      transparent 24px
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      rgba(255, 224, 130, 0.08) 0px,
+      rgba(255, 224, 130, 0.08) 12px,
+      transparent 12px,
+      transparent 24px
+    );
+  transition: transform 0.68s cubic-bezier(0.7, 0, 0.2, 1);
+  z-index: 2;
+}
+
+.ih-bhangra-mela .bm-gate-wing.is-left {
+  left: 0;
+  border-right: 3px dashed rgba(255, 214, 112, 0.55);
+}
+
+.ih-bhangra-mela .bm-gate-wing.is-right {
+  right: 0;
+  border-left: 3px dashed rgba(255, 214, 112, 0.55);
+}
+
+.ih-bhangra-mela .bm-gate.is-opening .bm-gate-wing.is-left {
+  transform: translateX(-100%);
+}
+
+.ih-bhangra-mela .bm-gate.is-opening .bm-gate-wing.is-right {
+  transform: translateX(100%);
+}
+
+.ih-bhangra-mela .bm-chakri-svg {
+  animation: bm-spin 36s linear infinite;
+}
+
+@keyframes bm-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Ticket-Stub Ceremony Pass with Perforated Edge */
+.ih-bhangra-mela .bm-ticket {
+  position: relative;
+  background: var(--bm-surface);
+  border: 2px solid var(--bm-border);
+  border-radius: 22px;
+  box-shadow: 0 14px 36px -14px rgba(158, 27, 82, 0.22);
+}
+
+.ih-bhangra-mela .bm-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.8rem 1.55rem;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 0.82rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  cursor: pointer;
+}
+
+.ih-bhangra-mela .bm-btn:hover {
+  transform: translateY(-2px);
+}
+
+.ih-bhangra-mela .bm-btn-primary {
+  background: linear-gradient(135deg, var(--bm-primary), #c92a6a);
+  color: #fff;
+  box-shadow: 0 8px 20px -6px rgba(158, 27, 82, 0.45);
+}
+
+.ih-bhangra-mela .bm-btn-gold {
+  background: linear-gradient(135deg, #f5b700, var(--bm-accent));
+  color: #2c1200;
+  box-shadow: 0 8px 20px -6px rgba(224, 141, 0, 0.45);
+}
+
+.ih-bhangra-mela .bm-btn-outline {
+  border: 2px solid var(--bm-primary);
+  color: var(--bm-primary);
+  background: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ih-bhangra-mela .bm-chakri-svg {
+    animation: none !important;
+  }
+  .ih-bhangra-mela .bm-gate-wing {
+    transition: none !important;
+  }
+}
+

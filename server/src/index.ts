@@ -1,44 +1,36 @@
-import express, { Request, Response, NextFunction } from 'express';
+import express, { Express, Request, Response, NextFunction } from 'express';
 import path from 'path';
 import fs from 'fs';
 import helmet from 'helmet';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import rateLimit from 'express-rate-limit';
-import { prisma } from './lib/prisma';
+import multer from 'multer';
+import { FORBIDDEN_UPLOAD_EXTENSIONS } from '@invitehub/shared';
+import { prisma, isTransientDbError } from './lib/prisma';
+import { getEnvConfig, EnvConfig } from './config/env';
+import { createCorsOptions, isOriginAllowed } from './config/cors';
+import { MediaValidationError } from './lib/mediaValidation';
+import { DomainError } from './modules/common/errors';
+import {
+  buildHtmlWithMeta,
+  buildRobotsTxt,
+  buildSitemapXml,
+  resolveRouteSeoMeta,
+} from './lib/seoMeta';
+import { renderInvitationGateHtml } from './lib/gateHtml';
+import { generateGateCookieToken, hashGuestToken, verifyGateCookieToken, verifyPreviewToken } from './lib/jwt';
+import { getBrandingPolicy, isInvitationExpired } from './modules/entitlements/quotaService';
+import { PgRateLimitStore, purgeExpiredRateLimitEntries } from './lib/pgRateLimitStore';
+import { assertPublicTablesRlsEnabled } from './lib/rlsCheck';
+import { EntitlementStatus, InvitationStatus, VisibilityMode } from '@prisma/client';
 
-// Import routes
 import authRoutes from './routes/auth';
 import invitationRoutes from './routes/invitations';
 import adminRoutes from './routes/admin';
 import publicInvitationRoutes from './routes/publicInvitations';
-// TODO: Import other routes as we build them
-// import guestRoutes from './routes/guests';
-// import themeRoutes from './routes/themes';
-
-const app = express();
-// Enable trust proxy for Vercel / reverse proxies to support rate limiting
-app.set('trust proxy', 1);
-const PORT = process.env.PORT || 3000;
-const NODE_ENV = process.env.NODE_ENV || 'development';
-
-// Parse configured origins or default to localhost + vercel
-const envOrigins = (process.env.CORS_ORIGIN || '')
-  .split(',')
-  .map((s) => s.trim())
-  .filter(Boolean);
-
-const isOriginAllowed = (origin: string | undefined): boolean => {
-  if (!origin) return true; // Server-to-server or non-browser requests
-  if (origin.startsWith('http://localhost:') || origin.startsWith('http://127.0.0.1:')) return true;
-  if (origin.endsWith('.vercel.app') || origin === 'https://vercel.app') return true;
-  if (envOrigins.includes(origin)) return true;
-  return false;
-};
-
-// ============================================================================
-// DATABASE CONNECTION TEST
-// ============================================================================
+import webhookRoutes from './routes/webhooks';
+import { expireStaleCheckouts } from './modules/checkout/checkoutService';
 
 async function testDatabaseConnection() {
   try {
@@ -46,283 +38,446 @@ async function testDatabaseConnection() {
     console.log('✅ Database connected successfully');
   } catch (error: any) {
     console.warn('⚠️ Initial database connection check note:', error?.message || error);
-    // Do not crash server, allow Prisma to connect on first request
   }
 }
 
-if (!process.env.VERCEL && NODE_ENV !== 'production') {
-  testDatabaseConnection();
-}
+/** Construct and configure the hardened InviteHub Express application. */
+export function createApp(
+  env: EnvConfig = getEnvConfig(),
+  options?: { webDistDir?: string }
+): Express {
+  const app = express();
+  app.set('trust proxy', env.TRUST_PROXY_HOPS);
 
-// ============================================================================
-// SECURITY MIDDLEWARE
-// ============================================================================
-
-app.use(
-  helmet({
-    contentSecurityPolicy: NODE_ENV === 'production' ? undefined : false,
-    crossOriginEmbedderPolicy: false,
-  })
-);
-
-const corsOptions: cors.CorsOptions = {
-  origin: (origin, callback) => {
-    if (isOriginAllowed(origin)) {
-      callback(null, true);
-    } else {
-      console.warn(`[CORS] Blocked request from origin: ${origin}`);
-      callback(null, false);
-    }
-  },
-  credentials: true,
-  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept'],
-  exposedHeaders: ['Set-Cookie'],
-};
-
-app.use(cors(corsOptions));
-app.options('*', cors(corsOptions));
-
-// ============================================================================
-// BODY PARSING
-// ============================================================================
-
-app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ extended: true, limit: '10mb' }));
-app.use(cookieParser());
-
-// ============================================================================
-// RATE LIMITING
-// ============================================================================
-
-// General API rate limiter
-const apiLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 100, // 100 requests per windowMs
-  message: { error: 'Too many requests, please try again later.' },
-  standardHeaders: true,
-  legacyHeaders: false,
-});
-
-// Strict rate limiter for auth endpoints
-const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 5, // 5 requests per windowMs
-  message: { error: 'Too many authentication attempts, please try again later.' },
-  standardHeaders: true,
-  legacyHeaders: false,
-  skipSuccessfulRequests: true, // Don't count successful requests
-});
-
-// ============================================================================
-// FILE UPLOADS
-// ============================================================================
-
-const UPLOADS_PATH = process.env.UPLOAD_DIR || (process.env.VERCEL ? '/tmp/uploads' : path.join(process.cwd(), 'uploads'));
-
-// Create uploads directory if it doesn't exist
-try {
-  if (!fs.existsSync(UPLOADS_PATH)) {
-    fs.mkdirSync(UPLOADS_PATH, { recursive: true });
-    console.log('✅ Uploads directory created');
+  if (!process.env.VERCEL && env.NODE_ENV !== 'test') {
+    void testDatabaseConnection();
   }
-} catch {
-  // Read-only serverless environment
-}
-
-// Serve uploads
-app.use(
-  '/uploads',
-  express.static(UPLOADS_PATH, {
-    maxAge: NODE_ENV === 'production' ? '365d' : 0,
-    immutable: NODE_ENV === 'production',
-  })
-);
-
-// ============================================================================
-// HEALTH CHECK
-// ============================================================================
-
-app.get('/healthz', async (req: Request, res: Response) => {
-  try {
-    // Check database connection
-    await prisma.$queryRaw`SELECT 1`;
-    
-    res.json({
-      status: 'ok',
-      timestamp: new Date().toISOString(),
-      environment: NODE_ENV,
-      database: 'connected',
-    });
-  } catch (error) {
-    res.status(503).json({
-      status: 'error',
-      timestamp: new Date().toISOString(),
-      environment: NODE_ENV,
-      database: 'disconnected',
-    });
+  if (env.NODE_ENV !== 'test' && process.env.SKIP_RLS_CHECK !== '1') {
+    void assertPublicTablesRlsEnabled(prisma)
+      .then(({ totalTables }) => {
+        console.log(`✅ Startup RLS check passed (${totalTables} public tables protected)`);
+      })
+      .catch((err) => {
+        console.error('❌ Startup RLS check failed:', err?.message || err);
+        process.exit(1);
+      });
   }
-});
 
-// ============================================================================
-// API ROUTES
-// ============================================================================
+  // ============================================================================
+  // SECURITY MIDDLEWARE
+  // ============================================================================
 
-// Authentication routes (with strict rate limiting)
-app.use('/api/auth', authLimiter, authRoutes);
-
-// Host invitation routes (with general rate limiting)
-app.use('/api/host/invitations', apiLimiter, invitationRoutes);
-
-// Admin routes (requires auth and admin role)
-app.use('/api/admin', apiLimiter, adminRoutes);
-
-// Public invitation routes (accessible to guests without auth)
-app.use('/api/public', apiLimiter, publicInvitationRoutes);
-
-// TODO: Add other routes as we build them
-// app.use('/api/guests', apiLimiter, guestRoutes);
-// app.use('/api/themes', apiLimiter, themeRoutes);
-
-// Catch-all for undefined API routes
-app.use('/api/*', (req: Request, res: Response) => {
-  res.status(404).json({
-    error: 'Not found',
-    message: `API endpoint ${req.method} ${req.path} not found`,
-  });
-});
-
-// ============================================================================
-// FRONTEND SERVING (SPA)
-// ============================================================================
-
-const WEB_BUILD_PATH = path.join(__dirname, '../../web/dist');
-
-// Serve static assets
-if (fs.existsSync(WEB_BUILD_PATH)) {
   app.use(
-    '/assets',
-    express.static(path.join(WEB_BUILD_PATH, 'assets'), {
-      maxAge: NODE_ENV === 'production' ? '365d' : 0,
-      immutable: NODE_ENV === 'production',
+    helmet({
+      contentSecurityPolicy: env.NODE_ENV === 'production' ? undefined : false,
+      crossOriginEmbedderPolicy: false,
     })
   );
 
-  // Serve index.html for all non-API routes (SPA)
-  app.get('*', (req: Request, res: Response) => {
-    const htmlPath = path.join(WEB_BUILD_PATH, 'index.html');
-    
-    if (!fs.existsSync(htmlPath)) {
-      return res.status(503).send('Service unavailable - frontend not built');
+  const corsOptions = createCorsOptions(env);
+  app.use(cors(corsOptions));
+  app.options('*', cors(corsOptions));
+
+  // ============================================================================
+  // GATEWAY WEBHOOKS (RAW BODY REQUIRED BEFORE JSON PARSER)
+  // ============================================================================
+
+  app.use('/api/webhooks', webhookRoutes);
+
+  // ============================================================================
+  // BODY PARSING
+  // ============================================================================
+
+  app.use(express.json({ limit: '10mb' }));
+  app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+  app.use(cookieParser());
+
+  // ============================================================================
+  // RATE LIMITING
+  // ============================================================================
+
+  const apiLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: env.NODE_ENV === 'test' ? 500 : 100,
+    store: new PgRateLimitStore('api:'),
+    message: { error: 'Too many requests, please try again later.' },
+    standardHeaders: true,
+    legacyHeaders: false,
+  });
+
+  const authLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: env.NODE_ENV === 'test' ? 100 : 5,
+    store: new PgRateLimitStore('auth:'),
+    message: { error: 'Too many authentication attempts, please try again later.' },
+    standardHeaders: true,
+    legacyHeaders: false,
+    skipSuccessfulRequests: true,
+  });
+
+  // ============================================================================
+  // FILE UPLOADS (STRICT STATIC HEADERS & SVG BLOCK)
+  // ============================================================================
+
+  const uploadsPath =
+    env.UPLOAD_DIR ||
+    (process.env.VERCEL ? '/tmp/uploads' : path.join(process.cwd(), 'uploads'));
+
+  try {
+    if (!fs.existsSync(uploadsPath)) {
+      fs.mkdirSync(uploadsPath, { recursive: true });
     }
-    
-    res.sendFile(htmlPath);
-  });
-} else {
-  // Frontend not built - show development message
-  app.get('*', (req: Request, res: Response) => {
-    res.status(503).send(`
-      <html>
-        <head><title>Development Mode</title></head>
-        <body style="font-family: system-ui; padding: 2rem; max-width: 600px; margin: 0 auto;">
-          <h1>🚧 Development Mode</h1>
-          <p>The frontend has not been built yet.</p>
-          <p>The backend API is running at <code>http://localhost:${PORT}</code></p>
-          <h2>Available Endpoints:</h2>
-          <ul>
-            <li><code>GET /healthz</code> - Health check</li>
-            <li><code>POST /api/auth/signup</code> - Create account</li>
-            <li><code>POST /api/auth/login</code> - Login</li>
-            <li><code>POST /api/auth/refresh</code> - Refresh token</li>
-            <li><code>POST /api/auth/logout</code> - Logout</li>
-            <li><code>POST /api/auth/verify-email</code> - Verify email</li>
-            <li><code>POST /api/auth/forgot-password</code> - Request password reset</li>
-            <li><code>POST /api/auth/reset-password</code> - Reset password</li>
-          </ul>
-          <p>Start the frontend dev server:</p>
-          <pre>cd web && npm run dev</pre>
-        </body>
-      </html>
-    `);
-  });
-}
-
-// ============================================================================
-// ERROR HANDLING
-// ============================================================================
-
-// 404 handler
-app.use((req: Request, res: Response) => {
-  res.status(404).json({
-    error: 'Not found',
-    message: 'The requested resource was not found',
-    path: req.path,
-  });
-});
-
-// Global error handler
-app.use((err: Error, req: Request, res: Response, next: NextFunction) => {
-  console.error('❌ Unhandled error:', err);
-
-  // Ensure CORS headers are sent on error responses so client receives actual error details
-  const origin = req.headers.origin;
-  if (origin && isOriginAllowed(origin)) {
-    res.setHeader('Access-Control-Allow-Origin', origin);
-    res.setHeader('Access-Control-Allow-Credentials', 'true');
+  } catch {
+    // Read-only serverless filesystem
   }
 
-  // Prisma errors
-  if (err.constructor.name.includes('Prisma')) {
-    return res.status(500).json({
-      error: 'Database error',
-      message: NODE_ENV === 'development' ? err.message : 'A database error occurred',
+  app.use('/uploads', (req: Request, res: Response, next: NextFunction) => {
+    const ext = path.extname(req.path).toLowerCase();
+    if ((FORBIDDEN_UPLOAD_EXTENSIONS as readonly string[]).includes(ext)) {
+      return res.status(403).json({
+        error: 'FORBIDDEN_MEDIA_TYPE',
+        message: 'Serving active markup or SVG uploads is prohibited',
+      });
+    }
+    return next();
+  });
+
+  app.use(
+    '/uploads',
+    express.static(uploadsPath, {
+      maxAge: env.NODE_ENV === 'production' ? '365d' : 0,
+      immutable: env.NODE_ENV === 'production',
+      setHeaders: (res) => {
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+        res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
+        res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+      },
+    })
+  );
+
+  // ============================================================================
+  // HEALTH CHECK
+  // ============================================================================
+
+  app.get('/healthz', async (_req: Request, res: Response) => {
+    try {
+      await prisma.$queryRaw`SELECT 1`;
+      res.json({
+        status: 'ok',
+        timestamp: new Date().toISOString(),
+        environment: env.NODE_ENV,
+        database: 'connected',
+      });
+    } catch {
+      res.status(503).json({
+        status: 'error',
+        timestamp: new Date().toISOString(),
+        environment: env.NODE_ENV,
+        database: 'disconnected',
+      });
+    }
+  });
+
+  // ============================================================================
+  // API ROUTES
+  // ============================================================================
+
+  app.use('/api/auth', authLimiter, authRoutes);
+  app.use('/api/host/invitations', apiLimiter, invitationRoutes);
+  app.use('/api/admin', apiLimiter, adminRoutes);
+  app.use('/api/public', apiLimiter, publicInvitationRoutes);
+
+  app.use('/api/*', (req: Request, res: Response) => {
+    res.status(404).json({
+      error: 'Not found',
+      message: `API endpoint ${req.method} ${req.path} not found`,
+    });
+  });
+
+  // ============================================================================
+  // SEO CRAWLER ENDPOINTS & DYNAMIC OG / WHATSAPP PREVIEW SPA SERVING
+  // ============================================================================
+
+  const resolveRequestOrigin = (req: Request): string => {
+    const host = req.get('host') || `localhost:${env.PORT}`;
+    return `${req.protocol}://${host}`;
+  };
+
+  app.get('/robots.txt', (req: Request, res: Response) => {
+    res.type('text/plain').send(buildRobotsTxt(resolveRequestOrigin(req)));
+  });
+
+  app.get('/sitemap.xml', async (req: Request, res: Response) => {
+    const xml = await buildSitemapXml(prisma, resolveRequestOrigin(req));
+    res.type('application/xml').send(xml);
+  });
+
+  const handleInvitationSsr = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const slug = req.params.slug;
+      if (!slug || slug.toLowerCase() === 'new') return next();
+
+      const previewToken = typeof req.query.previewToken === 'string' ? req.query.previewToken : null;
+      if (previewToken) {
+        res.setHeader('Referrer-Policy', 'no-referrer');
+        res.setHeader('Cache-Control', 'private, no-store');
+        res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+        try {
+          verifyPreviewToken(previewToken);
+          return next();
+        } catch {
+          return next();
+        }
+      }
+
+      const inv = await prisma.invitation.findUnique({
+        where: { slug },
+        select: {
+          id: true,
+          slug: true,
+          status: true,
+          deletedAt: true,
+          visibilityMode: true,
+          language: true,
+          expiresAt: true,
+          publishedThemeId: true,
+          draftThemeId: true,
+        },
+      });
+
+      if (!inv || inv.deletedAt || inv.status !== InvitationStatus.PUBLISHED || isInvitationExpired(inv)) {
+        return next();
+      }
+
+      const activeEnt = await prisma.invitationEntitlement.findFirst({
+        where: {
+          invitationId: inv.id,
+          themeId: inv.publishedThemeId || inv.draftThemeId,
+          status: EntitlementStatus.ACTIVE,
+        },
+        select: { id: true },
+      });
+      if (!activeEnt) return next();
+
+      const guestTokenParam = typeof req.query.guest === 'string' ? req.query.guest.trim() : null;
+      if (guestTokenParam) {
+        const party = await prisma.guestParty.findFirst({
+          where: { invitationId: inv.id, tokenHash: hashGuestToken(guestTokenParam) },
+          select: { id: true },
+        });
+        if (party) {
+          const shortHash = require('node:crypto').createHash('sha256').update(inv.id).digest('hex').slice(0, 12);
+          const cookieVal = generateGateCookieToken({
+            invitationId: inv.id,
+            slug: inv.slug,
+            visibilityMode: inv.visibilityMode,
+            guestPartyId: party.id,
+          });
+          res.cookie(`ih_gate_${shortHash}`, cookieVal, {
+            httpOnly: true,
+            sameSite: 'lax',
+            secure: env.NODE_ENV === 'production',
+            maxAge: 7 * 24 * 60 * 60 * 1000,
+            path: '/',
+          });
+          res.setHeader('Referrer-Policy', 'no-referrer');
+          res.setHeader('Cache-Control', 'private, no-store');
+          res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+          return res.redirect(302, `/i/${encodeURIComponent(inv.slug)}`);
+        }
+      }
+
+      if (inv.visibilityMode !== VisibilityMode.PUBLIC_LINK) {
+        const shortHash = require('node:crypto').createHash('sha256').update(inv.id).digest('hex').slice(0, 12);
+        const cookieToken = req.cookies?.[`ih_gate_${shortHash}`];
+        const gateSession = verifyGateCookieToken(cookieToken);
+        if (!gateSession || gateSession.invitationId !== inv.id) {
+          const branding = await getBrandingPolicy(prisma);
+          res.setHeader('Referrer-Policy', 'no-referrer');
+          res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+          res.setHeader('Cache-Control', 'private, no-store');
+          return res.status(200).type('html').send(
+            renderInvitationGateHtml({
+              slug: inv.slug,
+              visibilityMode: inv.visibilityMode,
+              language: inv.language,
+              brandName: branding.brandName,
+            })
+          );
+        }
+      }
+      return next();
+    } catch {
+      return next();
+    }
+  };
+
+  app.get('/i/:slug', handleInvitationSsr);
+  app.get('/invites/:slug', handleInvitationSsr);
+
+  const webBuildPath = options?.webDistDir || path.join(__dirname, '../../web/dist');
+  if (fs.existsSync(webBuildPath)) {
+    app.use(
+      '/assets',
+      express.static(path.join(webBuildPath, 'assets'), {
+        maxAge: env.NODE_ENV === 'production' ? '365d' : 0,
+        immutable: env.NODE_ENV === 'production',
+      })
+    );
+    app.use(
+      express.static(webBuildPath, {
+        index: false,
+        maxAge: env.NODE_ENV === 'production' ? '7d' : 0,
+      })
+    );
+
+    const htmlPath = path.join(webBuildPath, 'index.html');
+    let cachedBaseHtml: string | null = null;
+
+    app.get('*', async (req: Request, res: Response) => {
+      if (!fs.existsSync(htmlPath)) {
+        return res.status(503).send('Service unavailable - frontend not built');
+      }
+      if (!cachedBaseHtml) {
+        cachedBaseHtml = fs.readFileSync(htmlPath, 'utf8');
+      }
+      const isPreview = Boolean(req.query.previewToken || req.query.preview);
+      const meta = await resolveRouteSeoMeta(prisma, req.path, resolveRequestOrigin(req), { isPreview });
+      res.setHeader('X-Robots-Tag', meta.robots);
+      res.setHeader('Vary', 'User-Agent');
+      return res.type('html').send(buildHtmlWithMeta(cachedBaseHtml, meta));
+    });
+  } else {
+    app.get('*', (_req: Request, res: Response) => {
+      res.status(503).send(`
+        <html>
+          <head><title>Development Mode</title></head>
+          <body style="font-family: system-ui; padding: 2rem; max-width: 600px; margin: 0 auto;">
+            <h1>Development Mode</h1>
+            <p>The frontend has not been built yet. API server is running at <code>http://localhost:${env.PORT}</code>.</p>
+          </body>
+        </html>
+      `);
     });
   }
 
-  res.status(500).json({
-    error: 'Internal server error',
-    message: NODE_ENV === 'development' ? err.message : 'An unexpected error occurred',
+  // ============================================================================
+  // ERROR HANDLING
+  // ============================================================================
+
+  app.use((req: Request, res: Response) => {
+    res.status(404).json({
+      error: 'Not found',
+      message: 'The requested resource was not found',
+      path: req.path,
+    });
   });
-});
 
-// ============================================================================
-// GRACEFUL SHUTDOWN
-// ============================================================================
+  app.use((err: Error, req: Request, res: Response, _next: NextFunction) => {
+    const origin = req.headers.origin;
+    if (origin && isOriginAllowed(origin, env)) {
+      res.setHeader('Access-Control-Allow-Origin', origin);
+      res.setHeader('Access-Control-Allow-Credentials', 'true');
+    }
 
-process.on('SIGTERM', async () => {
-  console.log('SIGTERM received, shutting down gracefully...');
-  await prisma.$disconnect();
-  process.exit(0);
-});
+    if (err instanceof DomainError) {
+      return res.status(err.statusCode).json({
+        error: err.code,
+        message: err.message,
+        ...(err.details !== undefined ? { details: err.details } : {}),
+      });
+    }
 
-process.on('SIGINT', async () => {
-  console.log('\nSIGINT received, shutting down gracefully...');
-  await prisma.$disconnect();
-  process.exit(0);
-});
+    if (err instanceof MediaValidationError) {
+      return res.status(err.statusCode).json({
+        error: err.code,
+        message: err.message,
+      });
+    }
 
-// ============================================================================
-// START SERVER
-// ============================================================================
+    if (err instanceof multer.MulterError) {
+      const status = err.code === 'LIMIT_FILE_SIZE' ? 413 : 400;
+      return res.status(status).json({
+        error: err.code,
+        message: err.message,
+      });
+    }
 
-app.listen(PORT, () => {
-  console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-  console.log('🚀 Wedding Invitation SaaS Platform');
-  console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-  console.log(`✅ Server:      http://localhost:${PORT}`);
-  console.log(`✅ Environment: ${NODE_ENV}`);
-  console.log(`✅ CORS:        ${envOrigins.join(', ') || 'localhost + *.vercel.app'}`);
-  console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-  console.log('📋 API Endpoints:');
-  console.log('   POST /api/auth/signup          - Create account');
-  console.log('   POST /api/auth/login           - Login');
-  console.log('   POST /api/auth/refresh         - Refresh token');
-  console.log('   POST /api/auth/logout          - Logout');
-  console.log('   POST /api/auth/verify-email    - Verify email');
-  console.log('   POST /api/auth/forgot-password - Request password reset');
-  console.log('   POST /api/auth/reset-password  - Reset password');
-  console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-  console.log('');
-});
+    console.error('❌ Unhandled error:', err);
+
+    if (isTransientDbError(err)) {
+      return res.status(503).json({
+        error: 'DATABASE_UNAVAILABLE',
+        message: 'Database connection is temporarily busy or waking up. Please try again in a few seconds.',
+      });
+    }
+
+    if (err.constructor?.name?.includes('Prisma')) {
+      const code = (err as { code?: string }).code;
+      return res.status(500).json({
+        error: 'DATABASE_ERROR',
+        message: code ? `Database request failed (${code}).` : 'A database error occurred. Please try again.',
+      });
+    }
+
+    return res.status(500).json({
+      error: 'Internal server error',
+      message: env.NODE_ENV === 'development' ? err.message : 'An unexpected error occurred',
+    });
+  });
+
+  return app;
+}
+
+const env = getEnvConfig();
+const app = createApp(env);
+
+if (require.main === module && !process.env.VERCEL) {
+  const expiryTimer =
+    env.NODE_ENV !== 'test'
+      ? setInterval(() => {
+          void expireStaleCheckouts(prisma).catch((err) => {
+            console.error('⚠️ Stale checkout expiry sweep failed:', err);
+          });
+        }, 5 * 60 * 1000)
+      : null;
+  expiryTimer?.unref();
+
+  const rateLimitSweepTimer =
+    env.NODE_ENV !== 'test'
+      ? setInterval(() => {
+          void purgeExpiredRateLimitEntries(prisma).catch((err) => {
+            console.error('⚠️ Rate limit entry sweep failed:', err);
+          });
+        }, 60 * 60 * 1000)
+      : null;
+  rateLimitSweepTimer?.unref();
+
+  process.on('SIGTERM', async () => {
+    if (expiryTimer) clearInterval(expiryTimer);
+    if (rateLimitSweepTimer) clearInterval(rateLimitSweepTimer);
+    console.log('SIGTERM received, shutting down gracefully...');
+    await prisma.$disconnect();
+    process.exit(0);
+  });
+
+  process.on('SIGINT', async () => {
+    if (expiryTimer) clearInterval(expiryTimer);
+    if (rateLimitSweepTimer) clearInterval(rateLimitSweepTimer);
+    console.log('\nSIGINT received, shutting down gracefully...');
+    await prisma.$disconnect();
+    process.exit(0);
+  });
+
+  app.listen(env.PORT, () => {
+    console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+    console.log('🚀 InviteHub SaaS Platform');
+    console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+    console.log(`✅ Server:      http://localhost:${env.PORT}`);
+    console.log(`✅ Environment: ${env.NODE_ENV}`);
+    console.log(`✅ CORS:        ${env.CORS_ORIGINS.join(', ') || (env.CORS_ALLOW_LOCALHOST ? 'localhost only (dev)' : 'none configured')}`);
+    console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+  });
+}
 
 export default app;

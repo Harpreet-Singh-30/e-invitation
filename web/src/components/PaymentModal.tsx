@@ -1,5 +1,44 @@
-import { useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
+import { formatMinorCurrency, type SupportedCurrency } from '@invitehub/shared';
 import api from '../lib/api';
+
+interface PricingQuote {
+  invitationId: string;
+  themeId: string;
+  themeName: string;
+  themeSlug: string;
+  currency: SupportedCurrency;
+  action:
+    | 'ALREADY_OWNED'
+    | 'FREE_CLAIM'
+    | 'FREE_LATERAL_SWAP'
+    | 'BALANCE_SETTLEMENT'
+    | 'INITIAL_PURCHASE'
+    | 'TEMPLATE_UPGRADE'
+    | 'LATERAL_SWITCH_FEE';
+  requiresOrderPayment: boolean;
+  orderType: string | null;
+  taxMode: 'TAX_INCLUSIVE' | 'TAX_EXCLUSIVE';
+  taxRateBps: number;
+  gstSacCode: string;
+  subtotalMinor: number;
+  templatePromoDiscountMinor: number;
+  campaignDiscountMinor: number;
+  couponDiscountMinor: number;
+  afterCouponMinor: number;
+  availableCreditMinor: number;
+  creditAppliedMinor: number;
+  switchFeeMinor: number;
+  taxableAmountMinor: number;
+  taxInvoiceMinor: number;
+  taxAddedMinor: number;
+  totalPayableMinor: number;
+  lateralSwapsUsed: number;
+  maxLateralSwapsAllowed: number;
+  lateralSwapsRemaining: number;
+  appliedCoupon: { id: string; code: string; discountAmountMinor: number } | null;
+  explanationSummary: string;
+}
 
 interface PaymentModalProps {
   isOpen: boolean;
@@ -8,7 +47,15 @@ interface PaymentModalProps {
   invitationTitle: string;
   invitationSlug: string;
   occasionType?: string;
+  themeId?: string;
   onPaymentSuccess: (data: any) => void;
+}
+
+function createIdempotencyKey(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return `chk_${crypto.randomUUID()}`;
+  }
+  return `chk_${Date.now()}_${Math.random().toString(36).slice(2, 12)}`;
 }
 
 export default function PaymentModal({
@@ -18,27 +65,106 @@ export default function PaymentModal({
   invitationTitle,
   invitationSlug,
   occasionType = 'wedding',
+  themeId: propThemeId,
   onPaymentSuccess,
 }: PaymentModalProps) {
+  const [resolvedThemeId, setResolvedThemeId] = useState<string>(propThemeId || '');
+  const [quote, setQuote] = useState<PricingQuote | null>(null);
+  const [loadingQuote, setLoadingQuote] = useState(false);
+
+  const [couponInput, setCouponInput] = useState('');
+  const [activeCouponCode, setActiveCouponCode] = useState<string | null>(null);
+  const [couponError, setCouponError] = useState('');
+
   const [paymentMethod, setPaymentMethod] = useState<'card' | 'upi' | 'netbanking'>('card');
   const [isProcessing, setIsProcessing] = useState(false);
   const [processingStep, setProcessingStep] = useState('');
   const [paymentSuccess, setPaymentSuccess] = useState<any>(null);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState('');
+  const [idempotencyKey, setIdempotencyKey] = useState<string>(() => createIdempotencyKey());
 
-  // Card form state
+  // Card / UPI demo form inputs
   const [cardNumber, setCardNumber] = useState('');
   const [cardExpiry, setCardExpiry] = useState('');
   const [cardCvv, setCardCvv] = useState('');
   const [cardName, setCardName] = useState('');
-
-  // UPI state
   const [upiId, setUpiId] = useState('');
+
+  const fetchAuthoritativeQuote = useCallback(
+    async (couponToTry: string | null) => {
+      if (!invitationId) return;
+      setLoadingQuote(true);
+      setError('');
+      setCouponError('');
+      try {
+        let targetThemeId = propThemeId || resolvedThemeId;
+        if (!targetThemeId) {
+          const invRes = await api.get(`/api/host/invitations/${invitationId}`);
+          targetThemeId =
+            invRes.data?.invitation?.draftThemeId ||
+            invRes.data?.invitation?.themeId ||
+            invRes.data?.invitation?.theme?.id ||
+            '';
+          if (targetThemeId) {
+            setResolvedThemeId(targetThemeId);
+          }
+        }
+        if (!targetThemeId) {
+          throw new Error('Could not resolve target template theme for this invitation.');
+        }
+
+        const quoteRes = await api.post(`/api/host/invitations/${invitationId}/quote`, {
+          themeId: targetThemeId,
+          currency: 'INR',
+          couponCode: couponToTry || undefined,
+        });
+
+        setQuote(quoteRes.data.quote);
+        setIdempotencyKey(createIdempotencyKey());
+      } catch (err: any) {
+        const msg = err.response?.data?.message || err.message || 'Unable to load pricing quote.';
+        if (couponToTry) {
+          setCouponError(msg);
+        } else {
+          setError(msg);
+        }
+      } finally {
+        setLoadingQuote(false);
+      }
+    },
+    [invitationId, propThemeId, resolvedThemeId]
+  );
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setPaymentSuccess(null);
+    setError('');
+    setCouponError('');
+    setActiveCouponCode(null);
+    setCouponInput('');
+    setResolvedThemeId(propThemeId || '');
+    void fetchAuthoritativeQuote(null);
+  }, [isOpen, invitationId, propThemeId]);
 
   if (!isOpen) return null;
 
   const publicUrl = `${window.location.origin}/i/${invitationSlug}`;
+  const fmt = (minor: number) =>
+    formatMinorCurrency(minor, (quote?.currency || 'INR') as SupportedCurrency);
+
+  const handleApplyCoupon = async () => {
+    const cleaned = couponInput.trim().toUpperCase();
+    if (!cleaned) return;
+    setActiveCouponCode(cleaned);
+    await fetchAuthoritativeQuote(cleaned);
+  };
+
+  const handleClearCoupon = async () => {
+    setCouponInput('');
+    setActiveCouponCode(null);
+    await fetchAuthoritativeQuote(null);
+  };
 
   const handleFillDemoCard = () => {
     setCardNumber('4532 •••• •••• 8892');
@@ -53,32 +179,105 @@ export default function PaymentModal({
     setError('');
   };
 
-  const handleProcessPayment = async () => {
+  const handleProcessCheckout = async () => {
+    if (!quote) return;
+    const targetThemeId = propThemeId || resolvedThemeId || quote.themeId;
+
     try {
       setIsProcessing(true);
       setError('');
 
-      setProcessingStep('Securing connection with simulated payment gateway...');
-      await new Promise((resolve) => setTimeout(resolve, 800));
+      if (!quote.requiresOrderPayment) {
+        setProcessingStep('Applying design entitlement & credit balance...');
+        await api.post(`/api/host/invitations/${invitationId}/switch-theme`, {
+          themeId: targetThemeId,
+          currency: quote.currency,
+          couponCode: activeCouponCode || undefined,
+        });
 
-      setProcessingStep('Validating credentials and authorizing ₹1,499 charge...');
-      await new Promise((resolve) => setTimeout(resolve, 800));
+        setProcessingStep('Publishing invitation website...');
+        const pubRes = await api.post(`/api/host/invitations/${invitationId}/publish`);
 
-      setProcessingStep('Activating public domain slug & publishing website...');
+        const resultPayload = {
+          success: true,
+          quote,
+          payment: {
+            transactionId: 'ENTITLEMENT_CREDITED',
+            amountMinor: 0,
+            currency: quote.currency,
+          },
+          invitation: pubRes.data?.invitation,
+        };
+        setPaymentSuccess(resultPayload);
+        onPaymentSuccess(resultPayload);
+        return;
+      }
 
-      const response = await api.post(`/api/host/invitations/${invitationId}/pay`, {
-        amount: 1499,
-        paymentMethod,
-        planName: 'Premium Celebration Launch Plan',
+      setProcessingStep('Creating GST-compliant checkout order...');
+      const checkoutRes = await api.post(`/api/host/invitations/${invitationId}/checkout`, {
+        themeId: targetThemeId,
+        currency: quote.currency,
+        couponCode: activeCouponCode || undefined,
+        idempotencyKey,
       });
 
-      await new Promise((resolve) => setTimeout(resolve, 600));
+      const order = checkoutRes.data?.order;
+      const checkoutMode: string = checkoutRes.data?.checkoutMode || 'disabled';
+      const firstPayment = order?.payments?.[0];
 
-      setPaymentSuccess(response.data);
-      onPaymentSuccess(response.data);
+      if (!firstPayment?.id) {
+        throw new Error('Checkout order did not initialize a payment attempt.');
+      }
+
+      if (checkoutMode === 'disabled') {
+        throw new Error(
+          `Order ${order.orderNumber} created, but live Razorpay gateway keys are not configured on this server yet.`
+        );
+      }
+
+      if (checkoutMode === 'razorpay') {
+        throw new Error(
+          `Order ${order.orderNumber} reserved for 15 minutes. Live Razorpay client SDK signature flow requires gatewayOrderId binding before capture.`
+        );
+      }
+
+      setProcessingStep(`Verifying ${paymentMethod.toUpperCase()} settlement (${fmt(quote.totalPayableMinor)})...`);
+      const captureRes = await api.post(`/api/host/invitations/${invitationId}/checkout/capture`, {
+        paymentId: firstPayment.id,
+        mode: 'simulated',
+        method: paymentMethod,
+      });
+
+      if (captureRes.data?.outcome === 'LATE_CAPTURE_QUARANTINED') {
+        setIdempotencyKey(createIdempotencyKey());
+        throw new Error(
+          'Your checkout reservation expired before capture completed. The payment was quarantined for automatic refund — please start a fresh checkout.'
+        );
+      }
+
+      setProcessingStep('Activating public domain slug & publishing website...');
+      const pubRes = await api.post(`/api/host/invitations/${invitationId}/publish`);
+
+      const resultPayload = {
+        success: true,
+        order,
+        quote,
+        payment: {
+          transactionId: order.orderNumber || captureRes.data?.paymentId,
+          amountMinor: quote.totalPayableMinor,
+          currency: quote.currency,
+        },
+        invitation: pubRes.data?.invitation,
+      };
+      setPaymentSuccess(resultPayload);
+      onPaymentSuccess(resultPayload);
     } catch (err: any) {
-      console.error('Payment failure:', err);
-      setError(err.response?.data?.message || 'Payment simulation failed. Please try again.');
+      console.error('Checkout failure:', err);
+      setError(
+        err.response?.data?.message ||
+          err.message ||
+          'Checkout could not be completed. Please try again.'
+      );
     } finally {
       setIsProcessing(false);
       setProcessingStep('');
@@ -91,11 +290,13 @@ export default function PaymentModal({
     setTimeout(() => setCopied(false), 3000);
   };
 
+  const discountTotalMinor = quote
+    ? quote.templatePromoDiscountMinor + quote.campaignDiscountMinor + quote.couponDiscountMinor
+    : 0;
+
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
       <div className="relative w-full max-w-xl bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl text-slate-100 overflow-hidden animate-scaleIn">
-        
-        {/* Glow ambient header */}
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-96 h-28 bg-gradient-to-b from-amber-500/20 via-rose-500/10 to-transparent blur-2xl pointer-events-none" />
 
         {/* Modal Header */}
@@ -109,7 +310,11 @@ export default function PaymentModal({
                 {paymentSuccess ? 'Celebration Website Activated!' : 'Publish Celebration Website'}
               </h2>
               <p className="text-xs text-slate-400">
-                {paymentSuccess ? 'Your custom invitation link is now live' : 'Launch custom link & full guest features'}
+                {paymentSuccess
+                  ? 'Your custom invitation link is now live'
+                  : quote?.themeName
+                    ? `Template: ${quote.themeName}`
+                    : 'Loading authoritative pricing quote...'}
               </p>
             </div>
           </div>
@@ -131,7 +336,6 @@ export default function PaymentModal({
             </div>
           )}
 
-          {/* STATE 1: PAYMENT SUCCESS & SHARE LINK */}
           {paymentSuccess ? (
             <div className="space-y-6 text-center">
               <div className="w-16 h-16 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-400 flex items-center justify-center text-3xl mx-auto shadow-[0_0_30px_rgba(16,185,129,0.3)] animate-bounce">
@@ -140,17 +344,18 @@ export default function PaymentModal({
 
               <div>
                 <span className="px-3 py-1 bg-emerald-500/10 text-emerald-300 border border-emerald-500/30 rounded-full text-xs font-semibold uppercase tracking-wider">
-                  Payment Verified (₹1,499)
+                  {quote && quote.totalPayableMinor > 0
+                    ? `Payment Verified (${fmt(quote.totalPayableMinor)})`
+                    : 'Entitlement Verified & Published'}
                 </span>
                 <h3 className="text-xl font-bold text-white mt-2">
                   {invitationTitle} is Officially Live!
                 </h3>
                 <p className="text-xs text-slate-400 mt-1 font-mono">
-                  Txn ID: {paymentSuccess.payment?.transactionId || 'TXN_SUCCESS'}
+                  Ref: {paymentSuccess.payment?.transactionId || 'PUBLISHED'}
                 </p>
               </div>
 
-              {/* Shareable Link Box */}
               <div className="p-4 bg-slate-950 border border-amber-500/30 rounded-2xl text-left">
                 <label className="block text-[11px] font-bold uppercase tracking-wider text-amber-400 mb-1.5">
                   Your Public Shareable Invitation Link:
@@ -175,7 +380,6 @@ export default function PaymentModal({
                 </div>
               </div>
 
-              {/* Action Buttons */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
                 <a
                   href={publicUrl}
@@ -208,219 +412,275 @@ export default function PaymentModal({
                 </button>
               </div>
             </div>
-          ) : (
-            /* STATE 2: CHECKOUT & PAYMENT SELECTION */
-            <div className="space-y-6">
-              {/* Order Breakdown Banner */}
-              <div className="bg-slate-950/80 border border-slate-800 rounded-2xl p-4 flex justify-between items-center">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold text-white text-sm">{invitationTitle}</span>
-                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300 uppercase">
-                      {occasionType}
+          ) : loadingQuote && !quote ? (
+            <div className="py-12 text-center space-y-3">
+              <div className="animate-spin rounded-full h-8 w-8 border-2 border-amber-400 border-t-transparent mx-auto" />
+              <p className="text-xs text-slate-400">Calculating pricing, credits &amp; GST...</p>
+            </div>
+          ) : quote ? (
+            <div className="space-y-5">
+              {/* Authoritative Quote Summary */}
+              <div className="bg-slate-950/80 border border-slate-800 rounded-2xl p-4 space-y-3">
+                <div className="flex justify-between items-start gap-3">
+                  <div>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="font-bold text-white text-sm">{invitationTitle}</span>
+                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300 uppercase">
+                        {occasionType}
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-400 mt-1 font-mono">
+                      Slug: /i/{invitationSlug}
+                    </p>
+                  </div>
+
+                  <div className="text-right shrink-0">
+                    {discountTotalMinor > 0 && (
+                      <div className="text-xs text-slate-500 line-through">
+                        {fmt(quote.subtotalMinor)}
+                      </div>
+                    )}
+                    <div className="text-lg font-extrabold text-white">
+                      {fmt(quote.totalPayableMinor)}
+                    </div>
+                    <span className="text-[10px] text-emerald-400 font-semibold">
+                      {quote.action.replace(/_/g, ' ')}
                     </span>
                   </div>
-                  <p className="text-xs text-slate-400 mt-1 font-mono">
-                    Slug: /i/{invitationSlug}
-                  </p>
                 </div>
 
-                <div className="text-right">
-                  <div className="flex items-center justify-end gap-1.5">
-                    <span className="text-xs text-slate-500 line-through">₹2,999</span>
-                    <span className="text-lg font-extrabold text-white">₹1,499</span>
-                  </div>
-                  <span className="text-[10px] text-emerald-400 font-bold">50% OFF Launch Promo</span>
+                {/* Financial Breakdown */}
+                <div className="border-t border-slate-800/80 pt-2.5 space-y-1.5 text-xs">
+                  {quote.subtotalMinor > 0 && (
+                    <div className="flex justify-between text-slate-400">
+                      <span>Base Template Price</span>
+                      <span>{fmt(quote.subtotalMinor)}</span>
+                    </div>
+                  )}
+                  {quote.templatePromoDiscountMinor > 0 && (
+                    <div className="flex justify-between text-emerald-400">
+                      <span>Template Promo Discount</span>
+                      <span>-{fmt(quote.templatePromoDiscountMinor)}</span>
+                    </div>
+                  )}
+                  {quote.campaignDiscountMinor > 0 && (
+                    <div className="flex justify-between text-emerald-400">
+                      <span>Promotional Campaign</span>
+                      <span>-{fmt(quote.campaignDiscountMinor)}</span>
+                    </div>
+                  )}
+                  {quote.couponDiscountMinor > 0 && (
+                    <div className="flex justify-between text-emerald-400">
+                      <span>Coupon ({quote.appliedCoupon?.code})</span>
+                      <span>-{fmt(quote.couponDiscountMinor)}</span>
+                    </div>
+                  )}
+                  {quote.creditAppliedMinor > 0 && (
+                    <div className="flex justify-between text-amber-300">
+                      <span>Applied Purchase Credit</span>
+                      <span>-{fmt(quote.creditAppliedMinor)}</span>
+                    </div>
+                  )}
+                  {quote.switchFeeMinor > 0 && (
+                    <div className="flex justify-between text-slate-300">
+                      <span>Post-Allowance Design Switch Fee</span>
+                      <span>{fmt(quote.switchFeeMinor)}</span>
+                    </div>
+                  )}
+                  {quote.totalPayableMinor > 0 && (
+                    <div className="flex justify-between text-slate-400">
+                      <span>
+                        GST ({(quote.taxRateBps / 100).toFixed(0)}%, SAC {quote.gstSacCode},{' '}
+                        {quote.taxMode === 'TAX_INCLUSIVE' ? 'incl.' : 'excl.'})
+                      </span>
+                      <span>{fmt(quote.taxInvoiceMinor)}</span>
+                    </div>
+                  )}
                 </div>
+
+                <p className="text-[11px] text-slate-300 bg-slate-900/90 border border-slate-800 rounded-xl px-3 py-2">
+                  {quote.explanationSummary}
+                </p>
               </div>
 
-              {/* Included Perks Checklist */}
-              <div className="grid grid-cols-2 gap-2 text-[11px] text-slate-300 bg-slate-950/40 p-3 rounded-xl border border-slate-800/60">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-emerald-400">✓</span> Public Shareable Link
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <span className="text-emerald-400">✓</span> Audio Player &amp; Theme Gate
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <span className="text-emerald-400">✓</span> Guest RSVPs &amp; Event Maps
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <span className="text-emerald-400">✓</span> 1-Year Cloud Hosting
-                </div>
-              </div>
-
-              {/* Payment Method Selector */}
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">
-                  Select Simulated Payment Method:
-                </label>
-
-                <div className="grid grid-cols-3 gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() => setPaymentMethod('card')}
-                    className={`py-2.5 px-3 rounded-xl border text-xs font-semibold transition flex flex-col items-center gap-1 ${
-                      paymentMethod === 'card'
-                        ? 'bg-amber-500/10 border-amber-500/60 text-amber-300 shadow-sm'
-                        : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
-                    }`}
-                  >
-                    <span className="text-base">💳</span>
-                    <span>Card</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setPaymentMethod('upi')}
-                    className={`py-2.5 px-3 rounded-xl border text-xs font-semibold transition flex flex-col items-center gap-1 ${
-                      paymentMethod === 'upi'
-                        ? 'bg-amber-500/10 border-amber-500/60 text-amber-300 shadow-sm'
-                        : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
-                    }`}
-                  >
-                    <span className="text-base">📱</span>
-                    <span>UPI / QR</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setPaymentMethod('netbanking')}
-                    className={`py-2.5 px-3 rounded-xl border text-xs font-semibold transition flex flex-col items-center gap-1 ${
-                      paymentMethod === 'netbanking'
-                        ? 'bg-amber-500/10 border-amber-500/60 text-amber-300 shadow-sm'
-                        : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
-                    }`}
-                  >
-                    <span className="text-base">🏦</span>
-                    <span>Net Banking</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Payment Method Input Section */}
-              {paymentMethod === 'card' && (
-                <div className="space-y-3 p-4 bg-slate-950/70 border border-slate-800 rounded-2xl">
-                  <div className="flex justify-between items-center mb-1">
-                    <span className="text-xs font-bold text-slate-300">Credit / Debit Card</span>
-                    <button
-                      type="button"
-                      onClick={handleFillDemoCard}
-                      className="text-[11px] text-amber-400 hover:underline flex items-center gap-1"
-                    >
-                      <span>🔑 Fill Demo Card</span>
-                    </button>
-                  </div>
-
-                  <div>
+              {/* Coupon Box (only when paying/upgrading) */}
+              {quote.requiresOrderPayment && quote.action !== 'LATERAL_SWITCH_FEE' && quote.action !== 'BALANCE_SETTLEMENT' && (
+                <div className="space-y-1.5">
+                  <div className="flex gap-2">
                     <input
                       type="text"
-                      placeholder="Cardholder Name (e.g. Harpreet Singh)"
-                      value={cardName}
-                      onChange={(e) => setCardName(e.target.value)}
-                      className="w-full px-3.5 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-amber-500"
+                      value={couponInput}
+                      onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                      placeholder="Promo / Coupon code (optional)"
+                      className="flex-1 px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white placeholder-slate-500 font-mono focus:outline-none focus:ring-1 focus:ring-amber-500"
                     />
-                  </div>
-
-                  <div>
-                    <input
-                      type="text"
-                      placeholder="Card Number (4532 •••• •••• 8892)"
-                      value={cardNumber}
-                      onChange={(e) => setCardNumber(e.target.value)}
-                      className="w-full px-3.5 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-amber-500 font-mono"
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-3">
-                    <input
-                      type="text"
-                      placeholder="MM / YY"
-                      value={cardExpiry}
-                      onChange={(e) => setCardExpiry(e.target.value)}
-                      className="w-full px-3.5 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-amber-500 font-mono"
-                    />
-                    <input
-                      type="password"
-                      placeholder="CVV"
-                      maxLength={4}
-                      value={cardCvv}
-                      onChange={(e) => setCardCvv(e.target.value)}
-                      className="w-full px-3.5 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-amber-500 font-mono"
-                    />
-                  </div>
-                </div>
-              )}
-
-              {paymentMethod === 'upi' && (
-                <div className="space-y-3 p-4 bg-slate-950/70 border border-slate-800 rounded-2xl">
-                  <div className="flex justify-between items-center mb-1">
-                    <span className="text-xs font-bold text-slate-300">Virtual Payment Address (VPA)</span>
-                    <button
-                      type="button"
-                      onClick={handleFillDemoUpi}
-                      className="text-[11px] text-amber-400 hover:underline flex items-center gap-1"
-                    >
-                      <span>⚡ Fill Demo VPA</span>
-                    </button>
-                  </div>
-
-                  <input
-                    type="text"
-                    placeholder="e.g. yourname@okhdfcbank"
-                    value={upiId}
-                    onChange={(e) => setUpiId(e.target.value)}
-                    className="w-full px-3.5 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-amber-500 font-mono"
-                  />
-                  <p className="text-[10px] text-slate-400">
-                    Instant verification with simulated Google Pay, PhonePe, or Paytm approval.
-                  </p>
-                </div>
-              )}
-
-              {paymentMethod === 'netbanking' && (
-                <div className="p-4 bg-slate-950/70 border border-slate-800 rounded-2xl space-y-2">
-                  <span className="text-xs font-bold text-slate-300">Popular Indian Banks</span>
-                  <div className="grid grid-cols-2 gap-2 text-xs">
-                    {['HDFC Bank', 'ICICI Bank', 'State Bank of India', 'Axis Bank'].map((bank) => (
-                      <div
-                        key={bank}
-                        className="p-2.5 bg-slate-900 border border-slate-800 rounded-xl text-slate-300 hover:border-amber-500/50 cursor-pointer flex items-center gap-2"
+                    {activeCouponCode ? (
+                      <button
+                        type="button"
+                        onClick={handleClearCoupon}
+                        disabled={loadingQuote}
+                        className="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-semibold"
                       >
-                        <span>🏛️</span>
-                        <span className="truncate">{bank}</span>
-                      </div>
-                    ))}
+                        Remove
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={handleApplyCoupon}
+                        disabled={loadingQuote || !couponInput.trim()}
+                        className="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-amber-300 rounded-xl text-xs font-semibold"
+                      >
+                        Apply
+                      </button>
+                    )}
                   </div>
+                  {couponError && <p className="text-[11px] text-red-400">{couponError}</p>}
                 </div>
               )}
 
-              {/* Submit Payment CTA */}
+              {/* Payment Method Selector (only when cash checkout is required) */}
+              {quote.requiresOrderPayment && (
+                <>
+                  <div>
+                    <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">
+                      Select Payment Method:
+                    </label>
+                    <div className="grid grid-cols-3 gap-2.5">
+                      {(['card', 'upi', 'netbanking'] as const).map((method) => (
+                        <button
+                          key={method}
+                          type="button"
+                          onClick={() => setPaymentMethod(method)}
+                          className={`py-2.5 px-3 rounded-xl border text-xs font-semibold transition flex flex-col items-center gap-1 ${
+                            paymentMethod === method
+                              ? 'bg-amber-500/10 border-amber-500/60 text-amber-300 shadow-sm'
+                              : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
+                          }`}
+                        >
+                          <span className="text-base">
+                            {method === 'card' ? '💳' : method === 'upi' ? '📱' : '🏦'}
+                          </span>
+                          <span>
+                            {method === 'card' ? 'Card' : method === 'upi' ? 'UPI / QR' : 'Net Banking'}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {paymentMethod === 'card' && (
+                    <div className="space-y-3 p-4 bg-slate-950/70 border border-slate-800 rounded-2xl">
+                      <div className="flex justify-between items-center mb-1">
+                        <span className="text-xs font-bold text-slate-300">Credit / Debit Card</span>
+                        <button
+                          type="button"
+                          onClick={handleFillDemoCard}
+                          className="text-[11px] text-amber-400 hover:underline flex items-center gap-1"
+                        >
+                          <span>🔑 Fill Demo Card</span>
+                        </button>
+                      </div>
+                      <input
+                        type="text"
+                        placeholder="Cardholder Name"
+                        value={cardName}
+                        onChange={(e) => setCardName(e.target.value)}
+                        className="w-full px-3.5 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-amber-500"
+                      />
+                      <input
+                        type="text"
+                        placeholder="Card Number"
+                        value={cardNumber}
+                        onChange={(e) => setCardNumber(e.target.value)}
+                        className="w-full px-3.5 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-amber-500 font-mono"
+                      />
+                      <div className="grid grid-cols-2 gap-3">
+                        <input
+                          type="text"
+                          placeholder="MM / YY"
+                          value={cardExpiry}
+                          onChange={(e) => setCardExpiry(e.target.value)}
+                          className="w-full px-3.5 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-amber-500 font-mono"
+                        />
+                        <input
+                          type="password"
+                          placeholder="CVV"
+                          maxLength={4}
+                          value={cardCvv}
+                          onChange={(e) => setCardCvv(e.target.value)}
+                          className="w-full px-3.5 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-amber-500 font-mono"
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  {paymentMethod === 'upi' && (
+                    <div className="space-y-3 p-4 bg-slate-950/70 border border-slate-800 rounded-2xl">
+                      <div className="flex justify-between items-center mb-1">
+                        <span className="text-xs font-bold text-slate-300">Virtual Payment Address (VPA)</span>
+                        <button
+                          type="button"
+                          onClick={handleFillDemoUpi}
+                          className="text-[11px] text-amber-400 hover:underline flex items-center gap-1"
+                        >
+                          <span>⚡ Fill Demo VPA</span>
+                        </button>
+                      </div>
+                      <input
+                        type="text"
+                        placeholder="e.g. yourname@okhdfcbank"
+                        value={upiId}
+                        onChange={(e) => setUpiId(e.target.value)}
+                        className="w-full px-3.5 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-amber-500 font-mono"
+                      />
+                    </div>
+                  )}
+
+                  {paymentMethod === 'netbanking' && (
+                    <div className="p-4 bg-slate-950/70 border border-slate-800 rounded-2xl space-y-2">
+                      <span className="text-xs font-bold text-slate-300">Popular Indian Banks</span>
+                      <div className="grid grid-cols-2 gap-2 text-xs">
+                        {['HDFC Bank', 'ICICI Bank', 'State Bank of India', 'Axis Bank'].map((bank) => (
+                          <div
+                            key={bank}
+                            className="p-2.5 bg-slate-900 border border-slate-800 rounded-xl text-slate-300 flex items-center gap-2"
+                          >
+                            <span>🏛️</span>
+                            <span className="truncate">{bank}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
+
+              {/* Submit Checkout CTA */}
               <button
                 type="button"
-                onClick={handleProcessPayment}
-                disabled={isProcessing}
+                onClick={handleProcessCheckout}
+                disabled={isProcessing || loadingQuote}
                 className="w-full py-3.5 px-4 bg-gradient-to-r from-amber-500 via-amber-600 to-rose-600 hover:from-amber-400 hover:to-rose-500 text-slate-950 font-bold rounded-xl text-sm transition shadow-[0_0_25px_rgba(245,158,11,0.3)] disabled:opacity-50 flex items-center justify-center gap-2"
               >
                 {isProcessing ? (
                   <>
                     <div className="animate-spin rounded-full h-4 w-4 border-2 border-slate-950 border-t-transparent" />
-                    <span>{processingStep || 'Processing Payment...'}</span>
+                    <span>{processingStep || 'Processing...'}</span>
+                  </>
+                ) : quote.requiresOrderPayment ? (
+                  <>
+                    <span>🔒 Pay {fmt(quote.totalPayableMinor)} &amp; Publish Invitation</span>
+                    <span>→</span>
                   </>
                 ) : (
                   <>
-                    <span>🔒 Pay ₹1,499 &amp; Publish Invitation</span>
+                    <span>✨ Activate &amp; Publish Invitation (Free)</span>
                     <span>→</span>
                   </>
                 )}
               </button>
-
-              <p className="text-[11px] text-center text-slate-500 flex items-center justify-center gap-1.5">
-                <span>🛡️</span>
-                <span>Simulated Secure 256-Bit SSL Checkout • No real money is charged</span>
-              </p>
             </div>
-          )}
+          ) : null}
         </div>
       </div>
     </div>

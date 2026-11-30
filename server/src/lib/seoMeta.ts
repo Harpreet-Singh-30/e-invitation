@@ -1,0 +1,399 @@
+import { InvitationStatus, PrismaClient, TemplateAvailability, VisibilityMode } from '@prisma/client';
+import { getBrandingPolicy, isInvitationExpired } from '../modules/entitlements/quotaService';
+
+export interface SeoMetaPayload {
+  title: string;
+  description: string;
+  url: string;
+  imageUrl: string;
+  ogType?: 'website' | 'article';
+  robots: string;
+  siteName?: string;
+}
+
+function buildDefaultMetaCopy(brandName: string) {
+  return {
+    title: `${brandName} - Luxury Online Wedding & Celebration Websites`,
+    description:
+      'Create stunning digital invitations and event websites for weddings, birthdays, anniversaries, and family celebrations with RSVP tracking, live music, and interactive schedules.',
+  };
+}
+
+/**
+ * Escape text strictly before embedding inside HTML attributes or `<title>`.
+ */
+export function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+/**
+ * Truncate prose cleanly for social preview descriptions.
+ */
+function summarizeDescription(raw: string | null | undefined, fallback: string): string {
+  const clean = (raw || '').replace(/\s+/g, ' ').trim();
+  if (!clean) return fallback;
+  return clean.length > 160 ? `${clean.slice(0, 157)}...` : clean;
+}
+
+/**
+ * Normalize and validate image URLs for `og:image` / `twitter:image`.
+ * Rejects dangerous schemes (`javascript:`, `data:`, `vbscript:`) and resolves relative paths against `origin`.
+ */
+export function sanitizeMetaImageUrl(candidate: string | null | undefined, origin: string): string {
+  const fallback = `${origin}/favicon.svg`;
+  if (!candidate || typeof candidate !== 'string') return fallback;
+  const trimmed = candidate.trim();
+  if (!trimmed) return fallback;
+
+  if (trimmed.startsWith('/')) {
+    return `${origin}${trimmed}`;
+  }
+
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return parsed.toString();
+    }
+    return fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+/**
+ * Replace static `<head>` metadata tags in `index.html` with dynamic route-specific OG/WhatsApp/SEO tags.
+ */
+export function buildHtmlWithMeta(baseHtml: string, meta: SeoMetaPayload): string {
+  const safeTitle = escapeHtml(meta.title);
+  const safeDesc = escapeHtml(meta.description);
+  const safeUrl = escapeHtml(meta.url);
+  const safeImg = escapeHtml(meta.imageUrl);
+  const safeRobots = escapeHtml(meta.robots);
+  const safeOgType = escapeHtml(meta.ogType || 'website');
+  const safeSiteName = escapeHtml(meta.siteName || 'InviteHub');
+
+  const stripped = baseHtml
+    .replace(/<title>[\s\S]*?<\/title>/gi, '')
+    .replace(/<meta\s+name=["'](?:description|robots)["'][^>]*>/gi, '')
+    .replace(/<meta\s+(?:property|name)=["'](?:og|twitter):[^"']+["'][^>]*>/gi, '')
+    .replace(/<link\s+rel=["']canonical["'][^>]*>/gi, '');
+
+  const metaBlock = [
+    `    <title>${safeTitle}</title>`,
+    `    <meta name="description" content="${safeDesc}">`,
+    `    <meta name="robots" content="${safeRobots}">`,
+    `    <link rel="canonical" href="${safeUrl}">`,
+    `    <meta property="og:type" content="${safeOgType}">`,
+    `    <meta property="og:url" content="${safeUrl}">`,
+    `    <meta property="og:title" content="${safeTitle}">`,
+    `    <meta property="og:description" content="${safeDesc}">`,
+    `    <meta property="og:image" content="${safeImg}">`,
+    `    <meta property="og:site_name" content="${safeSiteName}">`,
+    `    <meta property="twitter:card" content="summary_large_image">`,
+    `    <meta property="twitter:url" content="${safeUrl}">`,
+    `    <meta property="twitter:title" content="${safeTitle}">`,
+    `    <meta property="twitter:description" content="${safeDesc}">`,
+    `    <meta property="twitter:image" content="${safeImg}">`,
+  ].join('\n');
+
+  if (/<\/head>/i.test(stripped)) {
+    return stripped.replace(/<\/head>/i, `${metaBlock}\n  </head>`);
+  }
+  return `${metaBlock}\n${stripped}`;
+}
+
+/**
+ * Resolve dynamic Open Graph / WhatsApp / robots metadata for any Express SPA path.
+ * Never exposes unpublished draft invitation data; defaults published guest pages to `noindex, nofollow`.
+ */
+export async function resolveRouteSeoMeta(
+  prisma: PrismaClient,
+  reqPath: string,
+  origin: string,
+  options?: { isPreview?: boolean }
+): Promise<SeoMetaPayload> {
+  const cleanPath = reqPath.split('?')[0] || '/';
+  let brandName = 'InviteHub';
+  try {
+    const branding = await getBrandingPolicy(prisma);
+    brandName = branding.brandName;
+  } catch {
+    // Use fallback when DB unavailable in static/unit contexts
+  }
+  const defaultCopy = buildDefaultMetaCopy(brandName);
+
+  // 1. Public guest invitations (/i/:slug, /invites/:slug)
+  const inviteMatch = cleanPath.match(/^\/(?:i|invites)\/([^/]+)\/?$/i);
+  if (inviteMatch && inviteMatch[1] && inviteMatch[1].toLowerCase() !== 'new') {
+    const slug = decodeURIComponent(inviteMatch[1]);
+    if (options?.isPreview) {
+      return {
+        title: `Preview Invitation | ${brandName}`,
+        description: `Private draft preview hosted on ${brandName}.`,
+        url: `${origin}${cleanPath}`,
+        imageUrl: sanitizeMetaImageUrl(null, origin),
+        ogType: 'website',
+        robots: 'noindex, nofollow',
+        siteName: brandName,
+      };
+    }
+
+    try {
+      const invitation = await prisma.invitation.findUnique({
+        where: { slug },
+        select: {
+          title: true,
+          slug: true,
+          status: true,
+          visibilityMode: true,
+          expiresAt: true,
+          deletedAt: true,
+          tagline: true,
+          welcomeMessage: true,
+          allowSearchIndexing: true,
+          customFieldsJson: true,
+          publishedTheme: { select: { previewImageUrl: true } },
+          draftTheme: { select: { previewImageUrl: true } },
+          mediaAssets: {
+            orderBy: { orderIndex: 'asc' },
+            take: 1,
+            select: { mediaAsset: { select: { cdnUrl: true } } },
+          },
+          contentType: { select: { name: true } },
+        },
+      });
+
+      const isPublicOpen =
+        invitation &&
+        !invitation.deletedAt &&
+        invitation.status === InvitationStatus.PUBLISHED &&
+        !isInvitationExpired({ status: invitation.status, expiresAt: invitation.expiresAt ?? null }) &&
+        (!invitation.visibilityMode || invitation.visibilityMode === VisibilityMode.PUBLIC_LINK);
+
+      if (isPublicOpen) {
+        const custom = (invitation.customFieldsJson || {}) as Record<string, any>;
+        const rawImage =
+          (typeof custom.share_image === 'string' && custom.share_image) ||
+          (typeof custom.heroImageUrl === 'string' && custom.heroImageUrl) ||
+          invitation.mediaAssets[0]?.mediaAsset?.cdnUrl ||
+          invitation.publishedTheme?.previewImageUrl ||
+          invitation.draftTheme?.previewImageUrl;
+
+        const occasionLabel = invitation.contentType?.name || 'Celebration';
+        const fallbackDesc = `You are warmly invited to ${invitation.title} (${occasionLabel}). View event details & RSVP online.`;
+
+        return {
+          title: `${invitation.title} | ${brandName}`,
+          description: summarizeDescription(
+            custom.share_description || invitation.tagline || invitation.welcomeMessage,
+            fallbackDesc
+          ),
+          url: `${origin}/i/${encodeURIComponent(invitation.slug)}`,
+          imageUrl: sanitizeMetaImageUrl(rawImage, origin),
+          ogType: 'article',
+          robots: invitation.allowSearchIndexing ? 'index, follow' : 'noindex, nofollow',
+          siteName: brandName,
+        };
+      }
+
+      if (invitation && !invitation.deletedAt && invitation.status === InvitationStatus.PUBLISHED && invitation.visibilityMode !== VisibilityMode.PUBLIC_LINK) {
+        // Gate-protected (password or code_only): withhold private details from crawlers/unfurls
+        return {
+          title: `Private Celebration Invitation | ${brandName}`,
+          description: `This celebration invitation is private. Open the link to verify access.`,
+          url: `${origin}/i/${encodeURIComponent(invitation.slug)}`,
+          imageUrl: sanitizeMetaImageUrl(null, origin),
+          ogType: 'website',
+          robots: 'noindex, nofollow',
+          siteName: brandName,
+        };
+      }
+    } catch {
+      // Fall through to safe default when DB unavailable
+    }
+
+    return {
+      title: `Celebration Invitation | ${brandName}`,
+      description: `Open this celebration invitation on ${brandName}.`,
+      url: `${origin}${cleanPath}`,
+      imageUrl: sanitizeMetaImageUrl(null, origin),
+      ogType: 'website',
+      robots: 'noindex, nofollow',
+      siteName: brandName,
+    };
+  }
+
+  // 2. Public template detail / preview page (/templates/:slug[/preview|/use])
+  const templateMatch = cleanPath.match(/^\/templates\/([^/]+)(?:\/(?:preview|use))?\/?$/i);
+  if (templateMatch && templateMatch[1]) {
+    const slug = decodeURIComponent(templateMatch[1]);
+    try {
+      const theme = await prisma.theme.findFirst({
+        where: {
+          slug,
+          availability: TemplateAvailability.AVAILABLE,
+          deletedAt: null,
+        },
+        select: {
+          name: true,
+          slug: true,
+          description: true,
+          previewImageUrl: true,
+          primaryContentType: { select: { name: true } },
+        },
+      });
+
+      if (theme) {
+        const categoryName = theme.primaryContentType?.name || 'Celebration';
+        return {
+          title: `${theme.name} — ${categoryName} Invitation Template | ${brandName}`,
+          description: summarizeDescription(
+            theme.description,
+            `Preview and customize the ${theme.name} digital invitation template on ${brandName}.`
+          ),
+          url: `${origin}/templates/${encodeURIComponent(theme.slug)}`,
+          imageUrl: sanitizeMetaImageUrl(theme.previewImageUrl, origin),
+          ogType: 'website',
+          robots: 'index, follow',
+          siteName: brandName,
+        };
+      }
+    } catch {
+      // Fall through
+    }
+
+    return {
+      title: `Template Preview | ${brandName}`,
+      description: defaultCopy.description,
+      url: `${origin}${cleanPath}`,
+      imageUrl: sanitizeMetaImageUrl(null, origin),
+      ogType: 'website',
+      robots: 'index, follow',
+      siteName: brandName,
+    };
+  }
+
+  // 3. Template Marketplace index
+  if (/^\/templates\/?$/i.test(cleanPath)) {
+    return {
+      title: `52+ Luxury Digital Invitation Templates | ${brandName}`,
+      description:
+        'Browse 52+ designer wedding, birthday, anniversary, and cultural celebration invitation templates with instant mobile previews and RSVP tracking.',
+      url: `${origin}/templates`,
+      imageUrl: sanitizeMetaImageUrl(null, origin),
+      ogType: 'website',
+      robots: 'index, follow',
+      siteName: brandName,
+    };
+  }
+
+  // 4. Private host / admin / auth pages -> noindex
+  if (/^\/(?:login|signup|dashboard|invitations|admin)(?:\/|$)/i.test(cleanPath)) {
+    return {
+      title: defaultCopy.title,
+      description: defaultCopy.description,
+      url: `${origin}${cleanPath}`,
+      imageUrl: sanitizeMetaImageUrl(null, origin),
+      ogType: 'website',
+      robots: 'noindex, nofollow',
+      siteName: brandName,
+    };
+  }
+
+  // 5. Homepage and remaining public marketing routes
+  return {
+    title: defaultCopy.title,
+    description: defaultCopy.description,
+    url: `${origin}${cleanPath}`,
+    imageUrl: sanitizeMetaImageUrl(null, origin),
+    ogType: 'website',
+    robots: cleanPath === '/' ? 'index, follow' : 'noindex, nofollow',
+    siteName: brandName,
+  };
+}
+
+/**
+ * Generate `/robots.txt` allowing public catalog routes while blocking private dashboards/admin/API paths.
+ */
+export function buildRobotsTxt(origin: string): string {
+  return [
+    'User-agent: *',
+    'Allow: /',
+    'Allow: /templates',
+    'Disallow: /api/',
+    'Disallow: /admin/',
+    'Disallow: /dashboard',
+    'Disallow: /invitations/',
+    'Disallow: /login',
+    'Disallow: /signup',
+    '',
+    `Sitemap: ${origin}/sitemap.xml`,
+    '',
+  ].join('\n');
+}
+
+/**
+ * Generate `/sitemap.xml` dynamically for public templates and search-opted-in published invitations.
+ */
+export async function buildSitemapXml(prisma: PrismaClient, origin: string): Promise<string> {
+  const urls: Array<{ loc: string; priority: string; changefreq: string }> = [
+    { loc: `${origin}/`, priority: '1.0', changefreq: 'weekly' },
+    { loc: `${origin}/templates`, priority: '0.9', changefreq: 'daily' },
+  ];
+
+  try {
+    const [themes, publicInvitations] = await Promise.all([
+      prisma.theme.findMany({
+        where: { availability: TemplateAvailability.AVAILABLE, deletedAt: null },
+        select: { slug: true },
+        orderBy: [{ isFeatured: 'desc' }, { slug: 'asc' }],
+      }),
+      prisma.invitation.findMany({
+        where: {
+          status: InvitationStatus.PUBLISHED,
+          allowSearchIndexing: true,
+          deletedAt: null,
+        },
+        select: { slug: true },
+        take: 1000,
+      }),
+    ]);
+
+    for (const theme of themes) {
+      urls.push({
+        loc: `${origin}/templates/${encodeURIComponent(theme.slug)}`,
+        priority: '0.8',
+        changefreq: 'weekly',
+      });
+    }
+    for (const inv of publicInvitations) {
+      urls.push({
+        loc: `${origin}/i/${encodeURIComponent(inv.slug)}`,
+        priority: '0.5',
+        changefreq: 'monthly',
+      });
+    }
+  } catch {
+    // Gracefully degrade to static URLs if DB unavailable
+  }
+
+  const entries = urls
+    .map(
+      (u) =>
+        `  <url>\n    <loc>${escapeHtml(u.loc)}</loc>\n    <changefreq>${u.changefreq}</changefreq>\n    <priority>${u.priority}</priority>\n  </url>`
+    )
+    .join('\n');
+
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    entries,
+    '</urlset>',
+  ].join('\n');
+}
+
