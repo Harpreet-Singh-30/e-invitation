@@ -115,10 +115,9 @@ export function attachPreviewIframeSync(
     onReady(doc.body);
   };
 
-  if (iframe.contentDocument?.readyState === 'complete') {
+  iframe.addEventListener('load', initIframe);
+  if (iframe.contentDocument?.readyState === 'complete' && iframe.contentDocument.body) {
     initIframe();
-  } else {
-    iframe.addEventListener('load', initIframe);
   }
 
   return () => {

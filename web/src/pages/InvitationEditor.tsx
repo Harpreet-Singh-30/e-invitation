@@ -116,11 +116,22 @@ export default function InvitationEditorV2() {
   const [drawerOpen, setDrawerOpen] = useState<boolean>(true);
   const [scrollSignal, setScrollSignal] = useState<number>(0);
 
+  const [isMobileViewport, setIsMobileViewport] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 640 : false
+  );
   const [previewMode, setPreviewMode] = useState<'mobile' | 'desktop'>(() =>
     typeof window !== 'undefined' && window.innerWidth >= 1024 ? 'desktop' : 'mobile'
   );
   const [previewGateOpen, setPreviewGateOpen] = useState(true);
   const [mobileTab, setMobileTab] = useState<'form' | 'preview'>('preview');
+
+  useEffect(() => {
+    const handleResize = () => {
+      setIsMobileViewport(window.innerWidth < 640);
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
 
   // Publication and payment state
   const [isPublished, setIsPublished] = useState(false);
@@ -1074,7 +1085,7 @@ export default function InvitationEditorV2() {
             {/* Preview Stage Container */}
             <div className="p-2 sm:p-5 bg-gray-100 flex justify-center items-center">
               {TemplatePreview ? (
-                previewMode === 'mobile' ? (
+                (isMobileViewport ? 'mobile' : previewMode) === 'mobile' ? (
                   <MobilePhoneMockup
                     height={fullHeight ? 760 : 720}
                     activeSection={activeSection}
