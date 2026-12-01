@@ -101,9 +101,9 @@ export default function RepeaterControl({
   };
 
   return (
-    <div>
-      <div className="flex items-center justify-between mb-3">
-        <div>
+    <div className="w-full min-w-0">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div className="min-w-0 flex-1">
           <label className="block text-sm font-medium text-gray-700">
             {label}
             {minItems > 0 && <span className="text-rose-600 ml-1">* (min {minItems})</span>}
@@ -116,7 +116,7 @@ export default function RepeaterControl({
           type="button"
           onClick={handleAdd}
           disabled={disabled || items.length >= maxItems}
-          className="px-3 py-1.5 bg-rose-600 text-white hover:bg-rose-700 rounded-lg text-xs font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1"
+          className="shrink-0 whitespace-nowrap px-3 py-1.5 bg-rose-600 text-white hover:bg-rose-700 rounded-lg text-xs font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1"
         >
           <span>➕</span>
           <span>Add {label.replace(/s$/, '')}</span>
@@ -136,25 +136,25 @@ export default function RepeaterControl({
             return (
               <div
                 key={item.id || index}
-                className="border border-gray-200 rounded-lg bg-white overflow-hidden"
+                className="w-full min-w-0 border border-gray-200 rounded-lg bg-white overflow-hidden"
               >
                 {/* Header bar */}
                 <div
-                  className={`flex items-center justify-between p-3 cursor-pointer hover:bg-gray-50 transition ${
+                  className={`flex items-center justify-between gap-2 p-2.5 sm:p-3 cursor-pointer hover:bg-gray-50 transition ${
                     isExpanded ? 'bg-gray-50 border-b border-gray-200' : ''
                   }`}
                   onClick={() => setExpandedIndex(isExpanded ? null : index)}
                 >
-                  <div className="flex items-center gap-3 flex-1">
-                    <span className="text-xs font-bold text-rose-600 bg-rose-50 px-2 py-1 rounded">
+                  <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0">
+                    <span className="shrink-0 text-xs font-bold text-rose-600 bg-rose-50 px-2 py-1 rounded">
                       #{index + 1}
                     </span>
-                    <span className="text-sm font-medium text-gray-900 truncate">
+                    <span className="text-sm font-medium text-gray-900 truncate min-w-0">
                       {summary}
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-1 sm:gap-2 shrink-0">
                     {/* Reorder buttons */}
                     <button
                       type="button"
@@ -190,14 +190,14 @@ export default function RepeaterControl({
                           handleRemove(index);
                         }}
                         disabled={disabled}
-                        className="ml-2 px-2 py-1 text-xs text-red-600 hover:bg-red-50 rounded transition disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="ml-1 sm:ml-2 px-1.5 sm:px-2 py-1 text-xs text-red-600 hover:bg-red-50 rounded transition disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         Remove
                       </button>
                     )}
 
                     {/* Expand/collapse indicator */}
-                    <span className="text-gray-400 text-sm ml-1">
+                    <span className="text-gray-400 text-sm ml-0.5 sm:ml-1">
                       {isExpanded ? '▼' : '▶'}
                     </span>
                   </div>
@@ -205,7 +205,7 @@ export default function RepeaterControl({
 
                 {/* Expanded content */}
                 {isExpanded && (
-                  <div className="p-4 space-y-4 bg-gray-50">
+                  <div className="p-3 sm:p-4 space-y-4 bg-gray-50 min-w-0">
                     {fieldSpecs.map((spec) => {
                       const fieldKey = spec.key.split('.').pop() || spec.key;
                       const fieldValue = item[fieldKey];

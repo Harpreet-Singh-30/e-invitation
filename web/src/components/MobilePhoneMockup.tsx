@@ -1,12 +1,19 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { attachPreviewIframeSync } from '../lib/previewIframeSync';
+import {
+  attachInteractiveSectionBridge,
+  attachPreviewIframeSync,
+  scrollPreviewToSection,
+} from '../lib/previewIframeSync';
 
 interface MobilePhoneMockupProps {
   children: React.ReactNode;
   className?: string;
   height?: number | string;
   width?: number;
+  activeSection?: string;
+  scrollSignal?: number;
+  onSelectSection?: (sectionKey: string) => void;
 }
 
 export default function MobilePhoneMockup({
@@ -14,6 +21,9 @@ export default function MobilePhoneMockup({
   className = '',
   height = 760,
   width = 375,
+  activeSection,
+  scrollSignal,
+  onSelectSection,
 }: MobilePhoneMockupProps) {
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const [mountNode, setMountNode] = useState<HTMLElement | null>(null);
@@ -31,18 +41,38 @@ export default function MobilePhoneMockup({
 
   // Setup iframe styles and portal mount node
   useEffect(() => {
-    if (isRealMobile) return;
     const iframe = iframeRef.current;
     if (!iframe) return;
 
     return attachPreviewIframeSync(iframe, 'mobile-preview-body', setMountNode);
-  }, [isRealMobile]);
+  }, []);
 
-  // If already on an actual mobile device, render directly full width
+  useEffect(() => {
+    return attachInteractiveSectionBridge(mountNode, activeSection, onSelectSection);
+  }, [mountNode, activeSection, onSelectSection]);
+
+  useEffect(() => {
+    if (scrollSignal && activeSection) {
+      scrollPreviewToSection(mountNode, activeSection);
+    }
+  }, [mountNode, activeSection, scrollSignal]);
+
+  // On actual mobile viewports, keep the isolated iframe for CSS containment & tap-to-edit sections without the phone bezel
   if (isRealMobile) {
     return (
-      <div className={`w-full ${className}`}>
-        {children}
+      <div
+        className={`relative w-full rounded-xl border border-gray-200 shadow-sm bg-white flex flex-col overflow-hidden ${className}`}
+        style={{
+          height: typeof height === 'number' ? 'clamp(520px, calc(100vh - 235px), 780px)' : height,
+        }}
+      >
+        <iframe
+          ref={iframeRef}
+          title="Mobile Preview Frame"
+          className="w-full flex-1 border-none"
+          style={{ width: '100%', height: '100%', border: 'none' }}
+        />
+        {mountNode && createPortal(children, mountNode)}
       </div>
     );
   }
@@ -74,4 +104,3 @@ export default function MobilePhoneMockup({
     </div>
   );
 }
-

@@ -231,12 +231,12 @@ export default function FieldControl({
   // Boolean toggle
   if (type === 'boolean') {
     return (
-      <div className="flex items-center justify-between">
-        <div className="flex-1">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex-1 min-w-0">
           {renderLabel()}
           {renderHelpText()}
         </div>
-        <label className="relative inline-flex items-center cursor-pointer">
+        <label className="relative inline-flex items-center cursor-pointer shrink-0">
           <input
             type="checkbox"
             checked={Boolean(value)}
@@ -323,7 +323,7 @@ export default function FieldControl({
       <div>
         {renderLabel()}
         <div className="space-y-2">
-          <div className="flex gap-2">
+          <div className="flex gap-2 min-w-0">
             <input
               type="text"
               value={inputValue}
@@ -335,14 +335,14 @@ export default function FieldControl({
                 }
               }}
               disabled={disabled}
-              className="flex-1 px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-rose-500 focus:border-transparent text-sm disabled:bg-gray-100 disabled:cursor-not-allowed"
+              className="flex-1 min-w-0 px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-rose-500 focus:border-transparent text-sm disabled:bg-gray-100 disabled:cursor-not-allowed"
               placeholder={`Add ${label.toLowerCase()}`}
             />
             <button
               type="button"
               onClick={handleAdd}
               disabled={disabled || !inputValue.trim()}
-              className="px-4 py-2 bg-rose-600 text-white rounded-lg text-sm font-medium hover:bg-rose-700 disabled:opacity-50 disabled:cursor-not-allowed transition"
+              className="shrink-0 px-4 py-2 bg-rose-600 text-white rounded-lg text-sm font-medium hover:bg-rose-700 disabled:opacity-50 disabled:cursor-not-allowed transition"
             >
               Add
             </button>

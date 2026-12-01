@@ -70,6 +70,7 @@ export default function PaymentModal({
 }: PaymentModalProps) {
   const [resolvedThemeId, setResolvedThemeId] = useState<string>(propThemeId || '');
   const [quote, setQuote] = useState<PricingQuote | null>(null);
+  const [checkoutMode, setCheckoutMode] = useState<'razorpay' | 'simulated' | 'disabled'>('simulated');
   const [loadingQuote, setLoadingQuote] = useState(false);
 
   const [couponInput, setCouponInput] = useState('');
@@ -121,6 +122,9 @@ export default function PaymentModal({
         });
 
         setQuote(quoteRes.data.quote);
+        if (quoteRes.data.checkoutMode) {
+          setCheckoutMode(quoteRes.data.checkoutMode);
+        }
         setIdempotencyKey(createIdempotencyKey());
       } catch (err: any) {
         const msg = err.response?.data?.message || err.message || 'Unable to load pricing quote.';
@@ -539,7 +543,19 @@ export default function PaymentModal({
               )}
 
               {/* Payment Method Selector (only when cash checkout is required) */}
-              {quote.requiresOrderPayment && (
+              {quote.requiresOrderPayment && checkoutMode === 'disabled' && (
+                <div className="p-4 bg-amber-500/10 border border-amber-500/30 rounded-2xl text-xs text-amber-200 space-y-1.5">
+                  <div className="font-bold text-amber-300 flex items-center gap-1.5">
+                    <span>⚠️</span>
+                    <span>Demo Payment Disabled in Production</span>
+                  </div>
+                  <p className="text-amber-100/80 leading-relaxed">
+                    Simulated Demo Card / UPI checkout is only active in development mode. To publish in Production without live Razorpay keys, create &amp; apply a <strong>100% Promo Coupon</strong> above (from Admin → Campaigns), or configure Razorpay keys on the server.
+                  </p>
+                </div>
+              )}
+
+              {quote.requiresOrderPayment && checkoutMode !== 'disabled' && (
                 <>
                   <div>
                     <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">
@@ -659,7 +675,7 @@ export default function PaymentModal({
               <button
                 type="button"
                 onClick={handleProcessCheckout}
-                disabled={isProcessing || loadingQuote}
+                disabled={isProcessing || loadingQuote || (quote.requiresOrderPayment && checkoutMode === 'disabled')}
                 className="w-full py-3.5 px-4 bg-gradient-to-r from-amber-500 via-amber-600 to-rose-600 hover:from-amber-400 hover:to-rose-500 text-slate-950 font-bold rounded-xl text-sm transition shadow-[0_0_25px_rgba(245,158,11,0.3)] disabled:opacity-50 flex items-center justify-center gap-2"
               >
                 {isProcessing ? (

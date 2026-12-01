@@ -745,7 +745,13 @@ router.post('/:id/quote', requireAuth, async (req: Request, res: Response, next:
       currency: body.currency,
       couponCode: body.couponCode,
     });
-    res.json({ success: true, quote });
+    const env = getEnvConfig();
+    const checkoutMode = env.RAZORPAY_KEY_ID
+      ? 'razorpay'
+      : env.ENABLE_SIMULATED_CHECKOUT
+      ? 'simulated'
+      : 'disabled';
+    res.json({ success: true, quote, checkoutMode });
   } catch (error) {
     next(error);
   }

@@ -110,12 +110,17 @@ export default function InvitationEditorV2() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
-  // Active section tab
-  const [activeSection, setActiveSection] = useState<string>('settings');
+  // Active section tab & studio state
+  const [activeSection, setActiveSection] = useState<string>('hero');
+  const [studioMode, setStudioMode] = useState<'studio' | 'split'>('studio');
+  const [drawerOpen, setDrawerOpen] = useState<boolean>(true);
+  const [scrollSignal, setScrollSignal] = useState<number>(0);
 
-  const [previewMode, setPreviewMode] = useState<'mobile' | 'desktop'>('mobile');
+  const [previewMode, setPreviewMode] = useState<'mobile' | 'desktop'>(() =>
+    typeof window !== 'undefined' && window.innerWidth >= 1024 ? 'desktop' : 'mobile'
+  );
   const [previewGateOpen, setPreviewGateOpen] = useState(true);
-  const [mobileTab, setMobileTab] = useState<'form' | 'preview'>('form');
+  const [mobileTab, setMobileTab] = useState<'form' | 'preview'>('preview');
 
   // Publication and payment state
   const [isPublished, setIsPublished] = useState(false);
@@ -325,6 +330,20 @@ export default function InvitationEditorV2() {
   // Helper: Handle section toggle
   const handleSectionToggle = (sectionKey: string, visible: boolean) => {
     setVisibleSections((prev) => ({ ...prev, [sectionKey]: visible }));
+  };
+
+  // Select section in Visual Studio (opens drawer, reveals inner content, optionally scrolls preview)
+  const handleSelectSection = (sectionKey: string, shouldScroll = true) => {
+    const validKey = INVITATION_SECTION_CONFIG.some((s) => s.key === sectionKey) ? sectionKey : 'hero';
+    setActiveSection(validKey);
+    setDrawerOpen(true);
+    setMobileTab('form');
+    if (validKey !== 'settings' && !previewGateOpen) {
+      setPreviewGateOpen(true);
+    }
+    if (shouldScroll) {
+      setScrollSignal((n) => n + 1);
+    }
   };
 
   const handleSave = async (): Promise<boolean> => {
@@ -696,11 +715,19 @@ export default function InvitationEditorV2() {
     );
   }
 
+  const activeIdx = Math.max(
+    0,
+    INVITATION_SECTION_CONFIG.findIndex((s) => s.key === activeSection)
+  );
+  const activeConfig = INVITATION_SECTION_CONFIG[activeIdx] || INVITATION_SECTION_CONFIG[0];
+  const activeVisKey = activeConfig.dbSectionKey || activeConfig.key;
+  const isSectionVisible = visibleSections[activeVisKey] ?? activeConfig.defaultEnabled;
+
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col">
+    <div className="min-h-screen bg-gray-50 flex flex-col overflow-x-clip">
       {/* Top Navbar */}
       <header className="bg-white border-b border-gray-200 sticky top-0 z-50 shadow-sm">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2 min-h-16 flex flex-wrap items-center justify-between gap-2">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-2">
           <div className="flex items-center space-x-2 sm:space-x-3 min-w-0 flex-1">
             <Link
               to="/dashboard"
@@ -717,8 +744,8 @@ export default function InvitationEditorV2() {
               <span className="hidden sm:inline">Dashboard</span>
             </Link>
             <span className="text-gray-300 shrink-0">|</span>
-            <div className="flex items-center space-x-2 min-w-0">
-              <span className="font-semibold text-gray-900 truncate max-w-[140px] sm:max-w-[240px] md:max-w-xs">
+            <div className="flex items-center space-x-2 min-w-0 flex-1">
+              <span className="font-semibold text-gray-900 truncate text-sm sm:text-base">
                 {invitationTitle || 'Untitled Invitation'}
               </span>
               <span className="text-xs bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full font-medium hidden xl:inline-block shrink-0">
@@ -727,46 +754,61 @@ export default function InvitationEditorV2() {
             </div>
           </div>
 
-          <div className="flex items-center flex-wrap gap-2 shrink-0">
-            {/* Mobile View / Form Toggle (only on small screens) */}
-            <div className="flex lg:hidden bg-gray-100 p-0.5 rounded-lg text-xs font-medium">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {/* Workspace Mode Switcher (desktop) */}
+            <div className="hidden lg:flex bg-gray-100 p-0.5 rounded-lg text-xs font-medium">
               <button
                 type="button"
-                onClick={() => setMobileTab('form')}
+                onClick={() => setStudioMode('studio')}
                 className={`px-2.5 py-1.5 rounded-md transition ${
-                  mobileTab === 'form' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600'
+                  studioMode === 'studio' ? 'bg-white text-gray-900 shadow-sm font-semibold' : 'text-gray-600'
                 }`}
               >
-                ✏️ Edit
+                ✨ In-Preview Studio
               </button>
               <button
                 type="button"
-                onClick={() => setMobileTab('preview')}
+                onClick={() => setStudioMode('split')}
                 className={`px-2.5 py-1.5 rounded-md transition ${
-                  mobileTab === 'preview' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600'
+                  studioMode === 'split' ? 'bg-white text-gray-900 shadow-sm font-semibold' : 'text-gray-600'
                 }`}
               >
-                👁️ Preview
+                ⊞ Classic Split
               </button>
             </div>
+
+            {studioMode === 'studio' && (
+              <button
+                type="button"
+                onClick={() => setDrawerOpen((v) => !v)}
+                className={`hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${
+                  drawerOpen
+                    ? 'bg-rose-50 text-rose-700 border-rose-200'
+                    : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
+                }`}
+              >
+                <span>✏️</span>
+                <span>{drawerOpen ? 'Hide Editor' : 'Open Editor'}</span>
+              </button>
+            )}
 
             {/* Publish & Pay OR Share Live Link + Manage Guests */}
             <Link
               to={`/invitations/${id}/manage`}
-              className="px-3 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg font-bold text-xs sm:text-sm transition shadow-sm flex items-center space-x-1"
+              className="px-2 sm:px-3 py-1.5 sm:py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg font-bold text-xs sm:text-sm transition shadow-sm flex items-center space-x-1 whitespace-nowrap"
+              title="Manage Guests & RSVPs"
             >
               <span>👥</span>
-              <span className="hidden sm:inline">Manage Guests</span>
-              <span className="sm:hidden">Guests</span>
+              <span className="hidden md:inline">Manage Guests</span>
+              <span className="hidden sm:inline md:hidden">Guests</span>
             </Link>
             {isPublished ? (
               <button
                 type="button"
                 onClick={() => setShareModalOpen(true)}
-                className="px-3 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg font-bold text-xs sm:text-sm transition shadow-sm flex items-center space-x-1.5"
+                className="px-2.5 sm:px-3 py-1.5 sm:py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg font-bold text-xs sm:text-sm transition shadow-sm flex items-center space-x-1 whitespace-nowrap"
               >
-                <span>✓ Live</span>
-                <span>•</span>
+                <span className="hidden sm:inline">✓ Live •</span>
                 <span>Share 🔗</span>
               </button>
             ) : (
@@ -774,7 +816,7 @@ export default function InvitationEditorV2() {
                 type="button"
                 onClick={handlePublishClick}
                 disabled={saving}
-                className="px-3 py-2 bg-gradient-to-r from-amber-500 via-amber-600 to-rose-600 hover:from-amber-400 hover:to-rose-500 text-slate-950 font-extrabold rounded-lg text-xs sm:text-sm transition shadow-[0_0_15px_rgba(245,158,11,0.3)] flex items-center space-x-1 disabled:opacity-50"
+                className="px-2.5 sm:px-3 py-1.5 sm:py-2 bg-gradient-to-r from-amber-500 via-amber-600 to-rose-600 hover:from-amber-400 hover:to-rose-500 text-slate-950 font-extrabold rounded-lg text-xs sm:text-sm transition shadow-[0_0_15px_rgba(245,158,11,0.3)] flex items-center space-x-1 disabled:opacity-50 whitespace-nowrap"
               >
                 <span>🚀</span>
                 <span>Publish</span>
@@ -785,11 +827,11 @@ export default function InvitationEditorV2() {
             <button
               onClick={handleSave}
               disabled={saving}
-              className="px-4 py-2 bg-gradient-to-r from-rose-500 to-rose-600 text-white rounded-lg font-medium hover:from-rose-600 hover:to-rose-700 transition disabled:opacity-50 flex items-center space-x-1.5 text-xs sm:text-sm shadow-sm"
+              className="px-2.5 sm:px-4 py-1.5 sm:py-2 bg-gradient-to-r from-rose-500 to-rose-600 text-white rounded-lg font-medium hover:from-rose-600 hover:to-rose-700 transition disabled:opacity-50 flex items-center space-x-1 text-xs sm:text-sm shadow-sm whitespace-nowrap"
             >
               {saving ? (
                 <>
-                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                  <div className="animate-spin rounded-full h-3.5 w-3.5 border-b-2 border-white"></div>
                   <span>Saving...</span>
                 </>
               ) : (
@@ -798,6 +840,32 @@ export default function InvitationEditorV2() {
                   <span>Save</span>
                 </>
               )}
+            </button>
+          </div>
+        </div>
+
+        {/* Dedicated Mobile Edit / Interactive Preview Segmented Bar */}
+        <div className="lg:hidden border-t border-gray-100 bg-gray-50/90 px-3 py-1.5">
+          <div className="grid grid-cols-2 gap-1 bg-gray-200/80 p-1 rounded-xl text-xs font-semibold">
+            <button
+              type="button"
+              onClick={() => setMobileTab('form')}
+              className={`px-2 py-1.5 rounded-lg transition flex items-center justify-center gap-1 min-w-0 ${
+                mobileTab === 'form' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600'
+              }`}
+            >
+              <span className="shrink-0">✏️</span>
+              <span className="truncate">Edit · {activeConfig.label}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobileTab('preview')}
+              className={`px-2 py-1.5 rounded-lg transition flex items-center justify-center gap-1 min-w-0 ${
+                mobileTab === 'preview' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600'
+              }`}
+            >
+              <span className="shrink-0">👁️</span>
+              <span className="truncate">Interactive Preview</span>
             </button>
           </div>
         </div>
@@ -816,208 +884,301 @@ export default function InvitationEditorV2() {
       )}
 
       {/* Main Workspace */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          {/* Left Column: Form Editor */}
+      {(() => {
+        const renderSectionTabs = (compact = false) => (
           <div
-            className={`lg:col-span-6 xl:col-span-6 space-y-6 ${
-              mobileTab === 'preview' ? 'hidden lg:block' : 'block'
+            className={`bg-white rounded-xl shadow-sm border border-gray-200 p-1.5 flex gap-1 overflow-x-auto no-scrollbar max-w-full ${
+              compact ? 'flex-nowrap' : 'flex-nowrap lg:flex-wrap'
             }`}
           >
-            {/* Section Tabs */}
-            <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-1.5 flex flex-wrap gap-1 overflow-x-auto">
-              {INVITATION_SECTION_CONFIG.map((section) => {
-                const sectionVisKey = section.dbSectionKey || section.key;
-                const isEnabled = visibleSections[sectionVisKey] ?? section.defaultEnabled;
-                return (
-                  <button
-                    key={section.key}
-                    type="button"
-                    onClick={() => setActiveSection(section.key)}
-                    className={`flex-shrink-0 py-2 px-3 rounded-lg text-xs font-medium whitespace-nowrap transition flex items-center gap-1.5 ${
-                      activeSection === section.key
-                        ? 'bg-rose-50 text-rose-700 font-semibold shadow-sm'
-                        : isEnabled
-                        ? 'text-gray-600 hover:bg-gray-50'
-                        : 'text-gray-400 hover:bg-gray-50'
+            {INVITATION_SECTION_CONFIG.map((section) => {
+              const sectionVisKey = section.dbSectionKey || section.key;
+              const isEnabled = visibleSections[sectionVisKey] ?? section.defaultEnabled;
+              return (
+                <button
+                  key={section.key}
+                  type="button"
+                  onClick={() => handleSelectSection(section.key, true)}
+                  className={`flex-shrink-0 py-1.5 px-3 rounded-lg text-xs font-medium whitespace-nowrap transition flex items-center gap-1.5 ${
+                    activeSection === section.key
+                      ? 'bg-rose-50 text-rose-700 font-semibold shadow-sm ring-1 ring-rose-200'
+                      : isEnabled
+                      ? 'text-gray-600 hover:bg-gray-50'
+                      : 'text-gray-400 hover:bg-gray-50'
+                  }`}
+                >
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full ${
+                      isEnabled ? 'bg-emerald-500' : 'bg-gray-300'
                     }`}
+                  />
+                  <span>{section.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        );
+
+        const renderInspectorCard = (isDrawer = false) => (
+          <div
+            className={`w-full min-w-0 bg-white rounded-2xl shadow-sm border border-gray-200 p-4 sm:p-6 space-y-4 sm:space-y-5 ${
+              isDrawer ? 'lg:max-h-[calc(100vh-195px)] lg:overflow-y-auto lg:shadow-xl' : ''
+            }`}
+          >
+            <div className="flex flex-wrap sm:flex-nowrap items-start justify-between gap-2.5 sm:gap-3 border-b border-gray-100 pb-3.5 sm:pb-4">
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                  <h2 className="text-base sm:text-lg font-semibold text-gray-900">
+                    {activeConfig.label}
+                  </h2>
+                  {activeConfig.minVisibleItemsToPublish &&
+                    activeConfig.minVisibleItemsToPublish > 0 && (
+                      <span className="text-[11px] bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full font-medium">
+                        Min {activeConfig.minVisibleItemsToPublish} to publish
+                      </span>
+                    )}
+                </div>
+                {activeConfig.emptyBehavior && (
+                  <p className="text-xs text-gray-500 mt-1">{activeConfig.emptyBehavior}</p>
+                )}
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                <SectionToggle
+                  compact
+                  section={activeConfig}
+                  visible={isSectionVisible}
+                  onChange={(visible) => handleSectionToggle(activeVisKey, visible)}
+                />
+                {isDrawer && (
+                  <button
+                    type="button"
+                    onClick={() => setDrawerOpen(false)}
+                    title="Collapse editor panel for full-screen preview"
+                    className="hidden lg:inline-flex w-7 h-7 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-600 items-center justify-center text-xs"
                   >
-                    <span
-                      className={`w-1.5 h-1.5 rounded-full ${
-                        isEnabled ? 'bg-emerald-500' : 'bg-gray-300'
-                      }`}
-                    />
-                    <span>{section.label}</span>
+                    ✕
                   </button>
-                );
-              })}
+                )}
+              </div>
             </div>
 
-            {/* Active Section Card with Component-Level Toggle in Top-Right Corner */}
-            {(() => {
-              const activeConfig =
-                INVITATION_SECTION_CONFIG.find((s) => s.key === activeSection) ||
-                INVITATION_SECTION_CONFIG[0];
-              const activeVisKey = activeConfig.dbSectionKey || activeConfig.key;
-              const isSectionVisible =
-                visibleSections[activeVisKey] ?? activeConfig.defaultEnabled;
+            <div
+              className={`${
+                isDrawer ? 'flex' : 'flex lg:hidden'
+              } items-center justify-between text-xs border-b border-gray-100 pb-3`}
+            >
+              <button
+                type="button"
+                disabled={activeIdx <= 0}
+                onClick={() =>
+                  activeIdx > 0 &&
+                  handleSelectSection(INVITATION_SECTION_CONFIG[activeIdx - 1].key, true)
+                }
+                className="px-2.5 py-1 rounded-md border border-gray-200 text-gray-600 hover:bg-gray-50 disabled:opacity-40"
+              >
+                ← Prev
+              </button>
+              <span className="text-[11px] text-gray-400 font-medium">
+                Section {activeIdx + 1} of {INVITATION_SECTION_CONFIG.length}
+              </span>
+              <button
+                type="button"
+                disabled={activeIdx >= INVITATION_SECTION_CONFIG.length - 1}
+                onClick={() =>
+                  activeIdx < INVITATION_SECTION_CONFIG.length - 1 &&
+                  handleSelectSection(INVITATION_SECTION_CONFIG[activeIdx + 1].key, true)
+                }
+                className="px-2.5 py-1 rounded-md border border-gray-200 text-gray-600 hover:bg-gray-50 disabled:opacity-40"
+              >
+                Next →
+              </button>
+            </div>
 
-              return (
-                <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 space-y-5">
-                  <div className="flex items-start justify-between gap-4 border-b border-gray-100 pb-4">
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="text-lg font-semibold text-gray-900">
-                          {activeConfig.label}
-                        </h2>
-                        {activeConfig.minVisibleItemsToPublish &&
-                          activeConfig.minVisibleItemsToPublish > 0 && (
-                            <span className="text-xs bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full font-medium">
-                              Min {activeConfig.minVisibleItemsToPublish} to publish
-                            </span>
-                          )}
-                      </div>
-                      {activeConfig.emptyBehavior && (
-                        <p className="text-xs text-gray-500 mt-1">{activeConfig.emptyBehavior}</p>
-                      )}
-                    </div>
+            {!isSectionVisible && !activeConfig.locked && (
+              <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-800">
+                This section is currently hidden on your invitation. Turn on the toggle in the top-right corner to show it to guests.
+              </div>
+            )}
 
-                    <SectionToggle
-                      compact
-                      section={activeConfig}
-                      visible={isSectionVisible}
-                      onChange={(visible) => handleSectionToggle(activeVisKey, visible)}
-                    />
-                  </div>
+            <div
+              className={`grid grid-cols-1 gap-4 sm:gap-5 min-w-0 transition-opacity ${
+                !isSectionVisible && !activeConfig.locked ? 'opacity-50' : ''
+              }`}
+            >
+              {fieldsBySection[activeSection]?.map((field) =>
+                renderField(field, !isSectionVisible && !activeConfig.locked)
+              )}
+            </div>
+          </div>
+        );
 
-                  {!isSectionVisible && !activeConfig.locked && (
-                    <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-800">
-                      This section is currently hidden on your invitation. Turn on the toggle in the top-right corner to show it to guests.
-                    </div>
-                  )}
+        const renderPreviewStage = (fullHeight = false) => (
+          <div className="w-full min-w-0 bg-white rounded-2xl shadow-lg border border-gray-200 overflow-hidden">
+            {/* Preview Toolbar */}
+            <div className="bg-gray-900 text-white px-3 sm:px-4 py-2 sm:py-2.5 flex items-center justify-between gap-2 flex-wrap">
+              <div className="flex items-center space-x-2 min-w-0">
+                <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+                <span className="font-semibold text-[11px] sm:text-xs tracking-wider uppercase text-gray-200 truncate">
+                  Interactive Live Preview
+                </span>
+                <span className="hidden xl:inline text-[11px] text-gray-400">
+                  — hover &amp; click any section on the website to edit it
+                </span>
+              </div>
 
-                  <div
-                    className={`grid grid-cols-1 gap-5 transition-opacity ${
-                      !isSectionVisible && !activeConfig.locked ? 'opacity-50' : ''
+              <div className="flex items-center space-x-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setPreviewGateOpen((v) => !v)}
+                  className={`px-2.5 py-1 rounded-lg text-xs font-medium transition ${
+                    previewGateOpen
+                      ? 'bg-emerald-900 text-emerald-300 border border-emerald-700'
+                      : 'bg-amber-900 text-amber-300 border border-amber-700'
+                  }`}
+                >
+                  {previewGateOpen ? '🔓 Content' : '🚪 Gate'}
+                </button>
+
+                <div className="hidden sm:flex bg-gray-800 p-0.5 rounded-lg space-x-1 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => setPreviewMode('mobile')}
+                    className={`px-3 py-1 rounded transition ${
+                      previewMode === 'mobile'
+                        ? 'bg-rose-600 text-white font-medium shadow-sm'
+                        : 'text-gray-400 hover:text-white'
                     }`}
                   >
-                    {fieldsBySection[activeSection]?.map((field) =>
-                      renderField(field, !isSectionVisible && !activeConfig.locked)
-                    )}
-                  </div>
-                </div>
-              );
-            })()}
-          </div>
-
-          {/* Right Column: Live Preview */}
-          <div
-            className={`lg:col-span-6 xl:col-span-6 ${
-              mobileTab === 'form' ? 'hidden lg:block' : 'block'
-            }`}
-          >
-            <div className="sticky top-20">
-              <div className="bg-white rounded-2xl shadow-lg border border-gray-200 overflow-hidden">
-                {/* Preview Toolbar */}
-                <div className="bg-gray-900 text-white px-4 py-3 flex items-center justify-between">
-                  <div className="flex items-center space-x-2">
-                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                    <span className="font-semibold text-xs tracking-wider uppercase text-gray-200">
-                      Live Preview
-                    </span>
-                  </div>
-
-                  <div className="flex items-center space-x-2">
-                    {/* Gate toggle */}
-                    <button
-                      type="button"
-                      onClick={() => setPreviewGateOpen((v) => !v)}
-                      className={`px-2.5 py-1 rounded-lg text-xs font-medium transition ${
-                        previewGateOpen
-                          ? 'bg-emerald-900 text-emerald-300 border border-emerald-700'
-                          : 'bg-amber-900 text-amber-300 border border-amber-700'
-                      }`}
-                    >
-                      {previewGateOpen ? '🔓 Content' : '🚪 Gate'}
-                    </button>
-
-                    {/* Viewport Toggles */}
-                    <div className="bg-gray-800 p-0.5 rounded-lg flex space-x-1 text-xs">
-                      <button
-                        type="button"
-                        onClick={() => setPreviewMode('mobile')}
-                        className={`px-3 py-1 rounded transition ${
-                          previewMode === 'mobile'
-                            ? 'bg-rose-600 text-white font-medium shadow-sm'
-                            : 'text-gray-400 hover:text-white'
-                        }`}
-                      >
-                        📱 Phone
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setPreviewMode('desktop')}
-                        className={`px-3 py-1 rounded transition ${
-                          previewMode === 'desktop'
-                            ? 'bg-rose-600 text-white font-medium shadow-sm'
-                            : 'text-gray-400 hover:text-white'
-                        }`}
-                      >
-                        💻 Desktop
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Preview Stage Container */}
-                <div className="p-4 sm:p-6 bg-gray-100 flex justify-center items-center min-h-[700px]">
-                  {TemplatePreview ? (
-                    previewMode === 'mobile' ? (
-                      <MobilePhoneMockup height={720}>
-                        <Suspense
-                          fallback={
-                            <div className="p-8 text-center text-xs text-gray-400">
-                              Loading preview...
-                            </div>
-                          }
-                        >
-                          <TemplatePreview
-                            key={`${templateIdentifier}-${previewGateOpen ? 'open' : 'gate'}`}
-                            data={previewData}
-                          />
-                        </Suspense>
-                      </MobilePhoneMockup>
-                    ) : (
-                      <DesktopBrowserMockup height={720}>
-                        <Suspense
-                          fallback={
-                            <div className="p-8 text-center text-xs text-gray-400">
-                              Loading preview...
-                            </div>
-                          }
-                        >
-                          <TemplatePreview
-                            key={`${templateIdentifier}-${previewGateOpen ? 'open' : 'gate'}`}
-                            data={previewData}
-                          />
-                        </Suspense>
-                      </DesktopBrowserMockup>
-                    )
-                  ) : (
-                    <div className="p-8 text-center text-gray-500">
-                      <div className="text-4xl mb-3">⚠️</div>
-                      <p className="font-semibold text-gray-700">
-                        Template Preview Not Available
-                      </p>
-                      <p className="text-xs text-gray-400 mt-2">{templateIdentifier || '(none)'}</p>
-                    </div>
-                  )}
+                    📱 Phone
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPreviewMode('desktop')}
+                    className={`px-3 py-1 rounded transition ${
+                      previewMode === 'desktop'
+                        ? 'bg-rose-600 text-white font-medium shadow-sm'
+                        : 'text-gray-400 hover:text-white'
+                    }`}
+                  >
+                    💻 Desktop
+                  </button>
                 </div>
               </div>
             </div>
+
+            <div className="lg:hidden bg-rose-50/90 border-b border-rose-100 px-3 py-1.5 text-[11px] text-rose-700 font-medium text-center">
+              ✨ Tap any section inside the preview below to open its editor
+            </div>
+
+            {/* Preview Stage Container */}
+            <div className="p-2 sm:p-5 bg-gray-100 flex justify-center items-center">
+              {TemplatePreview ? (
+                previewMode === 'mobile' ? (
+                  <MobilePhoneMockup
+                    height={fullHeight ? 760 : 720}
+                    activeSection={activeSection}
+                    scrollSignal={scrollSignal}
+                    onSelectSection={(secKey) => handleSelectSection(secKey, false)}
+                  >
+                    <Suspense
+                      fallback={
+                        <div className="p-8 text-center text-xs text-gray-400">
+                          Loading preview...
+                        </div>
+                      }
+                    >
+                      <TemplatePreview
+                        key={`${templateIdentifier}-${previewGateOpen ? 'open' : 'gate'}`}
+                        data={previewData}
+                      />
+                    </Suspense>
+                  </MobilePhoneMockup>
+                ) : (
+                  <DesktopBrowserMockup
+                    height={fullHeight ? 'calc(100vh - 250px)' : 720}
+                    activeSection={activeSection}
+                    scrollSignal={scrollSignal}
+                    onSelectSection={(secKey) => handleSelectSection(secKey, false)}
+                  >
+                    <Suspense
+                      fallback={
+                        <div className="p-8 text-center text-xs text-gray-400">
+                          Loading preview...
+                        </div>
+                      }
+                    >
+                      <TemplatePreview
+                        key={`${templateIdentifier}-${previewGateOpen ? 'open' : 'gate'}`}
+                        data={previewData}
+                      />
+                    </Suspense>
+                  </DesktopBrowserMockup>
+                )
+              ) : (
+                <div className="p-8 text-center text-gray-500">
+                  <div className="text-4xl mb-3">⚠️</div>
+                  <p className="font-semibold text-gray-700">
+                    Template Preview Not Available
+                  </p>
+                  <p className="text-xs text-gray-400 mt-2">{templateIdentifier || '(none)'}</p>
+                </div>
+              )}
+            </div>
           </div>
-        </div>
-      </div>
+        );
+
+        return (
+          <div className="max-w-[1600px] mx-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-4 flex-1 w-full min-w-0 space-y-3 sm:space-y-4">
+            {studioMode === 'studio' ? (
+              <>
+                {/* Top Quick Section Jump Rail */}
+                {renderSectionTabs(true)}
+
+                <div className="flex flex-col lg:flex-row gap-5 items-start">
+                  {/* Contextual Slide-Over Inspector Drawer */}
+                  {drawerOpen && (
+                    <div
+                      className={`w-full lg:w-[410px] xl:w-[440px] shrink-0 ${
+                        mobileTab === 'preview' ? 'hidden lg:block' : 'block'
+                      }`}
+                    >
+                      {renderInspectorCard(true)}
+                    </div>
+                  )}
+
+                  {/* Full-Stage Interactive Preview Canvas */}
+                  <div
+                    className={`flex-1 min-w-0 w-full ${
+                      mobileTab === 'form' ? 'hidden lg:block' : 'block'
+                    }`}
+                  >
+                    {renderPreviewStage(true)}
+                  </div>
+                </div>
+              </>
+            ) : (
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                <div
+                  className={`lg:col-span-6 xl:col-span-6 space-y-6 ${
+                    mobileTab === 'preview' ? 'hidden lg:block' : 'block'
+                  }`}
+                >
+                  {renderSectionTabs(false)}
+                  {renderInspectorCard(false)}
+                </div>
+                <div
+                  className={`lg:col-span-6 xl:col-span-6 sticky top-20 ${
+                    mobileTab === 'form' ? 'hidden lg:block' : 'block'
+                  }`}
+                >
+                  {renderPreviewStage(false)}
+                </div>
+              </div>
+            )}
+          </div>
+        );
+      })()}
 
       {/* Payment Gateway Modal */}
       <PaymentModal

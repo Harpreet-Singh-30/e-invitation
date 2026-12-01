@@ -1,19 +1,26 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { attachPreviewIframeSync } from '../lib/previewIframeSync';
+import {
+  attachInteractiveSectionBridge,
+  attachPreviewIframeSync,
+  scrollPreviewToSection,
+} from '../lib/previewIframeSync';
 
 interface DesktopBrowserMockupProps {
   children: React.ReactNode;
   className?: string;
-  height?: number;
+  height?: number | string;
   virtualWidth?: number;
   titleLabel?: string;
+  activeSection?: string;
+  scrollSignal?: number;
+  onSelectSection?: (sectionKey: string) => void;
 }
 
 /**
  * Renders desktop template previews inside an isolated full-width iframe portal scaled to
  * the container's available width, preserving true desktop media queries, 100dvh cover locking,
- * and accurate internal scrolling with no transform whitespace.
+ * accurate internal scrolling, and click-to-edit section inspection.
  */
 export default function DesktopBrowserMockup({
   children,
@@ -21,12 +28,15 @@ export default function DesktopBrowserMockup({
   height = 720,
   virtualWidth = 1200,
   titleLabel = 'Desktop',
+  activeSection,
+  scrollSignal,
+  onSelectSection,
 }: DesktopBrowserMockupProps) {
   const stageRef = useRef<HTMLDivElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const [stageSize, setStageSize] = useState<{ width: number; height: number }>({
-    width: 600,
-    height: height - 40,
+    width: 900,
+    height: typeof height === 'number' ? height - 40 : 680,
   });
   const [mountNode, setMountNode] = useState<HTMLElement | null>(null);
 
@@ -50,25 +60,40 @@ export default function DesktopBrowserMockup({
     return attachPreviewIframeSync(iframe, 'desktop-preview-body', setMountNode);
   }, []);
 
-  const scale = stageSize.width > 0 ? Math.min(1, stageSize.width / virtualWidth) : 0.5;
-  const scaledIframeHeight = stageSize.height > 0 ? Math.ceil(stageSize.height / scale) : 1360;
+  useEffect(() => {
+    return attachInteractiveSectionBridge(mountNode, activeSection, onSelectSection);
+  }, [mountNode, activeSection, onSelectSection]);
+
+  useEffect(() => {
+    if (scrollSignal && activeSection) {
+      scrollPreviewToSection(mountNode, activeSection);
+    }
+  }, [mountNode, activeSection, scrollSignal]);
+
+  const scale = stageSize.width > 0 ? Math.min(1, stageSize.width / virtualWidth) : 0.75;
+  const scaledIframeHeight = stageSize.height > 0 ? Math.ceil(stageSize.height / scale) : 1000;
 
   return (
     <div
       className={`w-full rounded-2xl border border-gray-300 shadow-2xl bg-gray-900 flex flex-col overflow-hidden ${className}`}
-      style={{ height: `${height}px` }}
+      style={{ height: typeof height === 'number' ? `${height}px` : height }}
     >
       {/* Desktop Browser Chrome */}
-      <div className="h-10 bg-gray-800 border-b border-gray-700 px-4 flex items-center justify-between shrink-0">
+      <div className="h-9 bg-gray-800 border-b border-gray-700 px-4 flex items-center justify-between shrink-0">
         <div className="flex items-center space-x-2">
           <div className="flex space-x-1.5">
-            <span className="w-3 h-3 rounded-full bg-rose-500 inline-block" />
-            <span className="w-3 h-3 rounded-full bg-amber-500 inline-block" />
-            <span className="w-3 h-3 rounded-full bg-emerald-500 inline-block" />
+            <span className="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block" />
+            <span className="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block" />
+            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block" />
           </div>
-          <span className="text-gray-400 text-xs ml-2">{titleLabel}</span>
+          <span className="text-gray-300 text-xs ml-2">{titleLabel}</span>
+          {onSelectSection && (
+            <span className="text-[11px] text-amber-300/90 hidden md:inline ml-2">
+              • Click any section to edit directly
+            </span>
+          )}
         </div>
-        <span className="text-[11px] font-mono text-gray-500 hidden sm:inline">
+        <span className="text-[11px] font-mono text-gray-400 hidden sm:inline">
           {virtualWidth}px ({Math.round(scale * 100)}%)
         </span>
       </div>
@@ -92,4 +117,3 @@ export default function DesktopBrowserMockup({
     </div>
   );
 }
-
