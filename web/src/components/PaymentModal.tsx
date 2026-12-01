@@ -233,6 +233,26 @@ export default function PaymentModal({
         throw new Error('Checkout order did not initialize a payment attempt.');
       }
 
+      if (order?.status === 'PAID' || firstPayment?.status === 'CAPTURED' || quote.totalPayableMinor === 0) {
+        setProcessingStep('Promo verified! Publishing invitation website...');
+        const pubRes = await api.post(`/api/host/invitations/${invitationId}/publish`);
+
+        const resultPayload = {
+          success: true,
+          order,
+          quote,
+          payment: {
+            transactionId: order?.orderNumber || firstPayment.id || 'FREE_SETTLEMENT',
+            amountMinor: 0,
+            currency: quote.currency,
+          },
+          invitation: pubRes.data?.invitation,
+        };
+        setPaymentSuccess(resultPayload);
+        onPaymentSuccess(resultPayload);
+        return;
+      }
+
       if (checkoutMode === 'disabled') {
         throw new Error(
           `Order ${order.orderNumber} created, but live Razorpay gateway keys are not configured on this server yet.`
@@ -542,20 +562,20 @@ export default function PaymentModal({
                 </div>
               )}
 
-              {/* Payment Method Selector (only when cash checkout is required) */}
-              {quote.requiresOrderPayment && checkoutMode === 'disabled' && (
+              {/* Payment Method Selector (only when cash checkout > 0 is required) */}
+              {quote.requiresOrderPayment && quote.totalPayableMinor > 0 && checkoutMode === 'disabled' && (
                 <div className="p-4 bg-amber-500/10 border border-amber-500/30 rounded-2xl text-xs text-amber-200 space-y-1.5">
                   <div className="font-bold text-amber-300 flex items-center gap-1.5">
                     <span>⚠️</span>
                     <span>Demo Payment Disabled in Production</span>
                   </div>
                   <p className="text-amber-100/80 leading-relaxed">
-                    Simulated Demo Card / UPI checkout is only active in development mode. To publish in Production without live Razorpay keys, create &amp; apply a <strong>100% Promo Coupon</strong> above (from Admin → Campaigns), or configure Razorpay keys on the server.
+                    Simulated Demo Card / UPI checkout is only active in development mode. To publish in Production without live Razorpay keys, apply a <strong>100% Promo Coupon</strong> above, or configure Razorpay keys on the server.
                   </p>
                 </div>
               )}
 
-              {quote.requiresOrderPayment && checkoutMode !== 'disabled' && (
+              {quote.requiresOrderPayment && quote.totalPayableMinor > 0 && checkoutMode !== 'disabled' && (
                 <>
                   <div>
                     <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">
@@ -675,13 +695,22 @@ export default function PaymentModal({
               <button
                 type="button"
                 onClick={handleProcessCheckout}
-                disabled={isProcessing || loadingQuote || (quote.requiresOrderPayment && checkoutMode === 'disabled')}
+                disabled={
+                  isProcessing ||
+                  loadingQuote ||
+                  (quote.requiresOrderPayment && quote.totalPayableMinor > 0 && checkoutMode === 'disabled')
+                }
                 className="w-full py-3.5 px-4 bg-gradient-to-r from-amber-500 via-amber-600 to-rose-600 hover:from-amber-400 hover:to-rose-500 text-slate-950 font-bold rounded-xl text-sm transition shadow-[0_0_25px_rgba(245,158,11,0.3)] disabled:opacity-50 flex items-center justify-center gap-2"
               >
                 {isProcessing ? (
                   <>
                     <div className="animate-spin rounded-full h-4 w-4 border-2 border-slate-950 border-t-transparent" />
                     <span>{processingStep || 'Processing...'}</span>
+                  </>
+                ) : quote.requiresOrderPayment && quote.totalPayableMinor === 0 ? (
+                  <>
+                    <span>🎉 Claim 100% Discount &amp; Publish Free</span>
+                    <span>→</span>
                   </>
                 ) : quote.requiresOrderPayment ? (
                   <>
