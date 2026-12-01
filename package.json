@@ -8,6 +8,7 @@
     "web"
   ],
   "scripts": {
+    "postinstall": "npm run build:shared && npm --workspace=server run prisma:generate",
     "build:shared": "npm --workspace=packages/shared run build",
     "typecheck": "npm run build:shared && (cd server && ./node_modules/.bin/tsc --noEmit) && (cd web && ./node_modules/.bin/tsc --noEmit)",
     "build": "npm run build:shared && npm --workspace=server run build && npm --workspace=web run build",

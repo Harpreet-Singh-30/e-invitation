@@ -59,7 +59,9 @@ export function createApp(
       })
       .catch((err) => {
         console.error('❌ Startup RLS check failed:', err?.message || err);
-        process.exit(1);
+        if (!process.env.VERCEL) {
+          process.exit(1);
+        }
       });
   }
 
@@ -159,7 +161,7 @@ export function createApp(
   // HEALTH CHECK
   // ============================================================================
 
-  app.get('/healthz', async (_req: Request, res: Response) => {
+  const handleHealthz = async (_req: Request, res: Response) => {
     try {
       await prisma.$queryRaw`SELECT 1`;
       res.json({
@@ -176,7 +178,9 @@ export function createApp(
         database: 'disconnected',
       });
     }
-  });
+  };
+  app.get('/healthz', handleHealthz);
+  app.get('/api/healthz', handleHealthz);
 
   // ============================================================================
   // API ROUTES
@@ -429,10 +433,27 @@ export function createApp(
   return app;
 }
 
-const env = getEnvConfig();
-const app = createApp(env);
+let app: Express;
+let env: EnvConfig | null = null;
+try {
+  env = getEnvConfig();
+  app = createApp(env);
+} catch (err: any) {
+  if (!process.env.VERCEL) {
+    throw err;
+  }
+  console.error('❌ Vercel server initialization failed:', err?.message || err);
+  const fallbackApp = express();
+  fallbackApp.use((_req: Request, res: Response) => {
+    res.status(500).json({
+      error: 'SERVER_MISCONFIGURED',
+      message: err?.message || 'Server failed to initialize',
+    });
+  });
+  app = fallbackApp;
+}
 
-if (require.main === module && !process.env.VERCEL) {
+if (require.main === module && !process.env.VERCEL && env) {
   const expiryTimer =
     env.NODE_ENV !== 'test'
       ? setInterval(() => {

@@ -10,7 +10,13 @@
     },
     {
       "src": "server/src/index.ts",
-      "use": "@vercel/node"
+      "use": "@vercel/node",
+      "config": {
+        "includeFiles": [
+          "packages/shared/dist/**",
+          "server/prisma/**"
+        ]
+      }
     }
   ],
   "routes": [
@@ -19,8 +25,28 @@
       "dest": "server/src/index.ts"
     },
     {
-      "src": "/(.*)",
+      "src": "/assets/(.*)",
+      "dest": "web/assets/$1"
+    },
+    {
+      "src": "/images/(.*)",
+      "dest": "web/images/$1"
+    },
+    {
+      "src": "/themes/(.*)",
+      "dest": "web/themes/$1"
+    },
+    {
+      "src": "/templates/(.*)",
+      "dest": "web/templates/$1"
+    },
+    {
+      "src": "/(.*\\..*)",
       "dest": "web/$1"
+    },
+    {
+      "src": "/(.*)",
+      "dest": "web/index.html"
     }
   ]
 }
