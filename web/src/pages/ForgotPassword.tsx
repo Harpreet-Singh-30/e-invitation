@@ -1,6 +1,7 @@
 import { useState, FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../lib/api';
+import AuthLayout from '../components/AuthLayout';
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState('');
@@ -42,101 +43,93 @@ export default function ForgotPassword() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-rose-50 via-white to-purple-50 flex items-center justify-center px-4 py-12">
-      <div className="max-w-md w-full">
-        <div className="text-center mb-8">
-          <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 mb-2">Forgot Password</h1>
-          <p className="text-gray-600 text-sm sm:text-base">
-            Enter your account email and we will send a password reset link to your inbox
+    <AuthLayout
+      badge="Account Recovery"
+      title="Forgot Password"
+      subtitle="Enter your email and we will send a single-use reset link to your inbox"
+    >
+      {sentMessage ? (
+        <div className="space-y-4 sm:space-y-5 text-center">
+          <div className="w-12 h-12 sm:w-14 sm:h-14 mx-auto rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-2xl">
+            ✉️
+          </div>
+          <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 px-3.5 py-3 rounded-xl text-xs sm:text-sm leading-relaxed">
+            {sentMessage}
+          </div>
+          <p className="text-xs text-slate-500 leading-relaxed">
+            Check your Gmail inbox (and Spam folder if not visible within a minute). Reset links
+            expire after 30 minutes and work once.
           </p>
-        </div>
 
-        <div className="bg-white rounded-2xl shadow-xl p-8">
-          {sentMessage ? (
-            <div className="space-y-5 text-center">
-              <div className="w-14 h-14 mx-auto rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-2xl">
-                ✉️
-              </div>
-              <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-lg text-sm">
-                {sentMessage}
-              </div>
-              <p className="text-xs text-gray-500">
-                Check your Gmail inbox (and Spam folder if not visible within a minute). Reset links
-                expire after 30 minutes and work once.
+          {devResetUrl && (
+            <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-left space-y-1.5">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-amber-800">
+                Dev Mode Mail Preview (SMTP not configured locally)
               </p>
-
-              {devResetUrl && (
-                <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg text-left space-y-1.5">
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-amber-800">
-                    Dev Mode Mail Preview (SMTP not configured locally)
-                  </p>
-                  <a
-                    href={devResetUrl}
-                    className="block text-xs font-mono text-rose-700 underline break-all"
-                  >
-                    {devResetUrl}
-                  </a>
-                </div>
-              )}
-
-              <div className="pt-2 flex flex-col gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSentMessage('');
-                    setDevResetUrl('');
-                  }}
-                  className="text-sm text-rose-600 hover:text-rose-700 font-medium"
-                >
-                  Send to a different email
-                </button>
-                <Link to="/login" className="text-sm text-gray-600 hover:text-gray-900 font-medium">
-                  ← Back to Sign In
-                </Link>
-              </div>
-            </div>
-          ) : (
-            <form onSubmit={handleSubmit} noValidate className="space-y-5">
-              {error && (
-                <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm">
-                  {error}
-                </div>
-              )}
-
-              <div>
-                <label htmlFor="reset-email" className="block text-sm font-medium text-gray-700 mb-2">
-                  Email Address
-                </label>
-                <input
-                  id="reset-email"
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-rose-500 focus:border-transparent transition"
-                  placeholder="you@gmail.com"
-                  disabled={loading}
-                  autoFocus
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full bg-gradient-to-r from-rose-500 to-rose-600 text-white py-3 px-4 rounded-lg font-medium hover:from-rose-600 hover:to-rose-700 focus:outline-none focus:ring-2 focus:ring-rose-500 focus:ring-offset-2 transition disabled:opacity-50"
+              <a
+                href={devResetUrl}
+                className="block text-xs font-mono text-rose-700 underline break-all"
               >
-                {loading ? 'Sending reset link...' : 'Send Password Reset Link'}
-              </button>
-
-              <div className="text-center pt-1">
-                <Link to="/login" className="text-sm text-rose-600 hover:text-rose-700 font-medium">
-                  ← Back to Sign In
-                </Link>
-              </div>
-            </form>
+                {devResetUrl}
+              </a>
+            </div>
           )}
+
+          <div className="pt-2 flex flex-col gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setSentMessage('');
+                setDevResetUrl('');
+              }}
+              className="text-sm text-rose-600 hover:text-rose-700 font-semibold"
+            >
+              Send to a different email
+            </button>
+            <Link to="/login" className="text-sm text-slate-600 hover:text-slate-900 font-medium">
+              ← Back to Sign In
+            </Link>
+          </div>
         </div>
-      </div>
-    </div>
+      ) : (
+        <form onSubmit={handleSubmit} noValidate className="space-y-4 sm:space-y-5">
+          {error && (
+            <div className="bg-rose-50 border border-rose-200 text-rose-700 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm">
+              {error}
+            </div>
+          )}
+
+          <div>
+            <label htmlFor="reset-email" className="block text-sm font-medium text-slate-700 mb-1.5">
+              Email Address
+            </label>
+            <input
+              id="reset-email"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="w-full px-3.5 py-2.5 sm:px-4 sm:py-3 text-sm sm:text-base border border-slate-300 rounded-xl focus:ring-2 focus:ring-rose-500 focus:border-transparent transition bg-white"
+              placeholder="you@gmail.com"
+              disabled={loading}
+              autoFocus
+            />
+          </div>
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full bg-gradient-to-r from-rose-600 to-rose-700 text-white py-3 px-4 rounded-xl font-semibold text-sm sm:text-base hover:from-rose-700 hover:to-rose-800 focus:outline-none focus:ring-2 focus:ring-rose-500 focus:ring-offset-2 transition shadow-sm disabled:opacity-50"
+          >
+            {loading ? 'Sending reset link...' : 'Send Password Reset Link'}
+          </button>
+
+          <div className="text-center pt-1">
+            <Link to="/login" className="text-sm text-rose-600 hover:text-rose-700 font-semibold">
+              ← Back to Sign In
+            </Link>
+          </div>
+        </form>
+      )}
+    </AuthLayout>
   );
 }
-

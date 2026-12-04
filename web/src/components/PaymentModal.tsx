@@ -530,20 +530,20 @@ export default function PaymentModal({
               {/* Coupon Box (only when paying/upgrading) */}
               {quote.requiresOrderPayment && quote.action !== 'LATERAL_SWITCH_FEE' && quote.action !== 'BALANCE_SETTLEMENT' && (
                 <div className="space-y-1.5">
-                  <div className="flex gap-2">
+                  <div className="flex gap-2 min-w-0">
                     <input
                       type="text"
                       value={couponInput}
                       onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
                       placeholder="Promo / Coupon code (optional)"
-                      className="flex-1 px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white placeholder-slate-500 font-mono focus:outline-none focus:ring-1 focus:ring-amber-500"
+                      className="flex-1 min-w-0 px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white placeholder-slate-500 font-mono focus:outline-none focus:ring-1 focus:ring-amber-500"
                     />
                     {activeCouponCode ? (
                       <button
                         type="button"
                         onClick={handleClearCoupon}
                         disabled={loadingQuote}
-                        className="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-semibold"
+                        className="shrink-0 px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-semibold"
                       >
                         Remove
                       </button>
@@ -552,7 +552,7 @@ export default function PaymentModal({
                         type="button"
                         onClick={handleApplyCoupon}
                         disabled={loadingQuote || !couponInput.trim()}
-                        className="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-amber-300 rounded-xl text-xs font-semibold"
+                        className="shrink-0 px-3.5 py-2 bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-amber-300 rounded-xl text-xs font-semibold"
                       >
                         Apply
                       </button>
@@ -581,13 +581,13 @@ export default function PaymentModal({
                     <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">
                       Select Payment Method:
                     </label>
-                    <div className="grid grid-cols-3 gap-2.5">
+                    <div className="grid grid-cols-3 gap-1.5 sm:gap-2.5">
                       {(['card', 'upi', 'netbanking'] as const).map((method) => (
                         <button
                           key={method}
                           type="button"
                           onClick={() => setPaymentMethod(method)}
-                          className={`py-2.5 px-3 rounded-xl border text-xs font-semibold transition flex flex-col items-center gap-1 ${
+                          className={`py-2.5 px-2 sm:px-3 rounded-xl border text-[11px] sm:text-xs font-semibold transition flex flex-col items-center gap-1 min-w-0 ${
                             paymentMethod === method
                               ? 'bg-amber-500/10 border-amber-500/60 text-amber-300 shadow-sm'
                               : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'

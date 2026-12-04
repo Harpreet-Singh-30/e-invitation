@@ -2,12 +2,14 @@ import { useState, useEffect, FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import GoogleSignInButton from '../components/GoogleSignInButton';
+import AuthLayout from '../components/AuthLayout';
 
 export default function Signup() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
 
   // Step 2: 6-digit OTP verification state
   const [otpStep, setOtpStep] = useState(false);
@@ -150,216 +152,214 @@ export default function Signup() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-rose-50 via-white to-purple-50 flex items-center justify-center px-4 py-12">
-      <div className="max-w-md w-full">
-        <div className="text-center mb-8">
-          <h1 className="text-4xl font-bold text-gray-900 mb-2">
-            {otpStep ? 'Verify Your Email' : 'Create Account'}
-          </h1>
-          <p className="text-gray-600">
-            {otpStep
-              ? 'Enter the 6-digit OTP sent to your inbox'
-              : 'Start creating beautiful invitations today'}
-          </p>
-        </div>
-
-        <div className="bg-white rounded-2xl shadow-xl p-8">
-          {otpStep ? (
-            <form onSubmit={handleVerifyOtp} noValidate className="space-y-5">
-              {error && (
-                <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm">
-                  {error}
-                </div>
-              )}
-
-              <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-lg text-sm">
-                <p className="font-medium">{otpInfo}</p>
-                <p className="text-xs text-emerald-700 mt-1">
-                  Account: <span className="font-mono font-semibold">{pendingEmail}</span>
-                </p>
-              </div>
-
-              {devOtp && (
-                <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg flex items-center justify-between gap-2">
-                  <div className="text-xs text-amber-900">
-                    <span className="font-semibold block">Dev Mode OTP (local SMTP unset):</span>
-                    <span className="font-mono font-bold text-base tracking-widest">{devOtp}</span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setOtp(devOtp)}
-                    className="px-2.5 py-1 bg-amber-200 hover:bg-amber-300 text-amber-950 rounded text-xs font-semibold shrink-0"
-                  >
-                    Fill OTP
-                  </button>
-                </div>
-              )}
-
-              <div>
-                <label htmlFor="otp-code" className="block text-sm font-medium text-gray-700 mb-2">
-                  6-Digit Verification OTP
-                </label>
-                <input
-                  id="otp-code"
-                  type="text"
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  maxLength={6}
-                  value={otp}
-                  onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg text-center text-2xl font-mono tracking-[0.45em] focus:ring-2 focus:ring-rose-500 focus:border-transparent transition"
-                  placeholder="000000"
-                  disabled={loading}
-                  autoFocus
-                />
-                <p className="mt-1.5 text-xs text-gray-500 text-center">
-                  Check your Gmail Primary inbox or Spam folder. Code expires in 10 minutes.
-                </p>
-              </div>
-
-              <button
-                type="submit"
-                disabled={loading || otp.length !== 6}
-                className="w-full bg-gradient-to-r from-rose-500 to-rose-600 text-white py-3 px-4 rounded-lg font-medium hover:from-rose-600 hover:to-rose-700 focus:outline-none focus:ring-2 focus:ring-rose-500 focus:ring-offset-2 transition disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {loading ? 'Verifying OTP...' : 'Verify & Activate Account'}
-              </button>
-
-              <div className="flex items-center justify-between pt-2 text-xs">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setOtpStep(false);
-                    setError('');
-                    setDevOtp('');
-                  }}
-                  className="text-gray-500 hover:text-gray-800 font-medium"
-                >
-                  ← Change email
-                </button>
-                <button
-                  type="button"
-                  disabled={resendCooldown > 0 || resending}
-                  onClick={handleResendOtp}
-                  className="text-rose-600 hover:text-rose-700 font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {resending
-                    ? 'Sending...'
-                    : resendCooldown > 0
-                    ? `Resend OTP in ${resendCooldown}s`
-                    : 'Resend OTP'}
-                </button>
-              </div>
-            </form>
-          ) : (
-            <div className="space-y-5">
-              {error && (
-                <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm">
-                  {error}
-                </div>
-              )}
-
-              <GoogleSignInButton
-                mode="signup_with"
-                dividerLabel="or verify with Email OTP"
-                disabled={loading}
-                onSuccess={() => navigateAfterAuth()}
-                onError={(msg) => setError(msg)}
-              />
-
-              <form onSubmit={handleSubmit} noValidate className="space-y-4">
-                <div>
-                  <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-1.5">
-                    Full Name
-                  </label>
-                  <input
-                    id="name"
-                    type="text"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-rose-500 focus:border-transparent transition"
-                    placeholder="John Doe"
-                    disabled={loading}
-                    autoFocus
-                  />
-                </div>
-
-                <div>
-                  <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1.5">
-                    Email Address (Gmail recommended)
-                  </label>
-                  <input
-                    id="email"
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-rose-500 focus:border-transparent transition"
-                    placeholder="you@gmail.com"
-                    disabled={loading}
-                  />
-                </div>
-
-                <div>
-                  <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-1.5">
-                    Password
-                  </label>
-                  <input
-                    id="password"
-                    type="password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-rose-500 focus:border-transparent transition"
-                    placeholder="••••••••"
-                    disabled={loading}
-                  />
-                  <p className="mt-1 text-xs text-gray-500">
-                    At least 8 characters with uppercase, lowercase, and a number
-                  </p>
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="confirmPassword"
-                    className="block text-sm font-medium text-gray-700 mb-1.5"
-                  >
-                    Confirm Password
-                  </label>
-                  <input
-                    id="confirmPassword"
-                    type="password"
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-rose-500 focus:border-transparent transition"
-                    placeholder="••••••••"
-                    disabled={loading}
-                  />
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="w-full bg-gradient-to-r from-rose-500 to-rose-600 text-white py-3 px-4 rounded-lg font-medium hover:from-rose-600 hover:to-rose-700 focus:outline-none focus:ring-2 focus:ring-rose-500 focus:ring-offset-2 transition disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {loading ? 'Sending verification OTP...' : 'Continue & Send Verification OTP'}
-                </button>
-              </form>
+    <AuthLayout
+      badge={otpStep ? 'Email Verification' : 'Get Started Free'}
+      title={otpStep ? 'Verify Your Email' : 'Create Your Account'}
+      subtitle={
+        otpStep
+          ? 'Enter the 6-digit code sent to your inbox'
+          : 'Craft unforgettable digital invitations in minutes'
+      }
+    >
+      {otpStep ? (
+        <form onSubmit={handleVerifyOtp} noValidate className="space-y-4 sm:space-y-5">
+          {error && (
+            <div className="bg-rose-50 border border-rose-200 text-rose-700 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm">
+              {error}
             </div>
           )}
 
-          <div className="mt-6 text-center">
-            <p className="text-sm text-gray-600">
-              Already have an account?{' '}
-              <Link to="/login" className="text-rose-600 hover:text-rose-700 font-medium">
-                Sign in
-              </Link>
+          <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 px-3.5 py-3 rounded-xl text-xs sm:text-sm">
+            <p className="font-medium leading-relaxed">{otpInfo}</p>
+            <p className="text-xs text-emerald-700 mt-1 break-all">
+              Account: <span className="font-mono font-semibold">{pendingEmail}</span>
             </p>
           </div>
-        </div>
 
-        <p className="text-center text-sm text-gray-500 mt-8">
-          By continuing, you agree to our Terms of Service and Privacy Policy
+          {devOtp && (
+            <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl flex items-center justify-between gap-2">
+              <div className="text-xs text-amber-900 min-w-0">
+                <span className="font-semibold block">Dev Mode OTP (local SMTP unset):</span>
+                <span className="font-mono font-bold text-base tracking-widest">{devOtp}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setOtp(devOtp)}
+                className="px-2.5 py-1 bg-amber-200 hover:bg-amber-300 text-amber-950 rounded-lg text-xs font-semibold shrink-0"
+              >
+                Fill OTP
+              </button>
+            </div>
+          )}
+
+          <div>
+            <label htmlFor="otp-code" className="block text-sm font-medium text-slate-700 mb-1.5">
+              6-Digit Verification OTP
+            </label>
+            <input
+              id="otp-code"
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              value={otp}
+              onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+              className="w-full px-3 py-3 border border-slate-300 rounded-xl text-center text-xl sm:text-2xl font-mono tracking-[0.3em] sm:tracking-[0.45em] pl-[0.3em] sm:pl-[0.45em] focus:ring-2 focus:ring-rose-500 focus:border-transparent transition bg-white"
+              placeholder="000000"
+              disabled={loading}
+              autoFocus
+            />
+            <p className="mt-1.5 text-xs text-slate-500 text-center">
+              Check your Gmail Primary inbox or Spam folder. Expires in 10 minutes.
+            </p>
+          </div>
+
+          <button
+            type="submit"
+            disabled={loading || otp.length !== 6}
+            className="w-full bg-gradient-to-r from-rose-600 to-rose-700 text-white py-3 px-4 rounded-xl font-semibold text-sm sm:text-base hover:from-rose-700 hover:to-rose-800 focus:outline-none focus:ring-2 focus:ring-rose-500 focus:ring-offset-2 transition shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {loading ? 'Verifying OTP...' : 'Verify & Activate Account'}
+          </button>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
+            <button
+              type="button"
+              onClick={() => {
+                setOtpStep(false);
+                setError('');
+                setDevOtp('');
+              }}
+              className="text-slate-500 hover:text-slate-800 font-medium"
+            >
+              ← Change email
+            </button>
+            <button
+              type="button"
+              disabled={resendCooldown > 0 || resending}
+              onClick={handleResendOtp}
+              className="text-rose-600 hover:text-rose-700 font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {resending
+                ? 'Sending...'
+                : resendCooldown > 0
+                ? `Resend OTP in ${resendCooldown}s`
+                : 'Resend OTP'}
+            </button>
+          </div>
+        </form>
+      ) : (
+        <div className="space-y-4 sm:space-y-5">
+          {error && (
+            <div className="bg-rose-50 border border-rose-200 text-rose-700 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm">
+              {error}
+            </div>
+          )}
+
+          <GoogleSignInButton
+            mode="signup_with"
+            dividerLabel="or verify with Email OTP"
+            disabled={loading}
+            onSuccess={() => navigateAfterAuth()}
+            onError={(msg) => setError(msg)}
+          />
+
+          <form onSubmit={handleSubmit} noValidate className="space-y-3.5 sm:space-y-4">
+            <div>
+              <label htmlFor="name" className="block text-sm font-medium text-slate-700 mb-1.5">
+                Full Name
+              </label>
+              <input
+                id="name"
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="w-full px-3.5 py-2.5 sm:px-4 sm:py-3 text-sm sm:text-base border border-slate-300 rounded-xl focus:ring-2 focus:ring-rose-500 focus:border-transparent transition bg-white"
+                placeholder="John Doe"
+                disabled={loading}
+                autoFocus
+              />
+            </div>
+
+            <div>
+              <label htmlFor="email" className="block text-sm font-medium text-slate-700 mb-1.5">
+                Email Address (Gmail recommended)
+              </label>
+              <input
+                id="email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="w-full px-3.5 py-2.5 sm:px-4 sm:py-3 text-sm sm:text-base border border-slate-300 rounded-xl focus:ring-2 focus:ring-rose-500 focus:border-transparent transition bg-white"
+                placeholder="you@gmail.com"
+                disabled={loading}
+              />
+            </div>
+
+            <div>
+              <label htmlFor="password" className="block text-sm font-medium text-slate-700 mb-1.5">
+                Password
+              </label>
+              <div className="relative">
+                <input
+                  id="password"
+                  type={showPassword ? 'text' : 'password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="w-full pl-3.5 pr-11 py-2.5 sm:pl-4 sm:py-3 text-sm sm:text-base border border-slate-300 rounded-xl focus:ring-2 focus:ring-rose-500 focus:border-transparent transition bg-white"
+                  placeholder="••••••••"
+                  disabled={loading}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-500 hover:text-slate-800"
+                >
+                  {showPassword ? 'Hide' : 'Show'}
+                </button>
+              </div>
+              <p className="mt-1 text-xs text-slate-500">
+                Min 8 chars with uppercase, lowercase, and a number
+              </p>
+            </div>
+
+            <div>
+              <label
+                htmlFor="confirmPassword"
+                className="block text-sm font-medium text-slate-700 mb-1.5"
+              >
+                Confirm Password
+              </label>
+              <input
+                id="confirmPassword"
+                type={showPassword ? 'text' : 'password'}
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                className="w-full px-3.5 py-2.5 sm:px-4 sm:py-3 text-sm sm:text-base border border-slate-300 rounded-xl focus:ring-2 focus:ring-rose-500 focus:border-transparent transition bg-white"
+                placeholder="••••••••"
+                disabled={loading}
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full bg-gradient-to-r from-rose-600 to-rose-700 text-white py-3 px-4 rounded-xl font-semibold text-sm sm:text-base hover:from-rose-700 hover:to-rose-800 focus:outline-none focus:ring-2 focus:ring-rose-500 focus:ring-offset-2 transition shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {loading ? 'Sending verification OTP...' : 'Continue & Send Verification OTP'}
+            </button>
+          </form>
+        </div>
+      )}
+
+      <div className="mt-6 pt-5 border-t border-slate-100 text-center">
+        <p className="text-sm text-slate-600">
+          Already have an account?{' '}
+          <Link to="/login" className="text-rose-600 hover:text-rose-700 font-semibold">
+            Sign in
+          </Link>
         </p>
       </div>
-    </div>
+    </AuthLayout>
   );
 }
