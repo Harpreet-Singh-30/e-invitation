@@ -25,6 +25,22 @@
       "dest": "server/src/index.ts"
     },
     {
+      "src": "/i/(.*)",
+      "dest": "server/src/index.ts"
+    },
+    {
+      "src": "/invites/(.*)",
+      "dest": "server/src/index.ts"
+    },
+    {
+      "src": "/robots.txt",
+      "dest": "server/src/index.ts"
+    },
+    {
+      "src": "/sitemap.xml",
+      "dest": "server/src/index.ts"
+    },
+    {
       "src": "/assets/(.*)",
       "dest": "web/assets/$1"
     },

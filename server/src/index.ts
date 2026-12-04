@@ -353,7 +353,28 @@ export function createApp(
       return res.type('html').send(buildHtmlWithMeta(cachedBaseHtml, meta));
     });
   } else {
-    app.get('*', (_req: Request, res: Response) => {
+    let cachedRemoteHtml: string | null = null;
+    app.get('*', async (req: Request, res: Response) => {
+      if (process.env.VERCEL === '1' || env.NODE_ENV === 'production') {
+        try {
+          const origin = resolveRequestOrigin(req);
+          if (!cachedRemoteHtml) {
+            const upstream = await fetch(`${origin}/index.html`);
+            if (upstream.ok) {
+              cachedRemoteHtml = await upstream.text();
+            }
+          }
+          if (cachedRemoteHtml) {
+            const isPreview = Boolean(req.query.previewToken || req.query.preview);
+            const meta = await resolveRouteSeoMeta(prisma, req.path, origin, { isPreview });
+            res.setHeader('X-Robots-Tag', meta.robots);
+            res.setHeader('Vary', 'User-Agent');
+            return res.type('html').send(buildHtmlWithMeta(cachedRemoteHtml, meta));
+          }
+        } catch {
+          // Fall through to 503 if remote shell cannot be loaded
+        }
+      }
       res.status(503).send(`
         <html>
           <head><title>Development Mode</title></head>
