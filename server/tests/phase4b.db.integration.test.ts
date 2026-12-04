@@ -1,6 +1,7 @@
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
+import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import type { Server } from 'node:http';
@@ -56,7 +57,11 @@ function setupThrowawayDatabase(): void {
   });
 
   const serverDir = path.resolve(__dirname, '..');
-  const prismaBin = path.join(serverDir, 'node_modules/.bin/prisma');
+  const prismaBin =
+    [
+      path.join(serverDir, 'node_modules/.bin/prisma'),
+      path.resolve(serverDir, '../node_modules/.bin/prisma'),
+    ].find((p) => fs.existsSync(p)) || 'prisma';
   execFileSync(prismaBin, ['migrate', 'deploy'], {
     cwd: serverDir,
     env: {

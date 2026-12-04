@@ -71,6 +71,18 @@ const rawEnvSchema = z
     HOUSEHOLD_CODE_KEY_VERSION: z.coerce.number().int().min(1).default(1),
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(10).default(1),
     TURNSTILE_SECRET_KEY: z.string().trim().optional(),
+    ENABLE_EMAIL_VERIFICATION: z.string().trim().optional(),
+    SMTP_HOST: z.string().trim().optional(),
+    SMTP_PORT: z.coerce.number().int().min(1).max(65535).optional(),
+    SMTP_USER: z.string().trim().optional(),
+    SMTP_PASS: z.string().trim().optional(),
+    EMAIL_FROM: z.string().trim().optional(),
+    GOOGLE_CLIENT_ID: z.string().trim().optional(),
+    APP_URL: z
+      .string()
+      .trim()
+      .optional()
+      .refine((v) => !v || /^https?:\/\//i.test(v), 'APP_URL must be an http:// or https:// URL'),
   })
   .superRefine((data, ctx) => {
     if (
@@ -151,6 +163,14 @@ export interface EnvConfig {
   HOUSEHOLD_CODE_KEY_VERSION: number;
   TRUST_PROXY_HOPS: number;
   TURNSTILE_SECRET_KEY?: string;
+  ENABLE_EMAIL_VERIFICATION: boolean;
+  SMTP_HOST: string;
+  SMTP_PORT: number;
+  SMTP_USER?: string;
+  SMTP_PASS?: string;
+  EMAIL_FROM?: string;
+  GOOGLE_CLIENT_ID?: string;
+  APP_URL?: string;
 }
 
 let cachedEnv: EnvConfig | null = null;
@@ -213,6 +233,17 @@ export function loadEnvConfig(rawSource: NodeJS.ProcessEnv = process.env): EnvCo
     HOUSEHOLD_CODE_KEY_VERSION: d.HOUSEHOLD_CODE_KEY_VERSION,
     TRUST_PROXY_HOPS: d.TRUST_PROXY_HOPS,
     TURNSTILE_SECRET_KEY: d.TURNSTILE_SECRET_KEY || undefined,
+    ENABLE_EMAIL_VERIFICATION:
+      d.ENABLE_EMAIL_VERIFICATION !== undefined && d.ENABLE_EMAIL_VERIFICATION !== ''
+        ? d.ENABLE_EMAIL_VERIFICATION.toLowerCase() === 'true'
+        : d.NODE_ENV !== 'test',
+    SMTP_HOST: d.SMTP_HOST || 'smtp.gmail.com',
+    SMTP_PORT: d.SMTP_PORT ?? 465,
+    SMTP_USER: d.SMTP_USER || undefined,
+    SMTP_PASS: d.SMTP_PASS || undefined,
+    EMAIL_FROM: d.EMAIL_FROM || undefined,
+    GOOGLE_CLIENT_ID: d.GOOGLE_CLIENT_ID || undefined,
+    APP_URL: d.APP_URL ? new URL(d.APP_URL).origin : undefined,
   };
 }
 

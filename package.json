@@ -10,9 +10,9 @@
   "scripts": {
     "postinstall": "npm run build:shared && npm --workspace=server run prisma:generate",
     "build:shared": "npm --workspace=packages/shared run build",
-    "typecheck": "npm run build:shared && (cd server && ./node_modules/.bin/tsc --noEmit) && (cd web && ./node_modules/.bin/tsc --noEmit)",
+    "typecheck": "npm run build:shared && npm --workspace=server exec -- tsc --noEmit && npm --workspace=web exec -- tsc --noEmit",
     "build": "npm run build:shared && npm --workspace=server run build && npm --workspace=web run build",
-    "test": "npm run build:shared && ./server/node_modules/.bin/tsx --test packages/shared/tests/*.test.ts server/tests/*.test.ts"
+    "test": "npm run build:shared && npm exec -- tsx --test packages/shared/tests/*.test.ts server/tests/*.test.ts"
   },
   "devDependencies": {
     "puppeteer-core": "^24.43.1"

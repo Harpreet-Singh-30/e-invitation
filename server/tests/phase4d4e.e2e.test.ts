@@ -31,6 +31,7 @@ let prisma: PrismaClient;
 before(async () => {
   process.env.NODE_ENV = 'test';
   process.env.SKIP_DOTENV = '1';
+  process.env.ENABLE_EMAIL_VERIFICATION = 'false';
   process.env.JWT_SECRET = STRONG_ACCESS;
   process.env.JWT_REFRESH_SECRET = STRONG_REFRESH;
   process.env.CORS_ORIGIN = 'https://invitehub.example';

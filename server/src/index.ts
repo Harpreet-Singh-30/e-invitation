@@ -73,6 +73,7 @@ export function createApp(
     helmet({
       contentSecurityPolicy: env.NODE_ENV === 'production' ? undefined : false,
       crossOriginEmbedderPolicy: false,
+      crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
     })
   );
 
@@ -109,7 +110,7 @@ export function createApp(
 
   const authLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
-    max: env.NODE_ENV === 'test' ? 100 : 5,
+    max: env.NODE_ENV === 'test' ? 100 : 15,
     store: new PgRateLimitStore('auth:'),
     message: { error: 'Too many authentication attempts, please try again later.' },
     standardHeaders: true,

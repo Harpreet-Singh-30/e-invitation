@@ -28,6 +28,22 @@ export const verifyEmailSchema = z.object({
   token: z.string().min(1, 'Verification token is required'),
 });
 
+export const verifyOtpSchema = z.object({
+  email: z.string().trim().email('Invalid email address'),
+  otp: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, 'Enter the 6-digit verification code'),
+});
+
+export const resendOtpSchema = z.object({
+  email: z.string().trim().email('Invalid email address'),
+});
+
+export const googleAuthSchema = z.object({
+  credential: z.string().trim().min(20, 'Google sign-in credential is required'),
+});
+
 export const forgotPasswordSchema = z.object({
   email: z.string().trim().email('Invalid email address'),
 });

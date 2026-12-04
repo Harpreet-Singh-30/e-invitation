@@ -44,7 +44,11 @@ function setupThrowawayDatabase(): void {
     stdio: 'pipe',
   });
   const serverDir = path.resolve(__dirname, '..');
-  const prismaBin = path.join(serverDir, 'node_modules/.bin/prisma');
+  const prismaBin =
+    [
+      path.join(serverDir, 'node_modules/.bin/prisma'),
+      path.resolve(serverDir, '../node_modules/.bin/prisma'),
+    ].find((p) => fs.existsSync(p)) || 'prisma';
   execFileSync(prismaBin, ['migrate', 'deploy'], {
     cwd: serverDir,
     env: {

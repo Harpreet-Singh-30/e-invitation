@@ -443,6 +443,30 @@ export function verifyPasswordResetToken(token: string): { userId: string; email
   }
 }
 
+/** Hash 6-digit signup OTP scoped cleanly to a userId with server-side HMAC key. */
+export function hashSignupOtp(userId: string, otp: string): string {
+  const env = getEnvConfig();
+  return crypto
+    .createHmac('sha256', env.JWT_SECRET)
+    .update(`signup_otp:${userId}:${otp.trim()}`)
+    .digest('hex');
+}
+
+/** Timing-safe hex equality helper for OTP and single-use token verification. */
+export function verifyTimingSafeHex(expectedHex: string, actualHex: string): boolean {
+  const expectedBuf = Buffer.from(expectedHex, 'hex');
+  const actualBuf = Buffer.from(actualHex, 'hex');
+  if (expectedBuf.length === 0 || expectedBuf.length !== actualBuf.length) {
+    return false;
+  }
+  return crypto.timingSafeEqual(expectedBuf, actualBuf);
+}
+
+/** Hash single-use password reset token using SHA-256. */
+export function hashPasswordResetToken(rawToken: string): string {
+  return crypto.createHash('sha256').update(`pwd_reset:${rawToken.trim()}`).digest('hex');
+}
+
 /** Check if token exp claim is in the past without verifying signature. */
 export function isTokenExpired(token: string): boolean {
   try {
