@@ -178,7 +178,9 @@ export async function resolveRouteSeoMeta(
       if (isPublicOpen) {
         const custom = (invitation.customFieldsJson || {}) as Record<string, any>;
         const rawImage =
+          (typeof custom.settings?.share_image === 'string' && custom.settings.share_image) ||
           (typeof custom.share_image === 'string' && custom.share_image) ||
+          (typeof custom.hero?.hero_photo === 'string' && custom.hero.hero_photo) ||
           (typeof custom.heroImageUrl === 'string' && custom.heroImageUrl) ||
           invitation.mediaAssets[0]?.mediaAsset?.cdnUrl ||
           invitation.publishedTheme?.previewImageUrl ||
@@ -190,7 +192,11 @@ export async function resolveRouteSeoMeta(
         return {
           title: `${invitation.title} | ${brandName}`,
           description: summarizeDescription(
-            custom.share_description || invitation.tagline || invitation.welcomeMessage,
+            custom.settings?.share_description ||
+              custom.share_description ||
+              custom.hero?.tagline ||
+              invitation.tagline ||
+              invitation.welcomeMessage,
             fallbackDesc
           ),
           url: `${origin}/i/${encodeURIComponent(invitation.slug)}`,

@@ -1021,6 +1021,50 @@ export default function InvitationEditorV2() {
                 renderField(field, !isSectionVisible && !activeConfig.locked)
               )}
             </div>
+
+            {activeSection === 'settings' && (
+              <div className="mt-5 p-4 rounded-xl border border-gray-200 bg-gray-50 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-gray-800">
+                    Link Share Preview (WhatsApp / Social OG Card)
+                  </span>
+                  <span className="text-[11px] text-gray-500">
+                    {customFieldsJson.settings?.share_image ? 'Using custom OG image' : 'Fallback: Hero photo'}
+                  </span>
+                </div>
+                <div className="rounded-xl overflow-hidden border border-gray-200 bg-white shadow-sm">
+                  {customFieldsJson.settings?.share_image || customFieldsJson.hero?.hero_photo ? (
+                    <img
+                      src={customFieldsJson.settings?.share_image || customFieldsJson.hero?.hero_photo}
+                      alt="OG share preview"
+                      className="w-full h-40 object-cover bg-gray-100"
+                    />
+                  ) : (
+                    <div className="w-full h-28 bg-gray-100 flex items-center justify-center text-xs text-gray-400">
+                      No preview image set yet
+                    </div>
+                  )}
+                  <div className="p-3 space-y-1">
+                    <div className="text-[11px] text-emerald-700 font-mono truncate">
+                      {window.location.host}/i/{urlSlug || 'your-slug'}
+                    </div>
+                    <div className="text-sm font-semibold text-gray-900 truncate">
+                      {invitationTitle || 'Your Invitation Title'}
+                    </div>
+                    <div className="text-xs text-gray-600 line-clamp-2">
+                      {customFieldsJson.settings?.share_description ||
+                        customFieldsJson.hero?.tagline ||
+                        customFieldsJson.welcome?.welcome_message ||
+                        'You are cordially invited to celebrate with us.'}
+                    </div>
+                  </div>
+                </div>
+                <p className="text-[11px] text-gray-500 leading-relaxed">
+                  After saving &amp; publishing, paste your live <code className="text-gray-700">/i/{urlSlug}</code> link into{' '}
+                  <span className="font-medium text-gray-700">opengraph.xyz</span> or WhatsApp to verify the live card.
+                </p>
+              </div>
+            )}
           </div>
         );
 
@@ -1245,6 +1289,34 @@ export default function InvitationEditorV2() {
                 >
                   {shareCopied ? '✓ Copied' : 'Copy'}
                 </button>
+              </div>
+            </div>
+
+            <div className="rounded-2xl overflow-hidden border border-slate-800 bg-slate-950">
+              {customFieldsJson.settings?.share_image || customFieldsJson.hero?.hero_photo ? (
+                <img
+                  src={customFieldsJson.settings?.share_image || customFieldsJson.hero?.hero_photo}
+                  alt="Link share preview"
+                  className="w-full h-36 object-cover bg-slate-900"
+                />
+              ) : (
+                <div className="w-full h-24 bg-slate-900 flex items-center justify-center text-xs text-slate-500">
+                  Upload a Link Share Preview Image in Invitation Settings
+                </div>
+              )}
+              <div className="p-3 space-y-1">
+                <div className="text-[11px] text-amber-400 font-mono truncate">
+                  {window.location.host}/i/{urlSlug}
+                </div>
+                <div className="text-sm font-semibold text-white truncate">
+                  {invitationTitle || 'Your Invitation Title'}
+                </div>
+                <div className="text-xs text-slate-400 line-clamp-2">
+                  {customFieldsJson.settings?.share_description ||
+                    customFieldsJson.hero?.tagline ||
+                    customFieldsJson.welcome?.welcome_message ||
+                    'You are cordially invited to celebrate with us.'}
+                </div>
               </div>
             </div>
           </div>

@@ -2,6 +2,7 @@ import { motion } from 'framer-motion';
 import type { TemplateData } from '../adapter';
 import { useMasterWeddingState } from '../common/useMasterWeddingState';
 import { SharedLightboxModal, SharedVideoModal } from '../common/MediaModals';
+import FloatingMusicButton from '../common/FloatingMusicButton';
 import { EVENT_DEFAULT_ARTWORK_PHOTOS } from '../royal-jaipur/RoyalOrnaments';
 import { FanoosLantern, MeenakariStarDivider } from './CharbaghArt';
 import './template.css';
@@ -550,9 +551,13 @@ export default function MughalCharbaghTemplate({ data }: { data: TemplateData })
           </footer>
 
           {(s.safeAudioUrl || s.previewMode) && (
-            <button type="button" onClick={() => s.toggleMusic()} className="fixed bottom-4 left-4 z-50 mc-btn mc-btn-gold py-2 px-4 text-[10px] shadow-2xl">
-              {s.musicPlaying ? '♫ Pause Sitars' : `♫ ${s.musicTitle}`}
-            </button>
+            <FloatingMusicButton
+              playing={s.musicPlaying}
+              label={s.musicPlaying ? 'Pause Sitars' : s.musicTitle}
+              musicTitle={s.musicTitle}
+              onClick={() => s.toggleMusic()}
+              buttonClassName="mc-btn mc-btn-gold py-2 px-4 text-[10px] shadow-2xl"
+            />
           )}
         </>
       )}

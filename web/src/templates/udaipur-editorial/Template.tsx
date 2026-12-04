@@ -2,6 +2,7 @@ import { motion } from 'framer-motion';
 import type { TemplateData } from '../adapter';
 import { useMasterWeddingState } from '../common/useMasterWeddingState';
 import { SharedLightboxModal, SharedVideoModal } from '../common/MediaModals';
+import FloatingMusicButton from '../common/FloatingMusicButton';
 import { EVENT_DEFAULT_ARTWORK_PHOTOS } from '../royal-jaipur/RoyalOrnaments';
 import { CoutureLotusRule, EditorialMonogramSeal, PrintRegistrationMarks } from './EditorialMotifs';
 import './template.css';
@@ -793,13 +794,13 @@ export default function UdaipurEditorialTemplate({ data }: { data: TemplateData 
 
           {/* Audio Pill */}
           {(s.safeAudioUrl || s.previewMode) && (
-            <button
-              type="button"
+            <FloatingMusicButton
+              playing={s.musicPlaying}
+              label={s.musicPlaying ? 'PAUSE' : s.musicTitle}
+              musicTitle={s.musicTitle}
               onClick={() => s.toggleMusic()}
-              className="fixed bottom-4 left-4 z-50 ue-mono text-[10px] tracking-[0.18em] uppercase px-4 py-2 bg-[var(--ue-ink)] text-[#FAF7F2] border border-[var(--ue-accent)] shadow-lg"
-            >
-              {s.musicPlaying ? '♫ PAUSE' : `♫ ${s.musicTitle}`}
-            </button>
+              buttonClassName="ue-mono text-[10px] tracking-[0.18em] uppercase px-4 py-2 bg-[var(--ue-ink)] text-[#FAF7F2] border border-[var(--ue-accent)] shadow-lg"
+            />
           )}
         </>
       )}

@@ -2,6 +2,7 @@ import { motion } from 'framer-motion';
 import type { TemplateData } from '../adapter';
 import { useMasterWeddingState } from '../common/useMasterWeddingState';
 import { SharedLightboxModal, SharedVideoModal } from '../common/MediaModals';
+import FloatingMusicButton from '../common/FloatingMusicButton';
 import { EVENT_DEFAULT_ARTWORK_PHOTOS } from '../royal-jaipur/RoyalOrnaments';
 import { KaleereHangings, PhulkariChakri, PhulkariStitchBand } from './PhulkariArt';
 import './template.css';
@@ -690,9 +691,13 @@ export default function BhangraMelaTemplate({ data }: { data: TemplateData }) {
           </footer>
 
           {(s.safeAudioUrl || s.previewMode) && (
-            <button type="button" onClick={() => s.toggleMusic()} className="fixed bottom-4 left-4 z-50 bm-btn bm-btn-primary py-2 px-4 text-xs shadow-xl">
-              {s.musicPlaying ? '♫ Pause Dhol' : `♫ ${s.musicTitle}`}
-            </button>
+            <FloatingMusicButton
+              playing={s.musicPlaying}
+              label={s.musicPlaying ? 'Pause Dhol' : s.musicTitle}
+              musicTitle={s.musicTitle}
+              onClick={() => s.toggleMusic()}
+              buttonClassName="bm-btn bm-btn-primary py-2 px-4 text-xs shadow-xl"
+            />
           )}
         </>
       )}

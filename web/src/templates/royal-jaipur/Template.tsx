@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import api from '../../lib/api';
 import type { TemplateData } from '../adapter';
+import FloatingMusicButton from '../common/FloatingMusicButton';
 import { INVITATION_SECTION_CONFIG } from '@invitehub/shared';
 import {
   createTranslator,
@@ -1334,16 +1335,13 @@ export default function RoyalJaipurTemplate({ data }: { data: TemplateData }) {
 
       {/* Audio Pill */}
       {(safeAudioUrl || previewMode) && (
-        <button
-          type="button"
+        <FloatingMusicButton
+          playing={musicPlaying}
+          label={musicPlaying ? t('audio.playing') : t('audio.play')}
+          musicTitle={musicTitle}
           onClick={() => toggleMusic()}
-          aria-pressed={musicPlaying}
-          title={musicTitle}
-          className="fixed bottom-4 left-4 z-50 px-4 py-2 rounded-full bg-[var(--rj-primary-dark)] text-[#FFFDF9] border border-[#EAD39E]/60 text-xs font-semibold shadow-xl flex items-center gap-2"
-        >
-          <span>♪</span>
-          <span>{musicPlaying ? t('audio.playing') : t('audio.play')}</span>
-        </button>
+          buttonClassName="px-4 py-2 rounded-full bg-[var(--rj-primary-dark)] text-[#FFFDF9] border border-[#EAD39E]/60 text-xs font-semibold shadow-xl"
+        />
       )}
 
       {/* Lightbox Modal */}

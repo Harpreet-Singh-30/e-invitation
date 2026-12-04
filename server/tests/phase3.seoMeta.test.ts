@@ -195,6 +195,40 @@ test('resolveRouteSeoMeta respects indexing defaults for published invitations, 
   assert.doesNotMatch(sitemap, /private-wedding/);
 });
 
+test('resolveRouteSeoMeta prioritizes customFieldsJson.settings.share_image and share_description', async () => {
+  const stubPrisma = {
+    invitation: {
+      findUnique: async () => ({
+        slug: 'og-settings-test',
+        title: 'Riya & Aarav',
+        tagline: 'Fallback tagline',
+        welcomeMessage: 'Fallback welcome',
+        status: InvitationStatus.PUBLISHED,
+        deletedAt: null,
+        expiresAt: null,
+        allowSearchIndexing: true,
+        customFieldsJson: {
+          settings: {
+            share_image: 'https://cdn.example.com/custom-og.jpg',
+            share_description: 'Join us in Udaipur for our wedding celebrations.',
+          },
+          hero: {
+            hero_photo: 'https://cdn.example.com/hero-fallback.jpg',
+          },
+        },
+        publishedTheme: null,
+        draftTheme: null,
+        mediaAssets: [],
+        contentType: { name: 'Wedding' },
+      }),
+    },
+  } as any;
+
+  const meta = await resolveRouteSeoMeta(stubPrisma, '/i/og-settings-test', 'https://invitehub.example');
+  assert.equal(meta.imageUrl, 'https://cdn.example.com/custom-og.jpg');
+  assert.equal(meta.description, 'Join us in Udaipur for our wedding celebrations.');
+});
+
 test('Express HTTP serves OG meta & X-Robots-Tag headers alongside robots.txt and sitemap.xml', async () => {
   const inviteHtmlRes = await fetch(`${baseUrl}/i/sample-invite`);
   assert.equal(inviteHtmlRes.status, 200);

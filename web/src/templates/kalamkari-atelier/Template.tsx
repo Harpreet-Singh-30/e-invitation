@@ -2,6 +2,7 @@ import { motion } from 'framer-motion';
 import type { TemplateData } from '../adapter';
 import { useMasterWeddingState } from '../common/useMasterWeddingState';
 import { SharedLightboxModal, SharedVideoModal } from '../common/MediaModals';
+import FloatingMusicButton from '../common/FloatingMusicButton';
 import { EVENT_DEFAULT_ARTWORK_PHOTOS } from '../royal-jaipur/RoyalOrnaments';
 import { KalamkariVineDivider, PichwaiLotusCrest, WoodblockCorners } from './KalamkariArt';
 import './template.css';
@@ -517,9 +518,13 @@ export default function KalamkariAtelierTemplate({ data }: { data: TemplateData 
           </footer>
 
           {(s.safeAudioUrl || s.previewMode) && (
-            <button type="button" onClick={() => s.toggleMusic()} className="fixed bottom-4 left-4 z-50 ka-btn ka-btn-indigo py-2 px-4 text-xs shadow-xl">
-              {s.musicPlaying ? '♫ Pause Bansuri' : `♫ ${s.musicTitle}`}
-            </button>
+            <FloatingMusicButton
+              playing={s.musicPlaying}
+              label={s.musicPlaying ? 'Pause Bansuri' : s.musicTitle}
+              musicTitle={s.musicTitle}
+              onClick={() => s.toggleMusic()}
+              buttonClassName="ka-btn ka-btn-indigo py-2 px-4 text-xs shadow-xl"
+            />
           )}
         </>
       )}

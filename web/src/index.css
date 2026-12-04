@@ -117,3 +117,43 @@
 .btn-haptic-active {
   animation: btnHaptic 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
+
+@keyframes ihEqBar {
+  0%, 100% {
+    height: 25%;
+  }
+  50% {
+    height: 100%;
+  }
+}
+
+.ih-eq-bar {
+  animation: ihEqBar 0.85s ease-in-out infinite;
+}
+
+.ih-eq-bar-1 {
+  animation-delay: 0s;
+}
+
+.ih-eq-bar-2 {
+  animation-delay: 0.2s;
+}
+
+.ih-eq-bar-3 {
+  animation-delay: 0.4s;
+}
+
+@keyframes ihMusicPop {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.ih-music-popup {
+  animation: ihMusicPop 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
