@@ -71,7 +71,30 @@ export function createApp(
 
   app.use(
     helmet({
-      contentSecurityPolicy: env.NODE_ENV === 'production' ? undefined : false,
+      contentSecurityPolicy:
+        env.NODE_ENV === 'production'
+          ? {
+              directives: {
+                defaultSrc: ["'self'"],
+                scriptSrc: ["'self'", "'unsafe-inline'", 'https://checkout.razorpay.com', 'https://js.stripe.com'],
+                styleSrc: ["'self'", "'unsafe-inline'", 'https:'],
+                fontSrc: ["'self'", 'https:', 'data:'],
+                imgSrc: ["'self'", 'https:', 'data:', 'blob:'],
+                mediaSrc: ["'self'", 'https:', 'data:', 'blob:'],
+                connectSrc: ["'self'", 'https:'],
+                frameSrc: [
+                  "'self'",
+                  'https://www.youtube.com',
+                  'https://www.youtube-nocookie.com',
+                  'https://checkout.razorpay.com',
+                  'https://js.stripe.com',
+                  'https://maps.google.com',
+                  'https://www.google.com',
+                ],
+                objectSrc: ["'none'"],
+              },
+            }
+          : false,
       crossOriginEmbedderPolicy: false,
       crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
     })
