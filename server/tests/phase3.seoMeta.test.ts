@@ -229,6 +229,72 @@ test('resolveRouteSeoMeta prioritizes customFieldsJson.settings.share_image and 
   assert.equal(meta.description, 'Join us in Udaipur for our wedding celebrations.');
 });
 
+test('resolveRouteSeoMeta prefers JPEG variantsJson.og over WebP and emits WhatsApp image metadata', async () => {
+  const preloadedInvitation = {
+    slug: 'whatsapp-jpeg-test',
+    title: 'Sunny & Mira',
+    tagline: null,
+    welcomeMessage: null,
+    status: InvitationStatus.PUBLISHED,
+    deletedAt: null,
+    expiresAt: null,
+    allowSearchIndexing: false,
+    customFieldsJson: {
+      settings: {
+        share_image: 'https://cdn.example.com/invitations/abc/photo-display.webp',
+      },
+    },
+    publishedTheme: null,
+    draftTheme: null,
+    mediaAssets: [
+      {
+        slot: 'settings',
+        mediaAsset: {
+          cdnUrl: 'https://cdn.example.com/invitations/abc/photo-display.webp',
+          mimeType: 'image/webp',
+          variantsJson: {
+            og: {
+              url: 'https://cdn.example.com/invitations/abc/photo-og.jpg',
+              mimeType: 'image/jpeg',
+              width: 1200,
+              height: 630,
+            },
+          },
+        },
+      },
+    ],
+    contentType: { name: 'Wedding' },
+  };
+
+  let dbCalled = false;
+  const stubPrisma = {
+    invitation: {
+      findUnique: async () => {
+        dbCalled = true;
+        return null;
+      },
+    },
+  } as any;
+
+  const meta = await resolveRouteSeoMeta(stubPrisma, '/i/whatsapp-jpeg-test', 'https://invitehub.example', {
+    preloadedInvitation,
+  });
+  assert.equal(dbCalled, false);
+  assert.equal(meta.imageUrl, 'https://cdn.example.com/invitations/abc/photo-og.jpg');
+  assert.equal(meta.imageType, 'image/jpeg');
+  assert.equal(meta.imageWidth, 1200);
+  assert.equal(meta.imageHeight, 630);
+
+  const html = buildHtmlWithMeta(
+    '<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width"><script src="/app.js"></script></head><body></body></html>',
+    meta
+  );
+  assert.match(html, /<meta property="og:image:type" content="image\/jpeg">/);
+  assert.match(html, /<meta property="og:image:width" content="1200">/);
+  assert.match(html, /<meta property="og:image:height" content="630">/);
+  assert.ok(html.indexOf('og:image') < html.indexOf('<script src="/app.js">'));
+});
+
 test('Express HTTP serves OG meta & X-Robots-Tag headers alongside robots.txt and sitemap.xml', async () => {
   const inviteHtmlRes = await fetch(`${baseUrl}/i/sample-invite`);
   assert.equal(inviteHtmlRes.status, 200);

@@ -262,14 +262,34 @@ export function createApp(
         where: { slug },
         select: {
           id: true,
+          title: true,
           slug: true,
           status: true,
           deletedAt: true,
           visibilityMode: true,
           language: true,
           expiresAt: true,
+          tagline: true,
+          welcomeMessage: true,
+          allowSearchIndexing: true,
+          customFieldsJson: true,
           publishedThemeId: true,
           draftThemeId: true,
+          publishedTheme: { select: { previewImageUrl: true } },
+          draftTheme: { select: { previewImageUrl: true } },
+          contentType: { select: { name: true } },
+          mediaAssets: {
+            orderBy: { orderIndex: 'asc' },
+            take: 50,
+            select: {
+              slot: true,
+              mediaAsset: { select: { cdnUrl: true, mimeType: true, variantsJson: true } },
+            },
+          },
+          entitlements: {
+            where: { status: EntitlementStatus.ACTIVE },
+            select: { id: true, themeId: true },
+          },
         },
       });
 
@@ -277,15 +297,23 @@ export function createApp(
         return next();
       }
 
-      const activeEnt = await prisma.invitationEntitlement.findFirst({
-        where: {
-          invitationId: inv.id,
-          themeId: inv.publishedThemeId || inv.draftThemeId,
-          status: EntitlementStatus.ACTIVE,
-        },
-        select: { id: true },
-      });
+      const activeThemeId = inv.publishedThemeId || inv.draftThemeId;
+      const activeEnt = Array.isArray(inv.entitlements)
+        ? inv.entitlements.some((ent) => ent.themeId === activeThemeId)
+        : Boolean(
+            await prisma.invitationEntitlement.findFirst({
+              where: {
+                invitationId: inv.id,
+                themeId: activeThemeId,
+                status: EntitlementStatus.ACTIVE,
+              },
+              select: { id: true },
+            })
+          );
       if (!activeEnt) return next();
+
+      res.locals.preloadedInvitation = inv;
+      res.locals.isPublicOpenInvitation = inv.visibilityMode === VisibilityMode.PUBLIC_LINK;
 
       const guestTokenParam = typeof req.query.guest === 'string' ? req.query.guest.trim() : null;
       if (guestTokenParam) {
@@ -370,9 +398,16 @@ export function createApp(
         cachedBaseHtml = fs.readFileSync(htmlPath, 'utf8');
       }
       const isPreview = Boolean(req.query.previewToken || req.query.preview);
-      const meta = await resolveRouteSeoMeta(prisma, req.path, resolveRequestOrigin(req), { isPreview });
+      const meta = await resolveRouteSeoMeta(prisma, req.path, resolveRequestOrigin(req), {
+        isPreview,
+        preloadedInvitation: res.locals.preloadedInvitation,
+      });
       res.setHeader('X-Robots-Tag', meta.robots);
-      res.setHeader('Vary', 'User-Agent');
+      if (!isPreview && res.locals.isPublicOpenInvitation && !req.query.guest) {
+        res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=30, stale-while-revalidate=120');
+      } else {
+        res.setHeader('Vary', 'User-Agent');
+      }
       return res.type('html').send(buildHtmlWithMeta(cachedBaseHtml, meta));
     });
   } else {
@@ -381,18 +416,29 @@ export function createApp(
       if (process.env.VERCEL === '1' || env.NODE_ENV === 'production') {
         try {
           const origin = resolveRequestOrigin(req);
-          if (!cachedRemoteHtml) {
-            const upstream = await fetch(`${origin}/index.html`);
-            if (upstream.ok) {
-              cachedRemoteHtml = await upstream.text();
-            }
-          }
-          if (cachedRemoteHtml) {
-            const isPreview = Boolean(req.query.previewToken || req.query.preview);
-            const meta = await resolveRouteSeoMeta(prisma, req.path, origin, { isPreview });
+          const isPreview = Boolean(req.query.previewToken || req.query.preview);
+          const [htmlText, meta] = await Promise.all([
+            cachedRemoteHtml
+              ? Promise.resolve(cachedRemoteHtml)
+              : fetch(`${origin}/index.html`).then(async (upstream) => {
+                  if (!upstream.ok) return null;
+                  const body = await upstream.text();
+                  cachedRemoteHtml = body;
+                  return body;
+                }),
+            resolveRouteSeoMeta(prisma, req.path, origin, {
+              isPreview,
+              preloadedInvitation: res.locals.preloadedInvitation,
+            }),
+          ]);
+          if (htmlText) {
             res.setHeader('X-Robots-Tag', meta.robots);
-            res.setHeader('Vary', 'User-Agent');
-            return res.type('html').send(buildHtmlWithMeta(cachedRemoteHtml, meta));
+            if (!isPreview && res.locals.isPublicOpenInvitation && !req.query.guest) {
+              res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=30, stale-while-revalidate=120');
+            } else {
+              res.setHeader('Vary', 'User-Agent');
+            }
+            return res.type('html').send(buildHtmlWithMeta(htmlText, meta));
           }
         } catch {
           // Fall through to 503 if remote shell cannot be loaded

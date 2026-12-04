@@ -6,9 +6,82 @@ export interface SeoMetaPayload {
   description: string;
   url: string;
   imageUrl: string;
+  imageType?: string;
+  imageWidth?: number;
+  imageHeight?: number;
   ogType?: 'website' | 'article';
   robots: string;
   siteName?: string;
+}
+
+const brandNameCache = new WeakMap<object, { value: string; expiresAt: number }>();
+
+async function resolveCachedBrandName(prisma: PrismaClient): Promise<string> {
+  const now = Date.now();
+  const cached = brandNameCache.get(prisma as object);
+  if (cached && cached.expiresAt > now) {
+    return cached.value;
+  }
+  let brandName = 'InviteHub';
+  try {
+    const branding = await getBrandingPolicy(prisma);
+    brandName = branding.brandName;
+  } catch {
+    // Use fallback when DB unavailable in static/unit contexts
+  }
+  brandNameCache.set(prisma as object, { value: brandName, expiresAt: now + 60_000 });
+  return brandName;
+}
+
+function inferImageMimeType(url: string): string | undefined {
+  const clean = url.split('?')[0].toLowerCase();
+  if (clean.endsWith('.jpg') || clean.endsWith('.jpeg')) return 'image/jpeg';
+  if (clean.endsWith('.png')) return 'image/png';
+  if (clean.endsWith('.webp')) return 'image/webp';
+  return undefined;
+}
+
+function resolveInvitationOgImage(
+  rawImage: string | null | undefined,
+  mediaAssets: Array<{
+    slot?: string | null;
+    mediaAsset?: { cdnUrl?: string | null; mimeType?: string | null; variantsJson?: any } | null;
+  }> | undefined,
+  origin: string
+): { imageUrl: string; imageType?: string; imageWidth?: number; imageHeight?: number } {
+  const list = Array.isArray(mediaAssets) ? mediaAssets : [];
+  const cleanRaw = typeof rawImage === 'string' && rawImage.trim() ? rawImage.trim() : null;
+
+  // Prefer the pre-generated 1200x630 JPEG `og` variant (WhatsApp rejects/skips WebP in many clients)
+  const matched = cleanRaw
+    ? list.find((ma) => ma?.mediaAsset?.cdnUrl === cleanRaw)
+    : list.find((ma) => ma?.mediaAsset?.variantsJson?.og?.url || ma?.mediaAsset?.cdnUrl);
+
+  const variants = matched?.mediaAsset?.variantsJson as Record<string, any> | null | undefined;
+  if (variants?.og?.url && typeof variants.og.url === 'string') {
+    const resolvedOg = sanitizeMetaImageUrl(variants.og.url, origin);
+    return {
+      imageUrl: resolvedOg,
+      imageType: (typeof variants.og.mimeType === 'string' && variants.og.mimeType) || 'image/jpeg',
+      imageWidth: Number(variants.og.width) || 1200,
+      imageHeight: Number(variants.og.height) || 630,
+    };
+  }
+  if (variants?.poster?.url && typeof variants.poster.url === 'string') {
+    const resolvedPoster = sanitizeMetaImageUrl(variants.poster.url, origin);
+    return {
+      imageUrl: resolvedPoster,
+      imageType: (typeof variants.poster.mimeType === 'string' && variants.poster.mimeType) || 'image/jpeg',
+      imageWidth: Number(variants.poster.width) || undefined,
+      imageHeight: Number(variants.poster.height) || undefined,
+    };
+  }
+
+  const imageUrl = sanitizeMetaImageUrl(cleanRaw, origin);
+  return {
+    imageUrl,
+    imageType: inferImageMimeType(imageUrl),
+  };
 }
 
 function buildDefaultMetaCopy(brandName: string) {
@@ -83,6 +156,14 @@ export function buildHtmlWithMeta(baseHtml: string, meta: SeoMetaPayload): strin
     .replace(/<meta\s+(?:property|name)=["'](?:og|twitter):[^"']+["'][^>]*>/gi, '')
     .replace(/<link\s+rel=["']canonical["'][^>]*>/gi, '');
 
+  const extraOgTags = [
+    safeImg.startsWith('https://') ? `    <meta property="og:image:secure_url" content="${safeImg}">` : '',
+    meta.imageType ? `    <meta property="og:image:type" content="${escapeHtml(meta.imageType)}">` : '',
+    meta.imageWidth ? `    <meta property="og:image:width" content="${meta.imageWidth}">` : '',
+    meta.imageHeight ? `    <meta property="og:image:height" content="${meta.imageHeight}">` : '',
+    `    <meta property="og:image:alt" content="${safeTitle}">`,
+  ].filter(Boolean);
+
   const metaBlock = [
     `    <title>${safeTitle}</title>`,
     `    <meta name="description" content="${safeDesc}">`,
@@ -93,6 +174,7 @@ export function buildHtmlWithMeta(baseHtml: string, meta: SeoMetaPayload): strin
     `    <meta property="og:title" content="${safeTitle}">`,
     `    <meta property="og:description" content="${safeDesc}">`,
     `    <meta property="og:image" content="${safeImg}">`,
+    ...extraOgTags,
     `    <meta property="og:site_name" content="${safeSiteName}">`,
     `    <meta property="twitter:card" content="summary_large_image">`,
     `    <meta property="twitter:url" content="${safeUrl}">`,
@@ -101,6 +183,12 @@ export function buildHtmlWithMeta(baseHtml: string, meta: SeoMetaPayload): strin
     `    <meta property="twitter:image" content="${safeImg}">`,
   ].join('\n');
 
+  if (/<meta\s+name=["']viewport["'][^>]*>/i.test(stripped)) {
+    return stripped.replace(/(<meta\s+name=["']viewport["'][^>]*>)/i, `$1\n${metaBlock}`);
+  }
+  if (/<head[^>]*>/i.test(stripped)) {
+    return stripped.replace(/(<head[^>]*>)/i, `$1\n${metaBlock}`);
+  }
   if (/<\/head>/i.test(stripped)) {
     return stripped.replace(/<\/head>/i, `${metaBlock}\n  </head>`);
   }
@@ -115,16 +203,10 @@ export async function resolveRouteSeoMeta(
   prisma: PrismaClient,
   reqPath: string,
   origin: string,
-  options?: { isPreview?: boolean }
+  options?: { isPreview?: boolean; preloadedInvitation?: any }
 ): Promise<SeoMetaPayload> {
   const cleanPath = reqPath.split('?')[0] || '/';
-  let brandName = 'InviteHub';
-  try {
-    const branding = await getBrandingPolicy(prisma);
-    brandName = branding.brandName;
-  } catch {
-    // Use fallback when DB unavailable in static/unit contexts
-  }
+  const brandName = await resolveCachedBrandName(prisma);
   const defaultCopy = buildDefaultMetaCopy(brandName);
 
   // 1. Public guest invitations (/i/:slug, /invites/:slug)
@@ -144,29 +226,34 @@ export async function resolveRouteSeoMeta(
     }
 
     try {
-      const invitation = await prisma.invitation.findUnique({
-        where: { slug },
-        select: {
-          title: true,
-          slug: true,
-          status: true,
-          visibilityMode: true,
-          expiresAt: true,
-          deletedAt: true,
-          tagline: true,
-          welcomeMessage: true,
-          allowSearchIndexing: true,
-          customFieldsJson: true,
-          publishedTheme: { select: { previewImageUrl: true } },
-          draftTheme: { select: { previewImageUrl: true } },
-          mediaAssets: {
-            orderBy: { orderIndex: 'asc' },
-            take: 1,
-            select: { mediaAsset: { select: { cdnUrl: true } } },
+      const invitation =
+        options?.preloadedInvitation ??
+        (await prisma.invitation.findUnique({
+          where: { slug },
+          select: {
+            title: true,
+            slug: true,
+            status: true,
+            visibilityMode: true,
+            expiresAt: true,
+            deletedAt: true,
+            tagline: true,
+            welcomeMessage: true,
+            allowSearchIndexing: true,
+            customFieldsJson: true,
+            publishedTheme: { select: { previewImageUrl: true } },
+            draftTheme: { select: { previewImageUrl: true } },
+            mediaAssets: {
+              orderBy: { orderIndex: 'asc' },
+              take: 50,
+              select: {
+                slot: true,
+                mediaAsset: { select: { cdnUrl: true, mimeType: true, variantsJson: true } },
+              },
+            },
+            contentType: { select: { name: true } },
           },
-          contentType: { select: { name: true } },
-        },
-      });
+        }));
 
       const isPublicOpen =
         invitation &&
@@ -182,10 +269,11 @@ export async function resolveRouteSeoMeta(
           (typeof custom.share_image === 'string' && custom.share_image) ||
           (typeof custom.hero?.hero_photo === 'string' && custom.hero.hero_photo) ||
           (typeof custom.heroImageUrl === 'string' && custom.heroImageUrl) ||
-          invitation.mediaAssets[0]?.mediaAsset?.cdnUrl ||
+          invitation.mediaAssets?.[0]?.mediaAsset?.cdnUrl ||
           invitation.publishedTheme?.previewImageUrl ||
           invitation.draftTheme?.previewImageUrl;
 
+        const ogImage = resolveInvitationOgImage(rawImage, invitation.mediaAssets, origin);
         const occasionLabel = invitation.contentType?.name || 'Celebration';
         const fallbackDesc = `You are warmly invited to ${invitation.title} (${occasionLabel}). View event details & RSVP online.`;
 
@@ -200,7 +288,10 @@ export async function resolveRouteSeoMeta(
             fallbackDesc
           ),
           url: `${origin}/i/${encodeURIComponent(invitation.slug)}`,
-          imageUrl: sanitizeMetaImageUrl(rawImage, origin),
+          imageUrl: ogImage.imageUrl,
+          imageType: ogImage.imageType,
+          imageWidth: ogImage.imageWidth,
+          imageHeight: ogImage.imageHeight,
           ogType: 'article',
           robots: invitation.allowSearchIndexing ? 'index, follow' : 'noindex, nofollow',
           siteName: brandName,
