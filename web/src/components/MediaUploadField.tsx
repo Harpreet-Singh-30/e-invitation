@@ -47,6 +47,76 @@ export default function MediaUploadField({
         throw new Error(`File type ${file.type} is not allowed`);
       }
 
+      // Use signed direct upload for files > 4 MB (to bypass Vercel's 4.5 MB payload cap) or videos
+      const useSignedDirectUpload = file.size > 4 * 1024 * 1024 || type === 'media_video';
+
+      if (useSignedDirectUpload) {
+        const slot =
+          type === 'media_video' ? 'video' : type === 'media_audio' ? 'audio' : 'gallery';
+        const signRes = await api.post(`/api/host/invitations/${invitationId}/media/signed-upload`, {
+          filename: file.name,
+          mimeType: file.type || 'application/octet-stream',
+          fileSize: file.size,
+          slot,
+        });
+
+        const signData = signRes.data;
+        const putUrl: string = signData.uploadUrl;
+        const putHeaders: Record<string, string> = {
+          ...(signData.headers || {}),
+          'Content-Type': file.type || 'application/octet-stream',
+        };
+
+        // Upload binary directly (uses XMLHttpRequest so progress bar updates smoothly without sending API auth header to Supabase)
+        const putResult = await new Promise<any>((resolve, reject) => {
+          const xhr = new XMLHttpRequest();
+          xhr.open(signData.method || 'PUT', putUrl, true);
+          Object.entries(putHeaders).forEach(([k, v]) => xhr.setRequestHeader(k, v));
+          xhr.upload.onprogress = (evt) => {
+            if (evt.lengthComputable && evt.total > 0) {
+              setUploadProgress(Math.round((evt.loaded * 100) / evt.total));
+            }
+          };
+          xhr.onload = () => {
+            if (xhr.status >= 200 && xhr.status < 300) {
+              try {
+                resolve(xhr.responseText ? JSON.parse(xhr.responseText) : {});
+              } catch {
+                resolve({});
+              }
+            } else {
+              let msg = `Direct upload failed (${xhr.status})`;
+              try {
+                const parsed = JSON.parse(xhr.responseText);
+                msg = parsed?.message || parsed?.error || msg;
+              } catch {
+                // Keep default status message
+              }
+              reject(new Error(msg));
+            }
+          };
+          xhr.onerror = () => reject(new Error('Network error during direct file upload.'));
+          xhr.send(file);
+        });
+
+        if (signData.provider === 'supabase') {
+          const completeRes = await api.post(
+            `/api/host/invitations/${invitationId}/media/signed-upload/complete`,
+            { assetId: signData.assetId }
+          );
+          const completedAsset = completeRes.data?.asset;
+          onChange(completedAsset?.url || putResult?.url);
+        } else if (type === 'media_video' && signData.assetId) {
+          const finalUrl = await pollVideoStatus(signData.assetId);
+          onChange(finalUrl);
+        } else {
+          onChange(putResult?.url || signData.url);
+        }
+
+        setUploadProgress(100);
+        return;
+      }
+
       const formData = new FormData();
       formData.append('file', file);
       formData.append('fieldKey', field.key);
@@ -64,20 +134,19 @@ export default function MediaUploadField({
       });
 
       const uploadedAsset = response.data.asset;
-
-      // For videos, poll status if async processing
-      if (type === 'media_video' && uploadedAsset.id) {
-        const finalUrl = await pollVideoStatus(uploadedAsset.id);
-        onChange(finalUrl);
-      } else {
-        // For images and audio, use the URL directly
-        onChange(uploadedAsset.url || uploadedAsset.displayUrl || uploadedAsset.originalUrl);
-      }
+      onChange(uploadedAsset.url || uploadedAsset.displayUrl || uploadedAsset.originalUrl);
 
       setUploadProgress(100);
     } catch (err: any) {
       console.error('Upload error:', err);
-      setError(err.response?.data?.message || err.message || 'Upload failed');
+      const status = err.response?.status;
+      if (status === 413 && !err.response?.data?.message) {
+        setError(
+          'File exceeds the 4.5 MB serverless upload limit. Configure SUPABASE_URL & SUPABASE_SERVICE_ROLE_KEY for direct large-file uploads.'
+        );
+      } else {
+        setError(err.response?.data?.message || err.message || 'Upload failed');
+      }
     } finally {
       setUploading(false);
       if (fileInputRef.current) {

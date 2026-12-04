@@ -80,6 +80,7 @@ before(async () => {
   process.env.HOUSEHOLD_CODE_ENCRYPTION_KEY = ENC_KEY_V1;
   process.env.HOUSEHOLD_CODE_KEY_VERSION = '1';
   process.env.UPLOAD_DIR = tempUploadDir;
+  process.env.MAX_FILE_SIZE = String(10 * 1024 * 1024);
 
   const [envMod, jwtMod, mediaProcMod, quotaMod, prismaMod, appMod] = await Promise.all([
     import('../src/config/env'),
@@ -429,5 +430,59 @@ test('Media Pipeline: Signed video upload -> ffprobe ready status, corrupt video
   assert.equal(delRes.status, 200);
   assert.equal(fs.existsSync(mainVideoDiskPath), false, 'Primary video file must be deleted on removal');
   assert.equal(fs.existsSync(posterDiskPath), false, 'Poster variant file must be deleted on removal');
+});
+
+test('Media Pipeline: Signed direct upload supports ~8 MB MP3 audio and signed-upload/complete finalization', async () => {
+  // Synthetic 8 MB MP3 with valid ID3v2 header (exceeds Vercel 4.5 MB limit, within 10 MB MAX_FILE_SIZE)
+  const audioBuf = Buffer.alloc(8 * 1024 * 1024, 0);
+  Buffer.from('ID3\x03\x00\x00\x00\x00\x00\x00', 'binary').copy(audioBuf, 0);
+
+  const signRes = await fetch(`${baseUrl}/api/host/invitations/${invitationId}/media/signed-upload`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${hostToken}`,
+    },
+    body: JSON.stringify({
+      filename: 'wedding-song.mp3',
+      mimeType: 'audio/mpeg',
+      fileSize: audioBuf.length,
+      slot: 'audio',
+    }),
+  });
+  assert.equal(signRes.status, 201);
+  const signBody = (await signRes.json()) as any;
+  assert.equal(signBody.method, 'PUT');
+  assert.ok(signBody.uploadUrl);
+  assert.ok(signBody.assetId);
+
+  const putRes = await fetch(`${baseUrl}${signBody.uploadUrl}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'audio/mpeg' },
+    body: audioBuf,
+  });
+  assert.equal(putRes.status, 200);
+  const putBody = (await putRes.json()) as any;
+  assert.equal(putBody.status, 'ready');
+  assert.ok(putBody.url);
+
+  const completeRes = await fetch(`${baseUrl}/api/host/invitations/${invitationId}/media/signed-upload/complete`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${hostToken}`,
+    },
+    body: JSON.stringify({ assetId: signBody.assetId }),
+  });
+  assert.equal(completeRes.status, 200);
+  const completeBody = (await completeRes.json()) as any;
+  assert.equal(completeBody.asset.status, 'ready');
+  assert.equal(completeBody.asset.url, putBody.url);
+
+  // Clean up test audio attachment
+  await fetch(`${baseUrl}/api/host/invitations/${invitationId}/media/${signBody.attachmentId}`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${hostToken}` },
+  });
 });
 

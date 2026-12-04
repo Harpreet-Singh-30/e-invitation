@@ -1401,6 +1401,14 @@ router.post('/:id/media/signed-upload', requireAuth, async (req: Request, res: R
       folder: `invitations/${id}`,
     });
 
+    if (process.env.VERCEL && target.provider === 'local' && body.fileSize > 4 * 1024 * 1024) {
+      throw new MediaValidationError(
+        413,
+        'STORAGE_REQUIRED_FOR_LARGE_UPLOADS',
+        'Files larger than 4 MB on Vercel require Supabase Storage (SUPABASE_URL & SUPABASE_SERVICE_ROLE_KEY) configured for direct upload.'
+      );
+    }
+
     const attachment = await prisma.$transaction(async (tx) => {
       await tx.mediaAsset.create({
         data: {
@@ -1445,10 +1453,25 @@ router.post('/:id/media/signed-upload', requireAuth, async (req: Request, res: R
   }
 });
 
-/** Step 2 (app-signed storage mode): direct binary PUT upload using signed HMAC token, followed by async ffprobe/poster job. */
+/** Step 2 (app-signed storage mode): direct binary PUT upload using signed HMAC token, followed by async ffprobe/poster job for video. */
 router.put(
   '/:id/media/direct-upload',
-  express.raw({ type: ['video/mp4', 'video/webm', 'application/octet-stream'], limit: '60mb' }),
+  express.raw({
+    type: [
+      'video/mp4',
+      'video/webm',
+      'audio/mpeg',
+      'audio/mp3',
+      'audio/wav',
+      'audio/ogg',
+      'image/jpeg',
+      'image/png',
+      'image/webp',
+      'image/gif',
+      'application/octet-stream',
+    ],
+    limit: '60mb',
+  }),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const token = String(req.query.token || '');
@@ -1494,6 +1517,7 @@ router.put(
         maxBytes: claims.maxBytes,
       });
 
+      const isVideoUpload = claims.mimeType.startsWith('video/');
       const checksumSha256 = crypto.createHash('sha256').update(buf).digest('hex');
       await prisma.mediaAsset.update({
         where: { id: asset.id },
@@ -1501,10 +1525,20 @@ router.put(
           cdnUrl: stored.url,
           fileSize: buf.length,
           checksumSha256,
-          status: 'processing',
+          status: isVideoUpload ? 'processing' : 'ready',
           processingError: null,
         },
       });
+
+      if (!isVideoUpload) {
+        return res.status(200).json({
+          success: true,
+          assetId: asset.id,
+          status: 'ready',
+          url: stored.url,
+          statusUrl: `/api/host/invitations/${claims.invitationId}/media/${asset.id}/status`,
+        });
+      }
 
       const stem = path.basename(claims.filename, path.extname(claims.filename));
       void enqueueVideoProcessJob({
@@ -1532,6 +1566,55 @@ router.put(
     }
   }
 );
+
+/** Step 3 (direct-to-Supabase mode): finalize pending MediaAsset after browser PUTs binary directly to signed Supabase URL. */
+router.post('/:id/media/signed-upload/complete', requireAuth, async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const userId = req.user!.userId;
+    const { id } = req.params;
+    const { assetId } = z.object({ assetId: z.string().uuid() }).parse(req.body);
+
+    const attachment = await prisma.mediaAttachment.findFirst({
+      where: {
+        invitationId: id,
+        mediaAssetId: assetId,
+        invitation: { userId, deletedAt: null },
+      },
+      include: { mediaAsset: true },
+    });
+
+    if (!attachment) {
+      return res.status(404).json({ error: 'Media asset not found' });
+    }
+
+    const updated = await prisma.mediaAsset.update({
+      where: { id: attachment.mediaAsset.id },
+      data: {
+        status: 'ready',
+        processingError: null,
+      },
+    });
+
+    return res.json({
+      success: true,
+      asset: {
+        id: attachment.id,
+        mediaAssetId: updated.id,
+        url: updated.cdnUrl,
+        originalFilename: updated.originalFilename,
+        type: attachment.slot,
+        mimeType: updated.mimeType,
+        size: updated.fileSize,
+        status: updated.status,
+        variants: updated.variantsJson,
+        caption: attachment.caption,
+        uploadedAt: updated.createdAt,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+});
 
 /** Polling endpoint for editor to check async GIF/Video transcode & probe status (`processing` | `ready` | `failed`). */
 router.get('/:id/media/:assetId/status', requireAuth, async (req: Request, res: Response, next: NextFunction) => {
