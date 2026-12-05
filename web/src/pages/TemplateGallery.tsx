@@ -1027,11 +1027,22 @@ export default function TemplateGallery() {
                   <span className="text-base">{filter.icon}</span>
                   <span className="font-medium text-xs sm:text-sm">{filter.name}</span>
                   <span
-                    className={`text-xs ${
+                    className={`inline-flex items-center text-xs ${
                       isActive ? 'text-amber-200 font-bold' : 'text-slate-500'
                     }`}
                   >
-                    {isLoading ? '(...)' : `(${count})`}
+                    {isLoading ? (
+                      <span
+                        aria-label="Loading count"
+                        className={`inline-block w-3 h-3 rounded-full border-[1.5px] animate-spin ${
+                          isActive
+                            ? 'border-amber-200 border-t-transparent'
+                            : 'border-amber-500/70 border-t-transparent'
+                        }`}
+                      />
+                    ) : (
+                      `(${count})`
+                    )}
                   </span>
                 </button>
               );
