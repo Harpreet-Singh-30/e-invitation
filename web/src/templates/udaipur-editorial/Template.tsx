@@ -356,7 +356,7 @@ export default function UdaipurEditorialTemplate({ data }: { data: TemplateData 
                       {s.familyMembers.map((m, i) => (
                         <div key={m.id || i} className="bg-[var(--ue-surface)] border border-[var(--ue-border)] p-4 flex items-center gap-4">
                           {s.isNonEmpty(m.photo) && (
-                            <img src={m.photo} alt={m.name} className="w-16 h-20 object-cover border border-[var(--ue-border)]" />
+                            <img src={m.photo} alt={m.name} className="w-16 h-20 object-cover border border-[var(--ue-border)]" style={{ objectPosition: s.getImagePosition(`family.family_members.${i}.photo`, m.photo, '50% 20%') }} />
                           )}
                           <div>
                             <p className="ue-mono text-[9px] tracking-[0.2em] uppercase text-[var(--ue-accent)]">{m.side}</p>
@@ -413,7 +413,7 @@ export default function UdaipurEditorialTemplate({ data }: { data: TemplateData 
                         >
                           <div className={`md:col-span-5 ${idx % 2 === 1 ? 'md:order-2' : ''} overflow-hidden bg-[var(--ue-bg-alt)]`}>
                             {s.isNonEmpty(m.photo) && (
-                              <img src={m.photo} alt={m.label || 'Milestone'} className="w-full h-64 md:h-full object-cover" />
+                              <img src={m.photo} alt={m.label || 'Milestone'} className="w-full h-64 md:h-full object-cover" style={{ objectPosition: s.getImagePosition(`story.milestones.${idx}.photo`, m.photo, '50% 25%') }} />
                             )}
                           </div>
                           <div className="md:col-span-7 p-8 sm:p-10 flex flex-col justify-center">
@@ -530,7 +530,7 @@ export default function UdaipurEditorialTemplate({ data }: { data: TemplateData 
                           </div>
 
                           <div className="lg:col-span-6 relative min-h-[340px] bg-[var(--ue-bg-alt)] overflow-hidden">
-                            <img src={posterSrc} alt={ev.name || ev.title} className="w-full h-full object-cover" />
+                            <img src={posterSrc} alt={ev.name || ev.title} className="w-full h-full object-cover" style={{ objectPosition: s.getImagePosition(`events.${i}.event_poster_image`, posterSrc, '50% 25%') }} />
                           </div>
                         </motion.article>
                       );

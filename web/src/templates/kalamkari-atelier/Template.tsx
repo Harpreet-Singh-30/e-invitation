@@ -235,7 +235,7 @@ export default function KalamkariAtelierTemplate({ data }: { data: TemplateData 
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 mb-6">
                       {s.familyMembers.map((m, i) => (
                         <div key={m.id || i} className="bg-[var(--ka-surface)] border border-[var(--ka-border)] rounded-2xl p-5 text-center">
-                          {s.isNonEmpty(m.photo) && <img src={m.photo} alt={m.name} className="w-20 h-20 rounded-full object-cover mx-auto mb-3 border-2 border-[var(--ka-lotus)]" />}
+                          {s.isNonEmpty(m.photo) && <img src={m.photo} alt={m.name} className="w-20 h-20 rounded-full object-cover mx-auto mb-3 border-2 border-[var(--ka-lotus)]" style={{ objectPosition: s.getImagePosition(`family.family_members.${i}.photo`, m.photo, '50% 20%') }} />}
                           <div className="ka-serif text-xl font-bold text-[var(--ka-indigo)]">{m.name}</div>
                           <div className="text-xs text-[var(--ka-muted)]">{m.relation}</div>
                         </div>
@@ -266,7 +266,7 @@ export default function KalamkariAtelierTemplate({ data }: { data: TemplateData 
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                       {s.milestones.map((m, i) => (
                         <div key={m.id || i} className="bg-[var(--ka-surface)] border border-[var(--ka-border)] rounded-2xl overflow-hidden">
-                          {s.isNonEmpty(m.photo) && <img src={m.photo} alt={m.label || 'Milestone'} className="w-full h-44 object-cover" />}
+                          {s.isNonEmpty(m.photo) && <img src={m.photo} alt={m.label || 'Milestone'} className="w-full h-44 object-cover" style={{ objectPosition: s.getImagePosition(`story.milestones.${i}.photo`, m.photo, '50% 25%') }} />}
                           <div className="p-5">
                             <p className="text-[11px] font-bold uppercase text-[var(--ka-terracotta)]">{m.date}</p>
                             <h3 className="ka-serif text-2xl font-bold text-[var(--ka-indigo)] my-1">{m.label}</h3>
@@ -302,7 +302,7 @@ export default function KalamkariAtelierTemplate({ data }: { data: TemplateData 
                       return (
                         <motion.article key={ev.id || i} className="bg-[var(--ka-surface)] border-2 border-[var(--ka-border)] rounded-2xl overflow-hidden flex flex-col justify-between relative shadow-md" {...ATELIER_REVEAL}>
                           <div className="h-52 overflow-hidden">
-                            <img src={posterSrc} alt={ev.name || ev.title} className="w-full h-full object-cover" />
+                            <img src={posterSrc} alt={ev.name || ev.title} className="w-full h-full object-cover" style={{ objectPosition: s.getImagePosition(`events.${i}.event_poster_image`, posterSrc, '50% 25%') }} />
                           </div>
                           <div className="p-6 space-y-3 flex-1 flex flex-col justify-between">
                             <div>

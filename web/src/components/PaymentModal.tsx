@@ -162,9 +162,9 @@ export default function PaymentModal({
     const cleaned = couponInput.trim().toUpperCase();
     if (!cleaned || loadingQuote) return;
     setCouponBusyAction('apply');
-    setActiveCouponCode(cleaned);
     try {
       await fetchAuthoritativeQuote(cleaned);
+      setActiveCouponCode(cleaned);
     } finally {
       setCouponBusyAction(null);
     }
@@ -550,7 +550,7 @@ export default function PaymentModal({
                       placeholder="Promo / Coupon code (optional)"
                       className="flex-1 min-w-0 px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white placeholder-slate-500 font-mono focus:outline-none focus:ring-1 focus:ring-amber-500"
                     />
-                    {activeCouponCode ? (
+                    {activeCouponCode && couponBusyAction !== 'apply' ? (
                       <button
                         type="button"
                         onClick={handleClearCoupon}

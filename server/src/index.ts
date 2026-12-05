@@ -404,7 +404,8 @@ export function createApp(
       });
       res.setHeader('X-Robots-Tag', meta.robots);
       if (!isPreview && res.locals.isPublicOpenInvitation && !req.query.guest) {
-        res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=30, stale-while-revalidate=120');
+        res.removeHeader('Vary');
+        res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=300, stale-while-revalidate=86400');
       } else {
         res.setHeader('Vary', 'User-Agent');
       }
@@ -434,7 +435,8 @@ export function createApp(
           if (htmlText) {
             res.setHeader('X-Robots-Tag', meta.robots);
             if (!isPreview && res.locals.isPublicOpenInvitation && !req.query.guest) {
-              res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=30, stale-while-revalidate=120');
+              res.removeHeader('Vary');
+              res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=300, stale-while-revalidate=86400');
             } else {
               res.setHeader('Vary', 'User-Agent');
             }

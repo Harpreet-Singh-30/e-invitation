@@ -780,6 +780,7 @@ export default function RoyalJaipurTemplate({ data }: { data: TemplateData }) {
                           src={isNonEmpty(m.photo) ? m.photo : fallbackSvgUri(m.name)}
                           alt={m.name}
                           className="w-full h-full rounded-full object-cover border-2 border-[var(--rj-surface)]"
+                          style={{ objectPosition: getRjImagePos(`family.family_members.${idx}.photo`, m.photo, '50% 20%') }}
                           onError={(e) => { (e.currentTarget as HTMLImageElement).src = fallbackSvgUri(m.name); }}
                         />
                       </div>
@@ -826,6 +827,7 @@ export default function RoyalJaipurTemplate({ data }: { data: TemplateData }) {
                               src={m.photo}
                               alt={m.label || 'Milestone'}
                               className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                              style={{ objectPosition: getRjImagePos(`story.milestones.${i}.photo`, m.photo, '50% 25%') }}
                               onError={(e) => { (e.currentTarget as HTMLImageElement).src = fallbackSvgUri(m.label || 'Milestone'); }}
                             />
                           </div>

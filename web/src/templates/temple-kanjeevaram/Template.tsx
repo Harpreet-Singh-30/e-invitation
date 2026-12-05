@@ -266,7 +266,7 @@ export default function TempleKanjeevaramTemplate({ data }: { data: TemplateData
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 mb-6">
                       {s.familyMembers.map((m, i) => (
                         <div key={m.id || i} className="bg-[var(--tk-surface)] border border-[var(--tk-border)] rounded-xl p-5 text-center">
-                          {s.isNonEmpty(m.photo) && <img src={m.photo} alt={m.name} className="w-20 h-20 rounded-full object-cover mx-auto mb-3 border-2 border-[var(--tk-zari)]" />}
+                          {s.isNonEmpty(m.photo) && <img src={m.photo} alt={m.name} className="w-20 h-20 rounded-full object-cover mx-auto mb-3 border-2 border-[var(--tk-zari)]" style={{ objectPosition: s.getImagePosition(`family.family_members.${i}.photo`, m.photo, '50% 20%') }} />}
                           <div className="tk-serif text-xl text-[var(--tk-primary)] font-semibold">{m.name}</div>
                           <div className="text-xs text-[var(--tk-muted)]">{m.relation}</div>
                         </div>
@@ -300,7 +300,7 @@ export default function TempleKanjeevaramTemplate({ data }: { data: TemplateData
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                       {s.milestones.map((m, i) => (
                         <div key={m.id || i} className="bg-[var(--tk-surface)] border border-[var(--tk-border)] rounded-2xl overflow-hidden shadow-sm">
-                          {s.isNonEmpty(m.photo) && <img src={m.photo} alt={m.label || 'Milestone'} className="w-full h-44 object-cover" />}
+                          {s.isNonEmpty(m.photo) && <img src={m.photo} alt={m.label || 'Milestone'} className="w-full h-44 object-cover" style={{ objectPosition: s.getImagePosition(`story.milestones.${i}.photo`, m.photo, '50% 25%') }} />}
                           <div className="p-5">
                             <p className="tk-cinzel text-[10px] tracking-[0.18em] uppercase text-[var(--tk-zari)]">{m.date}</p>
                             <h3 className="tk-serif text-2xl text-[var(--tk-primary)] my-1">{m.label}</h3>
@@ -343,7 +343,7 @@ export default function TempleKanjeevaramTemplate({ data }: { data: TemplateData
                         <motion.article key={ev.id || i} className="relative bg-[var(--tk-surface)] border border-[var(--tk-border)] rounded-2xl overflow-hidden shadow-md grid grid-cols-1 sm:grid-cols-12" {...SANCTUARY_REVEAL}>
                           <span className="absolute -left-[33px] sm:-left-[49px] top-7 w-4 h-4 rounded-full bg-[var(--tk-zari)] border-4 border-[var(--tk-bg-alt)]" aria-hidden="true" />
                           <div className="sm:col-span-4 min-h-[200px]">
-                            <img src={posterSrc} alt={ev.name || ev.title} className="w-full h-full object-cover" />
+                            <img src={posterSrc} alt={ev.name || ev.title} className="w-full h-full object-cover" style={{ objectPosition: s.getImagePosition(`events.${i}.event_poster_image`, posterSrc, '50% 25%') }} />
                           </div>
                           <div className="sm:col-span-8 p-6 space-y-3">
                             <p className="tk-cinzel text-[10px] tracking-[0.2em] uppercase text-[var(--tk-zari)]">

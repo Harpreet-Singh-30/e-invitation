@@ -336,7 +336,7 @@ export default function BhangraMelaTemplate({ data }: { data: TemplateData }) {
                       {s.familyMembers.map((m, idx) => (
                         <div key={m.id || idx} className="bg-white rounded-2xl p-5 border-2 border-[var(--bm-accent)]/40 text-center shadow-sm">
                           {s.isNonEmpty(m.photo) && (
-                            <img src={m.photo} alt={m.name} className="w-20 h-20 rounded-full object-cover mx-auto mb-3 border-4 border-[var(--bm-accent)]" />
+                            <img src={m.photo} alt={m.name} className="w-20 h-20 rounded-full object-cover mx-auto mb-3 border-4 border-[var(--bm-accent)]" style={{ objectPosition: s.getImagePosition(`family.family_members.${idx}.photo`, m.photo, '50% 20%') }} />
                           )}
                           <h4 className="bm-serif text-xl font-bold text-[var(--bm-primary)]">{m.name}</h4>
                           <p className="text-xs text-[var(--bm-muted)]">{m.relation}</p>
@@ -382,7 +382,7 @@ export default function BhangraMelaTemplate({ data }: { data: TemplateData }) {
                           }`}
                         >
                           {s.isNonEmpty(m.photo) && (
-                            <img src={m.photo} alt={m.label || 'Milestone'} className="w-full h-48 object-cover rounded-xl mb-3" />
+                            <img src={m.photo} alt={m.label || 'Milestone'} className="w-full h-48 object-cover rounded-xl mb-3" style={{ objectPosition: s.getImagePosition(`story.milestones.${idx}.photo`, m.photo, '50% 25%') }} />
                           )}
                           <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--bm-accent)]">{m.date}</p>
                           <h3 className="bm-serif text-xl font-bold text-[var(--bm-primary)]">{m.label}</h3>
@@ -425,7 +425,7 @@ export default function BhangraMelaTemplate({ data }: { data: TemplateData }) {
                       return (
                         <motion.article key={ev.id || i} className="bm-ticket overflow-hidden grid grid-cols-1 md:grid-cols-12" {...MELA_BOUNCE}>
                           <div className="md:col-span-5 relative min-h-[260px]">
-                            <img src={posterSrc} alt={ev.name || ev.title} className="w-full h-full object-cover" />
+                            <img src={posterSrc} alt={ev.name || ev.title} className="w-full h-full object-cover" style={{ objectPosition: s.getImagePosition(`events.${i}.event_poster_image`, posterSrc, '50% 25%') }} />
                             <span className="absolute top-3 left-3 px-3 py-1 rounded-full bg-[var(--bm-primary)] text-white text-[10px] font-bold uppercase tracking-widest">
                               PASS #0{i + 1}
                             </span>
