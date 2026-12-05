@@ -749,10 +749,12 @@ export default function TemplateGallery() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [dbTemplates, setDbTemplates] = useState<Template[]>([]);
   const [dbLoaded, setDbLoaded] = useState(false);
+  const [apiFailed, setApiFailed] = useState(false);
   const [pendingTitle] = useState(sessionStorage.getItem('invitationTitle') || '');
+  const isLoading = !dbLoaded && !apiFailed;
 
   useEffect(() => {
-    // Dynamically fetch all active themes from the backend database
+    // Dynamically fetch only enabled/available themes from the backend database
     api.get('/api/public/themes')
       .then((res) => {
         if (res.data?.themes && Array.isArray(res.data.themes)) {
@@ -776,10 +778,13 @@ export default function TemplateGallery() {
           }));
           setDbTemplates(mapped);
           setDbLoaded(true);
+        } else {
+          setApiFailed(true);
         }
       })
       .catch((err) => {
         console.warn('Using local fallback templates:', err.message);
+        setApiFailed(true);
       });
   }, []);
 
@@ -790,17 +795,20 @@ export default function TemplateGallery() {
     }
   }, [searchParams]);
 
-  // Authoritatively show DB-published themes once loaded so unpublished/hidden templates never appear;
-  // enrich with local metadata if present, and only use static fallback when API is unreachable.
+  // Authoritatively show DB-published themes once loaded so unpublished/hidden templates never appear or flash;
+  // enrich with local metadata if present, and only use static fallback if the API fails.
   const allTemplates = (() => {
-    const staticBySlug = new Map<string, Template>(AVAILABLE_TEMPLATES.map((t) => [t.slug, t]));
     if (dbLoaded) {
+      const staticBySlug = new Map<string, Template>(AVAILABLE_TEMPLATES.map((t) => [t.slug, t]));
       return dbTemplates.map((t) => {
         const fallbackMeta = staticBySlug.get(t.slug);
         return fallbackMeta ? { ...fallbackMeta, ...t } : t;
       });
     }
-    return AVAILABLE_TEMPLATES;
+    if (apiFailed) {
+      return AVAILABLE_TEMPLATES;
+    }
+    return [];
   })();
 
   const handleUseTemplate = (template: Template) => {
@@ -1023,7 +1031,7 @@ export default function TemplateGallery() {
                       isActive ? 'text-amber-200 font-bold' : 'text-slate-500'
                     }`}
                   >
-                    ({count})
+                    {isLoading ? '(...)' : `(${count})`}
                   </span>
                 </button>
               );
@@ -1034,7 +1042,31 @@ export default function TemplateGallery() {
 
       {/* Templates Grid */}
       <div className="max-w-7xl mx-auto px-4 py-10">
-        {filteredTemplates.length > 0 ? (
+        {isLoading ? (
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-7" aria-busy="true" aria-label="Loading enabled templates">
+            {Array.from({ length: 6 }).map((_, idx) => (
+              <div
+                key={idx}
+                className="bg-white/80 rounded-2xl border border-amber-200/70 overflow-hidden animate-pulse"
+              >
+                <div className="h-64 bg-amber-100/60" />
+                <div className="p-5 space-y-3">
+                  <div className="flex justify-between">
+                    <div className="h-4 w-20 bg-amber-100 rounded" />
+                    <div className="h-4 w-12 bg-amber-100 rounded" />
+                  </div>
+                  <div className="h-5 w-3/4 bg-slate-200 rounded" />
+                  <div className="h-3 w-full bg-slate-100 rounded" />
+                  <div className="h-3 w-2/3 bg-slate-100 rounded" />
+                  <div className="flex gap-2.5 pt-3 border-t border-amber-100">
+                    <div className="h-9 flex-1 bg-amber-50 rounded-xl" />
+                    <div className="h-9 flex-1 bg-amber-200/70 rounded-xl" />
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : filteredTemplates.length > 0 ? (
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-7">
             {filteredTemplates.map((template) => (
               <div

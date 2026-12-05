@@ -884,6 +884,7 @@ router.get('/themes', async (req: Request, res: Response, next: NextFunction) =>
       };
     });
 
+    res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=30, stale-while-revalidate=120');
     res.json({
       success: true,
       themes: mappedThemes,
