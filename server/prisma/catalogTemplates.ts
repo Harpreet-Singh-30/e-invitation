@@ -10,6 +10,9 @@ export interface CatalogTemplateSeed {
   promoDiscountType: 'NONE' | 'FIXED_AMOUNT' | 'PERCENTAGE';
   promoDiscountValue: number;
   isFeatured: boolean;
+  availability?: 'AVAILABLE' | 'HIDDEN';
+  designTokens?: Record<string, string>;
+  typography?: Record<string, string>;
 }
 
 export const CATALOG_TEMPLATES: CatalogTemplateSeed[] = [
@@ -198,28 +201,31 @@ export const CATALOG_TEMPLATES: CatalogTemplateSeed[] = [
   {
     "id": "ba5fb147-fc1d-401d-a6a4-6728d0891651",
     "slug": "golden-milestone",
-    "name": "Golden Milestone Soir\u00e9e",
+    "name": "Golden Rooftop Soirée (Youngster 18–29 Yrs)",
     "componentKey": "GoldenMilestoneTemplate",
     "category": "birthday",
-    "description": "Glamorous milestone birthday celebration with obsidian velvet, champagne gold foil, toast countdown, and party line-up",
+    "description": "Glamorous velvet-and-gold cocktail rooftop birthday suite for ages 18–29 with champagne sparklers, vinyl after-party & wish candles",
     "inrPriceMinor": 39900,
     "usdPriceMinor": 900,
     "promoDiscountType": "NONE",
     "promoDiscountValue": 0,
-    "isFeatured": false
+    "isFeatured": true,
+    "designTokens": { "primary": "#1d152b", "secondary": "#f97316", "accent": "#f5c451", "background": "#120d1b", "surface": "#1e162e", "text": "#fffaf0" },
+    "typography": { "heading": "Cinzel", "body": "Plus Jakarta Sans" }
   },
   {
     "id": "5f3636f4-f824-574a-9b0b-e74a56a443f4",
     "slug": "birthday-joy",
-    "name": "Golden Milestone Soir\u00e9e",
+    "name": "Golden Rooftop Soirée (Legacy)",
     "componentKey": "GoldenMilestoneTemplate",
     "category": "birthday",
-    "description": "Glamorous milestone birthday celebration with obsidian velvet, champagne gold foil, toast countdown, and party line-up",
+    "description": "Legacy birthday alias redirecting to Golden Rooftop Soirée",
     "inrPriceMinor": 59900,
     "usdPriceMinor": 1500,
     "promoDiscountType": "NONE",
     "promoDiscountValue": 0,
-    "isFeatured": false
+    "isFeatured": false,
+    "availability": "HIDDEN"
   },
   {
     "id": "f31e8407-c6b5-54d3-b93a-4f866220c2ca",
@@ -315,54 +321,110 @@ export const CATALOG_TEMPLATES: CatalogTemplateSeed[] = [
   {
     "id": "761dcdca-0d36-5845-a6b9-c860bd79ff7e",
     "slug": "retro-synth-arcade",
-    "name": "Retro Synthwave Arcade",
+    "name": "Neon Synthwave Arcade (Teens 13–17 Yrs)",
     "componentKey": "RetroSynthArcadeTemplate",
     "category": "birthday",
-    "description": "80s Cyber Neon & Synthwave Arcade Party with pixel beats and retro cocktails",
+    "description": "Electric Y2K cyber-neon teen birthday invite for ages 13–17 with pixel typography, arcade co-op, pizza lounge & glow DJ",
     "inrPriceMinor": 39900,
     "usdPriceMinor": 900,
     "promoDiscountType": "NONE",
     "promoDiscountValue": 0,
-    "isFeatured": false
+    "isFeatured": false,
+    "designTokens": { "primary": "#140832", "secondary": "#4cc9f0", "accent": "#f72585", "background": "#090318", "surface": "#12092c", "text": "#f8fafc" },
+    "typography": { "heading": "Press Start 2P", "body": "Outfit" }
   },
   {
     "id": "e9bf8a3b-8893-595f-983b-459343cddfc4",
     "slug": "enchanted-storybook-birthday",
-    "name": "Enchanted Storybook Garden",
+    "name": "Storybook Fairy & Wonder (Kids 3–6 Yrs)",
     "componentKey": "EnchantedStorybookBirthdayTemplate",
     "category": "birthday",
-    "description": "Whimsical fairy tale garden celebration with stardust lights, butterflies, and high tea",
+    "description": "Whimsical backyard garden birthday for ages 3–6 featuring magic puppet theatre, treasure hunt, fairy butterflies & sprinkle cake",
     "inrPriceMinor": 59900,
     "usdPriceMinor": 1500,
     "promoDiscountType": "NONE",
     "promoDiscountValue": 0,
-    "isFeatured": false
+    "isFeatured": false,
+    "designTokens": { "primary": "#271342", "secondary": "#c084fc", "accent": "#f472b6", "background": "#190c29", "surface": "#281444", "text": "#fdf4ff" },
+    "typography": { "heading": "Playfair Display", "body": "Cormorant Garamond" }
   },
   {
     "id": "d1998e94-7d57-5b43-aefd-cda8b857fb07",
     "slug": "safari-wild-one",
-    "name": "Safari Little Explorer",
+    "name": "Wild One Safari (1st Birthday)",
     "componentKey": "SafariWildOneTemplate",
     "category": "birthday",
-    "description": "Wild safari explorer 1st birthday adventure with khaki textures, sunburst tones, and jungle games",
+    "description": "Sunlit 1st birthday keepsake for your little explorer's smash cake, jungle games, plush lion cub & family celebration",
     "inrPriceMinor": 39900,
     "usdPriceMinor": 900,
     "promoDiscountType": "NONE",
     "promoDiscountValue": 0,
-    "isFeatured": false
+    "isFeatured": true,
+    "designTokens": { "primary": "#28331f", "secondary": "#f4a261", "accent": "#e9c46a", "background": "#1c2416", "surface": "#26311e", "text": "#fefae0" },
+    "typography": { "heading": "Outfit", "body": "Outfit" }
   },
   {
     "id": "f7718b7e-c0e2-53d5-98cf-1af65f1ba649",
     "slug": "vintage-distillery-milestone",
-    "name": "Aged to Perfection",
+    "name": "Oak & Amber Supper Club (Adults 30–55 Yrs)",
     "componentKey": "VintageDistilleryMilestoneTemplate",
     "category": "birthday",
-    "description": "Distillery oak, amber bourbon, and leather gentleman milestone celebration",
+    "description": "Warm walnut supper club & tasting lounge birthday suite crafted for 30th, 40th & 50th adult milestones with vinyl jazz & dinner",
     "inrPriceMinor": 39900,
     "usdPriceMinor": 900,
     "promoDiscountType": "NONE",
     "promoDiscountValue": 0,
-    "isFeatured": false
+    "isFeatured": false,
+    "designTokens": { "primary": "#2c190f", "secondary": "#c26d2d", "accent": "#e89b3c", "background": "#1d110a", "surface": "#2c190f", "text": "#fef3c7" },
+    "typography": { "heading": "Cinzel", "body": "Cormorant Garamond" }
+  },
+  {
+    "id": "b1700006-1111-4222-8333-000000000006",
+    "slug": "toddler-cloud-bounce",
+    "name": "Cloud Carousel & Balloons (Toddler 2–3 Yrs)",
+    "componentKey": "ToddlerCloudBounceTemplate",
+    "category": "birthday",
+    "description": "Joyful 2nd & 3rd toddler birthday suite with pastel balloons, carousel bounce castle, bubble show & morning nap-friendly schedule",
+    "inrPriceMinor": 39900,
+    "usdPriceMinor": 900,
+    "promoDiscountType": "NONE",
+    "promoDiscountValue": 0,
+    "isFeatured": false,
+    "availability": "AVAILABLE",
+    "designTokens": { "primary": "#1d3e53", "secondary": "#fdba74", "accent": "#7dd3fc", "background": "#13293d", "surface": "#1d3e53", "text": "#fffbf5" },
+    "typography": { "heading": "Outfit", "body": "Outfit" }
+  },
+  {
+    "id": "b1700007-1111-4222-8333-000000000007",
+    "slug": "cosmic-quest-kids",
+    "name": "Cosmic Quest & Gaming Lab (Kids 8–11 Yrs)",
+    "componentKey": "CosmicQuestKidsTemplate",
+    "category": "birthday",
+    "description": "Action-packed galactic & gaming birthday suite for ages 8–11 with neon planet lanterns, slime lab, laser tag & cosmic cake",
+    "inrPriceMinor": 39900,
+    "usdPriceMinor": 900,
+    "promoDiscountType": "NONE",
+    "promoDiscountValue": 0,
+    "isFeatured": false,
+    "availability": "AVAILABLE",
+    "designTokens": { "primary": "#111b3d", "secondary": "#a3e635", "accent": "#22d3ee", "background": "#070e24", "surface": "#111b3d", "text": "#f8fafc" },
+    "typography": { "heading": "Outfit", "body": "Outfit" }
+  },
+  {
+    "id": "b1700008-1111-4222-8333-000000000008",
+    "slug": "emerald-heirloom-jubilee",
+    "name": "Warm Heritage Golden Years (Seniors 60+ Yrs)",
+    "componentKey": "EmeraldHeirloomJubileeTemplate",
+    "category": "birthday",
+    "description": "Respectful multi-generational family blessing & golden years tea celebration for elders 60+ with marigold courtyard decor, prayer tribute & feast",
+    "inrPriceMinor": 59900,
+    "usdPriceMinor": 1500,
+    "promoDiscountType": "NONE",
+    "promoDiscountValue": 0,
+    "isFeatured": true,
+    "availability": "AVAILABLE",
+    "designTokens": { "primary": "#123d2d", "secondary": "#f3d89b", "accent": "#e5b85b", "background": "#0b291e", "surface": "#123d2d", "text": "#fdfbf4" },
+    "typography": { "heading": "Cinzel", "body": "Cormorant Garamond" }
   },
   {
     "id": "280a0924-d44c-572a-b4f8-f3ea58a26527",

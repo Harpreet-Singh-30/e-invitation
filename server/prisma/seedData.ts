@@ -478,8 +478,10 @@ export async function seedPlatform(
       update: {
         name: tpl.name,
         description: tpl.description,
-        availability: TemplateAvailability.AVAILABLE,
         isFeatured: tpl.isFeatured,
+        ...(tpl.availability === 'HIDDEN' ? { availability: TemplateAvailability.HIDDEN } : {}),
+        ...(tpl.designTokens ? { designTokensJson: tpl.designTokens as any } : {}),
+        ...(tpl.typography ? { typographyJson: tpl.typography as any } : {}),
         ...(occSample ? { sampleContentJson: occSample as any } : {}),
       },
       create: {
@@ -492,8 +494,10 @@ export async function seedPlatform(
         primaryContentTypeId: contentTypeId,
         previewImageUrl: `/themes/${tpl.slug}-preview.jpg`,
         features: ['animated_gate', 'countdown', 'rsvp_form', 'gallery', 'events_schedule'],
-        availability: TemplateAvailability.AVAILABLE,
+        availability: (tpl.availability as TemplateAvailability) || TemplateAvailability.AVAILABLE,
         isFeatured: tpl.isFeatured,
+        ...(tpl.designTokens ? { designTokensJson: tpl.designTokens as any } : {}),
+        ...(tpl.typography ? { typographyJson: tpl.typography as any } : {}),
         ...(occSample ? { sampleContentJson: occSample as any } : {}),
       },
     });

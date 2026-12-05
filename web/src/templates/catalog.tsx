@@ -1,7 +1,7 @@
 import { createThemedTemplate, type ThemedTemplateConfig } from './common/OccasionTemplateFactory';
 
 /* ==========================================================================
-   1. BIRTHDAY TEMPLATES (4 New)
+   1. BIRTHDAY TEMPLATES (Age-Stage Curated Suite: 1st Birthday -> 60+ Yrs)
    ========================================================================== */
 
 export const retroSynthArcadeConfig: ThemedTemplateConfig = {
@@ -12,8 +12,8 @@ export const retroSynthArcadeConfig: ThemedTemplateConfig = {
   particleMood: 'synth_grid',
   musicalScale: 'groovy',
   category: 'birthday',
-  themeName: 'Retro Synthwave Arcade',
-  badgeText: '80s Arcade & Level Up Party',
+  themeName: 'Neon Synthwave Arcade (Teens 13–17 Yrs)',
+  badgeText: 'Teen Arcade & Glow Bash • Ages 13–17',
   badgeEmoji: '🕹️',
   colors: {
     bg: '#0c071e',
@@ -35,9 +35,9 @@ export const retroSynthArcadeConfig: ThemedTemplateConfig = {
     body: "'Outfit', sans-serif",
   },
   seal: {
-    eyebrow: 'Insert Coin • Press Start',
-    title: 'Level Up Celebration',
-    subtitle: 'High Scores, Pixel Beats & Retro Cocktails',
+    eyebrow: 'Teen Arcade Night • Ages 13–17',
+    title: 'Player One Ready',
+    subtitle: 'Arcade Co-Op, Boba Bar & Neon Glow Beats',
     actionText: 'Start Game',
     iconSvg: (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-8 h-8">
@@ -55,9 +55,9 @@ export const retroSynthArcadeConfig: ThemedTemplateConfig = {
   closingSub: 'Powered by 80s nostalgia & endless pixel fun',
   defaultData: {
     groom: 'Rohan',
-    bride: 'Level 25',
-    tagline: 'Leveling up to quarter-century greatness with 80s arcade vibes',
-    message: 'Grab your joystick and get ready for a night of retro arcade classics, vaporwave cocktails, and neon nostalgia!',
+    bride: 'Sweet 16',
+    tagline: 'Leveling up to Sweet 16 with neon cabinets, boba & midnight glow beats',
+    message: 'Grab your squad for unlimited arcade tokens, glowing sneakers, brick-oven pizza, and midnight synthwave DJ drops!',
     events: [
       {
         key: 'arcade-tournament',
@@ -89,8 +89,8 @@ export const enchantedStorybookBirthdayConfig: ThemedTemplateConfig = {
   particleMood: 'confetti_spark',
   musicalScale: 'lullaby',
   category: 'birthday',
-  themeName: 'Enchanted Storybook Garden',
-  badgeText: 'Fairy Tale Garden Celebration',
+  themeName: 'Storybook Fairy & Wonder (Kids 3–6 Yrs)',
+  badgeText: 'Enchanted Garden • Kids 3–6 Yrs',
   badgeEmoji: '🦋',
   colors: {
     bg: '#1b0d2a',
@@ -112,9 +112,9 @@ export const enchantedStorybookBirthdayConfig: ThemedTemplateConfig = {
     body: "'Cormorant Garamond', serif",
   },
   seal: {
-    eyebrow: 'Once Upon A Time • Chapter 16',
-    title: 'An Enchanted Soirée',
-    subtitle: 'Where Magic Meets Childhood Dreams',
+    eyebrow: 'Storybook Wonder • Kids 3–6 Yrs',
+    title: 'An Enchanted Garden Party',
+    subtitle: 'Puppets, Paper Butterflies & Fairy Sprinkle Cake',
     actionText: 'Open Story',
     iconSvg: (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="w-8 h-8">
@@ -132,9 +132,9 @@ export const enchantedStorybookBirthdayConfig: ThemedTemplateConfig = {
   closingSub: 'Wrapped in stardust and endless garden blooms',
   defaultData: {
     groom: 'Ananya',
-    bride: 'Sweet 16',
-    tagline: 'Stepping into a magical chapter filled with fairy lights and butterflies',
-    message: 'You are cordially summoned to an enchanted evening beneath weeping willows, glowing lanterns, and floral high tea.',
+    bride: 'Turning 5',
+    tagline: 'Twirling into Age 5 with paper butterflies, puppet magic & pastel sprinkle cake',
+    message: 'Come dressed in wings, capes, or pastel party best for treasure hunts, story circles, mini cupcakes & bubble wands.',
     events: [
       {
         key: 'high-tea',
@@ -166,8 +166,8 @@ export const safariWildOneConfig: ThemedTemplateConfig = {
   particleMood: 'lantern_leaves',
   musicalScale: 'celebration',
   category: 'birthday',
-  themeName: 'Safari Little Explorer',
-  badgeText: 'Wild Explorer 1st Birthday',
+  themeName: 'Wild One Safari (1st Birthday)',
+  badgeText: '1st Birthday Keepsake • Age 1',
   badgeEmoji: '🦁',
   colors: {
     bg: '#182416',
@@ -243,8 +243,8 @@ export const vintageDistilleryMilestoneConfig: ThemedTemplateConfig = {
   particleMood: 'petals_champagne',
   musicalScale: 'jazz',
   category: 'birthday',
-  themeName: 'Aged to Perfection',
-  badgeText: 'Distillery Oak & Amber Milestone',
+  themeName: 'Oak & Amber Supper Club (Adults 30–55 Yrs)',
+  badgeText: 'Milestone Supper Lounge • Ages 30–55',
   badgeEmoji: '🥃',
   colors: {
     bg: '#160c07',
@@ -266,10 +266,10 @@ export const vintageDistilleryMilestoneConfig: ThemedTemplateConfig = {
     body: "'Cormorant Garamond', serif",
   },
   seal: {
-    eyebrow: 'Vintage Reserve • Aged 50 Years',
-    title: 'Aged to Absolute Perfection',
-    subtitle: 'Celebrating Half a Century of Character',
-    actionText: 'Uncork',
+    eyebrow: 'Oak & Amber Lounge • Adults 30–55',
+    title: 'An Unhurried Evening Together',
+    subtitle: 'Candlelit Walnut Table, Vinyl Jazz & Toasts',
+    actionText: 'Uncork Evening',
     iconSvg: (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="w-8 h-8">
         <path d="M8 2h8m-5 0v3m2 0v-3M9 5h6l2 5v11a1 1 0 01-1 1H8a1 1 0 01-1-1V10l2-5z" />
@@ -285,9 +285,9 @@ export const vintageDistilleryMilestoneConfig: ThemedTemplateConfig = {
   closingSub: 'Cheers to 50 extraordinary years',
   defaultData: {
     groom: 'Vikramaditya',
-    bride: '50th Vintage',
-    tagline: 'Distilled with passion, aged with wisdom, poured with gratitude',
-    message: 'Fifty years in the making. Join us for a private evening of single-malt tastings, curated cigar pairings, and vintage jazz.',
+    bride: '45th Chapter',
+    tagline: 'Rich conversation, vinyl classics, dark ganache & unforgettable company',
+    message: 'Stepping away from frantic schedules for one unhurried evening around a candlelit walnut table of closest family and old friends.',
     events: [
       {
         key: 'whiskey-tasting',
@@ -306,6 +306,237 @@ export const vintageDistilleryMilestoneConfig: ThemedTemplateConfig = {
         venue: 'The Rooftop Speakeasy',
         address: 'The Oberoi, Nariman Point, Mumbai',
         description: 'Private cigar terrace, birthday toast, and soulful live jazz ensemble.',
+      },
+    ],
+  },
+};
+
+export const toddlerCloudBounceConfig: ThemedTemplateConfig = {
+  slug: 'toddler-cloud-bounce',
+  gateTheme: 'storybook',
+  gateStyle: 'storybook_popup',
+  crestKind: 'cake_candle',
+  particleMood: 'confetti_spark',
+  musicalScale: 'lullaby',
+  category: 'birthday',
+  themeName: 'Cloud Carousel & Balloons (Toddler 2–3 Yrs)',
+  badgeText: 'Toddler Soft-Play & Bubbles • Ages 2–3',
+  badgeEmoji: '🎈',
+  colors: {
+    bg: '#13293d',
+    bgGradient: 'bg-gradient-to-b from-[#1a3a54] via-[#13293d] to-[#0c1a27]',
+    cardBg: '#1d3e53',
+    cardBorder: '#7dd3fc',
+    primaryText: '#fffbf5',
+    accentText: '#7dd3fc',
+    mutedText: '#bae6fd',
+    highlightBg: '#0284c7',
+    buttonGradient: 'linear-gradient(135deg, #7dd3fc 0%, #fdba74 100%)',
+    buttonText: '#13293d',
+    sealBorder: '#7dd3fc',
+    sealGlow: 'rgba(125, 211, 252, 0.55)',
+    sealBg: '#0f2030',
+  },
+  fonts: {
+    heading: "'Outfit', sans-serif",
+    body: "'Outfit', sans-serif",
+  },
+  seal: {
+    eyebrow: 'Toddler Celebration • Ages 2–3 Yrs',
+    title: 'Balloons, Bubbles & Giggles',
+    subtitle: 'Carousel Ponies & Nap-Friendly Morning Fun',
+    actionText: 'Open Party Balloon',
+    iconSvg: (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="w-8 h-8">
+        <path d="M12 3a6 6 0 00-6 6c0 4 6 8 6 8s6-4 6-8a6 6 0 00-6-6z" />
+        <path d="M12 17v4m-2 0h4" />
+      </svg>
+    ),
+  },
+  ambientStyle: 'lullaby',
+  audioLabel: 'Playful Xylophone',
+  countdownLabel: 'Carousel Opens In',
+  messageHeading: 'From Mom & Dad',
+  rsvpType: 'dietary',
+  closingQuote: '🎈 Two & Three: Giant smiles, tiny footsteps & rainbow sprinkles! 🎈',
+  closingSub: 'Wrapped lovingly before afternoon naptime',
+  defaultData: {
+    groom: 'Little Meera',
+    bride: 'Turning 3',
+    tagline: 'Soft-play rainbows, giant soap bubbles & rainbow buttercream sprinkles!',
+    message: 'Designed around morning play energy & afternoon naps — join us for pastel soft-play castles, carousel fun, and kid-approved treats.',
+    events: [
+      {
+        key: 'bubble-carousel',
+        title: 'Pastel Soft-Play & Bubble Wizard Show',
+        date: '2027-05-08',
+        time: '11:00 AM',
+        venue: 'Sunny Cloud Conservatory',
+        address: 'Jubilee Courtyard, Bengaluru',
+        description: 'Toddler-safe soft play castle, bubble magic & parent espresso corner.',
+      },
+      {
+        key: 'toddler-cake',
+        title: 'Rainbow Sprinkle Cake & Early Kid Lunch',
+        date: '2027-05-08',
+        time: '12:15 PM',
+        venue: 'Sunny Cloud Conservatory',
+        address: 'Jubilee Courtyard, Bengaluru',
+        description: 'Birthday wish song and nut-free toddler bento buffet.',
+      },
+    ],
+  },
+};
+
+export const cosmicQuestKidsConfig: ThemedTemplateConfig = {
+  slug: 'cosmic-quest-kids',
+  gateTheme: 'arcade',
+  gateStyle: 'arcade_cabinet',
+  crestKind: 'arcade_coin',
+  particleMood: 'stars_clouds',
+  musicalScale: 'groovy',
+  category: 'birthday',
+  themeName: 'Cosmic Quest & Gaming Lab (Kids 8–11 Yrs)',
+  badgeText: 'Space, Slime & Gaming • Ages 8–11',
+  badgeEmoji: '🚀',
+  colors: {
+    bg: '#070e24',
+    bgGradient: 'bg-gradient-to-b from-[#111b3d] via-[#070e24] to-[#040712]',
+    cardBg: '#111b3d',
+    cardBorder: '#22d3ee',
+    primaryText: '#f8fafc',
+    accentText: '#22d3ee',
+    mutedText: '#bfdbfe',
+    highlightBg: '#2563eb',
+    buttonGradient: 'linear-gradient(135deg, #22d3ee 0%, #3b82f6 55%, #a3e635 100%)',
+    buttonText: '#060c1f',
+    sealBorder: '#22d3ee',
+    sealGlow: 'rgba(34, 211, 238, 0.6)',
+    sealBg: '#060c1f',
+  },
+  fonts: {
+    heading: "'Outfit', sans-serif",
+    body: "'Outfit', sans-serif",
+  },
+  seal: {
+    eyebrow: 'Mission: Double Digits • Ages 8–11 Yrs',
+    title: 'Launch Cosmic Quest',
+    subtitle: 'DIY Galaxy Slime Lab, Co-Op Gaming & Pizza Fuel',
+    actionText: 'Launch Mission',
+    iconSvg: (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-8 h-8">
+        <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 00-2.91-.09z" />
+        <path d="M12 15l-3-3a22 22 0 012-3.95A12.88 12.88 0 0122 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 01-4 2z" />
+      </svg>
+    ),
+  },
+  ambientStyle: 'lounge',
+  audioLabel: 'Galactic Synth',
+  countdownLabel: 'Starship Ignition In',
+  messageHeading: 'Mission Briefing',
+  rsvpType: 'standard',
+  closingQuote: '🚀 Over and out — see the whole squad at Launchpad 10! 🚀',
+  closingSub: 'Powered by glow sticks, slimy science & friendly gaming rivalry',
+  defaultData: {
+    groom: 'Aarush',
+    bride: 'Level 10',
+    tagline: 'Slime lab experiments, multiplayer tournament & glow-in-the-dark galaxy cake!',
+    message: 'No toddlers, no grown-up speeches — just glow wristbands, co-op gaming stations, DIY comet slime & galactic pizza fuel.',
+    events: [
+      {
+        key: 'slime-gaming',
+        title: 'Glow Slime Lab & Co-Op Gaming Tournament',
+        date: '2027-07-17',
+        time: '4:30 PM',
+        venue: 'Starbase Play Arena',
+        address: 'Koramangala 4th Block, Bengaluru',
+        description: 'DIY cosmic slime jars and big-screen multiplayer racing heats.',
+      },
+      {
+        key: 'galaxy-cake',
+        title: 'Saturn Galaxy Cake & Pizza Drop',
+        date: '2027-07-17',
+        time: '6:30 PM',
+        venue: 'Starbase Galaxy Hall',
+        address: 'Koramangala 4th Block, Bengaluru',
+        description: 'Glow-stick candle countdown, pinata storm & astronaut goodie crates.',
+      },
+    ],
+  },
+};
+
+export const emeraldHeirloomJubileeConfig: ThemedTemplateConfig = {
+  slug: 'emerald-heirloom-jubilee',
+  gateTheme: 'metallic_gold',
+  gateStyle: 'sanctuary_doors',
+  crestKind: 'sacred_lotus',
+  particleMood: 'petals_champagne',
+  musicalScale: 'devotional',
+  category: 'birthday',
+  themeName: 'Warm Heritage Golden Years (Seniors 60+ Yrs)',
+  badgeText: 'Honoring Elders & Golden Years • 60+ Yrs',
+  badgeEmoji: '🙏',
+  colors: {
+    bg: '#0b291e',
+    bgGradient: 'bg-gradient-to-b from-[#123d2d] via-[#0b291e] to-[#061811]',
+    cardBg: '#123d2d',
+    cardBorder: '#e5b85b',
+    primaryText: '#fdfbf4',
+    accentText: '#e5b85b',
+    mutedText: '#d4e9de',
+    highlightBg: '#19523c',
+    buttonGradient: 'linear-gradient(135deg, #e5b85b 0%, #c8963e 100%)',
+    buttonText: '#0b291e',
+    sealBorder: '#e5b85b',
+    sealGlow: 'rgba(229, 184, 91, 0.55)',
+    sealBg: '#081f17',
+  },
+  fonts: {
+    heading: "'Cinzel', 'Playfair Display', serif",
+    body: "'Cormorant Garamond', serif",
+  },
+  seal: {
+    eyebrow: 'Honoring Golden Years • Seniors 60+ Yrs',
+    title: 'A Family Tribute of Gratitude',
+    subtitle: 'Three Generations Gathering in Respect & Warmth',
+    actionText: 'Open Tribute Invite',
+    iconSvg: (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="w-8 h-8">
+        <path d="M12 3c2.5 3.5 3.5 6.5 3.5 9.5a3.5 3.5 0 11-7 0C8.5 9.5 9.5 6.5 12 3z" />
+        <path d="M5 17h14l-1.5 3h-11L5 17z" />
+      </svg>
+    ),
+  },
+  ambientStyle: 'temple',
+  audioLabel: 'Classical Strings & Chai',
+  countdownLabel: 'Courtyard Blessing Begins In',
+  messageHeading: 'With Reverence From Our Entire Family',
+  rsvpType: 'standard',
+  closingQuote: '🙏 Blessed to walk under your shade for seventy luminous years 🙏',
+  closingSub: 'All children, grandchildren & elders eagerly await your blessings',
+  defaultData: {
+    groom: 'Dada Ji Harihar',
+    bride: '70 Golden Years',
+    tagline: 'Jasmine garlands, multi-generational hugs & thanking the pillar of our home',
+    message: 'Join children, grandchildren, and lifelong friends in a comfortable step-free courtyard for morning prayers, stories, chai & family feast.',
+    events: [
+      {
+        key: 'courtyard-prayer',
+        title: 'Shanti Blessing, Diya Lighting & Jasmine Welcome',
+        date: '2027-11-14',
+        time: '3:30 PM',
+        venue: 'The Marigold Courtyard',
+        address: 'Civil Lines Heritage Bungalow, Jaipur',
+        description: 'Step-free cushioned seating, bhajan melodies & warm welcome.',
+      },
+      {
+        key: 'family-tribute',
+        title: 'Generations Tribute, Masala Chai & Heritage Dinner',
+        date: '2027-11-14',
+        time: '5:30 PM',
+        venue: 'Emerald Veranda Pavilion',
+        address: 'Civil Lines Heritage Bungalow, Jaipur',
+        description: 'Grandchildren photo slideshow, almond cake & traditional sit-down dinner.',
       },
     ],
   },
@@ -2315,6 +2546,9 @@ export const RetroSynthArcade = createThemedTemplate(retroSynthArcadeConfig);
 export const EnchantedStorybookBirthday = createThemedTemplate(enchantedStorybookBirthdayConfig);
 export const SafariWildOne = createThemedTemplate(safariWildOneConfig);
 export const VintageDistilleryMilestone = createThemedTemplate(vintageDistilleryMilestoneConfig);
+export const ToddlerCloudBounce = createThemedTemplate(toddlerCloudBounceConfig);
+export const CosmicQuestKids = createThemedTemplate(cosmicQuestKidsConfig);
+export const EmeraldHeirloomJubilee = createThemedTemplate(emeraldHeirloomJubileeConfig);
 
 // Anniversary
 export const GoldenJubilee50th = createThemedTemplate(goldenJubilee50thConfig);

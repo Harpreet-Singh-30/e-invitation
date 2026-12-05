@@ -29,13 +29,16 @@ const TEMPLATE_NAMES: Record<string, string> = {
   'ivory-kayal': 'Ivory Kayal',
   'marigold-courtyard': 'Marigold Courtyard',
   'midnight-vows': 'Midnight Vows',
-  // Birthday
-  'golden-milestone': 'Golden Milestone Soirée',
-  'retro-synth-arcade': 'Neon 80s Arcade Blast',
-  'enchanted-storybook-birthday': 'Enchanted Storybook Garden',
-  'safari-wild-one': 'Safari Little Explorer',
-  'vintage-distillery-milestone': 'Aged to Perfection',
-  'birthday-joy': 'Golden Milestone Soirée',
+  // Birthday (All Life Stages)
+  'safari-wild-one': 'Wild One Safari (1st Birthday)',
+  'toddler-cloud-bounce': 'Cloud Carousel & Balloons (Toddler 2–3 Yrs)',
+  'enchanted-storybook-birthday': 'Storybook Fairy & Wonder (Kids 3–6 Yrs)',
+  'cosmic-quest-kids': 'Cosmic Quest & Gaming Lab (Kids 8–11 Yrs)',
+  'retro-synth-arcade': 'Neon Synthwave Arcade (Teens 13–17 Yrs)',
+  'golden-milestone': 'Golden Rooftop Soirée (Youngster 18–29 Yrs)',
+  'vintage-distillery-milestone': 'Oak & Amber Supper Club (Adults 30–55 Yrs)',
+  'emerald-heirloom-jubilee': 'Warm Heritage Golden Years (Seniors 60+ Yrs)',
+  'birthday-joy': 'Golden Rooftop Soirée (Youngster 18–29 Yrs)',
   // Anniversary
   'silver-jubilee': 'Silver Jubilee Elegance',
   'golden-jubilee-50th': '50th Golden Jubilee',

@@ -105,6 +105,24 @@ export const OCCASION_HERO_IMAGES: Record<OccasionCategoryKey, string> = {
   other: '/images/occasions/gala-hero.jpg',
 };
 
+export const BIRTHDAY_AGE_HERO_IMAGES = {
+  age_1: '/images/occasions/birthday/age-1-safari.jpg',
+  age_2_3: '/images/occasions/birthday/age-2-3-toddler.jpg',
+  age_3_6: '/images/occasions/birthday/age-3-6-kids.jpg',
+  age_8_11: '/images/occasions/birthday/age-8-11-preteen.jpg',
+  age_13_17: '/images/occasions/birthday/age-13-17-teen.jpg',
+  age_18_29: '/images/occasions/birthday-hero.jpg',
+  age_30_55: '/images/occasions/birthday/age-30-55-adult.jpg',
+  age_60_plus: '/images/occasions/birthday/age-60-plus-elder.jpg',
+} as const;
+
+const BIRTHDAY_EXTRA_PRESETS: Record<string, ThemePresetDefinition> = {
+  'pastel-carousel': { id: 'pastel-carousel', label: 'Pastel Sky & Carousel', swatchPrimary: '#13293D', swatchAccent: '#7DD3FC' },
+  'cosmic-galaxy': { id: 'cosmic-galaxy', label: 'Cosmic Cobalt & Neon', swatchPrimary: '#070E24', swatchAccent: '#22D3EE' },
+  'oak-reserve': { id: 'oak-reserve', label: 'Walnut Oak & Amber', swatchPrimary: '#1D110A', swatchAccent: '#E89B3C' },
+  'heritage-emerald': { id: 'heritage-emerald', label: 'Sandalwood & Emerald', swatchPrimary: '#0B291E', swatchAccent: '#E5B85B' },
+};
+
 export const OCCASION_PRESETS: Record<OccasionCategoryKey, ThemePresetDefinition[]> = {
   wedding: ROYAL_WEDDING_DEFAULT_PRESETS,
   birthday: [
@@ -158,10 +176,14 @@ export const OCCASION_PRESETS: Record<OccasionCategoryKey, ThemePresetDefinition
 };
 
 export const THEME_PRESET_OVERRIDES: Record<string, ThemePresetDefinition[]> = {
+  'golden-milestone': OCCASION_PRESETS.birthday,
   'retro-synth-arcade': OCCASION_PRESETS.birthday.slice().sort((a) => (a.id === 'cyber-arcade' ? -1 : 0)),
   'enchanted-storybook-birthday': OCCASION_PRESETS.birthday.slice().sort((a) => (a.id === 'fairy-twilight' ? -1 : 0)),
   'safari-wild-one': OCCASION_PRESETS.birthday.slice().sort((a) => (a.id === 'safari-sunburst' ? -1 : 0)),
-  'vintage-distillery-milestone': OCCASION_PRESETS.birthday,
+  'toddler-cloud-bounce': [BIRTHDAY_EXTRA_PRESETS['pastel-carousel'], ...OCCASION_PRESETS.birthday.slice(0, 3)],
+  'cosmic-quest-kids': [BIRTHDAY_EXTRA_PRESETS['cosmic-galaxy'], ...OCCASION_PRESETS.birthday.slice(0, 3)],
+  'vintage-distillery-milestone': [BIRTHDAY_EXTRA_PRESETS['oak-reserve'], ...OCCASION_PRESETS.birthday.slice(0, 3)],
+  'emerald-heirloom-jubilee': [BIRTHDAY_EXTRA_PRESETS['heritage-emerald'], ...OCCASION_PRESETS.birthday.slice(0, 3)],
   'golden-jubilee-50th': OCCASION_PRESETS.anniversary.slice().sort((a) => (a.id === 'jubilee-emerald' ? -1 : 0)),
   'ruby-romance-40th': OCCASION_PRESETS.anniversary.slice().sort((a) => (a.id === 'ruby-velvet' ? -1 : 0)),
   'boho-sunset-vows': OCCASION_PRESETS.anniversary.slice().sort((a) => (a.id === 'boho-terracotta' ? -1 : 0)),
@@ -222,21 +244,21 @@ const OCCASION_BASE_SAMPLES: Record<Exclude<OccasionCategoryKey, 'wedding'>, Occ
         music_url: '',
         music_autoplay: false,
         share_image: OCCASION_HERO_IMAGES.birthday,
-        share_description: "You're invited to celebrate Aryan's 30th Milestone Soirée under the skyline stars.",
+        share_description: "You're invited to celebrate Aryan's 25th Golden Soirée under the skyline stars.",
       },
       hero: {
-        blessing_line: 'CHEERS TO THIRTY GOLDEN YEARS',
+        blessing_line: 'GOLDEN SOIRÉE • AGES 18–29',
         intro_line: 'Put on your sparkles & raise a glass with us for',
         partner1_name: 'Aryan Malhotra',
-        partner2_name: 'Turning 30',
+        partner2_name: 'Turning 25',
         partner1_full_name: 'Aryan Malhotra',
-        partner2_full_name: 'Chapter XXX • Midnight Gold Edition',
-        tagline: 'Three decades of big dreams, loud laughs & unforgettable nights',
+        partner2_full_name: 'Quarter-Century • Rooftop Edition',
+        tagline: 'Young, fearless dreams, loud laughs & unforgettable midnight toasts',
         invite_line: 'Join friends and family for craft cocktails, candlelit toasts, birthday cake & rooftop dancing until late.',
         wedding_date: '2027-04-18',
         wedding_city: 'South Mumbai',
         hero_photo: OCCASION_HERO_IMAGES.birthday,
-        hashtag: '#AryanTurns30',
+        hashtag: '#AryanTurns25',
       },
       countdown: {
         countdown_target: '2027-04-18T19:30',
@@ -2197,65 +2219,360 @@ const THEME_SAMPLE_PATCHES: Record<
   {
     hero?: Record<string, any>;
     settings?: Record<string, any>;
+    countdown?: Record<string, any>;
     welcome?: Record<string, any>;
+    family?: Record<string, any>;
+    story?: Record<string, any>;
+    events_section?: Record<string, any>;
+    gallery?: Record<string, any>;
     events?: Partial<OccasionEventSample>[];
+    guest_info?: Record<string, any>;
+    guestbook?: Record<string, any>;
+    footer?: Record<string, any>;
+    wishes?: OccasionWishSample[];
   }
 > = {
   'retro-synth-arcade': {
-    settings: { theme_color: 'cyber-arcade', music_title: '80s Neon Synthwave Mix' },
+    settings: {
+      theme_color: 'cyber-arcade',
+      music_title: '80s Neon Synthwave Mix',
+      share_image: BIRTHDAY_AGE_HERO_IMAGES.age_13_17,
+      share_description: 'Level Up Sweet 16 — High Scores, Neon Arcade Co-Op & Pizza Lounge for Teens!',
+    },
     hero: {
-      blessing_line: 'INSERT COIN • LEVEL 25 UNLOCKED',
+      blessing_line: 'TEEN ARCADE NIGHT • AGES 13–17',
       intro_line: 'Press Start with Player One:',
       partner1_name: 'Rohan',
-      partner2_name: 'Level 25',
-      tagline: 'Leveling up to quarter-century greatness with 80s arcade vibes',
-      hashtag: '#RohanLevel25',
+      partner2_name: 'Sweet 16',
+      partner1_full_name: 'Rohan Sharma',
+      partner2_full_name: 'Level 16 Unlocked • Glow Lounge',
+      tagline: 'Leveling up to Sweet 16 with neon cabinets, boba & midnight glow beats',
+      invite_line: 'Grab your squad for high-score co-op challenges, pizza & mocktail bars, Polaroid walls, and DJ drops.',
+      hero_photo: BIRTHDAY_AGE_HERO_IMAGES.age_13_17,
+      hashtag: '#RohanLevel16',
+    },
+    countdown: {
+      countdown_label: 'Game Lobby & Doors Open In',
+      after_event_message: 'GG! Thanks for playing at the ultimate Sweet 16 arcade bash!',
+    },
+    welcome: {
+      welcome_title: 'Squad Up & Hit Press Start',
+      welcome_message: 'No boring formalities — just unlimited arcade tokens, glowing sneakers, custom mocktail towers, and our favorite playlist dropping till late.',
+      closing_note: 'See you on the leaderboard — Rohan & Crew',
     },
     events: [
-      { name: 'Retro Arcade Tournament & Neon Cocktails', subtitle: 'Free-Play Cabinets & High-Score Prizes', eventArtwork: 'party' },
-      { name: 'Pixel Cake Cutting & Synthwave DJ', subtitle: 'Midnight High-Score Ceremony', eventArtwork: 'cake' },
+      { name: 'Retro Arcade Co-Op & Boba Hangout', subtitle: 'Free-Play Cabinets & High-Score Leaderboard', eventArtwork: 'party', posterImageUrl: BIRTHDAY_AGE_HERO_IMAGES.age_13_17 },
+      { name: 'Neon Synthwave Cake Drop & Glow DJ', subtitle: 'Midnight High-Score Ceremony', eventArtwork: 'cake', posterImageUrl: BIRTHDAY_AGE_HERO_IMAGES.age_13_17 },
+      { name: 'Polaroid Selfie Lounge & Pizza Late Bite', subtitle: 'Unlimited Brick-Oven Slices & Mocktails', eventArtwork: 'toast', posterImageUrl: BIRTHDAY_AGE_HERO_IMAGES.age_13_17 },
     ],
+    footer: { footer_names: 'Rohan • Sweet 16', footer_message: 'Game On • Teens 13–17 Edition' },
   },
   'enchanted-storybook-birthday': {
-    settings: { theme_color: 'fairy-twilight', music_title: 'Stardust Harp & Fairy Chimes' },
+    settings: {
+      theme_color: 'fairy-twilight',
+      music_title: 'Stardust Harp & Fairy Chimes',
+      share_image: BIRTHDAY_AGE_HERO_IMAGES.age_3_6,
+      share_description: 'Once Upon a 5th Birthday — Twilight Garden Puppet Theatre, Butterflies & Sprinkle Cake!',
+    },
     hero: {
-      blessing_line: 'ONCE UPON A SWEET SIXTEEN',
-      intro_line: 'Step inside our enchanted garden for',
+      blessing_line: 'STORYBOOK WONDER • KIDS 3–6 YRS',
+      intro_line: 'Follow the fairy lights & butterflies to celebrate',
       partner1_name: 'Ananya',
-      partner2_name: 'Sweet 16',
-      tagline: 'Stepping into a magical chapter filled with fairy lights & butterflies',
-      hashtag: '#AnanyaStorybook16',
+      partner2_name: 'Turning 5',
+      partner1_full_name: 'Little Princess Ananya',
+      partner2_full_name: 'Chapter Five • Garden Magic',
+      tagline: 'Twirling into Age 5 with paper butterflies, puppet magic & pastel sprinkle cake',
+      invite_line: 'Come dressed in wings, capes, or pastel party best for treasure hunts, story circles, mini cupcakes & bubble wands.',
+      hero_photo: BIRTHDAY_AGE_HERO_IMAGES.age_3_6,
+      hashtag: '#AnanyaTurnsFive',
+    },
+    countdown: {
+      countdown_label: 'Fairy Garden Portal Opens In',
+      after_event_message: 'Thank you for sharing in Ananya’s magical 5th birthday afternoon!',
+    },
+    welcome: {
+      welcome_title: 'Magic Waits in the Conservatory Garden',
+      welcome_message: 'Our little storyteller is turning FIVE! Pack your curiosity for flower crown crafting, friendly puppet adventures, and sparkler wishes around the garden table.',
+      closing_note: 'Warm hugs — Neha, Vikram & Ananya',
+    },
+    story: {
+      story_title: 'Five Bright Years of Giggles',
+      story_text: 'From painted finger-print butterflies to reciting every bedtime storybook by heart, five playful years have turned every afternoon into pure magic.',
+      milestones_heading: 'Tiny Storybook Chapters',
+      milestones: [
+        { id: makeUuid('1001', '11'), label: 'First Garden Walk', date: 'Age 1', description: 'Chasing dandelions across the lawn in oversized yellow boots.', photo: BIRTHDAY_AGE_HERO_IMAGES.age_1 },
+        { id: makeUuid('1001', '12'), label: 'Butterfly Wings Era', date: 'Age 3', description: 'Wore tulle wings even to breakfast and tea parties.', photo: BIRTHDAY_AGE_HERO_IMAGES.age_2_3 },
+        { id: makeUuid('1001', '13'), label: 'Turning Big Five', date: 'May 2027', description: 'Inviting every friend to the fairy-lit lawn for puppets & cake.', photo: BIRTHDAY_AGE_HERO_IMAGES.age_3_6 },
+      ],
     },
     events: [
-      { name: 'Fairy Garden High Tea & Flower Crown Bar', subtitle: 'Wisteria Pergola Welcome', eventArtwork: 'celebration' },
-      { name: 'Lantern Cake Cutting & Garden Waltz', subtitle: 'Twirling Beneath Fairy Lights', eventArtwork: 'cake' },
+      { name: 'Treasure Hunt & Enchanted Puppet Show', subtitle: 'Wisteria Garden Lawn (Ages 3–6 Play Zone)', eventArtwork: 'celebration', dressCode: 'Wings, Capes & Pastel Playwear', posterImageUrl: BIRTHDAY_AGE_HERO_IMAGES.age_3_6 },
+      { name: 'Butterfly Sparkler Cake & Bubble Parade', subtitle: 'Low Picnic Table & Kids Treat Bar', eventArtwork: 'cake', dressCode: 'Storybook Chic', posterImageUrl: BIRTHDAY_AGE_HERO_IMAGES.age_3_6 },
+      { name: 'Parent Coffee & Garden Evening Bites', subtitle: 'Warm Tea Conservatory & Kids Return Gifts', eventArtwork: 'dinner', posterImageUrl: BIRTHDAY_AGE_HERO_IMAGES.age_3_6 },
     ],
+    footer: { footer_names: 'Ananya • Turning 5', footer_message: 'And they celebrated happily ever after • Kids 3–6 Yrs' },
   },
   'safari-wild-one': {
-    settings: { theme_color: 'safari-sunburst', music_title: 'Sunlit Jungle Marimba' },
+    settings: {
+      theme_color: 'safari-sunburst',
+      music_title: 'Sunlit Jungle Marimba',
+      share_image: BIRTHDAY_AGE_HERO_IMAGES.age_1,
+      share_description: 'Wild One 1st Birthday — Come celebrate Baby Kabir turning ONE with smash cake & safari games!',
+    },
     hero: {
-      blessing_line: 'OUR LITTLE EXPLORER TURNS ONE!',
-      intro_line: 'Join the wildest first adventure for',
+      blessing_line: 'FIRST BIRTHDAY KEEPSAKE • AGE 1',
+      intro_line: 'Join Mom & Dad for the sweetest first milestone of',
       partner1_name: 'Baby Kabir',
       partner2_name: 'Wild One',
-      tagline: 'Our little cub is turning ONE — grab your binoculars for jungle cake & games!',
-      hashtag: '#KabirTurnsOne',
+      partner1_full_name: 'Baby Kabir Rao',
+      partner2_full_name: 'First Year Around The Sun',
+      tagline: 'Our little cub is turning ONE — grab your binoculars for smash cake & sunshine!',
+      invite_line: 'Three hundred and sixty-five days of gummy grins, first wobbly steps, and midnight cuddles deserve the warmest morning garden celebration.',
+      hero_photo: BIRTHDAY_AGE_HERO_IMAGES.age_1,
+      hashtag: '#KabirWildOne',
+    },
+    countdown: {
+      countdown_label: 'First Smash Cake Moment In',
+      after_event_message: 'Thank you for loving & cheering on our Wild One’s very first year!',
+    },
+    welcome: {
+      welcome_title: 'One Whole Year Around The Sun',
+      welcome_message: 'What started as tiny footprints in a hospital nursery is now a curious, giggling one-year-old who loves lion plushies and clapping to music.\n\nWe planned an unhurried, sunlit morning tea & picnic with stroller-friendly lawns so parents and grandparents can relax together.',
+      closing_note: 'With endless love — Mom, Dad & Baby Kabir',
+    },
+    family: {
+      family_section_title: 'Welcomed With Love By Parents & Grandparents',
+      side1_heading: 'Proud Parents',
+      side2_heading: 'Grandparents & Elders',
+      compliments_heading: 'Blessed By The Entire Family',
+      hosted_by: 'Hosted by Aditi & Dev Rao',
+      partner1_family_name: 'Aditi & Dev Rao',
+      partner1_family_city: 'Indiranagar, Bengaluru',
+      partner2_family_name: 'Dada, Dadi, Nana & Nani',
+      partner2_family_city: 'Mysuru & Bengaluru',
+    },
+    story: {
+      story_title: '12 Months of Tiny Miracles',
+      story_text: 'Every week of Kabir’s first year brought a brand new sound, tooth, or favorite stuffed animal. Here are a few favorite Polaroids along the trail.',
+      milestones_heading: 'First-Year Milestones',
+      milestones: [
+        { id: makeUuid('1001', '11'), label: 'First Real Giggle', date: 'Month 3', description: 'Burst out laughing watching our family puppy chase a bubble.', photo: BIRTHDAY_AGE_HERO_IMAGES.age_1 },
+        { id: makeUuid('1001', '12'), label: 'First Tiny Bite & Crawl', date: 'Month 8', description: 'Explored the entire living room rug after mashed mango!', photo: BIRTHDAY_AGE_HERO_IMAGES.age_2_3 },
+        { id: makeUuid('1001', '13'), label: 'Turning ONE!', date: 'June 2027', description: 'Ready to dive hands-first into an organic berry smash cake.', photo: BIRTHDAY_AGE_HERO_IMAGES.age_1 },
+      ],
+    },
+    events_section: {
+      events_title: '1st Birthday Morning Itinerary',
+      events_subtitle: 'Baby-friendly daylight timing • Stroller parking & quiet nursing tent available',
     },
     events: [
-      { name: 'Safari Trail Games & Face Painting', subtitle: 'Outpost Basecamp Lawn', eventArtwork: 'celebration' },
-      { name: 'First Smash Cake & Story Circle', subtitle: 'Roaring First Birthday Wish', eventArtwork: 'cake' },
+      { name: 'Jungle Sensory Play & Balloon Arch Photos', subtitle: 'Morning Nursery Welcome & Polaroid Wall', eventArtwork: 'celebration', startTime: '10:30', endTime: '11:30', dressCode: 'Soft Sage, Cream & Comfort Cotton', posterImageUrl: BIRTHDAY_AGE_HERO_IMAGES.age_1 },
+      { name: 'Wild One Cake Smash & Blessing Song', subtitle: 'Dairy-Free Organic Smash Cake & Wishes', eventArtwork: 'cake', startTime: '11:45', endTime: '12:30', posterImageUrl: BIRTHDAY_AGE_HERO_IMAGES.age_1 },
+      { name: 'Sunlit Conservatory Brunch Feast', subtitle: 'Family Table & Kids Bento Boxes', eventArtwork: 'dinner', startTime: '12:45', endTime: '14:30', posterImageUrl: BIRTHDAY_AGE_HERO_IMAGES.age_1 },
     ],
+    footer: { footer_names: 'Kabir • Wild One (1st Birthday)', footer_message: 'Tiny footprints, boundless joy • 1st Birthday Keepsake' },
+  },
+  'toddler-cloud-bounce': {
+    settings: {
+      theme_color: 'pastel-carousel',
+      music_title: 'Playful Cloud Xylophone',
+      share_image: BIRTHDAY_AGE_HERO_IMAGES.age_2_3,
+      share_description: 'Toddlers 2–3 Yrs Birthday — Pastel balloons, soft-play carousel, bubble party & sprinkle cupcakes!',
+    },
+    hero: {
+      blessing_line: 'TODDLER CELEBRATION • AGES 2–3 YRS',
+      intro_line: 'Come bounce among pastel clouds & rainbow balloons for',
+      partner1_name: 'Little Meera',
+      partner2_name: 'Turning 3',
+      partner1_full_name: 'Meera & Friends',
+      partner2_full_name: 'Three Cheers • Toddler Bash',
+      tagline: 'Soft-play rainbows, giant soap bubbles & rainbow buttercream sprinkles!',
+      invite_line: 'Designed around morning play energy & afternoon naps — join us for pastel soft-play castles, carousel fun, and kid-approved treats.',
+      hero_photo: BIRTHDAY_AGE_HERO_IMAGES.age_2_3,
+      hashtag: '#MeeraOnCloudThree',
+    },
+    countdown: {
+      countdown_label: 'Carousel & Bubble Show Begins In',
+      after_event_message: 'Thanks for bouncing, giggling, and celebrating Age 3 with us!',
+    },
+    welcome: {
+      welcome_title: 'Balloons, Bubbles & Toddler Giggles',
+      welcome_message: 'Ages 2 and 3 mean boundless curiosity, wooden carousel horses, and sticky frosting smiles! Parents can sip iced lattes while toddlers safely explore our soft-play cloud castle and acoustic sing-along.',
+      closing_note: 'Big toddler hugs — Sneha, Arjun & Little Meera',
+    },
+    story: {
+      story_title: 'Two & Three: Pure Sunshine Years',
+      story_text: 'From learning twenty animal sounds to demanding rainbow sprinkles on every pancake, life with a toddler is nonstop color and song.',
+      milestones_heading: 'Favorite Toddler Memories',
+      milestones: [
+        { id: makeUuid('1001', '11'), label: 'First Carousel Ride', date: 'Age 2', description: 'Picked the white pony twice in a row with huge cheers.', photo: BIRTHDAY_AGE_HERO_IMAGES.age_2_3 },
+        { id: makeUuid('1001', '12'), label: 'Bubble Garden Afternoon', date: 'Age 2.5', description: 'Turned the terrace into a giant soap-bubble wonderland.', photo: BIRTHDAY_AGE_HERO_IMAGES.age_3_6 },
+        { id: makeUuid('1001', '13'), label: 'Cloud Three Party', date: 'May 2027', description: 'Gathering playgroup buddies before afternoon naptime!', photo: BIRTHDAY_AGE_HERO_IMAGES.age_2_3 },
+      ],
+    },
+    events_section: {
+      events_title: 'Nap-Friendly Play Schedule',
+      events_subtitle: 'All-soft play zone, nut-free snack station & parent espresso corner',
+    },
+    events: [
+      { name: 'Pastel Soft-Play & Bubble Wizard Show', subtitle: 'Toddler-Safe Carousel & Sensory Corner', eventArtwork: 'celebration', startTime: '11:00', endTime: '12:15', dressCode: 'Playful Pastels & Comfy Socks', posterImageUrl: BIRTHDAY_AGE_HERO_IMAGES.age_2_3 },
+      { name: 'Rainbow Sprinkle Cake & Sing-Along', subtitle: 'Two/Three Candle Wish Circle', eventArtwork: 'cake', startTime: '12:15', endTime: '13:00', posterImageUrl: BIRTHDAY_AGE_HERO_IMAGES.age_2_3 },
+      { name: 'Nut-Free Kid Lunch & Goodie Bags', subtitle: 'Wrapped Before Afternoon Nap Time', eventArtwork: 'dinner', startTime: '13:00', endTime: '14:00', posterImageUrl: BIRTHDAY_AGE_HERO_IMAGES.age_2_3 },
+    ],
+    footer: { footer_names: 'Little Meera • Turning 3', footer_message: 'Made with pastel rainbows & happy giggles • Toddlers 2–3 Yrs' },
+  },
+  'cosmic-quest-kids': {
+    settings: {
+      theme_color: 'cosmic-galaxy',
+      music_title: 'Starlight Synth Adventure',
+      share_image: BIRTHDAY_AGE_HERO_IMAGES.age_8_11,
+      share_description: 'Kids 8–11 Yrs Birthday — Cosmic Quest, DIY Neon Slime Lab, Gaming Stations & Galaxy Cake!',
+    },
+    hero: {
+      blessing_line: 'MISSION: DOUBLE DIGITS • KIDS 8–11 YRS',
+      intro_line: 'Report to Mission Control & Suit Up for',
+      partner1_name: 'Aarush',
+      partner2_name: 'Level 10',
+      partner1_full_name: 'Captain Aarush Patel',
+      partner2_full_name: 'Galactic Explorer • Ages 8–11',
+      tagline: 'Slime lab experiments, multiplayer tournament & glow-in-the-dark galaxy cake!',
+      invite_line: 'No toddlers, no grown-up speeches — just cool glow wristbands, co-op gaming stations, DIY comet slime & galactic pizza fuel.',
+      hero_photo: BIRTHDAY_AGE_HERO_IMAGES.age_8_11,
+      hashtag: '#AarushCosmic10',
+    },
+    countdown: {
+      countdown_label: 'Starship Ignition Countdown',
+      after_event_message: 'Mission Accomplished! Thank you to every astronaut in Squad 10!',
+    },
+    welcome: {
+      welcome_title: 'Calling All Young Explorers (Ages 8–11)',
+      welcome_message: 'Reaching 8, 9, 10, or 11 is a huge deal — you officially graduate to real co-op tournaments, glow-in-the-dark science experiments, and zero-parent trivia quests!\n\nGrab your neon glow band at check-in and claim your squad team.',
+      closing_note: 'Over & out — Captain Aarush & Parents',
+    },
+    story: {
+      story_title: 'Flight Log to Year 10',
+      story_text: 'From building LEGO Saturn V rockets to leading the school robotics relay — ten orbit cycles down and infinite galaxies to go!',
+      milestones_heading: 'Astronaut Achievements',
+      milestones: [
+        { id: makeUuid('1001', '11'), label: 'First Robotics Trophy', date: 'Age 8', description: 'Built a mini lunar rover that crossed the finish line first.', photo: BIRTHDAY_AGE_HERO_IMAGES.age_8_11 },
+        { id: makeUuid('1001', '12'), label: 'Midnight Meteor Watch', date: 'Age 9', description: 'Counted twelve shooting stars from our roof telescope.', photo: BIRTHDAY_AGE_HERO_IMAGES.age_13_17 },
+        { id: makeUuid('1001', '13'), label: 'Mission Double Digits', date: 'July 2027', description: 'Celebrating 10 with slime labs, gaming & Saturn lanterns.', photo: BIRTHDAY_AGE_HERO_IMAGES.age_8_11 },
+      ],
+    },
+    events_section: {
+      events_title: 'Space Station Agenda',
+      events_subtitle: 'Supervised kids gaming & activity zone with separate parent lounge nearby',
+    },
+    events: [
+      { name: 'Glow Slime Lab & Co-Op Console Tournament', subtitle: 'DIY Galaxy Slime Jars & Mario Kart Heats', eventArtwork: 'party', dressCode: 'Space Tees, Hoodies & Glowing Sneakers', posterImageUrl: BIRTHDAY_AGE_HERO_IMAGES.age_8_11 },
+      { name: 'Cosmic Saturn Cake & Pinata Drop', subtitle: 'Glow-Stick Countdown Wish & Prizes', eventArtwork: 'cake', posterImageUrl: BIRTHDAY_AGE_HERO_IMAGES.age_8_11 },
+      { name: 'Astronaut Pizza Hangout & Loot Crates', subtitle: 'Sliders, Shakes & Space Goodie Boxes', eventArtwork: 'dinner', posterImageUrl: BIRTHDAY_AGE_HERO_IMAGES.age_8_11 },
+    ],
+    footer: { footer_names: 'Aarush • Cosmic Quest (Ages 8–11)', footer_message: 'Next Stop: Orbit 11 • Kids 8–11 Yrs Edition' },
   },
   'vintage-distillery-milestone': {
-    settings: { theme_color: 'champagne-noir', music_title: 'Barrel Reserve Blues & Jazz' },
-    hero: {
-      blessing_line: 'AGED TO PERFECTION • CASK 50',
-      intro_line: 'Raise a crystal tumbler with us for',
-      partner1_name: 'Vikramaditya',
-      partner2_name: '50th Vintage',
-      tagline: 'Distilled with passion, aged with wisdom, poured with gratitude',
-      hashtag: '#AgedToPerfection50',
+    settings: {
+      theme_color: 'oak-reserve',
+      music_title: 'Barrel Reserve Blues & Jazz',
+      share_image: BIRTHDAY_AGE_HERO_IMAGES.age_30_55,
+      share_description: 'Adults 30–55 Yrs Milestone — Warm walnut dining lounge, vintage vinyl jazz, fine tastings & family toasts.',
     },
+    hero: {
+      blessing_line: 'OAK & AMBER LOUNGE • ADULTS 30–55',
+      intro_line: 'Raise a cut-crystal glass beside warm candlelight with',
+      partner1_name: 'Vikramaditya',
+      partner2_name: '45th Chapter',
+      partner1_full_name: 'Vikramaditya Mehta',
+      partner2_full_name: 'Aged With Grace • Supper Club',
+      tagline: 'Rich conversation, vinyl classics, dark ganache & unforgettable company',
+      invite_line: 'Stepping away from frantic schedules for one unhurried evening around a candlelit walnut table of closest family and old friends.',
+      hero_photo: BIRTHDAY_AGE_HERO_IMAGES.age_30_55,
+      hashtag: '#VikramOakAndAmber',
+    },
+    countdown: {
+      countdown_label: 'Supper Lounge Opens In',
+      after_event_message: 'Thank you for every story, laugh, and toast shared around our table.',
+    },
+    welcome: {
+      welcome_title: 'Good Years Taste Even Richer Together',
+      welcome_message: 'In your thirties, forties, and fifties, the greatest luxury isn’t noise — it’s three unhurried hours around one warm table with the people who know your whole journey.\n\nExpect aged single malts & zero-proof botanical infusions, live vinyl records, and heartfelt toasts.',
+      closing_note: 'Warmly — Priya & Vikramaditya',
+    },
+    events: [
+      { name: 'Aperitif Tasting & Vinyl Record Hour', subtitle: 'Walnut Library Bar & Acoustic Quartet', eventArtwork: 'toast', dressCode: 'Smart Evening Linen, Earth Tones & Loafers', posterImageUrl: BIRTHDAY_AGE_HERO_IMAGES.age_30_55 },
+      { name: 'Candlelit Supper & Artisanal Fig Cake', subtitle: 'Heartfelt Family & Friends Speeches', eventArtwork: 'dinner', posterImageUrl: BIRTHDAY_AGE_HERO_IMAGES.age_30_55 },
+      { name: 'Fireside Digestif & Espresso Tributes', subtitle: 'Late Evening Acoustic Classics', eventArtwork: 'cake', posterImageUrl: BIRTHDAY_AGE_HERO_IMAGES.age_30_55 },
+    ],
+    footer: { footer_names: 'Vikramaditya • Chapter 45', footer_message: 'Crafted for 30th–55th Adult Milestones' },
+  },
+  'emerald-heirloom-jubilee': {
+    settings: {
+      theme_color: 'heritage-emerald',
+      music_title: 'Classical Sitar & Morning Tea Strings',
+      share_image: BIRTHDAY_AGE_HERO_IMAGES.age_60_plus,
+      share_description: 'Elders 60+ Golden Years Celebration — Morning blessings, courtyard tea, family stories & cherished honor feast.',
+    },
+    hero: {
+      blessing_line: 'HONORING GOLDEN YEARS • SENIORS 60+ YRS',
+      intro_line: 'With deepest love and gratitude, our three generations honor',
+      partner1_name: 'Dada Ji Harihar',
+      partner2_name: '70 Golden Years',
+      partner1_full_name: 'Shri Harihar Prasad Sharma',
+      partner2_full_name: 'Seventy Luminous Years of Wisdom',
+      tagline: 'Jasmine garlands, multi-generational hugs & thanking the pillar of our home',
+      invite_line: 'Join our children, grandchildren, lifelong colleagues, and neighbors for an accessible afternoon of prayers, vintage slideshows & heritage feast.',
+      hero_photo: BIRTHDAY_AGE_HERO_IMAGES.age_60_plus,
+      hashtag: '#DadaJiTurns70',
+    },
+    countdown: {
+      countdown_label: 'Courtyard Blessing Ceremony In',
+      after_event_message: 'Your warmth and presence blessed our family milestone beyond words.',
+    },
+    welcome: {
+      welcome_title: 'Celebrating Seventy Years of Grace & Strength',
+      welcome_message: 'Seven decades of quiet integrity, Sunday morning wisdom, and carrying an entire family forward deserves our deepest gratitude.\n\nWe have thoughtfully chosen a ground-floor sunlit courtyard with comfortable cushioned seating, gentle acoustic melodies, and traditional warm hospitality.',
+      closing_note: 'With reverence & joy — All Children & Grandchildren',
+    },
+    family: {
+      family_section_title: 'Honored Lovingly By Three Generations',
+      side1_heading: 'Children & Spouses',
+      side2_heading: 'Grandchildren & Elders',
+      compliments_heading: 'With Blessings & Warmest Regards',
+      hosted_by: 'Hosted by Dr. Kavita, Rajesh & All Seven Grandchildren',
+      partner1_family_name: 'Dr. Kavita & Rajesh Sharma',
+      partner1_family_city: 'Civil Lines, Jaipur',
+      partner2_family_name: 'Aarav, Diya, Kabir & Cousins',
+      partner2_family_city: 'Grandchildren Tribute Committee',
+    },
+    story: {
+      story_title: 'Seventy Chapters of Wisdom',
+      story_text: 'From cycling five miles to university in the 1970s to teaching every grandchild their first chess opening, every decade glows with quiet kindness.',
+      milestones_heading: 'Heirloom Memories',
+      milestones: [
+        { id: makeUuid('1001', '11'), label: 'Engineering & Early Career', date: '1978', description: 'Built bridges and lifelong friendships across northern India.', photo: BIRTHDAY_AGE_HERO_IMAGES.age_60_plus },
+        { id: makeUuid('1001', '12'), label: 'Becoming Dada Ji', date: '2012', description: 'Nothing outshines the pride of holding his first grandchild.', photo: OCCASION_HERO_IMAGES.family_celebration },
+        { id: makeUuid('1001', '13'), label: '70 Golden Years Gathering', date: 'November 2027', description: 'All three generations embracing under one marigold arch.', photo: BIRTHDAY_AGE_HERO_IMAGES.age_60_plus },
+      ],
+    },
+    events_section: {
+      events_title: 'Comfortable Afternoon Heritage Program',
+      events_subtitle: 'Wheelchair-friendly courtyard, cushioned seating, light diet options & doorstep valet',
+    },
+    events: [
+      { name: 'Morning Shanti Blessing & Diya Lighting', subtitle: 'Courtyard Prayer & Jasmine Welcome', eventArtwork: 'pooja', startTime: '15:30', endTime: '16:45', dressCode: 'Traditional Silk, Linen Kurta & Saree', posterImageUrl: BIRTHDAY_AGE_HERO_IMAGES.age_60_plus },
+      { name: 'Family Photo Reel & Grandchildren Tribute', subtitle: 'Porcelain Masala Chai & Almond Cake Cutting', eventArtwork: 'cake', startTime: '17:00', endTime: '18:15', posterImageUrl: BIRTHDAY_AGE_HERO_IMAGES.age_60_plus },
+      { name: 'Early Sit-Down Courtyard Heritage Dinner', subtitle: 'Traditional Satvik & Classic Courses', eventArtwork: 'dinner', startTime: '18:30', endTime: '20:30', posterImageUrl: BIRTHDAY_AGE_HERO_IMAGES.age_60_plus },
+    ],
+    guest_info: {
+      info_title: 'Accessibility & Comfort Guide',
+      items: [
+        { id: makeUuid('1001', '41'), title: 'Step-Free Courtyard Seating', category: 'general', body: 'All ceremonies & dining take place on the flat garden-level veranda with ergonomic chairs.' },
+        { id: makeUuid('1001', '42'), title: 'Complimentary Doorstep Valet', category: 'travel', body: 'Drop off right at the marigold archway — complimentary attendant valet handles parking.' },
+        { id: makeUuid('1001', '43'), title: 'Low-Sugar & Classic Menu', category: 'etiquette', body: 'Sugar-free mithai, warm herbal teas & gentle comfort courses prepared alongside traditional dishes.' },
+        { id: makeUuid('1001', '44'), title: 'Blessings Over Gifts', category: 'gifts', body: 'Your presence and a handwritten blessing card are the only gifts our family treasures.' },
+      ],
+    },
+    footer: { footer_names: 'Dada Ji Harihar • 70 Golden Years', footer_message: 'Honoring elders 60+ with warmth, gratitude & family love' },
   },
   'golden-jubilee-50th': {
     settings: { theme_color: 'jubilee-emerald', music_title: '24K Golden Waltz Suite' },
@@ -2592,13 +2909,36 @@ export function getOccasionSampleData(
   if (patch) {
     if (patch.settings) cloned.customFields.settings = { ...cloned.customFields.settings, ...patch.settings };
     if (patch.hero) cloned.customFields.hero = { ...cloned.customFields.hero, ...patch.hero };
+    if (patch.countdown) cloned.customFields.countdown = { ...cloned.customFields.countdown, ...patch.countdown };
     if (patch.welcome) cloned.customFields.welcome = { ...cloned.customFields.welcome, ...patch.welcome };
+    if (patch.family) cloned.customFields.family = { ...cloned.customFields.family, ...patch.family };
+    if (patch.story) cloned.customFields.story = { ...cloned.customFields.story, ...patch.story };
+    if (patch.events_section) cloned.customFields.events_section = { ...cloned.customFields.events_section, ...patch.events_section };
+    if (patch.gallery) cloned.customFields.gallery = { ...cloned.customFields.gallery, ...patch.gallery };
+    if (patch.guest_info) cloned.customFields.guest_info = { ...cloned.customFields.guest_info, ...patch.guest_info };
+    if (patch.guestbook) cloned.customFields.guestbook = { ...cloned.customFields.guestbook, ...patch.guestbook };
+    if (patch.footer) cloned.customFields.footer = { ...cloned.customFields.footer, ...patch.footer };
+    if (patch.wishes) cloned.wishes = patch.wishes;
     if (patch.events) {
       patch.events.forEach((evPatch, idx) => {
         if (cloned.events[idx]) {
           cloned.events[idx] = { ...cloned.events[idx], ...evPatch };
         }
       });
+    }
+    const patchedHero = patch.hero?.hero_photo;
+    if (patchedHero) {
+      if (!patch.events) {
+        cloned.events.forEach((ev) => {
+          ev.posterImageUrl = patchedHero;
+        });
+      }
+      if (cloned.customFields.gallery?.albums?.[0]) {
+        cloned.customFields.gallery.albums[0].cover_photo = patchedHero;
+        if (cloned.customFields.gallery.albums[0].photos?.[0]) {
+          cloned.customFields.gallery.albums[0].photos[0].image = patchedHero;
+        }
+      }
     }
   }
 

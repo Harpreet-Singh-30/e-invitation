@@ -79,6 +79,54 @@ const PRESET_CSS_PALETTES: Record<string, ThemedPresetPalette> = {
     btnBg: 'linear-gradient(135deg, #e9c46a 0%, #e76f51 100%)',
     btnInk: '#1c2416',
   },
+  'pastel-carousel': {
+    bg: '#13293d',
+    surface: '#1d3e53',
+    card: 'rgba(29, 62, 83, 0.88)',
+    ink: '#fffbf5',
+    muted: '#bae6fd',
+    accent: '#7dd3fc',
+    accent2: '#fdba74',
+    border: 'rgba(125, 211, 252, 0.38)',
+    btnBg: 'linear-gradient(135deg, #7dd3fc 0%, #fdba74 100%)',
+    btnInk: '#13293d',
+  },
+  'cosmic-galaxy': {
+    bg: '#070e24',
+    surface: '#111b3d',
+    card: 'rgba(17, 27, 61, 0.90)',
+    ink: '#f8fafc',
+    muted: '#bfdbfe',
+    accent: '#22d3ee',
+    accent2: '#a3e635',
+    border: 'rgba(34, 211, 238, 0.42)',
+    btnBg: 'linear-gradient(135deg, #22d3ee 0%, #3b82f6 55%, #a3e635 100%)',
+    btnInk: '#060c1f',
+  },
+  'oak-reserve': {
+    bg: '#1d110a',
+    surface: '#2c190f',
+    card: 'rgba(44, 25, 15, 0.90)',
+    ink: '#fef3c7',
+    muted: '#e7ccb0',
+    accent: '#e89b3c',
+    accent2: '#c26d2d',
+    border: 'rgba(232, 155, 60, 0.38)',
+    btnBg: 'linear-gradient(135deg, #e89b3c 0%, #b45309 100%)',
+    btnInk: '#1d110a',
+  },
+  'heritage-emerald': {
+    bg: '#0b291e',
+    surface: '#123d2d',
+    card: 'rgba(18, 61, 45, 0.90)',
+    ink: '#fdfbf4',
+    muted: '#d4e9de',
+    accent: '#e5b85b',
+    accent2: '#f3d89b',
+    border: 'rgba(229, 184, 91, 0.42)',
+    btnBg: 'linear-gradient(135deg, #e5b85b 0%, #c8963e 100%)',
+    btnInk: '#0b291e',
+  },
   // Anniversary
   'sterling-navy': {
     bg: '#0d1626',
@@ -535,11 +583,14 @@ export function createThemedTemplate(config: ThemedTemplateConfig) {
       () => inferVisualDefaults(occKey, config.gateTheme),
       [occKey]
     );
-    const heroDefault = OCCASION_HERO_IMAGES[occKey] || OCCASION_HERO_IMAGES.other;
     const occFallbackSample = useMemo(
       () => getOccasionSampleData(occKey, config.slug),
       [occKey]
     );
+    const heroDefault =
+      occFallbackSample.customFields.hero?.hero_photo ||
+      OCCASION_HERO_IMAGES[occKey] ||
+      OCCASION_HERO_IMAGES.other;
 
     const s = useCelebrationState(data, {
       defaultHeroPhoto: heroDefault,

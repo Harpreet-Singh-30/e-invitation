@@ -60,6 +60,54 @@ const BIRTHDAY_PRESET_VARS: Record<string, Record<string, string>> = {
     '--occ-btn-bg': 'linear-gradient(135deg, #e9c46a 0%, #e76f51 100%)',
     '--occ-btn-ink': '#1c2416',
   },
+  'pastel-carousel': {
+    '--occ-bg': '#13293d',
+    '--occ-surface': '#1d3e53',
+    '--occ-card': 'rgba(29, 62, 83, 0.88)',
+    '--occ-ink': '#fffbf5',
+    '--occ-muted': '#bae6fd',
+    '--occ-accent': '#7dd3fc',
+    '--occ-accent-2': '#fdba74',
+    '--occ-border': 'rgba(125, 211, 252, 0.38)',
+    '--occ-btn-bg': 'linear-gradient(135deg, #7dd3fc 0%, #fdba74 100%)',
+    '--occ-btn-ink': '#13293d',
+  },
+  'cosmic-galaxy': {
+    '--occ-bg': '#070e24',
+    '--occ-surface': '#111b3d',
+    '--occ-card': 'rgba(17, 27, 61, 0.90)',
+    '--occ-ink': '#f8fafc',
+    '--occ-muted': '#bfdbfe',
+    '--occ-accent': '#22d3ee',
+    '--occ-accent-2': '#a3e635',
+    '--occ-border': 'rgba(34, 211, 238, 0.42)',
+    '--occ-btn-bg': 'linear-gradient(135deg, #22d3ee 0%, #3b82f6 55%, #a3e635 100%)',
+    '--occ-btn-ink': '#060c1f',
+  },
+  'oak-reserve': {
+    '--occ-bg': '#1d110a',
+    '--occ-surface': '#2c190f',
+    '--occ-card': 'rgba(44, 25, 15, 0.90)',
+    '--occ-ink': '#fef3c7',
+    '--occ-muted': '#e7ccb0',
+    '--occ-accent': '#e89b3c',
+    '--occ-accent-2': '#c26d2d',
+    '--occ-border': 'rgba(232, 155, 60, 0.38)',
+    '--occ-btn-bg': 'linear-gradient(135deg, #e89b3c 0%, #b45309 100%)',
+    '--occ-btn-ink': '#1d110a',
+  },
+  'heritage-emerald': {
+    '--occ-bg': '#0b291e',
+    '--occ-surface': '#123d2d',
+    '--occ-card': 'rgba(18, 61, 45, 0.90)',
+    '--occ-ink': '#fdfbf4',
+    '--occ-muted': '#d4e9de',
+    '--occ-accent': '#e5b85b',
+    '--occ-accent-2': '#f3d89b',
+    '--occ-border': 'rgba(229, 184, 91, 0.42)',
+    '--occ-btn-bg': 'linear-gradient(135deg, #e5b85b 0%, #c8963e 100%)',
+    '--occ-btn-ink': '#0b291e',
+  },
 };
 
 const BIRTHDAY_ALLOWED_PRESETS = [
@@ -67,6 +115,10 @@ const BIRTHDAY_ALLOWED_PRESETS = [
   'cyber-arcade',
   'fairy-twilight',
   'safari-sunburst',
+  'pastel-carousel',
+  'cosmic-galaxy',
+  'oak-reserve',
+  'heritage-emerald',
 ] as const;
 
 const BIRTHDAY_REVEAL = {
@@ -102,11 +154,11 @@ export default function GoldenMilestoneTemplate({ data }: { data: TemplateData }
 
   const { t, heroCfg, p1, p2, coupleLine } = s;
   const honoreeName = s.isNonEmpty(p1) ? p1 : 'Aryan Malhotra';
-  const milestoneBadge = s.isNonEmpty(p2) ? p2 : 'Turning 30';
+  const milestoneBadge = s.isNonEmpty(p2) ? p2 : 'Turning 25';
   const tagline =
     heroCfg.tagline ||
     data.couple?.tagline ||
-    'Three decades of big dreams, loud laughs & unforgettable nights';
+    'Young, fearless dreams, loud laughs & unforgettable midnight toasts';
 
   const handleToggleCandles = () => {
     setWishLit((prev) => {

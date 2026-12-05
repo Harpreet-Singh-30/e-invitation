@@ -541,8 +541,8 @@ export const DEMO_DATA: Record<string, any> = {
   'golden-milestone': {
     couple: {
       groom: 'Aryan Malhotra',
-      bride: '',
-      tagline: 'Celebrating 30 Years of Brilliance, Laughter & Adventure',
+      bride: 'Turning 25',
+      tagline: 'Young, fearless dreams, loud laughs & unforgettable midnight toasts',
     },
     events: [
       {
@@ -1568,14 +1568,14 @@ const TEMPLATE_INFO: Record<string, any> = {
     themeId: '1056bc70-959d-42e4-9a2f-058418ceba6e'
   },
   'golden-milestone': {
-    name: 'Golden Milestone Soirée',
-    description: 'Glamorous milestone birthday celebration with obsidian velvet, champagne gold foil, toast countdown, and party line-up',
+    name: 'Golden Rooftop Soirée (Youngster 18–29 Yrs)',
+    description: 'Glamorous velvet-and-gold cocktail rooftop birthday suite for ages 18–29 with champagne sparklers, vinyl after-party & wish candles',
     category: 'birthday',
     themeId: 'ba5fb147-fc1d-401d-a6a4-6728d0891651'
   },
   'birthday-joy': {
-    name: 'Golden Milestone Soirée',
-    description: 'Glamorous milestone birthday celebration with obsidian velvet, champagne gold foil, toast countdown, and party line-up',
+    name: 'Golden Rooftop Soirée (Youngster 18–29 Yrs)',
+    description: 'Glamorous velvet-and-gold cocktail rooftop birthday suite for ages 18–29 with champagne sparklers, vinyl after-party & wish candles',
     category: 'birthday',
     themeId: 'ba5fb147-fc1d-401d-a6a4-6728d0891651'
   },
@@ -1616,28 +1616,46 @@ const TEMPLATE_INFO: Record<string, any> = {
     themeId: 'f4m10001-7777-8888-9999-fam1lyreun01'
   },
   'retro-synth-arcade': {
-    name: 'Retro Synthwave Arcade',
-    description: '80s Cyber Neon & Synthwave Arcade Party with pixel beats and retro cocktails',
+    name: 'Neon Synthwave Arcade (Teens 13–17 Yrs)',
+    description: 'Electric Y2K cyber-neon teen birthday invite for ages 13–17 with pixel typography, arcade co-op, pizza lounge & glow DJ',
     category: 'birthday',
     themeId: 'b1700002-1111-2222-3333-retrosynth01'
   },
   'enchanted-storybook-birthday': {
-    name: 'Enchanted Storybook Garden',
-    description: 'Whimsical fairy tale garden celebration with stardust lights, butterflies, and high tea',
+    name: 'Storybook Fairy & Wonder (Kids 3–6 Yrs)',
+    description: 'Whimsical backyard garden birthday for ages 3–6 featuring magic puppet theatre, treasure hunt, fairy butterflies & sprinkle cake',
     category: 'birthday',
     themeId: 'b1700003-1111-2222-3333-enchantbook1'
   },
   'safari-wild-one': {
-    name: 'Safari Little Explorer',
-    description: 'Wild safari explorer 1st birthday adventure with khaki textures, sunburst tones, and jungle games',
+    name: 'Wild One Safari (1st Birthday)',
+    description: 'Sunlit 1st birthday keepsake for your little explorer’s smash cake, jungle games, plush lion cub & family celebration',
     category: 'birthday',
     themeId: 'b1700004-1111-2222-3333-safariwild01'
   },
   'vintage-distillery-milestone': {
-    name: 'Aged to Perfection',
-    description: 'Distillery oak, amber bourbon, and leather gentleman milestone celebration',
+    name: 'Oak & Amber Supper Club (Adults 30–55 Yrs)',
+    description: 'Warm walnut supper club & tasting lounge birthday suite crafted for 30th, 40th & 50th adult milestones with vinyl jazz & dinner',
     category: 'birthday',
     themeId: 'b1700005-1111-2222-3333-distillery001'
+  },
+  'toddler-cloud-bounce': {
+    name: 'Cloud Carousel & Balloons (Toddler 2–3 Yrs)',
+    description: 'Joyful 2nd & 3rd toddler birthday suite with pastel balloons, carousel bounce castle, bubble show & morning nap-friendly schedule',
+    category: 'birthday',
+    themeId: 'b1700006-1111-4222-8333-000000000006'
+  },
+  'cosmic-quest-kids': {
+    name: 'Cosmic Quest & Gaming Lab (Kids 8–11 Yrs)',
+    description: 'Action-packed galactic & gaming birthday suite for ages 8–11 with neon planet lanterns, slime lab, laser tag & cosmic cake',
+    category: 'birthday',
+    themeId: 'b1700007-1111-4222-8333-000000000007'
+  },
+  'emerald-heirloom-jubilee': {
+    name: 'Warm Heritage Golden Years (Seniors 60+ Yrs)',
+    description: 'Respectful multi-generational family blessing & golden years tea celebration for elders 60+ with marigold courtyard decor, prayer tribute & feast',
+    category: 'birthday',
+    themeId: 'b1700008-1111-4222-8333-000000000008'
   },
   'golden-jubilee-50th': {
     name: '50th Golden Jubilee',
