@@ -92,6 +92,12 @@ export const INVITATION_EVENT_ARTWORKS = [
   'wedding',
   'reception',
   'custom',
+  'celebration',
+  'cake',
+  'toast',
+  'pooja',
+  'dinner',
+  'party',
 ] as const;
 export type InvitationEventArtwork = (typeof INVITATION_EVENT_ARTWORKS)[number];
 

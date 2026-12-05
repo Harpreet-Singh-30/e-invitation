@@ -81,6 +81,8 @@ export interface UseMasterWeddingOptions {
   allowedPresets?: readonly string[];
   /** Optional delay (ms) between starting door/gate animation and revealing body. */
   revealDelayMs?: number;
+  occasionType?: string;
+  musicalScale?: 'royal' | 'celebration' | 'lullaby' | 'devotional' | 'groovy' | 'jazz' | 'orchestral';
 }
 
 /**
@@ -96,10 +98,14 @@ export function useMasterWeddingState(data: TemplateData, opts: UseMasterWedding
   const brandName = (data.platformBrandName || custom.platform?.brand_name || 'InviteHub').trim() || 'InviteHub';
   const defaultTimezone = (data.timezone || custom.settings?.timezone || 'Asia/Kolkata').trim() || 'Asia/Kolkata';
 
+  const occasion = (opts.occasionType || data.occasionType || 'wedding').toLowerCase().trim();
+  const isPairOccasion = occasion === 'wedding' || occasion === 'anniversary' || occasion === 'baby_shower';
   const heroCfg = (custom.hero || {}) as Record<string, any>;
   const p1 = (isNonEmpty(heroCfg.partner1_name) ? heroCfg.partner1_name : data.couple?.groom) || '';
   const p2 = (isNonEmpty(heroCfg.partner2_name) ? heroCfg.partner2_name : data.couple?.bride) || '';
-  const coupleLine = [p1, p2].filter(isNonEmpty).join(' & ');
+  const coupleLine = isPairOccasion
+    ? [p1, p2].filter(isNonEmpty).join(' & ')
+    : [p1, p2].filter(isNonEmpty).join(' • ');
   const heroPhotoSrc = heroCfg.hero_photo || data.heroImageUrl || opts.defaultHeroPhoto;
   const imagePositions = (custom.image_positions && typeof custom.image_positions === 'object'
     ? custom.image_positions
@@ -172,7 +178,10 @@ export function useMasterWeddingState(data: TemplateData, opts: UseMasterWedding
   const musicUrl = (custom.settings?.music_url || data.music?.url || '').trim();
   const safeAudioUrl = musicUrl && safeHref(musicUrl) !== '#' ? safeHref(musicUrl) : '';
   const musicAutoplay = Boolean(custom.settings?.music_autoplay || data.music?.autoplay);
-  const musicTitle = custom.settings?.music_title || data.music?.title || 'Wedding Music';
+  const musicTitle =
+    custom.settings?.music_title ||
+    data.music?.title ||
+    (occasion === 'wedding' ? 'Wedding Music' : 'Celebration Suite');
 
   const stopAudio = useCallback(() => {
     setMusicPlaying(false);
@@ -211,7 +220,16 @@ export function useMasterWeddingState(data: TemplateData, opts: UseMasterWedding
           if (AC) {
             if (!audioCtxRef.current) audioCtxRef.current = new AC();
             if (audioCtxRef.current.state === 'suspended') void audioCtxRef.current.resume();
-            const scale = [261.63, 293.66, 329.63, 392.0, 493.88, 523.25];
+            const scaleMap: Record<string, number[]> = {
+              royal: [261.63, 293.66, 329.63, 392.0, 493.88, 523.25],
+              celebration: [293.66, 369.99, 440.0, 587.33, 659.25, 440.0],
+              lullaby: [523.25, 440.0, 392.0, 329.63, 392.0, 523.25],
+              devotional: [220.0, 293.66, 329.63, 440.0, 329.63, 293.66],
+              groovy: [246.94, 311.13, 369.99, 440.0, 493.88, 369.99],
+              jazz: [233.08, 293.66, 349.23, 440.0, 523.25, 349.23],
+              orchestral: [196.0, 246.94, 293.66, 369.99, 440.0, 369.99],
+            };
+            const scale = scaleMap[opts.musicalScale || 'royal'] || scaleMap.royal;
             let step = 0;
             const playNote = () => {
               const ctx = audioCtxRef.current;
@@ -219,7 +237,7 @@ export function useMasterWeddingState(data: TemplateData, opts: UseMasterWedding
               const now = ctx.currentTime;
               const osc = ctx.createOscillator();
               const gain = ctx.createGain();
-              osc.type = 'sine';
+              osc.type = opts.musicalScale === 'groovy' ? 'triangle' : 'sine';
               osc.frequency.setValueAtTime(scale[step % scale.length], now);
               gain.gain.setValueAtTime(0.001, now);
               gain.gain.exponentialRampToValueAtTime(0.025, now + 0.08);
@@ -232,7 +250,7 @@ export function useMasterWeddingState(data: TemplateData, opts: UseMasterWedding
             };
             playNote();
             if (chimeTimerRef.current !== null) window.clearInterval(chimeTimerRef.current);
-            chimeTimerRef.current = window.setInterval(playNote, 1550);
+            chimeTimerRef.current = window.setInterval(playNote, opts.musicalScale === 'celebration' || opts.musicalScale === 'groovy' ? 1150 : 1550);
           }
         } catch {
           setMusicPlaying(false);
@@ -374,6 +392,7 @@ export function useMasterWeddingState(data: TemplateData, opts: UseMasterWedding
   const [rsvpMessage, setRsvpMessage] = useState('');
   const [rsvpSubmitted, setRsvpSubmitted] = useState(false);
   const rsvpCfg = (custom.rsvp || {}) as Record<string, any>;
+  const rsvpDeadline = data.rsvpDeadline ?? rsvpCfg.rsvp_deadline ?? null;
   const hasRsvp = isSectionToggleEnabled('rsvp');
   const rsvpEvents = useMemo(() => visibleEvents.filter((ev) => ev.rsvpRequiredForEvent !== false), [visibleEvents]);
 
@@ -569,6 +588,7 @@ export function useMasterWeddingState(data: TemplateData, opts: UseMasterWedding
 
   return {
     custom,
+    brandName,
     previewMode,
     lang,
     t,
@@ -628,6 +648,7 @@ export function useMasterWeddingState(data: TemplateData, opts: UseMasterWedding
     setActiveVideo,
     hasVideo,
     rsvpCfg,
+    rsvpDeadline,
     hasRsvp,
     rsvpEvents,
     rsvpCode,
@@ -684,6 +705,10 @@ export function useMasterWeddingState(data: TemplateData, opts: UseMasterWedding
     safeHref,
     isNonEmpty,
     unicodeInitial,
+    occasion,
+    isPairOccasion,
   };
 }
+
+export const useCelebrationState = useMasterWeddingState;
 

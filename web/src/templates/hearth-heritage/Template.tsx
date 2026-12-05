@@ -1,402 +1,354 @@
-import { useState, useEffect, useRef, useMemo } from 'react';
-import { format } from 'date-fns';
-import { createAmbientPlayer } from '../common/audio';
+import { useState } from 'react';
+import { motion } from 'framer-motion';
+import type { TemplateData } from '../adapter';
+import { useCelebrationState } from '../common/useMasterWeddingState';
+import { OccasionBodySections, OCCASION_SECTION_REVEAL } from '../common/OccasionCommonSections';
+import {
+  AmbientCelebrationParticles,
+  CelebrationTiltCard3D,
+  OccasionCrestSvg,
+  OccasionGate3D,
+} from '../common/OccasionStagePrimitives';
+import '../common/occasionStage.css';
 
-interface TemplateProps {
-  data: {
-    title?: string;
-    couple?: {
-      groom?: string; // Family / Host name
-      bride?: string;
-      tagline?: string;
-    };
-    events?: Array<{
-      key: string;
-      title: string;
-      date: string;
-      time?: string;
-      venue: string;
-      address?: string;
-      mapUrl?: string;
-      description?: string;
-    }>;
-    gallery?: string[];
-    music?: {
-      enabled: boolean;
-      trackId?: string;
-    };
-    message?: string;
-    previewOpened?: boolean;
-  };
-}
+const HOUSEWARMING_PRESET_VARS: Record<string, Record<string, string>> = {
+  'terracotta-brass': {
+    '--occ-bg': '#2b150e',
+    '--occ-surface': '#402016',
+    '--occ-card': 'rgba(64, 32, 22, 0.88)',
+    '--occ-ink': '#fff7ed',
+    '--occ-muted': '#fed7aa',
+    '--occ-accent': '#eab308',
+    '--occ-accent-2': '#fb923c',
+    '--occ-border': 'rgba(234, 179, 8, 0.36)',
+    '--occ-btn-bg': 'linear-gradient(135deg, #fbbf24 0%, #d97706 100%)',
+    '--occ-btn-ink': '#2b150e',
+  },
+  'nordic-olive': {
+    '--occ-bg': '#1c241d',
+    '--occ-surface': '#2a362b',
+    '--occ-card': 'rgba(42, 54, 43, 0.88)',
+    '--occ-ink': '#f8fafc',
+    '--occ-muted': '#d1d5db',
+    '--occ-accent': '#d4a373',
+    '--occ-accent-2': '#a3b18a',
+    '--occ-border': 'rgba(212, 163, 115, 0.35)',
+    '--occ-btn-bg': 'linear-gradient(135deg, #e9c46a 0%, #d4a373 100%)',
+    '--occ-btn-ink': '#1c241d',
+  },
+  'haveli-saffron': {
+    '--occ-bg': '#340b15',
+    '--occ-surface': '#4c111f',
+    '--occ-card': 'rgba(76, 17, 31, 0.88)',
+    '--occ-ink': '#fffbeb',
+    '--occ-muted': '#fde68a',
+    '--occ-accent': '#f59e0b',
+    '--occ-accent-2': '#fb7185',
+    '--occ-border': 'rgba(245, 158, 11, 0.38)',
+    '--occ-btn-bg': 'linear-gradient(135deg, #fbbf24 0%, #d97706 100%)',
+    '--occ-btn-ink': '#340b15',
+  },
+  'coastal-seaglass': {
+    '--occ-bg': '#0a262b',
+    '--occ-surface': '#113a41',
+    '--occ-card': 'rgba(17, 58, 65, 0.88)',
+    '--occ-ink': '#f0fdfa',
+    '--occ-muted': '#99f6e4',
+    '--occ-accent': '#5eead4',
+    '--occ-accent-2': '#fcd34d',
+    '--occ-border': 'rgba(94, 234, 212, 0.35)',
+    '--occ-btn-bg': 'linear-gradient(135deg, #5eead4 0%, #14b8a6 100%)',
+    '--occ-btn-ink': '#0a262b',
+  },
+};
 
-export default function HearthHeritageTemplate({ data }: TemplateProps) {
-  const isThumbnail = Boolean((data as any)?._isThumbnail || (data as any)?.options?.intro === false || (data as any)?.previewOpened);
-  const [opened, setOpened] = useState(isThumbnail);
-  const [isPlayingMusic, setIsPlayingMusic] = useState(false);
-  const [copiedKey, setCopiedKey] = useState<string | null>(null);
-  const [rsvpPopupOpen, setRsvpPopupOpen] = useState(false);
-  const playerRef = useRef<ReturnType<typeof createAmbientPlayer> | null>(null);
+const HOUSEWARMING_ALLOWED_PRESETS = [
+  'terracotta-brass',
+  'nordic-olive',
+  'haveli-saffron',
+  'coastal-seaglass',
+] as const;
 
-  const familyName = data.couple?.groom && data.couple.groom !== 'Groom Name'
-    ? (data.couple.bride ? `${data.couple.groom} & ${data.couple.bride}` : data.couple.groom)
-    : (data.title?.replace(/housewarming|griha|pravesh|invitation/gi, '').trim() || 'The Sharma Family');
+const HERO_DEFAULT = '/images/occasions/housewarming-hero.jpg';
 
-  const tagline = data.couple?.tagline || 'New Home, New Memories, Boundless Love & Blessings';
+/**
+ * Hearth & Heritage — Flagship 3D animated housewarming & Griha Pravesh suite with
+ * carved sanctuary entrance doors, interactive brass hearth diya ritual, and full
+ * 14-section InviteHub platform support.
+ */
+export default function HearthHeritageTemplate({ data }: { data: TemplateData }) {
+  const isThumbnail = Boolean((data as any)?._isThumbnail);
+  const [diyaLit, setDiyaLit] = useState(false);
 
-  const defaultEvents = [
-    {
-      key: 'puja',
-      title: 'Auspicious Griha Pravesh & Vastu Havan',
-      date: new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString(),
-      time: '9:30 AM',
-      venue: 'Our New Home — "Aashiyana"',
-      address: 'Villa 42, Palm Meadows, Sarjapur Road, Bangalore',
-      mapUrl: 'https://maps.google.com',
-      description: 'Sacred Vastu Shanti puja, boiling of milk ritual, and divine blessings for health, harmony and prosperity.'
-    },
-    {
-      key: 'dinner',
-      title: 'House Tour, High Tea & Dinner Feast',
-      date: new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString(),
-      time: '6:30 PM Onwards',
-      venue: 'Our New Home — "Aashiyana"',
-      address: 'Villa 42, Palm Meadows, Sarjapur Road, Bangalore',
-      mapUrl: 'https://maps.google.com',
-      description: 'Explore our new abode, enjoy tea and snacks in the garden, followed by an authentic celebratory dinner feast.'
-    }
-  ];
+  const s = useCelebrationState(data, {
+    defaultHeroPhoto: HERO_DEFAULT,
+    defaultPreset: 'terracotta-brass',
+    allowedPresets: HOUSEWARMING_ALLOWED_PRESETS,
+    revealDelayMs: 650,
+    occasionType: 'housewarming',
+    musicalScale: 'devotional',
+  });
 
-  const events = data.events && data.events.length > 0 ? data.events : defaultEvents;
-  const mainEvent = events[0] || defaultEvents[0];
+  const presetCss = (HOUSEWARMING_PRESET_VARS[s.themePreset] ||
+    HOUSEWARMING_PRESET_VARS['terracotta-brass']) as React.CSSProperties;
 
-  useEffect(() => {
-    playerRef.current = createAmbientPlayer();
-    return () => {
-      if (playerRef.current) {
-        playerRef.current.stop();
-      }
-    };
-  }, []);
+  const { t, heroCfg, p1, p2, coupleLine } = s;
+  const hostName = s.isNonEmpty(p1) ? p1 : 'The Sharma Family';
+  const homeTitle = s.isNonEmpty(p2) ? p2 : 'Aashiyana';
+  const tagline =
+    heroCfg.tagline ||
+    data.couple?.tagline ||
+    'Bricks build a house; your warmth, footsteps & blessings turn it into a home';
 
-  const toggleMusic = () => {
-    if (!playerRef.current) return;
-    const playing = playerRef.current.toggle('shehnai', data.music?.trackId);
-    setIsPlayingMusic(playing);
-  };
-
-  const copyAddress = (key: string, addressText: string) => {
-    if (navigator.clipboard) {
-      navigator.clipboard.writeText(addressText).then(() => {
-        setCopiedKey(key);
-        setTimeout(() => setCopiedKey(null), 2500);
-      });
-    }
-  };
-
-  const targetDate = useMemo(() => {
-    try {
-      const d = new Date(mainEvent.date);
-      return isNaN(d.getTime()) ? new Date(Date.now() + 15 * 24 * 60 * 60 * 1000) : d;
-    } catch {
-      return new Date(Date.now() + 15 * 24 * 60 * 60 * 1000);
-    }
-  }, [mainEvent.date]);
-
-  const [timeLeft, setTimeLeft] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
-
-  useEffect(() => {
-    const calc = () => {
-      const diff = Math.max(0, targetDate.getTime() - Date.now());
-      setTimeLeft({
-        days: Math.floor(diff / (1000 * 60 * 60 * 24)),
-        hours: Math.floor((diff / (1000 * 60 * 60)) % 24),
-        minutes: Math.floor((diff / 1000 / 60) % 60),
-        seconds: Math.floor((diff / 1000) % 60),
-      });
-    };
-    calc();
-    const timer = setInterval(calc, 1000);
-    return () => clearInterval(timer);
-  }, [targetDate]);
-
-  // CLOSED STATE: Warm Terracotta & Golden Key Envelope
-  if (!opened) {
-    return (
-      <div
-        className="min-h-screen bg-[#24130d] text-[#faede7] flex items-center justify-center p-4 relative overflow-hidden select-none"
-        style={{ fontFamily: "'Cinzel', 'Cormorant Garamond', serif" }}
-      >
-        {/* Warm Terracotta Ambient Light */}
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-[#4a2416] via-[#24130d] to-[#120805] opacity-90" />
-        <div className="absolute top-0 right-0 w-80 h-80 rounded-full bg-[#f59e0b]/10 blur-3xl pointer-events-none" />
-
-        {/* Auspicious Toran Border Frame */}
-        <div className="absolute inset-3 sm:inset-6 border border-[#d97706]/35 rounded-2xl pointer-events-none" />
-        <div className="absolute inset-5 sm:inset-8 border border-[#d97706]/15 rounded-xl pointer-events-none" />
-
-        {/* Central Card */}
-        <div className="relative max-w-md w-full bg-[#2f1911]/95 border border-[#d97706]/40 rounded-2xl p-6 sm:p-10 text-center shadow-2xl backdrop-blur-md">
-          {/* Traditional Brass Diya & Key Motif */}
-          <div className="mx-auto w-14 h-14 sm:w-16 sm:h-16 mb-4 flex items-center justify-center rounded-full bg-[#d97706]/15 border border-[#d97706]/50 text-[#f59e0b]">
-            <svg className="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-            </svg>
-          </div>
-
-          <p className="text-[11px] sm:text-xs tracking-[0.35em] uppercase text-[#f59e0b] font-medium mb-3">
-            शुभ गृह प्रवेश • Griha Pravesh
-          </p>
-
-          <h2 className="text-sm uppercase tracking-widest text-amber-200/80 mb-1 font-sans">
-            Warmly Welcomed By
-          </h2>
-          <h1 className="text-2xl sm:text-4xl text-white font-bold tracking-wide mb-3">
-            {familyName}
-          </h1>
-
-          <div className="h-px w-16 bg-gradient-to-r from-transparent via-[#f59e0b] to-transparent mx-auto my-3" />
-
-          <p className="text-xs sm:text-sm text-[#faede7]/80 italic mb-8 max-w-xs mx-auto leading-relaxed">
-            {tagline}
-          </p>
-
-          {/* Reveal Button */}
-          <button
-            onClick={() => setOpened(true)}
-            className="group relative inline-flex items-center justify-center px-8 py-3.5 bg-gradient-to-r from-[#d97706] via-[#f59e0b] to-[#d97706] text-[#24130d] font-bold rounded-full text-xs uppercase tracking-[0.25em] transition-all duration-300 shadow-[0_0_20px_rgba(217,119,6,0.4)] hover:shadow-[0_0_30px_rgba(217,119,6,0.7)] hover:scale-[1.03] active:scale-95"
-          >
-            <span>Step Inside Our Home 🏡</span>
-          </button>
-
-          <p className="text-[10px] text-amber-300/60 tracking-widest uppercase mt-6">
-            Tap to open the housewarming invitation
-          </p>
-        </div>
-      </div>
-    );
-  }
-
-  // OPENED STATE: Full Housewarming Celebration
   return (
     <div
-      className="min-h-screen bg-[#1a0d08] text-[#faede7] relative overflow-x-hidden selection:bg-[#d97706]/30 selection:text-[#f59e0b]"
-      style={{ fontFamily: "'Cormorant Garamond', 'Cinzel', serif" }}
+      className="ih-stage-root"
+      data-theme={s.themePreset}
+      data-occasion="housewarming"
+      lang={s.lang}
+      style={presetCss}
     >
-      {/* Sticky Header */}
-      <nav className="sticky top-0 z-50 bg-[#1a0d08]/90 backdrop-blur-md border-b border-[#d97706]/20 px-4 py-3">
-        <div className="max-w-4xl mx-auto flex items-center justify-between">
-          <div className="flex items-center space-x-2">
-            <span className="w-8 h-8 rounded-full bg-gradient-to-r from-[#d97706] to-[#f59e0b] text-[#1a0d08] flex items-center justify-center text-xs font-bold font-serif">
-              🏡
+      {!isThumbnail && <AmbientCelebrationParticles mood="embers_marigold" />}
+
+      {s.previewMode && !isThumbnail && data.previewWatermark !== '' && (
+        <div className="relative z-40 py-1.5 text-center text-[11px] font-bold uppercase tracking-[0.25em] bg-amber-400 text-slate-950">
+          {data.previewWatermark || t('preview.watermark')}
+        </div>
+      )}
+
+      {/* 3D Sanctuary Double-Doors Portal */}
+      {!s.curtainOpen && !isThumbnail && (
+        <OccasionGate3D
+          gateStyle="sanctuary_doors"
+          crestKind="brass_key_diya"
+          isOpening={s.isOpeningDoor}
+          onOpen={s.handleOpenInvitation}
+          eyebrow={heroCfg.blessing_line || 'शुभ गृह प्रवेश • NEW HOME BLESSINGS'}
+          title={hostName}
+          subtitle={tagline}
+          metaLine={[homeTitle, s.formatFriendlyDate(s.weddingDate, s.lang), s.weddingCity]
+            .filter(s.isNonEmpty)
+            .join(' • ')}
+          ctaLabel="Unlock & Step Inside"
+          badgeEmoji="🏡"
+        />
+      )}
+
+      {/* Navigation */}
+      {!isThumbnail && (
+        <nav className="sticky top-0 z-40 backdrop-blur-xl border-b border-[var(--occ-border)] bg-[var(--occ-bg)]/85 px-4 sm:px-8 h-16 flex items-center justify-between gap-4">
+          <a href="#section-hero" className="flex items-center gap-2.5 min-w-0">
+            <span className="text-[var(--occ-accent)] shrink-0">
+              <OccasionCrestSvg kind="brass_key_diya" className="w-7 h-7" />
             </span>
-            <span className="text-xs font-bold tracking-widest text-white uppercase truncate max-w-[150px] sm:max-w-none">
-              Griha Pravesh • {familyName}
+            <span className="ih-stage-display font-semibold text-sm sm:text-base tracking-wide text-[var(--occ-ink)] truncate">
+              {coupleLine || hostName}
             </span>
+          </a>
+
+          <div className="hidden lg:flex items-center gap-5 text-xs font-medium tracking-wider uppercase text-[var(--occ-muted)]">
+            {s.navItems.slice(0, 7).map((item) => (
+              <a
+                key={item.id}
+                href={`#${item.id}`}
+                className="hover:text-[var(--occ-accent)] transition-colors whitespace-nowrap"
+              >
+                {item.label}
+              </a>
+            ))}
           </div>
 
-          <div className="flex items-center space-x-2">
-            <button
-              onClick={toggleMusic}
-              className={`p-2 rounded-full border text-xs transition flex items-center space-x-1.5 ${
-                isPlayingMusic
-                  ? 'border-[#f59e0b] bg-[#f59e0b]/20 text-[#f59e0b]'
-                  : 'border-white/10 hover:border-white/30 text-gray-400'
-              }`}
-              title={isPlayingMusic ? 'Mute Music' : 'Play Festive Shehnai'}
-            >
-              <span>{isPlayingMusic ? '🎵' : '🔇'}</span>
-              <span className="hidden sm:inline text-[11px] font-sans tracking-wide">
-                {isPlayingMusic ? 'Music On' : 'Music Off'}
-              </span>
-            </button>
-
+          {s.hasRsvp && (
             <a
-              href="#rsvp"
-              className="px-4 py-1.5 bg-[#d97706] text-[#1a0d08] rounded-full text-xs font-bold uppercase tracking-wider hover:bg-[#f59e0b] transition font-sans"
+              href="#section-rsvp"
+              className="px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-widest shrink-0 shadow-md transition-transform hover:scale-105"
+              style={{ background: 'var(--occ-btn-bg)', color: 'var(--occ-btn-ink)' }}
             >
-              RSVP
+              {t('nav.rsvpBtn')}
             </a>
+          )}
+        </nav>
+      )}
+
+      {/* HERO BANNER */}
+      <header
+        id="section-hero"
+        className="relative z-10 py-14 sm:py-20 px-4 sm:px-8 max-w-6xl mx-auto"
+      >
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+          <div className="lg:col-span-7 text-center lg:text-left">
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-[var(--occ-border)] bg-[var(--occ-card)] text-[11px] font-bold uppercase tracking-[0.24em] text-[var(--occ-accent)] mb-5">
+              <span>🪔</span>
+              <span>{heroCfg.blessing_line || 'GRIHA PRAVESH & HOUSEWARMING'}</span>
+            </div>
+
+            {s.isNonEmpty(heroCfg.intro_line) && (
+              <p className="text-xs uppercase tracking-[0.22em] text-[var(--occ-muted)] font-semibold mb-2">
+                {heroCfg.intro_line}
+              </p>
+            )}
+
+            <h1 className="ih-stage-display text-4xl sm:text-5xl lg:text-6xl font-bold leading-[1.08] tracking-tight text-[var(--occ-ink)] mb-4">
+              {hostName}
+            </h1>
+
+            {homeTitle && (
+              <div className="mb-5">
+                <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-sm sm:text-base font-bold uppercase tracking-[0.2em] border border-[var(--occ-border)] bg-[var(--occ-surface)] text-[var(--occ-accent)] shadow-lg">
+                  🏡 {homeTitle}
+                </span>
+              </div>
+            )}
+
+            <p className="ih-stage-serif italic text-xl sm:text-2xl text-[var(--occ-muted)] leading-relaxed mb-4 max-w-2xl mx-auto lg:mx-0">
+              &ldquo;{tagline}&rdquo;
+            </p>
+
+            {s.isNonEmpty(heroCfg.invite_line) && (
+              <p className="text-sm sm:text-base text-[var(--occ-muted)]/90 leading-relaxed mb-7 max-w-xl mx-auto lg:mx-0">
+                {heroCfg.invite_line}
+              </p>
+            )}
+
+            <div className="flex flex-wrap justify-center lg:justify-start gap-2.5 mb-8">
+              {s.isNonEmpty(s.weddingDate) && (
+                <span className="px-3.5 py-1.5 rounded-full text-xs font-semibold border border-[var(--occ-border)] bg-[var(--occ-card)] text-[var(--occ-ink)]">
+                  📅 {s.formatFriendlyDate(s.weddingDate, s.lang)}
+                </span>
+              )}
+              {s.isNonEmpty(s.weddingCity) && (
+                <span className="px-3.5 py-1.5 rounded-full text-xs font-semibold border border-[var(--occ-border)] bg-[var(--occ-card)] text-[var(--occ-ink)]">
+                  📍 {s.weddingCity}
+                </span>
+              )}
+              {s.isNonEmpty(heroCfg.hashtag) && (
+                <span className="px-3.5 py-1.5 rounded-full text-xs font-semibold border border-[var(--occ-border)] bg-[var(--occ-card)] text-[var(--occ-accent)]">
+                  {heroCfg.hashtag}
+                </span>
+              )}
+            </div>
+
+            {!isThumbnail && (
+              <div className="flex flex-wrap justify-center lg:justify-start gap-3">
+                {s.hasEvents && (
+                  <a
+                    href="#section-events"
+                    className="px-6 py-3 rounded-full text-xs font-bold uppercase tracking-[0.2em] shadow-lg transition-transform hover:scale-105"
+                    style={{ background: 'var(--occ-btn-bg)', color: 'var(--occ-btn-ink)' }}
+                  >
+                    House Tour &amp; Puja 🏡
+                  </a>
+                )}
+                {s.hasRsvp && (
+                  <a
+                    href="#section-rsvp"
+                    className="px-6 py-3 rounded-full text-xs font-bold uppercase tracking-[0.2em] border border-[var(--occ-border)] bg-[var(--occ-card)] text-[var(--occ-accent)] hover:bg-white/5 transition"
+                  >
+                    {t('hero.rsvpCta')}
+                  </a>
+                )}
+              </div>
+            )}
+          </div>
+
+          <div className="lg:col-span-5 flex justify-center">
+            <CelebrationTiltCard3D className="w-full max-w-md rounded-[2rem] p-3 border border-[var(--occ-border)] bg-[var(--occ-card)]">
+              <div className="relative rounded-[1.5rem] overflow-hidden aspect-[4/4.6]">
+                <img
+                  src={s.heroPhotoSrc}
+                  alt={homeTitle}
+                  className="w-full h-full object-cover"
+                  style={{ objectPosition: s.heroPhotoPosition }}
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
+                <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between occ-depth-badge">
+                  <span className="px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-widest bg-black/60 text-[var(--occ-accent)] border border-[var(--occ-border)] backdrop-blur-md">
+                    Welcome to {homeTitle}
+                  </span>
+                  <span className="text-[var(--occ-accent)]">
+                    <OccasionCrestSvg kind="brass_key_diya" className="w-8 h-8" />
+                  </span>
+                </div>
+              </div>
+            </CelebrationTiltCard3D>
           </div>
         </div>
-      </nav>
+      </header>
 
-      {/* Hero Section */}
-      <section className="relative min-h-[85vh] flex flex-col items-center justify-center text-center px-4 py-16 sm:py-24">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,_var(--tw-gradient-stops))] from-[#4a2416]/70 via-[#1a0d08] to-[#1a0d08] pointer-events-none" />
-
-        <div className="relative z-10 max-w-3xl mx-auto space-y-6">
-          <div className="inline-flex items-center space-x-2 px-4 py-1.5 rounded-full border border-[#d97706]/40 bg-[#d97706]/15 text-[#f59e0b] text-xs font-sans tracking-[0.3em] uppercase">
-            <span>✨ Griha Pravesh & Housewarming ✨</span>
-          </div>
-
-          <h1 className="text-4xl sm:text-6xl md:text-7xl font-bold tracking-tight text-white leading-tight">
-            {familyName}
-          </h1>
-
-          <p className="text-xl sm:text-2xl text-[#f59e0b] italic font-serif">
-            Welcome you to our new sweet home
+      {/* COUNTDOWN + INTERACTIVE THRESHOLD DIYA BLESSING */}
+      {s.hasCountdown && !isThumbnail && (
+        <motion.section
+          {...OCCASION_SECTION_REVEAL}
+          id="section-countdown"
+          className="relative z-10 py-10 px-4 sm:px-8 max-w-4xl mx-auto text-center"
+        >
+          <p className="text-xs font-bold uppercase tracking-[0.26em] text-[var(--occ-accent)] mb-5">
+            {s.countdownCfg.countdown_label || 'Auspicious Door Opening In'}
           </p>
 
-          <p className="text-sm sm:text-base text-[#faede7]/80 max-w-xl mx-auto leading-relaxed">
-            "{tagline}"
-          </p>
-
-          <div className="pt-2 flex flex-wrap items-center justify-center gap-3 text-xs sm:text-sm font-sans tracking-wider uppercase text-gray-300">
-            <span className="px-4 py-2 rounded-xl bg-white/5 border border-white/10">
-              📅 {format(targetDate, 'EEEE, MMMM d, yyyy')}
-            </span>
-            <span className="px-4 py-2 rounded-xl bg-white/5 border border-white/10">
-              📍 {mainEvent.venue}
-            </span>
-          </div>
-
-          {/* Countdown Clock */}
-          <div className="pt-8">
-            <p className="text-xs tracking-[0.25em] uppercase text-[#f59e0b]/80 font-sans mb-3">
-              Counting Down to the Auspicious Muhurat
-            </p>
-            <div className="grid grid-cols-4 gap-2 sm:gap-4 max-w-sm sm:max-w-md mx-auto">
+          {s.countdownParts.isPast ? (
+            <div className="p-6 rounded-2xl border border-[var(--occ-border)] bg-[var(--occ-card)] text-base font-medium text-[var(--occ-ink)] mb-8">
+              {s.countdownCfg.after_event_message || t('countdown.afterFallback')}
+            </div>
+          ) : (
+            <div className="grid grid-cols-4 gap-3 sm:gap-5 max-w-xl mx-auto mb-8">
               {[
-                { label: 'Days', val: timeLeft.days },
-                { label: 'Hours', val: timeLeft.hours },
-                { label: 'Mins', val: timeLeft.minutes },
-                { label: 'Secs', val: timeLeft.seconds },
-              ].map((item, idx) => (
-                <div
-                  key={idx}
-                  className="bg-[#2f1911]/80 border border-[#d97706]/35 rounded-xl p-3 sm:p-4 text-center backdrop-blur-sm shadow-md"
-                >
-                  <span className="block text-xl sm:text-3xl font-bold text-[#f59e0b] font-mono">
-                    {String(item.val).padStart(2, '0')}
-                  </span>
-                  <span className="block text-[10px] sm:text-xs font-sans uppercase text-gray-400 tracking-wider mt-1">
-                    {item.label}
-                  </span>
+                { val: s.countdownParts.days, label: t('countdown.days') },
+                { val: s.countdownParts.hours, label: t('countdown.hours') },
+                { val: s.countdownParts.mins, label: t('countdown.mins') },
+                { val: s.countdownParts.secs, label: t('countdown.secs') },
+              ].map((unit) => (
+                <div key={unit.label} className="occ-countdown-tile py-4 sm:py-5 px-2">
+                  <div className="ih-stage-display text-2xl sm:text-4xl font-bold text-[var(--occ-accent)]">
+                    {String(unit.val).padStart(2, '0')}
+                  </div>
+                  <div className="text-[10px] sm:text-xs uppercase tracking-widest text-[var(--occ-muted)] mt-1">
+                    {unit.label}
+                  </div>
                 </div>
               ))}
             </div>
-          </div>
-        </div>
-      </section>
-
-      {/* House Blessing Note */}
-      <section className="py-16 px-4 bg-[#26130b]/60 border-y border-white/5">
-        <div className="max-w-2xl mx-auto text-center space-y-4">
-          <span className="text-3xl">🪔</span>
-          <h2 className="text-2xl sm:text-3xl text-[#f59e0b] font-bold tracking-wide">
-            With the Grace of the Almighty
-          </h2>
-          <p className="text-sm sm:text-base text-gray-200 leading-relaxed italic font-serif">
-            {data.message ||
-              "Bricks and mortar build a house, but love, laughter, and lifelong friends turn it into a home. We are truly thrilled to step into our new threshold, and our joy will be complete only when you grace our home with your presence and blessings."}
-          </p>
-        </div>
-      </section>
-
-      {/* Schedule */}
-      <section className="py-20 px-4 max-w-3xl mx-auto">
-        <div className="text-center mb-12">
-          <p className="text-xs uppercase tracking-[0.3em] text-[#f59e0b] font-sans font-medium mb-2">
-            The Day's Ceremonies
-          </p>
-          <h2 className="text-3xl sm:text-4xl text-white font-bold tracking-tight">
-            Auspicious Itinerary
-          </h2>
-        </div>
-
-        <div className="space-y-6">
-          {events.map((event, idx) => (
-            <div
-              key={idx}
-              className="bg-[#2a160d]/80 border border-[#d97706]/25 hover:border-[#d97706]/60 rounded-2xl p-6 sm:p-8 transition-all duration-300 shadow-lg"
-            >
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/10 pb-4 mb-4">
-                <div>
-                  <span className="text-[11px] font-sans uppercase font-bold text-[#f59e0b] tracking-widest">
-                    Part {idx + 1}
-                  </span>
-                  <h3 className="text-xl sm:text-2xl text-white font-semibold mt-0.5">
-                    {event.title}
-                  </h3>
-                </div>
-
-                <div className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-[#d97706]/20 text-[#f59e0b] text-xs font-mono font-medium self-start sm:self-auto font-sans">
-                  <span>⏰</span>
-                  <span>{event.time || 'Daytime'}</span>
-                </div>
-              </div>
-
-              {event.description && (
-                <p className="text-xs sm:text-sm text-gray-300 leading-relaxed mb-4">
-                  {event.description}
-                </p>
-              )}
-
-              <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs font-sans text-gray-400">
-                <div className="flex items-center space-x-1.5 truncate">
-                  <span>📍</span>
-                  <span className="truncate">{event.venue} — {event.address || ''}</span>
-                </div>
-
-                <div className="flex items-center space-x-2 shrink-0">
-                  {event.address && (
-                    <button
-                      onClick={() => copyAddress(event.key || String(idx), `${event.venue}, ${event.address}`)}
-                      className="px-2.5 py-1 rounded bg-white/10 hover:bg-white/20 text-white transition flex items-center space-x-1"
-                    >
-                      <span>📋</span>
-                      <span>{copiedKey === (event.key || String(idx)) ? 'Copied!' : 'Copy'}</span>
-                    </button>
-                  )}
-                  {event.mapUrl && event.mapUrl !== '#' && (
-                    <a
-                      href={event.mapUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="px-2.5 py-1 rounded bg-[#d97706]/20 hover:bg-[#d97706]/30 text-[#f59e0b] font-medium transition"
-                    >
-                      Open Maps ↗
-                    </a>
-                  )}
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* RSVP Section */}
-      <section id="rsvp" className="py-20 px-4 text-center">
-        <div className="max-w-xl mx-auto bg-[#2b170e] border border-[#d97706]/40 rounded-3xl p-8 sm:p-12 shadow-2xl">
-          <span className="text-3xl mb-3 block">🏡</span>
-          <h2 className="text-2xl sm:text-3xl text-white font-bold mb-2">
-            Will You Grace Our New Home?
-          </h2>
-          <p className="text-xs sm:text-sm text-gray-300 mb-8 font-sans">
-            Please confirm your attendance so we can warmly prepare for your welcome and feast.
-          </p>
-
-          <button
-            onClick={() => setRsvpPopupOpen(true)}
-            className="w-full sm:w-auto px-10 py-4 bg-gradient-to-r from-[#d97706] via-[#f59e0b] to-[#d97706] text-[#24130d] font-bold rounded-full text-xs font-sans uppercase tracking-[0.2em] shadow-md hover:shadow-lg hover:scale-[1.02] active:scale-95 transition"
-          >
-            Confirm Attendance
-          </button>
-          {rsvpPopupOpen && (
-            <p className="mt-4 text-xs text-amber-300 font-sans">
-              Thank you! Please submit your RSVP via the host&apos;s invitation link.
-            </p>
           )}
-        </div>
-      </section>
 
-      {/* Footer */}
-      <footer className="py-8 text-center text-amber-200/50 text-[11px] font-sans border-t border-white/5">
-        <p className="tracking-widest uppercase">
-          Griha Pravesh of {familyName} • InviteHub
-        </p>
-      </footer>
+          <CelebrationTiltCard3D
+            intensity={4}
+            className="max-w-lg mx-auto rounded-3xl border border-[var(--occ-border)] bg-[var(--occ-card)] p-6 text-center"
+          >
+            <div className="text-4xl mb-2 transition-all duration-500">
+              {diyaLit ? '🪔✨' : '🪔'}
+            </div>
+            <p className="ih-stage-serif italic text-base text-[var(--occ-muted)] mb-3">
+              {diyaLit
+                ? `Hearth Diya glowing brightly! May peace and abundance fill ${homeTitle}.`
+                : `Light a ceremonial brass diya to bless ${hostName}'s new threshold.`}
+            </p>
+            <button
+              type="button"
+              onClick={() => setDiyaLit(true)}
+              className="px-5 py-2 rounded-full text-xs font-bold uppercase tracking-widest transition-transform hover:scale-105 cursor-pointer"
+              style={{ background: 'var(--occ-btn-bg)', color: 'var(--occ-btn-ink)' }}
+            >
+              {diyaLit ? '✨ Diya Lit With Blessings' : '🪔 Light Threshold Diya'}
+            </button>
+          </CelebrationTiltCard3D>
+        </motion.section>
+      )}
+
+      <OccasionBodySections
+        s={s}
+        crestKind="brass_key_diya"
+        heroFallbackPhoto={HERO_DEFAULT}
+        isThumbnail={isThumbnail}
+        audioLabel="Auspicious Hearth"
+        labels={{
+          welcomeHeading: 'Our Doors Are Open',
+          familyTitle: 'New Homeowners & Elders',
+          storyTitle: 'Building Our Sanctuary',
+          eventsTitle: 'Griha Pravesh Schedule',
+          guestbookTitle: 'Home Blessings Book',
+          closingQuote: 'Blessed doorway • Endless warmth within 🏡',
+        }}
+      />
     </div>
   );
 }

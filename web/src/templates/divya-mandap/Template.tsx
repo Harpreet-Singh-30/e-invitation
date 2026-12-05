@@ -1,400 +1,358 @@
-import { useState, useEffect, useRef, useMemo } from 'react';
-import { format } from 'date-fns';
-import { createAmbientPlayer } from '../common/audio';
+import { useState } from 'react';
+import { motion } from 'framer-motion';
+import type { TemplateData } from '../adapter';
+import { useCelebrationState } from '../common/useMasterWeddingState';
+import { OccasionBodySections, OCCASION_SECTION_REVEAL } from '../common/OccasionCommonSections';
+import {
+  AmbientCelebrationParticles,
+  CelebrationTiltCard3D,
+  OccasionCrestSvg,
+  OccasionGate3D,
+} from '../common/OccasionStagePrimitives';
+import '../common/occasionStage.css';
 
-interface TemplateProps {
-  data: {
-    title?: string;
-    couple?: {
-      groom?: string; // Host / Devotee Family
-      bride?: string;
-      tagline?: string;
-    };
-    events?: Array<{
-      key: string;
-      title: string;
-      date: string;
-      time?: string;
-      venue: string;
-      address?: string;
-      mapUrl?: string;
-      description?: string;
-    }>;
-    gallery?: string[];
-    music?: {
-      enabled: boolean;
-      trackId?: string;
-    };
-    message?: string;
-    previewOpened?: boolean;
-  };
-}
+const RELIGIOUS_PRESET_VARS: Record<string, Record<string, string>> = {
+  'saffron-kumkum': {
+    '--occ-bg': '#380e08',
+    '--occ-surface': '#51160d',
+    '--occ-card': 'rgba(81, 22, 13, 0.90)',
+    '--occ-ink': '#fffbeb',
+    '--occ-muted': '#fde68a',
+    '--occ-accent': '#f59e0b',
+    '--occ-accent-2': '#fb7185',
+    '--occ-border': 'rgba(245, 158, 11, 0.40)',
+    '--occ-btn-bg': 'linear-gradient(135deg, #fbbf24 0%, #d97706 100%)',
+    '--occ-btn-ink': '#380e08',
+  },
+  'darbar-kesari': {
+    '--occ-bg': '#0d1933',
+    '--occ-surface': '#152852',
+    '--occ-card': 'rgba(21, 40, 82, 0.90)',
+    '--occ-ink': '#fffbeb',
+    '--occ-muted': '#fde68a',
+    '--occ-accent': '#f59e0b',
+    '--occ-accent-2': '#60a5fa',
+    '--occ-border': 'rgba(245, 158, 11, 0.40)',
+    '--occ-btn-bg': 'linear-gradient(135deg, #fbbf24 0%, #ea580c 100%)',
+    '--occ-btn-ink': '#0d1933',
+  },
+  'cathedral-sapphire': {
+    '--occ-bg': '#0f1730',
+    '--occ-surface': '#19254a',
+    '--occ-card': 'rgba(25, 37, 74, 0.88)',
+    '--occ-ink': '#f8fafc',
+    '--occ-muted': '#dbeafe',
+    '--occ-accent': '#e7c572',
+    '--occ-accent-2': '#93c5fd',
+    '--occ-border': 'rgba(231, 197, 114, 0.36)',
+    '--occ-btn-bg': 'linear-gradient(135deg, #fde68a 0%, #ca8a04 100%)',
+    '--occ-btn-ink': '#0f1730',
+  },
+  'noor-emerald': {
+    '--occ-bg': '#08241c',
+    '--occ-surface': '#0e3b2e',
+    '--occ-card': 'rgba(14, 59, 46, 0.88)',
+    '--occ-ink': '#ecfdf5',
+    '--occ-muted': '#a7f3d0',
+    '--occ-accent': '#e6c27a',
+    '--occ-accent-2': '#34d399',
+    '--occ-border': 'rgba(230, 194, 122, 0.36)',
+    '--occ-btn-bg': 'linear-gradient(135deg, #e6c27a 0%, #c0913d 100%)',
+    '--occ-btn-ink': '#08241c',
+  },
+};
 
-export default function DivyaMandapTemplate({ data }: TemplateProps) {
-  const isThumbnail = Boolean((data as any)?._isThumbnail || (data as any)?.options?.intro === false || (data as any)?.previewOpened);
-  const [opened, setOpened] = useState(isThumbnail);
-  const [isPlayingMusic, setIsPlayingMusic] = useState(false);
-  const [copiedKey, setCopiedKey] = useState<string | null>(null);
-  const [rsvpPopupOpen, setRsvpPopupOpen] = useState(false);
-  const playerRef = useRef<ReturnType<typeof createAmbientPlayer> | null>(null);
+const RELIGIOUS_ALLOWED_PRESETS = [
+  'saffron-kumkum',
+  'darbar-kesari',
+  'cathedral-sapphire',
+  'noor-emerald',
+] as const;
 
-  const familyName = data.couple?.groom && data.couple.groom !== 'Groom Name'
-    ? (data.couple.bride ? `${data.couple.groom} & ${data.couple.bride}` : data.couple.groom)
-    : (data.title?.replace(/puja|pooja|chowki|religious|havan|invitation/gi, '').trim() || 'The Gupta Family');
+const HERO_DEFAULT = '/images/occasions/religious-hero.jpg';
 
-  const tagline = data.couple?.tagline || 'वक्रतुण्ड महाकाय सूर्यकोटि समप्रभ • निर्विघ्नं कुरु मे देव सर्वकार्येषु सर्वदा';
+/**
+ * Divya Mandap — Flagship 3D animated sacred prayer & satsang invitation suite
+ * with carved temple doors portal, interactive Aarti lamp offering, and full
+ * 14-section InviteHub platform support.
+ */
+export default function DivyaMandapTemplate({ data }: { data: TemplateData }) {
+  const isThumbnail = Boolean((data as any)?._isThumbnail);
+  const [lampOfferings, setLampOfferings] = useState(0);
 
-  const defaultEvents = [
-    {
-      key: 'puja-havan',
-      title: 'Shree Ganesh Sthapana & Maha Havan',
-      date: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString(),
-      time: '9:30 AM',
-      venue: 'Shree Krishna Mandir Hall',
-      address: 'Temple Road, Malleshwaram, Bangalore',
-      mapUrl: 'https://maps.google.com',
-      description: 'Auspicious Vedic chants, sacred fire ritual (Havan), and divine blessings for peace, prosperity, and health.'
-    },
-    {
-      key: 'bhajan-prasad',
-      title: 'Bhajan Sandhya, Maha Aarti & Prasad',
-      date: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString(),
-      time: '12:00 PM Onwards',
-      venue: 'Anand Mandap Dining Hall',
-      address: 'Temple Road, Malleshwaram, Bangalore',
-      mapUrl: 'https://maps.google.com',
-      description: 'Soulful devotional bhajans, grand Maha Aarti, followed by traditional Mahaprasad feast served with devotion.'
-    }
-  ];
+  const s = useCelebrationState(data, {
+    defaultHeroPhoto: HERO_DEFAULT,
+    defaultPreset: 'saffron-kumkum',
+    allowedPresets: RELIGIOUS_ALLOWED_PRESETS,
+    revealDelayMs: 680,
+    occasionType: 'religious',
+    musicalScale: 'devotional',
+  });
 
-  const events = data.events && data.events.length > 0 ? data.events : defaultEvents;
-  const mainEvent = events[0] || defaultEvents[0];
+  const presetCss = (RELIGIOUS_PRESET_VARS[s.themePreset] ||
+    RELIGIOUS_PRESET_VARS['saffron-kumkum']) as React.CSSProperties;
 
-  useEffect(() => {
-    playerRef.current = createAmbientPlayer();
-    return () => {
-      if (playerRef.current) {
-        playerRef.current.stop();
-      }
-    };
-  }, []);
+  const { t, heroCfg, p1, p2, coupleLine } = s;
+  const devoteeFamily = s.isNonEmpty(p1) ? p1 : 'The Gupta Family';
+  const sacredTitle = s.isNonEmpty(p2) ? p2 : 'Divya Pooja & Satsang';
+  const tagline =
+    heroCfg.tagline ||
+    data.couple?.tagline ||
+    'A morning of sacred mantras, glowing brass diyas & sanctified Mahaprasad';
 
-  const toggleMusic = () => {
-    if (!playerRef.current) return;
-    const playing = playerRef.current.toggle('mantra', data.music?.trackId);
-    setIsPlayingMusic(playing);
-  };
-
-  const copyAddress = (key: string, addressText: string) => {
-    if (navigator.clipboard) {
-      navigator.clipboard.writeText(addressText).then(() => {
-        setCopiedKey(key);
-        setTimeout(() => setCopiedKey(null), 2500);
-      });
-    }
-  };
-
-  const targetDate = useMemo(() => {
-    try {
-      const d = new Date(mainEvent.date);
-      return isNaN(d.getTime()) ? new Date(Date.now() + 14 * 24 * 60 * 60 * 1000) : d;
-    } catch {
-      return new Date(Date.now() + 14 * 24 * 60 * 60 * 1000);
-    }
-  }, [mainEvent.date]);
-
-  const [timeLeft, setTimeLeft] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
-
-  useEffect(() => {
-    const calc = () => {
-      const diff = Math.max(0, targetDate.getTime() - Date.now());
-      setTimeLeft({
-        days: Math.floor(diff / (1000 * 60 * 60 * 24)),
-        hours: Math.floor((diff / (1000 * 60 * 60)) % 24),
-        minutes: Math.floor((diff / 1000 / 60) % 60),
-        seconds: Math.floor((diff / 1000) % 60),
-      });
-    };
-    calc();
-    const timer = setInterval(calc, 1000);
-    return () => clearInterval(timer);
-  }, [targetDate]);
-
-  // CLOSED STATE: Auspicious Saffron & Gold Temple Gate
-  if (!opened) {
-    return (
-      <div
-        className="min-h-screen bg-[#2b0c0c] text-[#fdf8f0] flex items-center justify-center p-4 relative overflow-hidden select-none"
-        style={{ fontFamily: "'Cinzel', 'Cormorant Garamond', serif" }}
-      >
-        {/* Sacred Saffron & Vermillion Glow */}
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-[#571818] via-[#2b0c0c] to-[#150505] opacity-90" />
-        <div className="absolute -top-20 -left-20 w-80 h-80 rounded-full bg-[#f59e0b]/15 blur-3xl pointer-events-none" />
-
-        {/* Temple Mandir Ornate Border */}
-        <div className="absolute inset-3 sm:inset-6 border-2 border-[#d97706]/40 rounded-2xl pointer-events-none" />
-        <div className="absolute inset-5 sm:inset-8 border border-[#d97706]/20 rounded-xl pointer-events-none" />
-
-        {/* Central Card */}
-        <div className="relative max-w-md w-full bg-[#3d1212]/95 border border-[#d97706]/50 rounded-2xl p-6 sm:p-10 text-center shadow-2xl backdrop-blur-md">
-          {/* Sacred Kalash / Om Emblem */}
-          <div className="mx-auto w-14 h-14 sm:w-16 sm:h-16 mb-4 flex items-center justify-center rounded-full bg-[#d97706]/15 border border-[#d97706]/60 text-[#f59e0b]">
-            <span className="text-2xl font-bold font-serif">ॐ</span>
-          </div>
-
-          <p className="text-[11px] sm:text-xs tracking-[0.35em] uppercase text-[#f59e0b] font-medium mb-3">
-            शुभ निमंत्रण • Divine Blessings
-          </p>
-
-          <h2 className="text-xs uppercase tracking-widest text-[#fcd34d]/80 mb-1 font-sans">
-            Cordially Invited By
-          </h2>
-          <h1 className="text-2xl sm:text-4xl text-white font-bold tracking-wide mb-3">
-            {familyName}
-          </h1>
-
-          <div className="h-px w-20 bg-gradient-to-r from-transparent via-[#f59e0b] to-transparent mx-auto my-3" />
-
-          <p className="text-xs sm:text-sm text-[#fcd34d] italic mb-8 max-w-xs mx-auto leading-relaxed font-serif">
-            {tagline}
-          </p>
-
-          {/* Reveal Button */}
-          <button
-            onClick={() => setOpened(true)}
-            className="group relative inline-flex items-center justify-center px-8 py-3.5 bg-gradient-to-r from-[#d97706] via-[#f59e0b] to-[#b45309] text-[#2b0c0c] font-bold rounded-full text-xs uppercase tracking-[0.25em] transition-all duration-300 shadow-[0_0_20px_rgba(217,119,6,0.5)] hover:shadow-[0_0_30px_rgba(217,119,6,0.8)] hover:scale-[1.03] active:scale-95"
-          >
-            <span>Enter Divine Mandap 🪔</span>
-          </button>
-
-          <p className="text-[10px] text-[#fcd34d]/60 tracking-widest uppercase mt-6">
-            Tap to unfold the sacred puja ceremonies
-          </p>
-        </div>
-      </div>
-    );
-  }
-
-  // OPENED STATE: Full Sacred Mandap Experience
   return (
     <div
-      className="min-h-screen bg-[#220909] text-[#fdf8f0] relative overflow-x-hidden selection:bg-[#d97706]/30 selection:text-[#fcd34d]"
-      style={{ fontFamily: "'Cormorant Garamond', 'Cinzel', serif" }}
+      className="ih-stage-root"
+      data-theme={s.themePreset}
+      data-occasion="religious"
+      lang={s.lang}
+      style={presetCss}
     >
-      {/* Sticky Header */}
-      <nav className="sticky top-0 z-50 bg-[#220909]/95 backdrop-blur-md border-b border-[#d97706]/20 px-4 py-3">
-        <div className="max-w-4xl mx-auto flex items-center justify-between">
-          <div className="flex items-center space-x-2">
-            <span className="w-8 h-8 rounded-full bg-gradient-to-r from-[#d97706] to-[#f59e0b] text-[#220909] flex items-center justify-center text-xs font-bold font-serif">
-              🪔
+      {!isThumbnail && <AmbientCelebrationParticles mood="embers_marigold" />}
+
+      {s.previewMode && !isThumbnail && data.previewWatermark !== '' && (
+        <div className="relative z-40 py-1.5 text-center text-[11px] font-bold uppercase tracking-[0.25em] bg-amber-400 text-slate-950">
+          {data.previewWatermark || t('preview.watermark')}
+        </div>
+      )}
+
+      {/* 3D Carved Sanctum Doors Portal */}
+      {!s.curtainOpen && !isThumbnail && (
+        <OccasionGate3D
+          gateStyle="mandap_sanctum"
+          crestKind="sacred_lotus"
+          isOpening={s.isOpeningDoor}
+          onOpen={s.handleOpenInvitation}
+          eyebrow={heroCfg.blessing_line || '॥ ॐ श्री गणेशाय नमः ॥'}
+          title={devoteeFamily}
+          subtitle={tagline}
+          metaLine={[sacredTitle, s.formatFriendlyDate(s.weddingDate, s.lang), s.weddingCity]
+            .filter(s.isNonEmpty)
+            .join(' • ')}
+          ctaLabel="Enter Sacred Darbar"
+          badgeEmoji="🙏"
+        />
+      )}
+
+      {/* Navigation */}
+      {!isThumbnail && (
+        <nav className="sticky top-0 z-40 backdrop-blur-xl border-b border-[var(--occ-border)] bg-[var(--occ-bg)]/85 px-4 sm:px-8 h-16 flex items-center justify-between gap-4">
+          <a href="#section-hero" className="flex items-center gap-2.5 min-w-0">
+            <span className="text-[var(--occ-accent)] shrink-0">
+              <OccasionCrestSvg kind="sacred_lotus" className="w-7 h-7" />
             </span>
-            <span className="text-xs font-bold tracking-widest text-white uppercase truncate max-w-[150px] sm:max-w-none">
-              Divya Mandap • {familyName}
+            <span className="ih-stage-display font-semibold text-sm sm:text-base tracking-wide text-[var(--occ-ink)] truncate">
+              {coupleLine || devoteeFamily}
             </span>
+          </a>
+
+          <div className="hidden lg:flex items-center gap-5 text-xs font-medium tracking-wider uppercase text-[var(--occ-muted)]">
+            {s.navItems.slice(0, 7).map((item) => (
+              <a
+                key={item.id}
+                href={`#${item.id}`}
+                className="hover:text-[var(--occ-accent)] transition-colors whitespace-nowrap"
+              >
+                {item.label}
+              </a>
+            ))}
           </div>
 
-          <div className="flex items-center space-x-2">
-            <button
-              onClick={toggleMusic}
-              className={`p-2 rounded-full border text-xs transition flex items-center space-x-1.5 ${
-                isPlayingMusic
-                  ? 'border-[#f59e0b] bg-[#f59e0b]/20 text-[#fcd34d]'
-                  : 'border-white/10 hover:border-white/30 text-gray-400'
-              }`}
-              title={isPlayingMusic ? 'Mute Music' : 'Play Devotional Mantras'}
-            >
-              <span>{isPlayingMusic ? '🎵' : '🔇'}</span>
-              <span className="hidden sm:inline text-[11px] font-sans tracking-wide">
-                {isPlayingMusic ? 'Music On' : 'Music Off'}
-              </span>
-            </button>
-
+          {s.hasRsvp && (
             <a
-              href="#rsvp"
-              className="px-4 py-1.5 bg-[#d97706] text-[#220909] rounded-full text-xs font-bold uppercase tracking-wider hover:bg-[#f59e0b] transition font-sans"
+              href="#section-rsvp"
+              className="px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-widest shrink-0 shadow-md transition-transform hover:scale-105"
+              style={{ background: 'var(--occ-btn-bg)', color: 'var(--occ-btn-ink)' }}
             >
-              RSVP
+              {t('nav.rsvpBtn')}
             </a>
+          )}
+        </nav>
+      )}
+
+      {/* HERO BANNER */}
+      <header
+        id="section-hero"
+        className="relative z-10 py-14 sm:py-20 px-4 sm:px-8 max-w-6xl mx-auto"
+      >
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+          <div className="lg:col-span-7 text-center lg:text-left">
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-[var(--occ-border)] bg-[var(--occ-card)] text-[11px] font-bold uppercase tracking-[0.24em] text-[var(--occ-accent)] mb-5">
+              <span>🙏</span>
+              <span>{heroCfg.blessing_line || 'SACRED CEREMONY & SATSANG'}</span>
+            </div>
+
+            {s.isNonEmpty(heroCfg.intro_line) && (
+              <p className="text-xs uppercase tracking-[0.22em] text-[var(--occ-muted)] font-semibold mb-2">
+                {heroCfg.intro_line}
+              </p>
+            )}
+
+            <h1 className="ih-stage-display text-4xl sm:text-5xl lg:text-6xl font-bold leading-[1.08] tracking-tight text-[var(--occ-ink)] mb-4">
+              {devoteeFamily}
+            </h1>
+
+            {sacredTitle && (
+              <div className="mb-5">
+                <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-sm sm:text-base font-bold uppercase tracking-[0.2em] border border-[var(--occ-border)] bg-[var(--occ-surface)] text-[var(--occ-accent)] shadow-lg">
+                  🪔 {sacredTitle}
+                </span>
+              </div>
+            )}
+
+            <p className="ih-stage-serif italic text-xl sm:text-2xl text-[var(--occ-muted)] leading-relaxed mb-4 max-w-2xl mx-auto lg:mx-0">
+              &ldquo;{tagline}&rdquo;
+            </p>
+
+            {s.isNonEmpty(heroCfg.invite_line) && (
+              <p className="text-sm sm:text-base text-[var(--occ-muted)]/90 leading-relaxed mb-7 max-w-xl mx-auto lg:mx-0">
+                {heroCfg.invite_line}
+              </p>
+            )}
+
+            <div className="flex flex-wrap justify-center lg:justify-start gap-2.5 mb-8">
+              {s.isNonEmpty(s.weddingDate) && (
+                <span className="px-3.5 py-1.5 rounded-full text-xs font-semibold border border-[var(--occ-border)] bg-[var(--occ-card)] text-[var(--occ-ink)]">
+                  📅 {s.formatFriendlyDate(s.weddingDate, s.lang)}
+                </span>
+              )}
+              {s.isNonEmpty(s.weddingCity) && (
+                <span className="px-3.5 py-1.5 rounded-full text-xs font-semibold border border-[var(--occ-border)] bg-[var(--occ-card)] text-[var(--occ-ink)]">
+                  📍 {s.weddingCity}
+                </span>
+              )}
+              {s.isNonEmpty(heroCfg.hashtag) && (
+                <span className="px-3.5 py-1.5 rounded-full text-xs font-semibold border border-[var(--occ-border)] bg-[var(--occ-card)] text-[var(--occ-accent)]">
+                  {heroCfg.hashtag}
+                </span>
+              )}
+            </div>
+
+            {!isThumbnail && (
+              <div className="flex flex-wrap justify-center lg:justify-start gap-3">
+                {s.hasEvents && (
+                  <a
+                    href="#section-events"
+                    className="px-6 py-3 rounded-full text-xs font-bold uppercase tracking-[0.2em] shadow-lg transition-transform hover:scale-105"
+                    style={{ background: 'var(--occ-btn-bg)', color: 'var(--occ-btn-ink)' }}
+                  >
+                    Darbar Program 🪔
+                  </a>
+                )}
+                {s.hasRsvp && (
+                  <a
+                    href="#section-rsvp"
+                    className="px-6 py-3 rounded-full text-xs font-bold uppercase tracking-[0.2em] border border-[var(--occ-border)] bg-[var(--occ-card)] text-[var(--occ-accent)] hover:bg-white/5 transition"
+                  >
+                    {t('hero.rsvpCta')}
+                  </a>
+                )}
+              </div>
+            )}
+          </div>
+
+          <div className="lg:col-span-5 flex justify-center">
+            <CelebrationTiltCard3D className="w-full max-w-md rounded-[2rem] p-3 border border-[var(--occ-border)] bg-[var(--occ-card)]">
+              <div className="relative rounded-[1.5rem] overflow-hidden aspect-[4/4.6]">
+                <img
+                  src={s.heroPhotoSrc}
+                  alt={sacredTitle}
+                  className="w-full h-full object-cover"
+                  style={{ objectPosition: s.heroPhotoPosition }}
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
+                <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between occ-depth-badge">
+                  <span className="px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-widest bg-black/60 text-[var(--occ-accent)] border border-[var(--occ-border)] backdrop-blur-md">
+                    Divya Mandap Sanctum
+                  </span>
+                  <span className="text-[var(--occ-accent)]">
+                    <OccasionCrestSvg kind="sacred_lotus" className="w-8 h-8" />
+                  </span>
+                </div>
+              </div>
+            </CelebrationTiltCard3D>
           </div>
         </div>
-      </nav>
+      </header>
 
-      {/* Hero Section */}
-      <section className="relative min-h-[85vh] flex flex-col items-center justify-center text-center px-4 py-16 sm:py-24">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,_var(--tw-gradient-stops))] from-[#571818]/70 via-[#220909] to-[#220909] pointer-events-none" />
-
-        <div className="relative z-10 max-w-3xl mx-auto space-y-6">
-          <div className="inline-flex items-center space-x-2 px-4 py-1.5 rounded-full border border-[#d97706]/40 bg-[#d97706]/15 text-[#fcd34d] text-xs font-sans tracking-[0.3em] uppercase">
-            <span>✨ Shubh Utsav • Divine Celebration ✨</span>
-          </div>
-
-          <h1 className="text-4xl sm:text-6xl md:text-7xl font-bold tracking-tight text-white leading-tight">
-            {familyName}
-          </h1>
-
-          <p className="text-xl sm:text-2xl text-[#fcd34d] italic font-serif">
-            Warmly request your presence for sacred Puja & Mahaprasad
+      {/* COUNTDOWN + SACRED AARTI LAMP OFFERING */}
+      {s.hasCountdown && !isThumbnail && (
+        <motion.section
+          {...OCCASION_SECTION_REVEAL}
+          id="section-countdown"
+          className="relative z-10 py-10 px-4 sm:px-8 max-w-4xl mx-auto text-center"
+        >
+          <p className="text-xs font-bold uppercase tracking-[0.26em] text-[var(--occ-accent)] mb-5">
+            {s.countdownCfg.countdown_label || 'Auspicious Muhurat Begins In'}
           </p>
 
-          <p className="text-sm sm:text-base text-gray-300 max-w-xl mx-auto leading-relaxed">
-            "{tagline}"
-          </p>
-
-          <div className="pt-2 flex flex-wrap items-center justify-center gap-3 text-xs sm:text-sm font-sans tracking-wider uppercase text-gray-300">
-            <span className="px-4 py-2 rounded-xl bg-white/5 border border-white/10">
-              📅 {format(targetDate, 'EEEE, MMMM d, yyyy')}
-            </span>
-            <span className="px-4 py-2 rounded-xl bg-white/5 border border-white/10">
-              📍 {mainEvent.venue}
-            </span>
-          </div>
-
-          {/* Countdown Clock */}
-          <div className="pt-8">
-            <p className="text-xs tracking-[0.25em] uppercase text-[#fcd34d]/80 font-sans mb-3">
-              Counting Down to the Sacred Muhurat
-            </p>
-            <div className="grid grid-cols-4 gap-2 sm:gap-4 max-w-sm sm:max-w-md mx-auto">
+          {s.countdownParts.isPast ? (
+            <div className="p-6 rounded-2xl border border-[var(--occ-border)] bg-[var(--occ-card)] text-base font-medium text-[var(--occ-ink)] mb-8">
+              {s.countdownCfg.after_event_message || t('countdown.afterFallback')}
+            </div>
+          ) : (
+            <div className="grid grid-cols-4 gap-3 sm:gap-5 max-w-xl mx-auto mb-8">
               {[
-                { label: 'Days', val: timeLeft.days },
-                { label: 'Hours', val: timeLeft.hours },
-                { label: 'Mins', val: timeLeft.minutes },
-                { label: 'Secs', val: timeLeft.seconds },
-              ].map((item, idx) => (
-                <div
-                  key={idx}
-                  className="bg-[#381010]/80 border border-[#d97706]/35 rounded-xl p-3 sm:p-4 text-center backdrop-blur-sm shadow-md"
-                >
-                  <span className="block text-xl sm:text-3xl font-bold text-[#fcd34d] font-mono">
-                    {String(item.val).padStart(2, '0')}
-                  </span>
-                  <span className="block text-[10px] sm:text-xs font-sans uppercase text-gray-400 tracking-wider mt-1">
-                    {item.label}
-                  </span>
+                { val: s.countdownParts.days, label: t('countdown.days') },
+                { val: s.countdownParts.hours, label: t('countdown.hours') },
+                { val: s.countdownParts.mins, label: t('countdown.mins') },
+                { val: s.countdownParts.secs, label: t('countdown.secs') },
+              ].map((unit) => (
+                <div key={unit.label} className="occ-countdown-tile py-4 sm:py-5 px-2">
+                  <div className="ih-stage-display text-2xl sm:text-4xl font-bold text-[var(--occ-accent)]">
+                    {String(unit.val).padStart(2, '0')}
+                  </div>
+                  <div className="text-[10px] sm:text-xs uppercase tracking-widest text-[var(--occ-muted)] mt-1">
+                    {unit.label}
+                  </div>
                 </div>
               ))}
             </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Sacred Invocation Note */}
-      <section className="py-16 px-4 bg-[#2e0e0e]/60 border-y border-white/5">
-        <div className="max-w-2xl mx-auto text-center space-y-4">
-          <span className="text-3xl">🪷</span>
-          <h2 className="text-2xl sm:text-3xl text-[#fcd34d] font-bold tracking-wide">
-            Divine Grace & Blessings
-          </h2>
-          <p className="text-sm sm:text-base text-gray-200 leading-relaxed italic font-serif">
-            {data.message ||
-              "With the divine grace of the Almighty and blessings of our elders, we are organizing this auspicious celebration. We cordially request you and your family to join us in prayers, seek the divine blessings, and partake in the Mahaprasad."}
-          </p>
-        </div>
-      </section>
-
-      {/* Schedule */}
-      <section className="py-20 px-4 max-w-3xl mx-auto">
-        <div className="text-center mb-12">
-          <p className="text-xs uppercase tracking-[0.3em] text-[#fcd34d] font-sans font-medium mb-2">
-            Order of Sacred Rituals
-          </p>
-          <h2 className="text-3xl sm:text-4xl text-white font-bold tracking-tight">
-            Puja Program
-          </h2>
-        </div>
-
-        <div className="space-y-6">
-          {events.map((event, idx) => (
-            <div
-              key={idx}
-              className="bg-[#351010]/80 border border-[#d97706]/25 hover:border-[#d97706]/60 rounded-2xl p-6 sm:p-8 transition-all duration-300 shadow-lg"
-            >
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/10 pb-4 mb-4">
-                <div>
-                  <span className="text-[11px] font-sans uppercase font-bold text-[#fcd34d] tracking-widest">
-                    Part {idx + 1}
-                  </span>
-                  <h3 className="text-xl sm:text-2xl text-white font-semibold mt-0.5">
-                    {event.title}
-                  </h3>
-                </div>
-
-                <div className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-[#d97706]/20 text-[#fcd34d] text-xs font-mono font-medium self-start sm:self-auto font-sans">
-                  <span>⏰</span>
-                  <span>{event.time || 'Daytime'}</span>
-                </div>
-              </div>
-
-              {event.description && (
-                <p className="text-xs sm:text-sm text-gray-300 leading-relaxed mb-4">
-                  {event.description}
-                </p>
-              )}
-
-              <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs font-sans text-gray-400">
-                <div className="flex items-center space-x-1.5 truncate">
-                  <span>📍</span>
-                  <span className="truncate">{event.venue} — {event.address || ''}</span>
-                </div>
-
-                <div className="flex items-center space-x-2 shrink-0">
-                  {event.address && (
-                    <button
-                      onClick={() => copyAddress(event.key || String(idx), `${event.venue}, ${event.address}`)}
-                      className="px-2.5 py-1 rounded bg-white/10 hover:bg-white/20 text-white transition flex items-center space-x-1"
-                    >
-                      <span>📋</span>
-                      <span>{copiedKey === (event.key || String(idx)) ? 'Copied!' : 'Copy'}</span>
-                    </button>
-                  )}
-                  {event.mapUrl && event.mapUrl !== '#' && (
-                    <a
-                      href={event.mapUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="px-2.5 py-1 rounded bg-[#d97706]/20 hover:bg-[#d97706]/30 text-[#fcd34d] font-medium transition"
-                    >
-                      Open Maps ↗
-                    </a>
-                  )}
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* RSVP Section */}
-      <section id="rsvp" className="py-20 px-4 text-center">
-        <div className="max-w-xl mx-auto bg-[#381010] border border-[#d97706]/40 rounded-3xl p-8 sm:p-12 shadow-2xl">
-          <span className="text-3xl mb-3 block">🙏</span>
-          <h2 className="text-2xl sm:text-3xl text-white font-bold mb-2">
-            Will You Grace the Puja & Mahaprasad?
-          </h2>
-          <p className="text-xs sm:text-sm text-gray-300 mb-8 font-sans">
-            Please let us know your family's attendance so that prasad and seating arrangements can be respectfully organized.
-          </p>
-
-          <button
-            onClick={() => setRsvpPopupOpen(true)}
-            className="w-full sm:w-auto px-10 py-4 bg-gradient-to-r from-[#d97706] via-[#f59e0b] to-[#b45309] text-[#220909] font-bold rounded-full text-xs font-sans uppercase tracking-[0.2em] shadow-md hover:shadow-lg hover:scale-[1.02] active:scale-95 transition"
-          >
-            Confirm Attendance
-          </button>
-          {rsvpPopupOpen && (
-            <p className="mt-4 text-xs text-amber-300 font-sans">
-              Thank you! Please submit your RSVP via the host&apos;s invitation link.
-            </p>
           )}
-        </div>
-      </section>
 
-      {/* Footer */}
-      <footer className="py-8 text-center text-[#fcd34d]/50 text-[11px] font-sans border-t border-white/5">
-        <p className="tracking-widest uppercase">
-          Divya Mandap • {familyName} • InviteHub
-        </p>
-      </footer>
+          <CelebrationTiltCard3D
+            intensity={4}
+            className="max-w-lg mx-auto rounded-3xl border border-[var(--occ-border)] bg-[var(--occ-card)] p-6 text-center"
+          >
+            <div className="flex justify-center gap-2 mb-3">
+              {Array.from({ length: Math.min(5, Math.max(1, lampOfferings + 1)) }).map((_, i) => (
+                <span key={i} className="text-2xl occ-float-bob inline-block" style={{ animationDelay: `${i * 0.25}s` }}>
+                  🪔
+                </span>
+              ))}
+            </div>
+            <p className="ih-stage-serif italic text-base text-[var(--occ-muted)] mb-3">
+              {lampOfferings > 0
+                ? `Subham Bhavatu! (${lampOfferings} sacred ${lampOfferings === 1 ? 'prayer lamp' : 'prayer lamps'} offered)`
+                : 'Offer a devotional prayer lamp in gratitude before the ceremony.'}
+            </p>
+            <button
+              type="button"
+              onClick={() => setLampOfferings((n) => n + 1)}
+              className="px-5 py-2 rounded-full text-xs font-bold uppercase tracking-widest transition-transform hover:scale-105 cursor-pointer"
+              style={{ background: 'var(--occ-btn-bg)', color: 'var(--occ-btn-ink)' }}
+            >
+              🙏 Offer Devotional Lamp
+            </button>
+          </CelebrationTiltCard3D>
+        </motion.section>
+      )}
+
+      <OccasionBodySections
+        s={s}
+        crestKind="sacred_lotus"
+        heroFallbackPhoto={HERO_DEFAULT}
+        isThumbnail={isThumbnail}
+        audioLabel="Sacred Hymns"
+        labels={{
+          welcomeHeading: 'With Humble Devotion',
+          familyTitle: 'Host Family & Elders',
+          storyTitle: 'Sacred Significance',
+          eventsTitle: 'Ceremony & Mahaprasad Schedule',
+          guestbookTitle: 'Pranam & Prayer Wall',
+          closingQuote: 'Sarve Bhavantu Sukhinah • Peace & Blessings to All 🙏',
+        }}
+      />
     </div>
   );
 }

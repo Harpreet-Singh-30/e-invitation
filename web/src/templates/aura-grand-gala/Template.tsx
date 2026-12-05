@@ -1,411 +1,353 @@
-import { useState, useEffect, useRef, useMemo } from 'react';
-import { format } from 'date-fns';
-import { createAmbientPlayer } from '../common/audio';
+import { useState } from 'react';
+import { motion } from 'framer-motion';
+import type { TemplateData } from '../adapter';
+import { useCelebrationState } from '../common/useMasterWeddingState';
+import { OccasionBodySections, OCCASION_SECTION_REVEAL } from '../common/OccasionCommonSections';
+import {
+  AmbientCelebrationParticles,
+  CelebrationTiltCard3D,
+  OccasionCrestSvg,
+  OccasionGate3D,
+} from '../common/OccasionStagePrimitives';
+import '../common/occasionStage.css';
 
-interface TemplateProps {
-  data: {
-    title?: string;
-    couple?: {
-      groom?: string; // Host / Gala Title
-      bride?: string; // Organization / Co-Host
-      tagline?: string;
-    };
-    events?: Array<{
-      key: string;
-      title: string;
-      date: string;
-      time?: string;
-      venue: string;
-      address?: string;
-      mapUrl?: string;
-      description?: string;
-    }>;
-    message?: string;
-    music?: {
-      enabled?: boolean;
-      trackId?: string;
-    };
-    gallery?: Array<{
-      url: string;
-      caption?: string;
-    }>;
-  };
-}
+const GALA_PRESET_VARS: Record<string, Record<string, string>> = {
+  'sapphire-aura': {
+    '--occ-bg': '#081128',
+    '--occ-surface': '#101f44',
+    '--occ-card': 'rgba(16, 31, 68, 0.88)',
+    '--occ-ink': '#f8fafc',
+    '--occ-muted': '#dbeafe',
+    '--occ-accent': '#e0b96b',
+    '--occ-accent-2': '#60a5fa',
+    '--occ-border': 'rgba(224, 185, 107, 0.36)',
+    '--occ-btn-bg': 'linear-gradient(135deg, #e0b96b 0%, #b88b37 100%)',
+    '--occ-btn-ink': '#081128',
+  },
+  'crystal-emerald': {
+    '--occ-bg': '#061c18',
+    '--occ-surface': '#0b2f28',
+    '--occ-card': 'rgba(11, 47, 40, 0.88)',
+    '--occ-ink': '#ecfdf5',
+    '--occ-muted': '#a7f3d0',
+    '--occ-accent': '#c9e4de',
+    '--occ-accent-2': '#34d399',
+    '--occ-border': 'rgba(201, 228, 222, 0.35)',
+    '--occ-btn-bg': 'linear-gradient(135deg, #6ee7b7 0%, #10b981 100%)',
+    '--occ-btn-ink': '#061c18',
+  },
+  'vision-indigo': {
+    '--occ-bg': '#060a1a',
+    '--occ-surface': '#0e1736',
+    '--occ-card': 'rgba(14, 23, 54, 0.88)',
+    '--occ-ink': '#f8fafc',
+    '--occ-muted': '#bae6fd',
+    '--occ-accent': '#38bdf8',
+    '--occ-accent-2': '#818cf8',
+    '--occ-border': 'rgba(56, 189, 248, 0.38)',
+    '--occ-btn-bg': 'linear-gradient(135deg, #38bdf8 0%, #6366f1 100%)',
+    '--occ-btn-ink': '#ffffff',
+  },
+  'atlas-cognac': {
+    '--occ-bg': '#1c120d',
+    '--occ-surface': '#2b1c15',
+    '--occ-card': 'rgba(43, 28, 21, 0.88)',
+    '--occ-ink': '#fef3c7',
+    '--occ-muted': '#e7d5be',
+    '--occ-accent': '#d99b52',
+    '--occ-accent-2': '#fb923c',
+    '--occ-border': 'rgba(217, 155, 82, 0.36)',
+    '--occ-btn-bg': 'linear-gradient(135deg, #f59e0b 0%, #b45309 100%)',
+    '--occ-btn-ink': '#1c120d',
+  },
+};
 
-export default function AuraGrandGalaTemplate({ data }: TemplateProps) {
-  const isThumbnail = Boolean((data as any)?._isThumbnail || (data as any)?.options?.intro === false || (data as any)?.previewOpened);
-  const [opened, setOpened] = useState(isThumbnail);
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [copiedKey, setCopiedKey] = useState<string | null>(null);
-  const [rsvpSent, setRsvpSent] = useState(false);
-  const [guestName, setGuestName] = useState('');
-  const [dietary, setDietary] = useState('Standard');
-  const playerRef = useRef<ReturnType<typeof createAmbientPlayer> | null>(null);
+const GALA_ALLOWED_PRESETS = [
+  'sapphire-aura',
+  'crystal-emerald',
+  'vision-indigo',
+  'atlas-cognac',
+] as const;
 
-  const galaTitle = data.couple?.groom || 'The Grand Aura Gala & Honors';
-  const orgName = data.couple?.bride || 'Horizon Foundation & Global Guild';
-  const tagline = data.couple?.tagline || 'An Evening of Distinction, Global Leadership & Vision';
+const HERO_DEFAULT = '/images/occasions/gala-hero.jpg';
 
-  const defaultEvents = [
-    {
-      key: 'red-carpet',
-      title: 'Red Carpet Arrivals & Champagne Reception',
-      date: '2027-12-12',
-      time: '6:30 PM',
-      venue: 'The Grand Rotunda & Foyer',
-      address: 'The St. Regis Hotel, Lower Parel, Mumbai',
-      mapUrl: 'https://maps.google.com',
-      description: 'Step into the spotlight with media photo-calls, craft cocktail aperitifs, and live string quartet.'
-    },
-    {
-      key: 'keynote-awards',
-      title: 'Keynote Address & Annual Honors Ceremony',
-      date: '2027-12-12',
-      time: '7:45 PM',
-      venue: 'The Imperial Ballroom',
-      address: 'The St. Regis Hotel, Lower Parel, Mumbai',
-      mapUrl: 'https://maps.google.com',
-      description: 'Inspiring keynote address followed by the presentation of the Global Visionary & Lifetime Excellence Awards.'
-    },
-    {
-      key: 'gala-banquet',
-      title: '5-Course Chef Tasting Dinner & Soirée',
-      date: '2027-12-12',
-      time: '9:15 PM',
-      venue: 'The Astor Pavilion',
-      address: 'The St. Regis Hotel, Lower Parel, Mumbai',
-      mapUrl: 'https://maps.google.com',
-      description: 'Artisan culinary experience paired with fine reserves, followed by live jazz ensemble and midnight lounge.'
-    }
-  ];
+/**
+ * Aura Grand Gala — Flagship 3D animated gala, honors & black-tie suite featuring a
+ * sapphire crystal monolith entrance reveal, patron credential pass, and full 14-section parity.
+ */
+export default function AuraGrandGalaTemplate({ data }: { data: TemplateData }) {
+  const isThumbnail = Boolean((data as any)?._isThumbnail);
+  const [credentialReady, setCredentialReady] = useState(false);
 
-  const events = data.events && data.events.length > 0 ? data.events : defaultEvents;
-  const mainEvent = events[0] || defaultEvents[0];
+  const s = useCelebrationState(data, {
+    defaultHeroPhoto: HERO_DEFAULT,
+    defaultPreset: 'sapphire-aura',
+    allowedPresets: GALA_ALLOWED_PRESETS,
+    revealDelayMs: 650,
+    occasionType: 'other',
+    musicalScale: 'orchestral',
+  });
 
-  useEffect(() => {
-    playerRef.current = createAmbientPlayer();
-    return () => {
-      if (playerRef.current) {
-        playerRef.current.stop();
-      }
-    };
-  }, []);
+  const presetCss = (GALA_PRESET_VARS[s.themePreset] ||
+    GALA_PRESET_VARS['sapphire-aura']) as React.CSSProperties;
 
-  const toggleMusic = () => {
-    if (!playerRef.current) return;
-    const playing = playerRef.current.toggle('orchestral', data.music?.trackId);
-    setIsPlaying(playing);
-  };
+  const { t, heroCfg, p1, p2, coupleLine } = s;
+  const hostOrg = s.isNonEmpty(p1) ? p1 : 'Aura Grand Gala';
+  const galaEdition = s.isNonEmpty(p2) ? p2 : 'Honors Night 2027';
+  const tagline =
+    heroCfg.tagline ||
+    data.couple?.tagline ||
+    'An evening honoring distinction, timeless vision & shared human achievement';
 
-  const handleOpen = () => {
-    setOpened(true);
-    if (data.music?.enabled !== false && playerRef.current) {
-      const playing = playerRef.current.toggle('orchestral', data.music?.trackId);
-      setIsPlaying(playing);
-    }
-  };
+  return (
+    <div
+      className="ih-stage-root"
+      data-theme={s.themePreset}
+      data-occasion="other"
+      lang={s.lang}
+      style={presetCss}
+    >
+      {!isThumbnail && <AmbientCelebrationParticles mood="aurora_crystals" />}
 
-  const copyAddress = (key: string, addressText: string) => {
-    if (navigator.clipboard) {
-      navigator.clipboard.writeText(addressText).then(() => {
-        setCopiedKey(key);
-        setTimeout(() => setCopiedKey(null), 2500);
-      });
-    }
-  };
+      {s.previewMode && !isThumbnail && data.previewWatermark !== '' && (
+        <div className="relative z-40 py-1.5 text-center text-[11px] font-bold uppercase tracking-[0.25em] bg-amber-300 text-slate-950">
+          {data.previewWatermark || t('preview.watermark')}
+        </div>
+      )}
 
-  const targetDate = useMemo(() => {
-    try {
-      const d = new Date(mainEvent.date);
-      return isNaN(d.getTime()) ? new Date(Date.now() + 60 * 24 * 60 * 60 * 1000) : d;
-    } catch {
-      return new Date(Date.now() + 60 * 24 * 60 * 60 * 1000);
-    }
-  }, [mainEvent.date]);
+      {/* 3D Sapphire Crystal Monolith Portal */}
+      {!s.curtainOpen && !isThumbnail && (
+        <OccasionGate3D
+          gateStyle="crystal_monolith"
+          crestKind="sapphire_laurel"
+          isOpening={s.isOpeningDoor}
+          onOpen={s.handleOpenInvitation}
+          eyebrow={heroCfg.blessing_line || 'BY DISTINGUISHED INVITATION • BLACK TIE'}
+          title={hostOrg}
+          subtitle={tagline}
+          metaLine={[galaEdition, s.formatFriendlyDate(s.weddingDate, s.lang), s.weddingCity]
+            .filter(s.isNonEmpty)
+            .join(' • ')}
+          ctaLabel="Accept Gala Invitation"
+          badgeEmoji="✨"
+        />
+      )}
 
-  const [timeLeft, setTimeLeft] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
+      {/* Navigation */}
+      {!isThumbnail && (
+        <nav className="sticky top-0 z-40 backdrop-blur-xl border-b border-[var(--occ-border)] bg-[var(--occ-bg)]/85 px-4 sm:px-8 h-16 flex items-center justify-between gap-4">
+          <a href="#section-hero" className="flex items-center gap-2.5 min-w-0">
+            <span className="text-[var(--occ-accent)] shrink-0">
+              <OccasionCrestSvg kind="sapphire_laurel" className="w-7 h-7" />
+            </span>
+            <span className="ih-stage-display font-semibold text-sm sm:text-base tracking-wide text-[var(--occ-ink)] truncate">
+              {coupleLine || hostOrg}
+            </span>
+          </a>
 
-  useEffect(() => {
-    const calc = () => {
-      const diff = Math.max(0, targetDate.getTime() - Date.now());
-      setTimeLeft({
-        days: Math.floor(diff / (1000 * 60 * 60 * 24)),
-        hours: Math.floor((diff / (1000 * 60 * 60)) % 24),
-        minutes: Math.floor((diff / 1000 / 60) % 60),
-        seconds: Math.floor((diff / 1000) % 60),
-      });
-    };
-    calc();
-    const timer = setInterval(calc, 1000);
-    return () => clearInterval(timer);
-  }, [targetDate]);
+          <div className="hidden lg:flex items-center gap-5 text-xs font-medium tracking-wider uppercase text-[var(--occ-muted)]">
+            {s.navItems.slice(0, 7).map((item) => (
+              <a
+                key={item.id}
+                href={`#${item.id}`}
+                className="hover:text-[var(--occ-accent)] transition-colors whitespace-nowrap"
+              >
+                {item.label}
+              </a>
+            ))}
+          </div>
 
-  // UNREVEALED: Black-Tie VIP Pass & Holographic Seal
-  if (!opened) {
-    return (
-      <div
-        className="min-h-screen bg-[#070b19] text-[#f8fafc] flex items-center justify-center p-4 relative overflow-hidden select-none"
-        style={{ fontFamily: "'Cinzel', 'Playfair Display', serif" }}
-      >
-        {/* Subtle geometric starfield background */}
-        <div className="absolute inset-0 opacity-15 pointer-events-none bg-[radial-gradient(#e6c894_1px,transparent_1px)] [background-size:28px_28px]" />
-
-        <div className="relative z-10 max-w-sm w-full mx-auto text-center flex flex-col items-center">
-          {/* VIP Pass Card Container */}
-          <div className="w-full bg-gradient-to-b from-[#0c1633] via-[#091129] to-[#050916] border-2 border-[#e6c894]/70 rounded-2xl p-6 sm:p-8 shadow-[0_25px_60px_rgba(0,0,0,0.9)] relative overflow-hidden">
-            {/* Corner Badges */}
-            <span className="absolute top-2 left-2 text-[#e6c894]/60 text-xs font-serif">◈</span>
-            <span className="absolute top-2 right-2 text-[#e6c894]/60 text-xs font-serif">◈</span>
-            <span className="absolute bottom-2 left-2 text-[#e6c894]/60 text-xs font-serif">◈</span>
-            <span className="absolute bottom-2 right-2 text-[#e6c894]/60 text-xs font-serif">◈</span>
-
-            <p className="text-[10px] uppercase tracking-[0.35em] text-[#e6c894] mb-2 font-medium">
-              VIP Invitation • Black Tie
-            </p>
-
-            <h2 className="text-xl sm:text-2xl font-normal text-[#f8fafc] mb-1 leading-snug">
-              {galaTitle}
-            </h2>
-            <p className="text-xs text-[#94a3b8] italic mb-6 font-serif">
-              Presented by {orgName}
-            </p>
-
-            {/* Clickable Holographic Star Crest */}
-            <button
-              onClick={handleOpen}
-              className="group relative w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-gradient-to-tr from-[#99722a] via-[#e6c894] to-[#fdedbe] p-1 shadow-[0_0_35px_rgba(230,200,148,0.5)] hover:shadow-[0_0_50px_rgba(230,200,148,0.8)] transition-all duration-300 hover:scale-105 mx-auto flex items-center justify-center cursor-pointer mb-5"
-              aria-label="Access VIP Gala Invitation"
+          {s.hasRsvp && (
+            <a
+              href="#section-rsvp"
+              className="px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-widest shrink-0 shadow-md transition-transform hover:scale-105"
+              style={{ background: 'var(--occ-btn-bg)', color: 'var(--occ-btn-ink)' }}
             >
-              <div className="w-full h-full rounded-full bg-[#070b19] border border-[#e6c894] flex flex-col items-center justify-center p-2">
-                <svg className="w-8 h-8 sm:w-10 sm:h-10 text-[#e6c894] transition-transform duration-300 group-hover:rotate-45" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
-                  {/* Four-Point Star Icon */}
-                  <path d="M12 2l2.4 7.2L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z" />
-                </svg>
-                <span className="text-[9px] uppercase tracking-widest text-[#e6c894] mt-1 font-sans font-semibold">
-                  Access
+              {t('nav.rsvpBtn')}
+            </a>
+          )}
+        </nav>
+      )}
+
+      {/* HERO BANNER */}
+      <header
+        id="section-hero"
+        className="relative z-10 py-14 sm:py-20 px-4 sm:px-8 max-w-6xl mx-auto"
+      >
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+          <div className="lg:col-span-7 text-center lg:text-left">
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-[var(--occ-border)] bg-[var(--occ-card)] text-[11px] font-bold uppercase tracking-[0.24em] text-[var(--occ-accent)] mb-5">
+              <span>✨</span>
+              <span>{heroCfg.blessing_line || 'DISTINGUISHED HONORS & GALA'}</span>
+            </div>
+
+            {s.isNonEmpty(heroCfg.intro_line) && (
+              <p className="text-xs uppercase tracking-[0.22em] text-[var(--occ-muted)] font-semibold mb-2">
+                {heroCfg.intro_line}
+              </p>
+            )}
+
+            <h1 className="ih-stage-display text-4xl sm:text-5xl lg:text-6xl font-bold leading-[1.08] tracking-tight text-[var(--occ-ink)] mb-4">
+              {hostOrg}
+            </h1>
+
+            {galaEdition && (
+              <div className="mb-5">
+                <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-sm sm:text-base font-bold uppercase tracking-[0.2em] border border-[var(--occ-border)] bg-[var(--occ-surface)] text-[var(--occ-accent)] shadow-lg">
+                  ✦ {galaEdition}
                 </span>
               </div>
-            </button>
+            )}
 
-            <p className="text-xs text-[#94a3b8] font-sans">
-              Tap the crest to unlock your admission
+            <p className="ih-stage-serif italic text-xl sm:text-2xl text-[var(--occ-muted)] leading-relaxed mb-4 max-w-2xl mx-auto lg:mx-0">
+              &ldquo;{tagline}&rdquo;
             </p>
+
+            {s.isNonEmpty(heroCfg.invite_line) && (
+              <p className="text-sm sm:text-base text-[var(--occ-muted)]/90 leading-relaxed mb-7 max-w-xl mx-auto lg:mx-0">
+                {heroCfg.invite_line}
+              </p>
+            )}
+
+            <div className="flex flex-wrap justify-center lg:justify-start gap-2.5 mb-8">
+              {s.isNonEmpty(s.weddingDate) && (
+                <span className="px-3.5 py-1.5 rounded-full text-xs font-semibold border border-[var(--occ-border)] bg-[var(--occ-card)] text-[var(--occ-ink)]">
+                  📅 {s.formatFriendlyDate(s.weddingDate, s.lang)}
+                </span>
+              )}
+              {s.isNonEmpty(s.weddingCity) && (
+                <span className="px-3.5 py-1.5 rounded-full text-xs font-semibold border border-[var(--occ-border)] bg-[var(--occ-card)] text-[var(--occ-ink)]">
+                  📍 {s.weddingCity}
+                </span>
+              )}
+              {s.isNonEmpty(heroCfg.hashtag) && (
+                <span className="px-3.5 py-1.5 rounded-full text-xs font-semibold border border-[var(--occ-border)] bg-[var(--occ-card)] text-[var(--occ-accent)]">
+                  {heroCfg.hashtag}
+                </span>
+              )}
+            </div>
+
+            {!isThumbnail && (
+              <div className="flex flex-wrap justify-center lg:justify-start gap-3">
+                {s.hasEvents && (
+                  <a
+                    href="#section-events"
+                    className="px-6 py-3 rounded-full text-xs font-bold uppercase tracking-[0.2em] shadow-lg transition-transform hover:scale-105"
+                    style={{ background: 'var(--occ-btn-bg)', color: 'var(--occ-btn-ink)' }}
+                  >
+                    Evening Agenda 🥂
+                  </a>
+                )}
+                {s.hasRsvp && (
+                  <a
+                    href="#section-rsvp"
+                    className="px-6 py-3 rounded-full text-xs font-bold uppercase tracking-[0.2em] border border-[var(--occ-border)] bg-[var(--occ-card)] text-[var(--occ-accent)] hover:bg-white/5 transition"
+                  >
+                    Confirm Seat
+                  </a>
+                )}
+              </div>
+            )}
           </div>
-        </div>
-      </div>
-    );
-  }
 
-  // REVEALED: Full Black-Tie Grand Gala Experience
-  return (
-    <div className="min-h-screen bg-[#070b19] text-[#f8fafc] relative selection:bg-[#e6c894] selection:text-[#070b19] pb-24">
-      {/* Sticky Audio Control */}
-      <button
-        onClick={toggleMusic}
-        className="fixed top-5 right-5 z-50 p-3 rounded-full bg-[#0c1633]/90 border border-[#e6c894]/70 text-[#e6c894] shadow-lg backdrop-blur-sm transition-transform hover:scale-110 cursor-pointer"
-        aria-label="Toggle ambient music"
-      >
-        {isPlaying ? (
-          <span className="flex items-center gap-1.5 text-xs font-sans tracking-wide">
-            <span className="w-2 h-2 rounded-full bg-[#e6c894] animate-pulse" />
-            Symphony Playing
-          </span>
-        ) : (
-          <span className="text-xs font-sans tracking-wide">🎵 Play Symphony</span>
-        )}
-      </button>
-
-      {/* HERO SECTION */}
-      <header className="pt-16 pb-12 px-4 text-center max-w-3xl mx-auto relative">
-        <div className="inline-flex items-center gap-2 px-4 py-1 rounded-full border border-[#e6c894]/40 bg-[#0c1633]/60 text-[#e6c894] text-[11px] tracking-[0.25em] uppercase mb-6 font-sans">
-          <span>◈</span>
-          <span>By Royal Invitation Only</span>
-          <span>◈</span>
-        </div>
-
-        <h1 className="text-3xl sm:text-5xl font-serif text-[#f8fafc] tracking-wide mb-3 leading-tight">
-          {galaTitle}
-        </h1>
-
-        <p className="text-sm sm:text-base text-[#e6c894] italic font-serif max-w-lg mx-auto mb-8">
-          "{tagline}"
-        </p>
-
-        {/* Date & Main Venue Card */}
-        <div className="bg-gradient-to-r from-[#0c1633]/80 via-[#101e45]/90 to-[#0c1633]/80 border border-[#e6c894]/50 rounded-xl p-5 max-w-lg mx-auto shadow-xl">
-          <p className="text-sm sm:text-base font-serif text-[#f8fafc] mb-1 font-medium">
-            📅 {format(targetDate, 'EEEE, MMMM d, yyyy')}
-          </p>
-          <p className="text-xs text-[#94a3b8] font-sans">
-            📍 {mainEvent.venue} • {mainEvent.address}
-          </p>
-        </div>
-
-        {/* Gala Countdown */}
-        <div className="mt-8">
-          <p className="text-xs uppercase tracking-widest text-[#e6c894] mb-3 font-sans">
-            Red Carpet Countdown
-          </p>
-          <div className="flex justify-center gap-3 sm:gap-4 font-mono">
-            <div className="w-16 sm:w-20 py-2.5 rounded-lg bg-[#0c1633] border border-[#e6c894]/40">
-              <span className="block text-xl sm:text-2xl font-bold text-[#e6c894]">{timeLeft.days}</span>
-              <span className="text-[10px] text-[#94a3b8] uppercase font-sans">Days</span>
-            </div>
-            <div className="w-16 sm:w-20 py-2.5 rounded-lg bg-[#0c1633] border border-[#e6c894]/40">
-              <span className="block text-xl sm:text-2xl font-bold text-[#e6c894]">{timeLeft.hours}</span>
-              <span className="text-[10px] text-[#94a3b8] uppercase font-sans">Hours</span>
-            </div>
-            <div className="w-16 sm:w-20 py-2.5 rounded-lg bg-[#0c1633] border border-[#e6c894]/40">
-              <span className="block text-xl sm:text-2xl font-bold text-[#e6c894]">{timeLeft.minutes}</span>
-              <span className="text-[10px] text-[#94a3b8] uppercase font-sans">Mins</span>
-            </div>
-            <div className="w-16 sm:w-20 py-2.5 rounded-lg bg-[#0c1633] border border-[#e6c894]/40">
-              <span className="block text-xl sm:text-2xl font-bold text-[#e6c894]">{timeLeft.seconds}</span>
-              <span className="text-[10px] text-[#94a3b8] uppercase font-sans">Secs</span>
-            </div>
+          <div className="lg:col-span-5 flex justify-center">
+            <CelebrationTiltCard3D className="w-full max-w-md rounded-[2rem] p-3 border border-[var(--occ-border)] bg-[var(--occ-card)]">
+              <div className="relative rounded-[1.5rem] overflow-hidden aspect-[4/4.6]">
+                <img
+                  src={s.heroPhotoSrc}
+                  alt={hostOrg}
+                  className="w-full h-full object-cover"
+                  style={{ objectPosition: s.heroPhotoPosition }}
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
+                <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between occ-depth-badge">
+                  <span className="px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-widest bg-black/60 text-[var(--occ-accent)] border border-[var(--occ-border)] backdrop-blur-md">
+                    {galaEdition}
+                  </span>
+                  <span className="text-[var(--occ-accent)]">
+                    <OccasionCrestSvg kind="sapphire_laurel" className="w-8 h-8" />
+                  </span>
+                </div>
+              </div>
+            </CelebrationTiltCard3D>
           </div>
         </div>
       </header>
 
-      {/* DRESS CODE & PATRON MESSAGE */}
-      <section className="py-8 px-4 max-w-2xl mx-auto">
-        <div className="bg-[#0c1633]/50 border-l-4 border-[#e6c894] p-6 rounded-r-xl">
-          <h3 className="text-xs uppercase tracking-[0.2em] text-[#e6c894] font-sans font-semibold mb-2">
-            Dress Code & Patronage
-          </h3>
-          <p className="text-sm sm:text-base text-[#cbd5e1] leading-relaxed font-serif italic mb-3">
-            {data.message ||
-              'You are cordially invited to celebrate excellence, visionary leadership, and milestone achievements alongside global leaders, innovators, and distinguished guests.'}
-          </p>
-          <div className="inline-block px-3 py-1 rounded bg-[#070b19] border border-[#e6c894]/40 text-xs text-[#e6c894] font-sans">
-            Dress Code: Black Tie / Evening Formals
-          </div>
-        </div>
-      </section>
-
-      {/* SCHEDULE OF EVENTS */}
-      <section className="py-10 px-4 max-w-3xl mx-auto">
-        <div className="text-center mb-8">
-          <span className="text-xs uppercase tracking-[0.25em] text-[#e6c894] font-sans">Gala Schedule</span>
-          <h2 className="text-2xl sm:text-3xl font-serif text-[#f8fafc] mt-1">Evening Program</h2>
-        </div>
-
-        <div className="space-y-6">
-          {events.map((event, idx) => (
-            <div
-              key={event.key || idx}
-              className="bg-gradient-to-r from-[#0c1633] to-[#101e45] border border-[#e6c894]/40 rounded-xl p-6 shadow-md transition-all hover:border-[#e6c894] flex flex-col md:flex-row md:items-center justify-between gap-4"
-            >
-              <div className="flex-1">
-                <div className="flex items-center gap-3 mb-1">
-                  <span className="px-2.5 py-0.5 rounded text-[10px] font-sans font-bold uppercase tracking-wider bg-[#e6c894] text-[#070b19]">
-                    {event.time || '6:30 PM'}
-                  </span>
-                  <span className="text-xs text-[#94a3b8] font-mono">{event.date}</span>
-                </div>
-                <h3 className="text-lg sm:text-xl font-serif text-[#f8fafc] font-medium">
-                  {event.title}
-                </h3>
-                <p className="text-xs text-[#e6c894] font-sans mt-0.5">
-                  📍 {event.venue} {event.address ? `• ${event.address}` : ''}
-                </p>
-                {event.description && (
-                  <p className="text-xs text-[#94a3b8] mt-2 leading-relaxed font-serif">
-                    {event.description}
-                  </p>
-                )}
-              </div>
-
-              <div className="flex items-center gap-2 pt-2 md:pt-0">
-                {event.address && (
-                  <button
-                    onClick={() => copyAddress(event.key, `${event.venue}, ${event.address}`)}
-                    className="px-3 py-1.5 rounded-lg border border-[#e6c894]/60 text-xs text-[#e6c894] hover:bg-[#e6c894]/10 font-sans transition-colors cursor-pointer"
-                  >
-                    {copiedKey === event.key ? 'Copied ✓' : 'Copy Venue'}
-                  </button>
-                )}
-                <a
-                  href={event.mapUrl || 'https://maps.google.com'}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-3 py-1.5 rounded-lg bg-[#e6c894] text-[#070b19] text-xs font-sans font-medium hover:bg-[#ebd094] transition-colors"
-                >
-                  View Map
-                </a>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* VIP RSVP SECTION */}
-      <section className="py-10 px-4 max-w-xl mx-auto">
-        <div className="bg-[#0c1633] border-2 border-[#e6c894]/60 rounded-2xl p-6 sm:p-8 text-center shadow-2xl">
-          <h2 className="text-xl sm:text-2xl font-serif text-[#f8fafc] mb-1">VIP Guest Registration</h2>
-          <p className="text-xs text-[#94a3b8] font-sans mb-6">
-            Kindly confirm your seat reservation by submitting your guest credentials below
+      {/* COUNTDOWN + DIGITAL PATRON PASS */}
+      {s.hasCountdown && !isThumbnail && (
+        <motion.section
+          {...OCCASION_SECTION_REVEAL}
+          id="section-countdown"
+          className="relative z-10 py-10 px-4 sm:px-8 max-w-4xl mx-auto text-center"
+        >
+          <p className="text-xs font-bold uppercase tracking-[0.26em] text-[var(--occ-accent)] mb-5">
+            {s.countdownCfg.countdown_label || 'Red Carpet Doors Open In'}
           </p>
 
-          {rsvpSent ? (
-            <div className="p-4 rounded-xl bg-[#070b19] border border-[#e6c894] text-[#e6c894] text-sm font-serif">
-              ✨ Admission Confirmed! Your VIP credentials have been registered with the Gala Secretariat.
+          {s.countdownParts.isPast ? (
+            <div className="p-6 rounded-2xl border border-[var(--occ-border)] bg-[var(--occ-card)] text-base font-medium text-[var(--occ-ink)] mb-8">
+              {s.countdownCfg.after_event_message || t('countdown.afterFallback')}
             </div>
           ) : (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                setRsvpSent(true);
-              }}
-              className="space-y-4 text-left"
-            >
-              <div>
-                <label className="block text-xs uppercase tracking-wider text-[#e6c894] mb-1 font-sans">
-                  Honored Guest Full Name & Title
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={guestName}
-                  onChange={(e) => setGuestName(e.target.value)}
-                  placeholder="e.g. Dr. Vikramaditya Singhania, Managing Director"
-                  className="w-full px-3 py-2 rounded-lg bg-[#070b19] border border-[#e6c894]/50 text-[#f8fafc] text-xs sm:text-sm focus:outline-none focus:border-[#e6c894]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs uppercase tracking-wider text-[#e6c894] mb-1 font-sans">
-                  Banquet Dietary Preference
-                </label>
-                <select
-                  value={dietary}
-                  onChange={(e) => setDietary(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-[#070b19] border border-[#e6c894]/50 text-[#f8fafc] text-xs sm:text-sm focus:outline-none focus:border-[#e6c894]"
-                >
-                  <option value="Gourmet Non-Vegetarian">Gourmet Non-Vegetarian (Chef Tasting Menu)</option>
-                  <option value="Fine Vegetarian">Fine Vegetarian & Truffle Course</option>
-                  <option value="Jain Vegetarian">Jain Vegetarian Course</option>
-                  <option value="Vegan / Gluten-Free">Vegan / Gluten-Free Experience</option>
-                </select>
-              </div>
-
-              <button
-                type="submit"
-                className="w-full py-2.5 rounded-lg bg-gradient-to-r from-[#e6c894] to-[#d4a373] text-[#070b19] font-sans font-semibold text-xs sm:text-sm uppercase tracking-wider hover:brightness-110 transition cursor-pointer shadow-md"
-              >
-                Confirm VIP Gala Admission
-              </button>
-            </form>
+            <div className="grid grid-cols-4 gap-3 sm:gap-5 max-w-xl mx-auto mb-8">
+              {[
+                { val: s.countdownParts.days, label: t('countdown.days') },
+                { val: s.countdownParts.hours, label: t('countdown.hours') },
+                { val: s.countdownParts.mins, label: t('countdown.mins') },
+                { val: s.countdownParts.secs, label: t('countdown.secs') },
+              ].map((unit) => (
+                <div key={unit.label} className="occ-countdown-tile py-4 sm:py-5 px-2">
+                  <div className="ih-stage-display text-2xl sm:text-4xl font-bold text-[var(--occ-accent)]">
+                    {String(unit.val).padStart(2, '0')}
+                  </div>
+                  <div className="text-[10px] sm:text-xs uppercase tracking-widest text-[var(--occ-muted)] mt-1">
+                    {unit.label}
+                  </div>
+                </div>
+              ))}
+            </div>
           )}
-        </div>
-      </section>
 
-      {/* CLOSING */}
-      <footer className="text-center pt-8 pb-4 text-xs text-[#94a3b8] font-serif">
-        <p className="text-[#e6c894] text-sm mb-1 font-medium">◈ Ad Astra Per Aspera ◈</p>
-        <p>Curated with distinction by {orgName}</p>
-      </footer>
+          <CelebrationTiltCard3D
+            intensity={4}
+            className="max-w-lg mx-auto rounded-3xl border border-[var(--occ-border)] bg-[var(--occ-card)] p-6 text-center"
+          >
+            <div className="flex justify-center mb-2 text-[var(--occ-accent)]">
+              <OccasionCrestSvg kind="sapphire_laurel" className="w-11 h-11" />
+            </div>
+            <p className="ih-stage-serif italic text-base text-[var(--occ-muted)] mb-3">
+              {credentialReady
+                ? 'Digital Patron Pass Ready • Present your RSVP code at Sapphire Foyer Desk.'
+                : 'Preview your distinguished red-carpet hospitality pass.'}
+            </p>
+            <button
+              type="button"
+              onClick={() => setCredentialReady(true)}
+              className="px-5 py-2 rounded-full text-xs font-bold uppercase tracking-widest transition-transform hover:scale-105 cursor-pointer"
+              style={{ background: 'var(--occ-btn-bg)', color: 'var(--occ-btn-ink)' }}
+            >
+              {credentialReady ? '🎟️ Patron Pass Ready' : '✨ Preview Patron Credential'}
+            </button>
+          </CelebrationTiltCard3D>
+        </motion.section>
+      )}
+
+      <OccasionBodySections
+        s={s}
+        crestKind="sapphire_laurel"
+        heroFallbackPhoto={HERO_DEFAULT}
+        isThumbnail={isThumbnail}
+        audioLabel="Gala Symphony"
+        labels={{
+          welcomeHeading: 'Proclamation of Welcome',
+          familyTitle: 'Honorees & Committee',
+          storyTitle: 'Legacy & Pillars',
+          eventsTitle: 'Gala Program & Agenda',
+          guestbookTitle: 'Patrons & Laureates Notes',
+          closingQuote: 'Excellence Honored • By Distinguished Invitation ✨',
+        }}
+      />
     </div>
   );
 }
-

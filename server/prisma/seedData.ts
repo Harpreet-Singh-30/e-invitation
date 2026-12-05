@@ -3,6 +3,8 @@ import bcrypt from 'bcryptjs';
 import { PrismaClient, DiscountType, TemplateAvailability, FieldType, GuestbookStatus } from '@prisma/client';
 import {
   DEFAULT_INVITATION_QUOTAS,
+  getOccasionSampleData,
+  getOccasionThemePresets,
   MASTER_WEDDING_CUSTOM_FIELDS,
   MASTER_WEDDING_EVENTS,
   MASTER_WEDDING_WISHES,
@@ -394,12 +396,32 @@ export async function seedPlatform(
 
   // 7. Template Archetypes (48 unique componentKeys) + Immutable v1 Versions
   const uniqueComponents = Array.from(new Set(CATALOG_TEMPLATES.map((t) => t.componentKey)));
+  const componentPrimaryMeta = new Map<string, { category: string; slug: string }>();
+  for (const tpl of CATALOG_TEMPLATES) {
+    if (!componentPrimaryMeta.has(tpl.componentKey)) {
+      componentPrimaryMeta.set(tpl.componentKey, { category: tpl.category, slug: tpl.slug });
+    }
+  }
   const archetypeByComponent = new Map<string, string>();
   for (const compKey of uniqueComponents) {
     const displayName = compKey.replace(/Template$/, '').replace(/([a-z])([A-Z])/g, '$1 $2');
+    const compMeta = componentPrimaryMeta.get(compKey);
+    const compPresets =
+      compMeta && compMeta.category !== 'wedding'
+        ? getOccasionThemePresets(compMeta.category, compMeta.slug)
+        : ROYAL_WEDDING_DEFAULT_PRESETS;
     const arch = await prisma.templateArchetype.upsert({
       where: { componentKey: compKey },
-      update: { displayName },
+      update: {
+        displayName,
+        tokenSchemaJson: {
+          schemaVersion: 2,
+          defaultPresetId: compPresets[0].id,
+          presets: compPresets,
+          colors: {},
+          fonts: {},
+        },
+      },
       create: {
         id: deterministicUuid(`archetype:${compKey}`),
         componentKey: compKey,
@@ -408,8 +430,8 @@ export async function seedPlatform(
         supportedSections: SECTIONS_SEED.map((s) => s.key),
         tokenSchemaJson: {
           schemaVersion: 2,
-          defaultPresetId: ROYAL_WEDDING_DEFAULT_PRESETS[0].id,
-          presets: ROYAL_WEDDING_DEFAULT_PRESETS,
+          defaultPresetId: compPresets[0].id,
+          presets: compPresets,
           colors: {},
           fonts: {},
         },
@@ -428,8 +450,8 @@ export async function seedPlatform(
           supportedSections: SECTIONS_SEED.map((s) => s.key),
           tokenSchemaJson: {
             schemaVersion: 2,
-            defaultPresetId: ROYAL_WEDDING_DEFAULT_PRESETS[0].id,
-            presets: ROYAL_WEDDING_DEFAULT_PRESETS,
+            defaultPresetId: compPresets[0].id,
+            presets: compPresets,
             colors: {},
             fonts: {},
           },
@@ -443,6 +465,13 @@ export async function seedPlatform(
   for (const tpl of CATALOG_TEMPLATES) {
     const archetypeId = archetypeByComponent.get(tpl.componentKey)!;
     const contentTypeId = contentTypeBySlug.get(tpl.category) || contentTypeBySlug.get('other')!;
+    const occSample =
+      tpl.category !== 'wedding'
+        ? (() => {
+            const ds = getOccasionSampleData(tpl.category, tpl.slug);
+            return { ...ds.customFields, events: ds.events, guestbookWishes: ds.wishes };
+          })()
+        : undefined;
 
     const theme = await prisma.theme.upsert({
       where: { slug: tpl.slug },
@@ -451,6 +480,7 @@ export async function seedPlatform(
         description: tpl.description,
         availability: TemplateAvailability.AVAILABLE,
         isFeatured: tpl.isFeatured,
+        ...(occSample ? { sampleContentJson: occSample as any } : {}),
       },
       create: {
         id: tpl.id,
@@ -464,6 +494,7 @@ export async function seedPlatform(
         features: ['animated_gate', 'countdown', 'rsvp_form', 'gallery', 'events_schedule'],
         availability: TemplateAvailability.AVAILABLE,
         isFeatured: tpl.isFeatured,
+        ...(occSample ? { sampleContentJson: occSample as any } : {}),
       },
     });
 

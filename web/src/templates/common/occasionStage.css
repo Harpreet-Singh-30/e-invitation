@@ -1,0 +1,321 @@
+/* ============================================================================
+   InviteHub 3D Animated Celebration Stage Primitives
+   GPU-accelerated 3D perspective portals, reactive tilt cards, sheen lighting,
+   and occasion particle choreography.
+   ============================================================================ */
+
+.ih-stage-root {
+  --occ-bg: #110b1e;
+  --occ-surface: #1b132f;
+  --occ-card: rgba(25, 18, 44, 0.86);
+  --occ-ink: #fdf9f3;
+  --occ-muted: #cfc4df;
+  --occ-accent: #f3c864;
+  --occ-accent-2: #ec4899;
+  --occ-border: rgba(243, 200, 100, 0.34);
+  --occ-btn-bg: linear-gradient(135deg, #f3c864 0%, #d49637 100%);
+  --occ-btn-ink: #180d24;
+  --occ-font-display: 'Cinzel', 'Playfair Display', serif;
+  --occ-font-serif: 'Cormorant Garamond', Georgia, serif;
+  --occ-font-body: 'Plus Jakarta Sans', system-ui, sans-serif;
+  position: relative;
+  min-height: 100vh;
+  background-color: var(--occ-bg);
+  color: var(--occ-ink);
+  font-family: var(--occ-font-body);
+  overflow-x: hidden;
+}
+
+.ih-stage-display {
+  font-family: var(--occ-font-display);
+}
+
+.ih-stage-serif {
+  font-family: var(--occ-font-serif);
+}
+
+/* --------------------------------------------------------------------------
+   1. 3D INTERACTIVE GATE / ENTRANCE PORTAL SYSTEM
+   -------------------------------------------------------------------------- */
+.occ-gate-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--occ-surface) 88%, var(--occ-accent) 12%), var(--occ-bg) 80%);
+  transition: opacity 0.65s ease, transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.occ-gate-sticky-viewport {
+  position: sticky;
+  top: 0;
+  width: 100%;
+  height: min(100%, 100dvh);
+  min-height: 520px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  perspective: 1700px;
+  overflow: hidden;
+}
+
+.template-preview-container .occ-gate-sticky-viewport {
+  height: min(82dvh, 720px);
+}
+
+.occ-gate-backdrop.is-opening {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.occ-gate-wing {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  background: linear-gradient(160deg, var(--occ-surface), var(--occ-bg));
+  border-color: var(--occ-border);
+  transform-style: preserve-3d;
+  transition: transform 0.78s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.6s ease;
+  backface-visibility: hidden;
+  pointer-events: none;
+}
+
+.occ-gate-wing.is-left {
+  left: 0;
+  transform-origin: left center;
+  border-right: 1px solid var(--occ-border);
+}
+
+.occ-gate-wing.is-right {
+  right: 0;
+  transform-origin: right center;
+  border-left: 1px solid var(--occ-border);
+}
+
+.occ-gate-backdrop.is-opening .occ-gate-wing.is-left {
+  transform: rotateY(-108deg) translateZ(16px);
+}
+
+.occ-gate-backdrop.is-opening .occ-gate-wing.is-right {
+  transform: rotateY(108deg) translateZ(16px);
+}
+
+.occ-gate-backdrop.is-gift-hinge.is-opening .occ-gate-wing.is-left {
+  transform: rotateX(78deg) translateY(-18%);
+  transform-origin: top center;
+}
+
+.occ-gate-backdrop.is-gift-hinge.is-opening .occ-gate-wing.is-right {
+  transform: rotateX(-78deg) translateY(18%);
+  transform-origin: bottom center;
+}
+
+.occ-gate-stage-card {
+  position: relative;
+  z-index: 5;
+  transform-style: preserve-3d;
+  transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.5s ease;
+  box-shadow:
+    0 35px 80px -20px rgba(0, 0, 0, 0.65),
+    0 0 0 1px var(--occ-border),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.occ-gate-backdrop.is-opening .occ-gate-stage-card {
+  transform: translateZ(90px) scale(1.06);
+}
+
+/* Synthwave 3D Horizon Grid */
+.occ-synth-grid-floor {
+  position: absolute;
+  inset-x: -20%;
+  bottom: -15%;
+  height: 55%;
+  transform: rotateX(72deg);
+  transform-origin: bottom center;
+  background-image:
+    linear-gradient(to right, rgba(247, 37, 133, 0.35) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(76, 201, 240, 0.35) 1px, transparent 1px);
+  background-size: 46px 46px;
+  animation: occSynthGridScroll 4s linear infinite;
+  mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.95), transparent);
+  pointer-events: none;
+}
+
+@keyframes occSynthGridScroll {
+  0% { background-position: 0 0, 0 0; }
+  100% { background-position: 0 46px, 0 46px; }
+}
+
+/* Orbiting Halo Ring in 3D Gate */
+.occ-halo-ring {
+  animation: occSpinSlow 24s linear infinite;
+}
+
+.occ-halo-ring-reverse {
+  animation: occSpinSlow 32s linear infinite reverse;
+}
+
+@keyframes occSpinSlow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes occFloatBob {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-7px) rotate(1.5deg); }
+}
+
+.occ-float-bob {
+  animation: occFloatBob 4.2s ease-in-out infinite;
+}
+
+/* --------------------------------------------------------------------------
+   2. 3D PERSPECTIVE TILT CARDS & SPECULAR LIGHT SHEEN
+   -------------------------------------------------------------------------- */
+.occ-tilt-wrap {
+  perspective: 1150px;
+}
+
+.occ-tilt-card {
+  --occ-rx: 0deg;
+  --occ-ry: 0deg;
+  --occ-mx: 50%;
+  --occ-my: 50%;
+  position: relative;
+  transform: rotateX(var(--occ-rx)) rotateY(var(--occ-ry));
+  transform-style: preserve-3d;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease;
+  will-change: transform;
+}
+
+.occ-tilt-card:hover {
+  box-shadow:
+    0 24px 48px -18px rgba(0, 0, 0, 0.45),
+    0 0 28px -8px color-mix(in srgb, var(--occ-accent) 28%, transparent);
+}
+
+.occ-tilt-sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  background: radial-gradient(
+    280px circle at var(--occ-mx) var(--occ-my),
+    rgba(255, 255, 255, 0.16),
+    transparent 65%
+  );
+  z-index: 3;
+}
+
+.occ-tilt-card:hover .occ-tilt-sheen {
+  opacity: 1;
+}
+
+.occ-depth-badge {
+  transform: translateZ(18px);
+}
+
+/* --------------------------------------------------------------------------
+   3. 3D FLIP COUNTDOWN TILES
+   -------------------------------------------------------------------------- */
+.occ-countdown-tile {
+  position: relative;
+  border-radius: 1.15rem;
+  border: 1px solid var(--occ-border);
+  background: linear-gradient(170deg, color-mix(in srgb, var(--occ-surface) 92%, #fff 8%), color-mix(in srgb, var(--occ-bg) 90%, #000 10%));
+  box-shadow:
+    0 18px 34px -16px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  overflow: hidden;
+}
+
+.occ-countdown-tile::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  background: rgba(0, 0, 0, 0.28);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08);
+  pointer-events: none;
+}
+
+/* --------------------------------------------------------------------------
+   4. AMBIENT CELEBRATION PARTICLES
+   -------------------------------------------------------------------------- */
+.occ-particles-layer {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.occ-particle-dot {
+  position: absolute;
+  top: -10%;
+  opacity: 0;
+  animation: occDriftDown linear infinite;
+}
+
+.occ-particle-dot.is-rise {
+  top: auto;
+  bottom: -10%;
+  animation: occDriftUp linear infinite;
+}
+
+@keyframes occDriftDown {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(0.8);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.72;
+  }
+  85% {
+    opacity: 0.52;
+  }
+  100% {
+    transform: translate3d(28px, 112vh, 0) rotate(240deg) scale(1);
+    opacity: 0;
+  }
+}
+
+@keyframes occDriftUp {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.75);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.68;
+  }
+  85% {
+    opacity: 0.45;
+  }
+  100% {
+    transform: translate3d(-22px, -110vh, 0) scale(1.1);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .occ-synth-grid-floor,
+  .occ-halo-ring,
+  .occ-halo-ring-reverse,
+  .occ-float-bob,
+  .occ-particle-dot,
+  .occ-particle-dot.is-rise {
+    animation: none !important;
+  }
+  .occ-tilt-card,
+  .occ-gate-wing,
+  .occ-gate-backdrop {
+    transition: none !important;
+  }
+}
+

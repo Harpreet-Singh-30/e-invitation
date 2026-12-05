@@ -11,7 +11,13 @@ import {
   TemplateAvailability,
   VisibilityMode,
 } from '@prisma/client';
-import { getUiStrings, isAdminRole, VISIBILITY_TO_TEMPLATE_MAP } from '@invitehub/shared';
+import {
+  getOccasionSampleData,
+  getOccasionThemePresets,
+  getUiStrings,
+  isAdminRole,
+  VISIBILITY_TO_TEMPLATE_MAP,
+} from '@invitehub/shared';
 import { prisma } from '../lib/prisma';
 import {
   generateFormChallengeToken,
@@ -862,11 +868,27 @@ router.get('/themes', async (req: Request, res: Response, next: NextFunction) =>
 
     const mappedThemes = themes.map((t) => {
       const pr = t.pricing[0];
+      const catSlug = t.primaryContentType?.slug || 'other';
+      const existingSample = (t.sampleContentJson && typeof t.sampleContentJson === 'object'
+        ? t.sampleContentJson
+        : {}) as Record<string, any>;
+      const fallbackSample = catSlug !== 'wedding' ? getOccasionSampleData(catSlug, t.slug) : null;
+      const mergedSample =
+        Object.keys(existingSample).length > 0
+          ? existingSample
+          : fallbackSample
+          ? { ...fallbackSample.customFields, events: fallbackSample.events, guestbookWishes: fallbackSample.wishes }
+          : existingSample;
+      const rawSchema = ((t.archetype.tokenSchemaJson as Record<string, any>) || {});
+      const tokenSchema =
+        catSlug !== 'wedding'
+          ? { ...rawSchema, presets: getOccasionThemePresets(catSlug, t.slug) }
+          : rawSchema;
       return {
         id: t.id,
         name: t.name,
         slug: t.slug,
-        category: t.primaryContentType?.slug || 'other',
+        category: catSlug,
         description: t.description,
         templateComponent: t.archetype.componentKey,
         previewImageUrl: t.previewImageUrl,
@@ -877,10 +899,10 @@ router.get('/themes', async (req: Request, res: Response, next: NextFunction) =>
         promoDiscountValue: pr?.promoDiscountValue ?? 0,
         isFeatured: t.isFeatured,
         defaultColors: t.designTokensJson,
-        tokenSchema: t.archetype.tokenSchemaJson,
+        tokenSchema,
         defaultFonts: t.typographyJson,
         features: t.features,
-        sampleData: t.sampleContentJson,
+        sampleData: mergedSample,
       };
     });
 
@@ -922,6 +944,22 @@ router.get('/themes/:slug', async (req: Request, res: Response, next: NextFuncti
     }
 
     const inr = theme.pricing.find((p) => p.currency === 'INR') || theme.pricing[0];
+    const catSlug = theme.primaryContentType?.slug || 'other';
+    const existingSample = (theme.sampleContentJson && typeof theme.sampleContentJson === 'object'
+      ? theme.sampleContentJson
+      : {}) as Record<string, any>;
+    const fallbackSample = catSlug !== 'wedding' ? getOccasionSampleData(catSlug, theme.slug) : null;
+    const mergedSample =
+      Object.keys(existingSample).length > 0
+        ? existingSample
+        : fallbackSample
+        ? { ...fallbackSample.customFields, events: fallbackSample.events, guestbookWishes: fallbackSample.wishes }
+        : existingSample;
+    const rawSchema = ((theme.archetype.tokenSchemaJson as Record<string, any>) || {});
+    const tokenSchema =
+      catSlug !== 'wedding'
+        ? { ...rawSchema, presets: getOccasionThemePresets(catSlug, theme.slug) }
+        : rawSchema;
 
     res.json({
       success: true,
@@ -929,7 +967,7 @@ router.get('/themes/:slug', async (req: Request, res: Response, next: NextFuncti
         id: theme.id,
         name: theme.name,
         slug: theme.slug,
-        category: theme.primaryContentType?.slug || 'other',
+        category: catSlug,
         description: theme.description,
         templateComponent: theme.archetype.componentKey,
         previewImageUrl: theme.previewImageUrl,
@@ -937,10 +975,10 @@ router.get('/themes/:slug', async (req: Request, res: Response, next: NextFuncti
         priceAmount: inr?.basePriceMinor ?? 0,
         currency: inr?.currency ?? 'INR',
         defaultColors: theme.designTokensJson,
-        tokenSchema: theme.archetype.tokenSchemaJson,
+        tokenSchema,
         defaultFonts: theme.typographyJson,
         features: theme.features,
-        sampleData: theme.sampleContentJson,
+        sampleData: mergedSample,
       },
     });
   } catch (error) {

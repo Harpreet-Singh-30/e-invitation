@@ -18,6 +18,10 @@ import {
   MASTER_WEDDING_EVENTS,
   buildInvitationContentSchema,
   registryEventSchema,
+  getOccasionSampleData,
+  getOccasionThemePresets,
+  getOccasionSectionConfig,
+  applyOccasionFieldOverrides,
 } from '../dist/cjs/index.js';
 
 test('@invitehub/shared currency & GST integer arithmetic', () => {
@@ -161,5 +165,95 @@ test('@invitehub/shared Master Wedding sample validates cleanly against registry
       sort_order: ev.orderIndex,
     });
     assert.ok(parsedEvent.event_name.length > 0);
+  }
+});
+
+test('@invitehub/shared all non-wedding category & theme sample datasets validate cleanly', () => {
+  const categories = [
+    ['birthday', 'retro-synth-arcade'],
+    ['birthday', 'enchanted-storybook-birthday'],
+    ['birthday', 'safari-wild-one'],
+    ['birthday', 'vintage-distillery-milestone'],
+    ['birthday', 'golden-milestone'],
+    ['anniversary', 'silver-jubilee'],
+    ['anniversary', 'golden-jubilee-50th'],
+    ['anniversary', 'ruby-romance-40th'],
+    ['anniversary', 'boho-sunset-vows'],
+    ['anniversary', 'monochrome-film-noir-anniversary'],
+    ['baby_shower', 'celestial-lullaby'],
+    ['baby_shower', 'woodland-fable-shower'],
+    ['baby_shower', 'royal-little-prince-princess'],
+    ['baby_shower', 'sunshine-meadow-shower'],
+    ['baby_shower', 'boho-rainbow-miracle'],
+    ['housewarming', 'hearth-heritage'],
+    ['housewarming', 'scandi-minimal-haven'],
+    ['housewarming', 'rajasthani-jharokha-griha'],
+    ['housewarming', 'urban-terrace-soiree'],
+    ['housewarming', 'coastal-breeze-home'],
+    ['party', 'midnight-soiree'],
+    ['party', 'tropical-sunset-luau'],
+    ['party', 'studio54-disco-glam'],
+    ['party', 'speakeasy-roaring-twenties'],
+    ['party', 'poolside-sun-drenched-bash'],
+    ['religious', 'divya-mandap'],
+    ['religious', 'shree-ganesh-vandana'],
+    ['religious', 'waheguru-anand-blessings'],
+    ['religious', 'cathedral-grace-communion'],
+    ['religious', 'noor-e-mehfil-nikah-eid'],
+    ['family_celebration', 'heritage-reunion'],
+    ['family_celebration', 'vintage-roots-family-archive'],
+    ['family_celebration', 'sunlit-picnic-carnival'],
+    ['family_celebration', 'festive-diwali-family-milan'],
+    ['family_celebration', 'generations-anchored-reunion'],
+    ['other', 'aura-grand-gala'],
+    ['other', 'commencement-excellence'],
+    ['other', 'philanthropy-crystal-ball'],
+    ['other', 'tech-summit-future-vision'],
+    ['other', 'bon-voyage-wanderlust'],
+  ] as const;
+
+  const contentSchema = buildInvitationContentSchema();
+  for (const [cat, slug] of categories) {
+    const dataset = getOccasionSampleData(cat, slug);
+    const parsedContent = contentSchema.parse(dataset.customFields);
+    assert.ok(parsedContent.hero?.partner1_name, `${slug} hero partner1_name required`);
+    assert.ok((dataset.events?.length || 0) >= 2, `${slug} needs >=2 sample events`);
+    for (const ev of dataset.events) {
+      registryEventSchema.parse({
+        event_name: ev.name,
+        event_subtitle: ev.subtitle,
+        event_quote: ev.quote,
+        event_description: ev.description,
+        event_date: ev.eventDate,
+        start_time: ev.startTime,
+        end_time: ev.endTime,
+        time_note: ev.timeNote,
+        timezone: ev.timezone,
+        venue_name: ev.venueName,
+        venue_address: ev.venueAddress,
+        venue_city: ev.venueCity,
+        venue_area_public: ev.venueAreaPublic,
+        hide_full_address_until_rsvp: ev.hideFullAddressUntilRsvp,
+        google_maps_link: ev.mapLink,
+        dress_code: ev.dressCode,
+        event_artwork: ev.eventArtwork,
+        poster_image_url: undefined,
+        event_poster_image: ev.posterImageUrl,
+        rsvp_required_for_event: ev.rsvpRequiredForEvent,
+        show_event: ev.showEvent,
+        sort_order: ev.orderIndex,
+      });
+    }
+    const presets = getOccasionThemePresets(cat, slug);
+    assert.ok(presets.length >= 2 && presets.length <= 5, `${slug} preset count`);
+    assert.ok(
+      presets.some((p: any) => p.id === parsedContent.settings?.theme_color),
+      `${slug} default theme_color ${parsedContent.settings?.theme_color} must match category presets`
+    );
+    const sections = getOccasionSectionConfig(cat);
+    assert.ok(sections.length >= 14);
+    const fields = applyOccasionFieldOverrides(FIELD_REGISTRY, cat);
+    const dateField = fields.find((f: any) => f.key === 'hero.wedding_date');
+    assert.notEqual(dateField?.label, 'Primary Wedding Date', `${cat} should customize wedding date label`);
   }
 });

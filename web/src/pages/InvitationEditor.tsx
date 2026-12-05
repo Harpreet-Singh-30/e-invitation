@@ -1,4 +1,4 @@
-import { Suspense, useState, useEffect } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import api from '../lib/api';
 import {
@@ -11,9 +11,11 @@ import {
   RegistryFieldSpec,
   VISIBILITY_TO_TEMPLATE_MAP,
   VisibilityMode,
-  MASTER_WEDDING_CUSTOM_FIELDS,
-  MASTER_WEDDING_EVENTS,
-  MASTER_WEDDING_WISHES,
+  applyOccasionFieldOverrides,
+  getOccasionSampleData,
+  getOccasionSectionConfig,
+  getOccasionThemePresets,
+  normalizeOccasionKey,
 } from '@invitehub/shared';
 import { resolveTemplate, resolveDefaultTemplateForCategory } from '../templates/registry';
 import { adaptInvitationToTemplateData } from '../templates/adapter';
@@ -170,10 +172,24 @@ export default function InvitationEditorV2() {
 
   // Template/theme data
   const [templateIdentifier, setTemplateIdentifier] = useState('');
+  const [themeSlug, setThemeSlug] = useState('');
   const [occasionType, setOccasionType] = useState('wedding');
   const [quotas, setQuotas] = useState<InvitationQuotas>(DEFAULT_INVITATION_QUOTAS);
   const [themePresets, setThemePresets] = useState<ThemePresetDefinition[]>(
     ROYAL_WEDDING_DEFAULT_PRESETS
+  );
+
+  const occasionSections = useMemo(
+    () => getOccasionSectionConfig(occasionType),
+    [occasionType]
+  );
+  const occasionFields = useMemo(
+    () => applyOccasionFieldOverrides(FIELD_REGISTRY, occasionType),
+    [occasionType]
+  );
+  const occasionSample = useMemo(
+    () => getOccasionSampleData(occasionType, themeSlug),
+    [occasionType, themeSlug]
   );
 
   useEffect(() => {
@@ -193,15 +209,24 @@ export default function InvitationEditorV2() {
       setInvitationTitle(invitation.title || '');
       setUrlSlug(invitation.slug || '');
       setIsPublished(Boolean(invitation.isPublished));
-      setOccasionType(invitation.occasionType || invitation.eventType || 'wedding');
+      const rawOccasion = invitation.occasionType || invitation.eventType || 'wedding';
+      const normalizedOcc = normalizeOccasionKey(rawOccasion);
+      const resolvedThemeSlug = invitation.theme?.slug || '';
+      setOccasionType(normalizedOcc);
+      setThemeSlug(resolvedThemeSlug);
 
-      // Load customFieldsJson & hydrate top-level settings/hero fallbacks
+      // Load customFieldsJson & hydrate top-level settings/hero fallbacks cleanly for THIS occasion
       const rawCustom = invitation.customFieldsJson || {};
       const visibilityTemplateVal =
         rawCustom.settings?.visibility ||
         (invitation.visibilityMode && VISIBILITY_TO_TEMPLATE_MAP[invitation.visibilityMode as VisibilityMode]) ||
         'public';
-      const sampleCfLoad = MASTER_WEDDING_CUSTOM_FIELDS as Record<string, any>;
+      const loadedSample = getOccasionSampleData(normalizedOcc, resolvedThemeSlug);
+      const sampleCfLoad = loadedSample.customFields as Record<string, any>;
+      const resolvedOccasionPresets =
+        invitation.theme?.archetypeTokenPresetsJson?.presets ||
+        getOccasionThemePresets(normalizedOcc, resolvedThemeSlug);
+      const fallbackPresetId = resolvedOccasionPresets[0]?.id || 'maroon-gold';
       // Respect explicitly empty arrays (`[]`) when a host deletes all items; only use samples if unset (undefined/null).
       const resolveArr = (arr: any, fallback: any) => (Array.isArray(arr) ? arr : fallback ?? []);
       const loadedFlatPhotos = resolveArr(rawCustom.gallery?.photos, sampleCfLoad.gallery?.photos);
@@ -241,7 +266,7 @@ export default function InvitationEditorV2() {
           allow_search_indexing:
             rawCustom.settings?.allow_search_indexing ?? Boolean(invitation.allowSearchIndexing),
           theme_color:
-            rawCustom.settings?.theme_color || invitation.themePresetKey || 'maroon-gold',
+            rawCustom.settings?.theme_color || invitation.themePresetKey || fallbackPresetId,
           music_url: rawCustom.settings?.music_url ?? invitation.musicUrl ?? '',
         },
         hero: {
@@ -324,7 +349,7 @@ export default function InvitationEditorV2() {
       // Load events (stored separately at root level, normalized to repeater snake_case keys)
       const loadedEvents = (invitation.events || []).length > 0
         ? (invitation.events || []).map(dbEventToRepeaterItem)
-        : MASTER_WEDDING_EVENTS.map(dbEventToRepeaterItem);
+        : loadedSample.events.map(dbEventToRepeaterItem);
       setEvents(loadedEvents);
       setGuestbookWishes(Array.isArray(invitation.guestbookWishes) ? invitation.guestbookWishes : []);
 
@@ -333,16 +358,12 @@ export default function InvitationEditorV2() {
         invitation.theme?.templateComponent ||
         invitation.theme?.slug ||
         invitation.theme?.id ||
-        resolveDefaultTemplateForCategory(
-          invitation.occasionType || invitation.eventType
-        ) ||
+        resolveDefaultTemplateForCategory(normalizedOcc) ||
         'imperial-burgundy';
       setTemplateIdentifier(resolvedIdentifier);
 
-      // Try to load theme presets from template
-      if (invitation.theme?.archetypeTokenPresetsJson?.presets) {
-        setThemePresets(invitation.theme.archetypeTokenPresetsJson.presets);
-      }
+      // Load curated presets for this template & occasion
+      setThemePresets(resolvedOccasionPresets);
 
       // Load quotas (use defaults for now, could come from API)
       setQuotas(DEFAULT_INVITATION_QUOTAS);
@@ -538,7 +559,7 @@ export default function InvitationEditorV2() {
   const previewContact = (customFieldsJson.contact || {}) as Record<string, any>;
   const previewRsvp = (customFieldsJson.rsvp || {}) as Record<string, any>;
 
-  const sampleCf = MASTER_WEDDING_CUSTOM_FIELDS as Record<string, any>;
+  const sampleCf = occasionSample.customFields as Record<string, any>;
   const keepExplicitArray = (arr: any, fallback: any) => (Array.isArray(arr) ? arr : fallback ?? []);
   const previewAlbums = keepExplicitArray(previewGallery.albums, sampleCf.gallery?.albums);
   const previewGalleryPhotos = Array.isArray(previewGallery.albums)
@@ -592,10 +613,10 @@ export default function InvitationEditorV2() {
   const previewEvents =
     events.length > 0
       ? events.map((e, idx) => repeaterItemToDbEvent(e, idx))
-      : ([...MASTER_WEDDING_EVENTS] as any[]);
+      : ([...occasionSample.events] as any[]);
 
   const previewWishes =
-    guestbookWishes.length > 0 ? guestbookWishes : ([...MASTER_WEDDING_WISHES] as any[]);
+    guestbookWishes.length > 0 ? guestbookWishes : ([...occasionSample.wishes] as any[]);
 
   const previewData = adaptInvitationToTemplateData({
     id,
@@ -629,7 +650,7 @@ export default function InvitationEditorV2() {
 
   // Group fields by section
   const fieldsBySection: Record<string, RegistryFieldSpec[]> = {};
-  FIELD_REGISTRY.forEach((field) => {
+  occasionFields.forEach((field) => {
     if (!fieldsBySection[field.section]) {
       fieldsBySection[field.section] = [];
     }
@@ -668,7 +689,7 @@ export default function InvitationEditorV2() {
 
     if (field.type === 'repeater') {
       const repeaterValue = field.key === 'events' ? events : getFieldValue(field.key);
-      const repeaterSpecs = getRepeaterFieldSpecs(field.key);
+      const repeaterSpecs = getRepeaterFieldSpecs(field.key, occasionType);
 
       return (
         <div key={field.key} className="col-span-full">
@@ -833,9 +854,9 @@ export default function InvitationEditorV2() {
 
   const activeIdx = Math.max(
     0,
-    INVITATION_SECTION_CONFIG.findIndex((s) => s.key === activeSection)
+    occasionSections.findIndex((s) => s.key === activeSection)
   );
-  const activeConfig = INVITATION_SECTION_CONFIG[activeIdx] || INVITATION_SECTION_CONFIG[0];
+  const activeConfig = occasionSections[activeIdx] || occasionSections[0];
   const activeVisKey = activeConfig.dbSectionKey || activeConfig.key;
   const isSectionVisible = visibleSections[activeVisKey] ?? activeConfig.defaultEnabled;
 
@@ -1007,7 +1028,7 @@ export default function InvitationEditorV2() {
               compact ? 'flex-nowrap' : 'flex-nowrap lg:flex-wrap'
             }`}
           >
-            {INVITATION_SECTION_CONFIG.map((section) => {
+            {occasionSections.map((section) => {
               const sectionVisKey = section.dbSectionKey || section.key;
               const isEnabled = visibleSections[sectionVisKey] ?? section.defaultEnabled;
               return (
@@ -1089,21 +1110,21 @@ export default function InvitationEditorV2() {
                 disabled={activeIdx <= 0}
                 onClick={() =>
                   activeIdx > 0 &&
-                  handleSelectSection(INVITATION_SECTION_CONFIG[activeIdx - 1].key, true)
+                  handleSelectSection(occasionSections[activeIdx - 1].key, true)
                 }
                 className="px-2.5 py-1 rounded-md border border-gray-200 text-gray-600 hover:bg-gray-50 disabled:opacity-40"
               >
                 ← Prev
               </button>
               <span className="text-[11px] text-gray-400 font-medium">
-                Section {activeIdx + 1} of {INVITATION_SECTION_CONFIG.length}
+                Section {activeIdx + 1} of {occasionSections.length}
               </span>
               <button
                 type="button"
-                disabled={activeIdx >= INVITATION_SECTION_CONFIG.length - 1}
+                disabled={activeIdx >= occasionSections.length - 1}
                 onClick={() =>
-                  activeIdx < INVITATION_SECTION_CONFIG.length - 1 &&
-                  handleSelectSection(INVITATION_SECTION_CONFIG[activeIdx + 1].key, true)
+                  activeIdx < occasionSections.length - 1 &&
+                  handleSelectSection(occasionSections[activeIdx + 1].key, true)
                 }
                 className="px-2.5 py-1 rounded-md border border-gray-200 text-gray-600 hover:bg-gray-50 disabled:opacity-40"
               >

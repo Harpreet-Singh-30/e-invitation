@@ -12,6 +12,9 @@ import {
   createInvitationSchema,
   DEFAULT_MAX_UPLOAD_BYTES,
   DEFAULT_MAX_VIDEO_UPLOAD_BYTES,
+  getOccasionSampleData,
+  getOccasionThemePresets,
+  normalizeOccasionKey,
   normalizeSlug,
   ROYAL_WEDDING_DEFAULT_PRESETS,
   SUPPORTED_INVITATION_LANGUAGES,
@@ -133,6 +136,9 @@ function formatInvitationSummary(inv: any) {
           category: inv.contentType?.slug || 'other',
           templateComponent: activeTheme.archetype?.componentKey,
           previewImageUrl: activeTheme.previewImageUrl,
+          archetypeTokenPresetsJson: {
+            presets: getOccasionThemePresets(inv.contentType?.slug, activeTheme.slug),
+          },
         }
       : undefined,
   };
@@ -191,24 +197,82 @@ router.post('/', requireAuth, async (req: Request, res: Response, next: NextFunc
     }
 
     const uniqueSlug = await ensureUniqueSlug(generateSlug(title));
+    const occasionKey = normalizeOccasionKey(contentType.slug);
+    const starter = getOccasionSampleData(occasionKey, resolvedTheme.slug);
+    const presets = getOccasionThemePresets(occasionKey, resolvedTheme.slug);
+    const defaultPresetId = presets[0]?.id || starter.customFields.settings?.theme_color || 'maroon-gold';
 
-    const invitation = await prisma.invitation.create({
-      data: {
-        userId,
-        contentTypeId: contentType.id,
-        contentSchemaVersion: contentType.latestSchemaVersion,
-        draftThemeId: resolvedTheme.id,
-        title,
-        slug: uniqueSlug,
-        status: InvitationStatus.DRAFT,
-        creditAccount: {
-          create: { currency: 'INR' },
+    const starterCustom: Record<string, any> = {
+      ...starter.customFields,
+      settings: {
+        ...(starter.customFields.settings || {}),
+        invitation_title: title,
+        url_slug: uniqueSlug,
+        theme_color: defaultPresetId,
+      },
+    };
+
+    const invitation = await prisma.$transaction(async (tx) => {
+      const created = await tx.invitation.create({
+        data: {
+          userId,
+          contentTypeId: contentType.id,
+          contentSchemaVersion: contentType.latestSchemaVersion,
+          draftThemeId: resolvedTheme.id,
+          title,
+          slug: uniqueSlug,
+          status: InvitationStatus.DRAFT,
+          language: starterCustom.settings?.language || 'en',
+          themePresetKey: defaultPresetId,
+          tagline: starterCustom.hero?.tagline || null,
+          welcomeMessage: starterCustom.welcome?.welcome_message || null,
+          storyContent: starterCustom.story?.story_text || null,
+          familyInfo: starterCustom.family?.request_line || null,
+          rsvpDeadline: starterCustom.rsvp?.rsvp_deadline ? new Date(starterCustom.rsvp.rsvp_deadline) : null,
+          customFieldsJson: starterCustom as any,
+          creditAccount: {
+            create: { currency: 'INR' },
+          },
         },
-      },
-      include: {
-        contentType: { select: { slug: true } },
-        draftTheme: { include: { archetype: { select: { componentKey: true } } } },
-      },
+        include: {
+          contentType: { select: { slug: true } },
+          draftTheme: { include: { archetype: { select: { componentKey: true, tokenSchemaJson: true } } } },
+        },
+      });
+
+      for (let idx = 0; idx < starter.events.length; idx++) {
+        const ev = starter.events[idx];
+        await tx.event.create({
+          data: {
+            invitationId: created.id,
+            name: ev.name,
+            subtitle: ev.subtitle ?? null,
+            quote: ev.quote ?? null,
+            description: ev.description ?? null,
+            eventDate: new Date(ev.eventDate),
+            startTime: parseEventTime(ev.eventDate, ev.startTime),
+            endTime: parseEventTime(ev.eventDate, ev.endTime),
+            timeNote: ev.timeNote ?? null,
+            timezone: ev.timezone || 'Asia/Kolkata',
+            venueName: ev.venueName ?? null,
+            venueAddress: ev.venueAddress ?? null,
+            venueCity: ev.venueCity ?? null,
+            venueAreaPublic: ev.venueAreaPublic ?? null,
+            hideFullAddressUntilRsvp: Boolean(ev.hideFullAddressUntilRsvp),
+            mapLink: ev.mapLink ?? null,
+            dressCode: ev.dressCode ?? null,
+            eventArtwork: ev.eventArtwork || 'custom',
+            posterImageUrl: ev.posterImageUrl ?? null,
+            rsvpRequiredForEvent: ev.rsvpRequiredForEvent !== false,
+            showEvent: ev.showEvent !== false,
+            orderIndex: ev.orderIndex ?? idx,
+            isMainEvent: idx === 0,
+            showCountdown: idx === 0,
+          },
+        });
+      }
+
+      return created;
     });
 
     res.status(201).json({
@@ -504,6 +568,7 @@ router.put('/:id', requireAuth, async (req: Request, res: Response, next: NextFu
     const existing = await prisma.invitation.findFirst({
       where: { id, userId, deletedAt: null },
       include: {
+        contentType: { select: { slug: true } },
         events: { select: { id: true } },
         draftTheme: { include: { archetype: { select: { tokenSchemaJson: true } } } },
       },
@@ -599,10 +664,17 @@ router.put('/:id', requireAuth, async (req: Request, res: Response, next: NextFu
     let resolvedPresetKey: string | undefined;
     if (requestedPreset) {
       const schemaJson = (existing.draftTheme?.archetype?.tokenSchemaJson || {}) as any;
-      const presets = Array.isArray(schemaJson.presets) && schemaJson.presets.length > 0
+      const schemaPresets = Array.isArray(schemaJson.presets) && schemaJson.presets.length > 0
         ? schemaJson.presets
         : ROYAL_WEDDING_DEFAULT_PRESETS;
-      const allowedIds = new Set(presets.map((p: any) => p.id));
+      const occasionPresets = getOccasionThemePresets(
+        existing.contentType?.slug,
+        existing.draftTheme?.slug
+      );
+      const allowedIds = new Set([
+        ...schemaPresets.map((p: any) => p.id),
+        ...occasionPresets.map((p: any) => p.id),
+      ]);
       if (!allowedIds.has(requestedPreset)) {
         return res.status(422).json({
           error: 'INVALID_THEME_PRESET',

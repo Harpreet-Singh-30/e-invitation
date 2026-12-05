@@ -3,6 +3,8 @@ import { Link, useParams, useNavigate } from 'react-router-dom';
 import { resolveTemplate, registerThemeInCatalog } from '../templates/registry';
 import { adaptInvitationToTemplateData } from '../templates/adapter';
 import {
+  getOccasionSampleData,
+  getOccasionThemePresets,
   MASTER_WEDDING_CUSTOM_FIELDS,
   MASTER_WEDDING_EVENTS,
   MASTER_WEDDING_WISHES,
@@ -1933,59 +1935,115 @@ export default function TemplatePreview() {
   const bride = nameParts[1]?.trim() || (isCouple ? 'Meera' : '');
 
   const savedSample = dbTheme?.sampleData || dbTheme?.defaultColors?.sampleData;
-
   const baseDemo = DEMO_DATA[templateDef.slug] || DEMO_DATA[slug];
 
-  const customThemeDemo = dbTheme && (savedSample?.couple || !baseDemo)
-    ? {
-        couple: savedSample?.couple
-          ? {
-              groom: savedSample.couple.groom || groom,
-              bride: isCouple ? (savedSample.couple.bride || '') : '',
-              tagline: savedSample.couple.tagline || dbTheme.description || 'Join us in celebrating this special occasion',
-            }
-          : {
-              groom,
-              bride,
-              tagline: dbTheme.description || 'Join us in celebrating this special occasion',
-            },
-        events: savedSample?.events && savedSample.events.length > 0
-          ? savedSample.events.map((e: any, idx: number) => ({
-              key: `event-${idx}`,
-              title: e.name || e.title || `Event ${idx + 1}`,
-              name: e.name || e.title || `Event ${idx + 1}`,
-              date: e.date || '2027-11-20',
-              eventDate: e.date || '2027-11-20',
-              time: e.time || '6:30 PM Onwards',
-              startTime: e.time || '6:30 PM Onwards',
-              venue: e.venueName || 'The Grand Heritage Pavilion',
-              venueName: e.venueName || 'The Grand Heritage Pavilion',
-              address: e.venueAddress || 'Palace Grounds',
-              venueAddress: e.venueAddress || 'Palace Grounds',
-              description: e.description,
-            }))
-          : [
-              {
-                key: 'main-celebration',
-                title: isCouple ? 'The Royal Wedding Ceremony & Reception' : dbTheme.name,
-                name: isCouple ? 'The Royal Wedding Ceremony & Reception' : dbTheme.name,
-                date: '2027-11-20',
-                eventDate: '2027-11-20',
-                time: '6:30 PM Onwards',
-                venue: 'The Grand Heritage Pavilion',
-                address: 'Palace Grounds',
-                description: dbTheme.description || 'Join us for cocktails, dinner, and celebration under the stars.',
+  const nonWeddingDemo =
+    effectiveCategory !== 'wedding'
+      ? (() => {
+          const occSample = getOccasionSampleData(effectiveCategory, slug);
+          const occPresets = getOccasionThemePresets(effectiveCategory, slug);
+          const customFields: Record<string, any> = {
+            ...occSample.customFields,
+            ...(savedSample?.visible_sections ? { visible_sections: savedSample.visible_sections } : {}),
+            ...(savedSample?.hero ? { hero: { ...occSample.customFields.hero, ...savedSample.hero } } : {}),
+            ...(savedSample?.welcome ? { welcome: { ...occSample.customFields.welcome, ...savedSample.welcome } } : {}),
+          };
+          const eventsList =
+            Array.isArray(savedSample?.events) && savedSample.events.length > 0
+              ? savedSample.events
+              : occSample.events;
+          const adapted = adaptInvitationToTemplateData({
+            title: dbTheme?.name || templateDef.name,
+            slug,
+            occasionType: effectiveCategory,
+            language: customFields.settings?.language || 'en',
+            timezone: customFields.settings?.timezone || 'Asia/Kolkata',
+            themePresetKey: customFields.settings?.theme_color || occPresets[0]?.id,
+            rsvpDeadline: customFields.rsvp?.rsvp_deadline || null,
+            groomName: savedSample?.couple?.groom || customFields.hero?.partner1_name,
+            brideName: savedSample?.couple?.bride ?? customFields.hero?.partner2_name ?? '',
+            tagline: savedSample?.couple?.tagline || customFields.hero?.tagline || dbTheme?.description,
+            welcomeMessage: savedSample?.welcomeMessage || customFields.welcome?.welcome_message,
+            storyContent: customFields.story?.story_text,
+            familyInfo: customFields.family?.request_line,
+            heroImageUrl: customFields.hero?.hero_photo,
+            customFieldsJson: customFields,
+            events: eventsList.map((e: any, idx: number) => ({
+              id: `preview-ev-${idx + 1}`,
+              ...e,
+            })),
+            guestbookWishes: occSample.wishes,
+            isPreview: true,
+            previewWatermark: '',
+          });
+          return {
+            ...adapted,
+            ...(dbTheme?.defaultColors ? { themeColors: dbTheme.defaultColors, defaultColors: dbTheme.defaultColors } : {}),
+            ...(dbTheme?.defaultFonts ? { defaultFonts: dbTheme.defaultFonts } : {}),
+          };
+        })()
+      : null;
+
+  const customThemeDemo =
+    effectiveCategory === 'wedding' && dbTheme && (savedSample?.couple || !baseDemo)
+      ? {
+          couple: savedSample?.couple
+            ? {
+                groom: savedSample.couple.groom || groom,
+                bride: isCouple ? savedSample.couple.bride || '' : '',
+                tagline:
+                  savedSample.couple.tagline ||
+                  dbTheme.description ||
+                  'Join us in celebrating this special occasion',
+              }
+            : {
+                groom,
+                bride,
+                tagline: dbTheme.description || 'Join us in celebrating this special occasion',
               },
-            ],
-        message: savedSample?.welcomeMessage || dbTheme.description || 'We look forward to celebrating this special milestone with you.',
-        themeColors: dbTheme.defaultColors,
-        defaultColors: dbTheme.defaultColors,
-        defaultFonts: dbTheme.defaultFonts,
-        occasionType: effectiveCategory,
-      }
-    : null;
+          events:
+            savedSample?.events && savedSample.events.length > 0
+              ? savedSample.events.map((e: any, idx: number) => ({
+                  key: `event-${idx}`,
+                  title: e.name || e.title || `Event ${idx + 1}`,
+                  name: e.name || e.title || `Event ${idx + 1}`,
+                  date: e.date || '2027-11-20',
+                  eventDate: e.date || '2027-11-20',
+                  time: e.time || '6:30 PM Onwards',
+                  startTime: e.time || '6:30 PM Onwards',
+                  venue: e.venueName || 'The Grand Heritage Pavilion',
+                  venueName: e.venueName || 'The Grand Heritage Pavilion',
+                  address: e.venueAddress || 'Palace Grounds',
+                  venueAddress: e.venueAddress || 'Palace Grounds',
+                  description: e.description,
+                }))
+              : [
+                  {
+                    key: 'main-celebration',
+                    title: isCouple ? 'The Royal Wedding Ceremony & Reception' : dbTheme.name,
+                    name: isCouple ? 'The Royal Wedding Ceremony & Reception' : dbTheme.name,
+                    date: '2027-11-20',
+                    eventDate: '2027-11-20',
+                    time: '6:30 PM Onwards',
+                    venue: 'The Grand Heritage Pavilion',
+                    address: 'Palace Grounds',
+                    description:
+                      dbTheme.description || 'Join us for cocktails, dinner, and celebration under the stars.',
+                  },
+                ],
+          message:
+            savedSample?.welcomeMessage ||
+            dbTheme.description ||
+            'We look forward to celebrating this special milestone with you.',
+          themeColors: dbTheme.defaultColors,
+          defaultColors: dbTheme.defaultColors,
+          defaultFonts: dbTheme.defaultFonts,
+          occasionType: effectiveCategory,
+        }
+      : null;
 
   const demoData =
+    nonWeddingDemo ||
     customThemeDemo ||
     (baseDemo
       ? {

@@ -1,13 +1,438 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { format } from 'date-fns';
-import { createAmbientPlayer, type AmbientMusicStyle } from './audio';
-import { ThemedGateScreen, type GateTheme } from './ThemedGateScreen';
+import React, { useMemo } from 'react';
+import { motion } from 'framer-motion';
+import type { TemplateData } from '../adapter';
+import { useCelebrationState } from './useMasterWeddingState';
+import { OccasionBodySections } from './OccasionCommonSections';
+import { GateTheme } from './ThemedGateScreen';
+import {
+  AmbientCelebrationParticles,
+  CelebrationTiltCard3D,
+  OccasionCrestSvg,
+  OccasionGate3D,
+  type OccasionCrestKind,
+  type OccasionGateStyle,
+  type OccasionParticleMood,
+} from './OccasionStagePrimitives';
+import { OCCASION_HERO_IMAGES, getOccasionSampleData, normalizeOccasionKey } from '@invitehub/shared';
+import './occasionStage.css';
+
+export interface ThemedPresetPalette {
+  bg: string;
+  surface: string;
+  card: string;
+  ink: string;
+  muted: string;
+  accent: string;
+  accent2: string;
+  border: string;
+  btnBg: string;
+  btnInk: string;
+}
+
+const PRESET_CSS_PALETTES: Record<string, ThemedPresetPalette> = {
+  // Birthday
+  'champagne-noir': {
+    bg: '#120d1b',
+    surface: '#1d152b',
+    card: 'rgba(30, 22, 46, 0.88)',
+    ink: '#fffaf0',
+    muted: '#d8cee8',
+    accent: '#f5c451',
+    accent2: '#f97316',
+    border: 'rgba(245, 196, 81, 0.35)',
+    btnBg: 'linear-gradient(135deg, #f5c451 0%, #d4962a 100%)',
+    btnInk: '#170f21',
+  },
+  'cyber-arcade': {
+    bg: '#090318',
+    surface: '#140832',
+    card: 'rgba(18, 9, 44, 0.90)',
+    ink: '#f8fafc',
+    muted: '#e0aaff',
+    accent: '#f72585',
+    accent2: '#4cc9f0',
+    border: 'rgba(76, 201, 240, 0.42)',
+    btnBg: 'linear-gradient(135deg, #f72585 0%, #7209b7 50%, #4cc9f0 100%)',
+    btnInk: '#ffffff',
+  },
+  'fairy-twilight': {
+    bg: '#190c29',
+    surface: '#271342',
+    card: 'rgba(40, 20, 68, 0.86)',
+    ink: '#fdf4ff',
+    muted: '#e9d5ff',
+    accent: '#f472b6',
+    accent2: '#c084fc',
+    border: 'rgba(244, 114, 182, 0.38)',
+    btnBg: 'linear-gradient(135deg, #f472b6 0%, #c084fc 100%)',
+    btnInk: '#1b0d2a',
+  },
+  'safari-sunburst': {
+    bg: '#1c2416',
+    surface: '#28331f',
+    card: 'rgba(38, 49, 30, 0.88)',
+    ink: '#fefae0',
+    muted: '#dcd7b8',
+    accent: '#e9c46a',
+    accent2: '#f4a261',
+    border: 'rgba(233, 196, 106, 0.38)',
+    btnBg: 'linear-gradient(135deg, #e9c46a 0%, #e76f51 100%)',
+    btnInk: '#1c2416',
+  },
+  // Anniversary
+  'sterling-navy': {
+    bg: '#0d1626',
+    surface: '#16243d',
+    card: 'rgba(22, 36, 61, 0.88)',
+    ink: '#f8fafc',
+    muted: '#cbd5e1',
+    accent: '#e2e8f0',
+    accent2: '#93c5fd',
+    border: 'rgba(226, 232, 240, 0.32)',
+    btnBg: 'linear-gradient(135deg, #f1f5f9 0%, #cbd5e1 100%)',
+    btnInk: '#0f172a',
+  },
+  'jubilee-emerald': {
+    bg: '#091f18',
+    surface: '#113328',
+    card: 'rgba(17, 51, 40, 0.88)',
+    ink: '#fefce8',
+    muted: '#d1fae5',
+    accent: '#eab308',
+    accent2: '#34d399',
+    border: 'rgba(234, 179, 8, 0.36)',
+    btnBg: 'linear-gradient(135deg, #facc15 0%, #ca8a04 100%)',
+    btnInk: '#091f18',
+  },
+  'ruby-velvet': {
+    bg: '#260812',
+    surface: '#3b0c1c',
+    card: 'rgba(59, 12, 28, 0.88)',
+    ink: '#fff1f2',
+    muted: '#fecdd3',
+    accent: '#fb7185',
+    accent2: '#f5d0c5',
+    border: 'rgba(251, 113, 133, 0.38)',
+    btnBg: 'linear-gradient(135deg, #fb7185 0%, #e11d48 100%)',
+    btnInk: '#fff1f2',
+  },
+  'boho-terracotta': {
+    bg: '#26140f',
+    surface: '#3a2018',
+    card: 'rgba(58, 32, 24, 0.88)',
+    ink: '#fff7ed',
+    muted: '#fed7aa',
+    accent: '#fb923c',
+    accent2: '#fdba74',
+    border: 'rgba(251, 146, 60, 0.36)',
+    btnBg: 'linear-gradient(135deg, #fb923c 0%, #c2410c 100%)',
+    btnInk: '#fff7ed',
+  },
+  // Baby Shower
+  'starlight-mist': {
+    bg: '#182238',
+    surface: '#243252',
+    card: 'rgba(36, 50, 82, 0.88)',
+    ink: '#fdfaf6',
+    muted: '#dbeafe',
+    accent: '#fde68a',
+    accent2: '#93c5fd',
+    border: 'rgba(253, 230, 138, 0.36)',
+    btnBg: 'linear-gradient(135deg, #fde68a 0%, #f59e0b 100%)',
+    btnInk: '#182238',
+  },
+  'woodland-sage': {
+    bg: '#16241c',
+    surface: '#21362a',
+    card: 'rgba(33, 54, 42, 0.88)',
+    ink: '#f7fee7',
+    muted: '#d9f99d',
+    accent: '#e2b488',
+    accent2: '#86efac',
+    border: 'rgba(226, 180, 136, 0.38)',
+    btnBg: 'linear-gradient(135deg, #e2b488 0%, #b48257 100%)',
+    btnInk: '#16241c',
+  },
+  'blush-nursery': {
+    bg: '#381e28',
+    surface: '#4d2937',
+    card: 'rgba(77, 41, 55, 0.88)',
+    ink: '#fff5f7',
+    muted: '#fbcfe8',
+    accent: '#f9a8d4',
+    accent2: '#fed7aa',
+    border: 'rgba(249, 168, 212, 0.38)',
+    btnBg: 'linear-gradient(135deg, #f9a8d4 0%, #f472b6 100%)',
+    btnInk: '#381e28',
+  },
+  'honey-meadow': {
+    bg: '#2c240f',
+    surface: '#3f3416',
+    card: 'rgba(63, 52, 22, 0.88)',
+    ink: '#fefce8',
+    muted: '#fef08a',
+    accent: '#facc15',
+    accent2: '#fb923c',
+    border: 'rgba(250, 204, 21, 0.38)',
+    btnBg: 'linear-gradient(135deg, #fde047 0%, #eab308 100%)',
+    btnInk: '#2c240f',
+  },
+  // Housewarming
+  'terracotta-brass': {
+    bg: '#2b150e',
+    surface: '#402016',
+    card: 'rgba(64, 32, 22, 0.88)',
+    ink: '#fff7ed',
+    muted: '#fed7aa',
+    accent: '#eab308',
+    accent2: '#fb923c',
+    border: 'rgba(234, 179, 8, 0.36)',
+    btnBg: 'linear-gradient(135deg, #fbbf24 0%, #d97706 100%)',
+    btnInk: '#2b150e',
+  },
+  'nordic-olive': {
+    bg: '#1c241d',
+    surface: '#2a362b',
+    card: 'rgba(42, 54, 43, 0.88)',
+    ink: '#f8fafc',
+    muted: '#d1d5db',
+    accent: '#d4a373',
+    accent2: '#a3b18a',
+    border: 'rgba(212, 163, 115, 0.35)',
+    btnBg: 'linear-gradient(135deg, #e9c46a 0%, #d4a373 100%)',
+    btnInk: '#1c241d',
+  },
+  'haveli-saffron': {
+    bg: '#340b15',
+    surface: '#4c111f',
+    card: 'rgba(76, 17, 31, 0.88)',
+    ink: '#fffbeb',
+    muted: '#fde68a',
+    accent: '#f59e0b',
+    accent2: '#fb7185',
+    border: 'rgba(245, 158, 11, 0.38)',
+    btnBg: 'linear-gradient(135deg, #fbbf24 0%, #d97706 100%)',
+    btnInk: '#340b15',
+  },
+  'coastal-seaglass': {
+    bg: '#0a262b',
+    surface: '#113a41',
+    card: 'rgba(17, 58, 65, 0.88)',
+    ink: '#f0fdfa',
+    muted: '#99f6e4',
+    accent: '#5eead4',
+    accent2: '#fcd34d',
+    border: 'rgba(94, 234, 212, 0.35)',
+    btnBg: 'linear-gradient(135deg, #5eead4 0%, #14b8a6 100%)',
+    btnInk: '#0a262b',
+  },
+  // Party
+  'ultraviolet-night': {
+    bg: '#100724',
+    surface: '#1c0d3d',
+    card: 'rgba(28, 13, 61, 0.88)',
+    ink: '#f8fafc',
+    muted: '#e9d5ff',
+    accent: '#d946ef',
+    accent2: '#22d3ee',
+    border: 'rgba(217, 70, 239, 0.42)',
+    btnBg: 'linear-gradient(135deg, #d946ef 0%, #22d3ee 100%)',
+    btnInk: '#ffffff',
+  },
+  'disco-chrome': {
+    bg: '#130b20',
+    surface: '#221438',
+    card: 'rgba(34, 20, 56, 0.88)',
+    ink: '#ffffff',
+    muted: '#f5d0fe',
+    accent: '#f43f5e',
+    accent2: '#a855f7',
+    border: 'rgba(244, 63, 94, 0.4)',
+    btnBg: 'linear-gradient(135deg, #f43f5e 0%, #a855f7 100%)',
+    btnInk: '#ffffff',
+  },
+  'speakeasy-amber': {
+    bg: '#120f0b',
+    surface: '#1f1a12',
+    card: 'rgba(31, 26, 18, 0.90)',
+    ink: '#fef3c7',
+    muted: '#fde68a',
+    accent: '#d4af37',
+    accent2: '#b45309',
+    border: 'rgba(212, 175, 55, 0.38)',
+    btnBg: 'linear-gradient(135deg, #eab308 0%, #a16207 100%)',
+    btnInk: '#120f0b',
+  },
+  'poolside-aqua': {
+    bg: '#062830',
+    surface: '#0a3f4b',
+    card: 'rgba(10, 63, 75, 0.88)',
+    ink: '#f0fdfa',
+    muted: '#a5f3fc',
+    accent: '#ff7e67',
+    accent2: '#2dd4bf',
+    border: 'rgba(45, 212, 191, 0.38)',
+    btnBg: 'linear-gradient(135deg, #ff7e67 0%, #fbbf24 100%)',
+    btnInk: '#062830',
+  },
+  // Religious
+  'saffron-kumkum': {
+    bg: '#380e08',
+    surface: '#51160d',
+    card: 'rgba(81, 22, 13, 0.90)',
+    ink: '#fffbeb',
+    muted: '#fde68a',
+    accent: '#f59e0b',
+    accent2: '#fb7185',
+    border: 'rgba(245, 158, 11, 0.4)',
+    btnBg: 'linear-gradient(135deg, #fbbf24 0%, #d97706 100%)',
+    btnInk: '#380e08',
+  },
+  'darbar-kesari': {
+    bg: '#0d1933',
+    surface: '#152852',
+    card: 'rgba(21, 40, 82, 0.90)',
+    ink: '#fffbeb',
+    muted: '#fde68a',
+    accent: '#f59e0b',
+    accent2: '#60a5fa',
+    border: 'rgba(245, 158, 11, 0.4)',
+    btnBg: 'linear-gradient(135deg, #fbbf24 0%, #ea580c 100%)',
+    btnInk: '#0d1933',
+  },
+  'cathedral-sapphire': {
+    bg: '#0f1730',
+    surface: '#19254a',
+    card: 'rgba(25, 37, 74, 0.88)',
+    ink: '#f8fafc',
+    muted: '#dbeafe',
+    accent: '#e7c572',
+    accent2: '#93c5fd',
+    border: 'rgba(231, 197, 114, 0.36)',
+    btnBg: 'linear-gradient(135deg, #fde68a 0%, #ca8a04 100%)',
+    btnInk: '#0f1730',
+  },
+  'noor-emerald': {
+    bg: '#08241c',
+    surface: '#0e3b2e',
+    card: 'rgba(14, 59, 46, 0.88)',
+    ink: '#ecfdf5',
+    muted: '#a7f3d0',
+    accent: '#e6c27a',
+    accent2: '#34d399',
+    border: 'rgba(230, 194, 122, 0.36)',
+    btnBg: 'linear-gradient(135deg, #e6c27a 0%, #c0913d 100%)',
+    btnInk: '#08241c',
+  },
+  // Family Celebration
+  'banyan-emerald': {
+    bg: '#0c241b',
+    surface: '#13382c',
+    card: 'rgba(19, 56, 44, 0.88)',
+    ink: '#fefce8',
+    muted: '#d1fae5',
+    accent: '#d4a853',
+    accent2: '#34d399',
+    border: 'rgba(212, 168, 83, 0.36)',
+    btnBg: 'linear-gradient(135deg, #eab308 0%, #b4842c 100%)',
+    btnInk: '#0c241b',
+  },
+  'sepia-archive': {
+    bg: '#23160f',
+    surface: '#352217',
+    card: 'rgba(53, 34, 23, 0.88)',
+    ink: '#fef3c7',
+    muted: '#e7d5be',
+    accent: '#ddb57b',
+    accent2: '#f59e0b',
+    border: 'rgba(221, 181, 123, 0.35)',
+    btnBg: 'linear-gradient(135deg, #ddb57b 0%, #b77935 100%)',
+    btnInk: '#23160f',
+  },
+  'carnival-meadow': {
+    bg: '#401111',
+    surface: '#5c1a1a',
+    card: 'rgba(92, 26, 26, 0.88)',
+    ink: '#fffbeb',
+    muted: '#fde68a',
+    accent: '#fbbf24',
+    accent2: '#4ade80',
+    border: 'rgba(251, 191, 36, 0.38)',
+    btnBg: 'linear-gradient(135deg, #fbbf24 0%, #f97316 100%)',
+    btnInk: '#401111',
+  },
+  'diwali-amber': {
+    bg: '#260a1c',
+    surface: '#3d112d',
+    card: 'rgba(61, 17, 45, 0.88)',
+    ink: '#fffbeb',
+    muted: '#fde68a',
+    accent: '#f59e0b',
+    accent2: '#fb7185',
+    border: 'rgba(245, 158, 11, 0.4)',
+    btnBg: 'linear-gradient(135deg, #fbbf24 0%, #ea580c 100%)',
+    btnInk: '#260a1c',
+  },
+  // Other / Gala
+  'sapphire-aura': {
+    bg: '#081128',
+    surface: '#101f44',
+    card: 'rgba(16, 31, 68, 0.88)',
+    ink: '#f8fafc',
+    muted: '#dbeafe',
+    accent: '#e0b96b',
+    accent2: '#60a5fa',
+    border: 'rgba(224, 185, 107, 0.36)',
+    btnBg: 'linear-gradient(135deg, #e0b96b 0%, #b88b37 100%)',
+    btnInk: '#081128',
+  },
+  'crystal-emerald': {
+    bg: '#061c18',
+    surface: '#0b2f28',
+    card: 'rgba(11, 47, 40, 0.88)',
+    ink: '#ecfdf5',
+    muted: '#a7f3d0',
+    accent: '#c9e4de',
+    accent2: '#34d399',
+    border: 'rgba(201, 228, 222, 0.35)',
+    btnBg: 'linear-gradient(135deg, #6ee7b7 0%, #10b981 100%)',
+    btnInk: '#061c18',
+  },
+  'vision-indigo': {
+    bg: '#060a1a',
+    surface: '#0e1736',
+    card: 'rgba(14, 23, 54, 0.88)',
+    ink: '#f8fafc',
+    muted: '#bae6fd',
+    accent: '#38bdf8',
+    accent2: '#818cf8',
+    border: 'rgba(56, 189, 248, 0.38)',
+    btnBg: 'linear-gradient(135deg, #38bdf8 0%, #6366f1 100%)',
+    btnInk: '#ffffff',
+  },
+  'atlas-cognac': {
+    bg: '#1c120d',
+    surface: '#2b1c15',
+    card: 'rgba(43, 28, 21, 0.88)',
+    ink: '#fef3c7',
+    muted: '#e7d5be',
+    accent: '#d99b52',
+    accent2: '#fb923c',
+    border: 'rgba(217, 155, 82, 0.36)',
+    btnBg: 'linear-gradient(135deg, #f59e0b 0%, #b45309 100%)',
+    btnInk: '#1c120d',
+  },
+};
 
 export interface ThemedTemplateConfig {
   slug: string;
   category: string;
   themeName: string;
   gateTheme?: GateTheme;
+  gateStyle?: OccasionGateStyle;
+  crestKind?: OccasionCrestKind;
+  particleMood?: OccasionParticleMood;
+  musicalScale?: 'royal' | 'celebration' | 'lullaby' | 'devotional' | 'groovy' | 'jazz' | 'orchestral';
   badgeText: string;
   badgeEmoji?: string;
   colors: {
@@ -28,7 +453,6 @@ export interface ThemedTemplateConfig {
   fonts: {
     heading: string;
     body: string;
-    decorative?: string;
   };
   seal: {
     eyebrow: string;
@@ -37,16 +461,16 @@ export interface ThemedTemplateConfig {
     actionText: string;
     iconSvg: React.ReactNode;
   };
-  ambientStyle: AmbientMusicStyle;
+  ambientStyle: 'temple' | 'festive' | 'celestial' | 'jazz' | 'orchestral' | 'lullaby' | 'shehnai' | 'mantra' | 'lounge';
   audioLabel: string;
   countdownLabel: string;
   messageHeading: string;
-  rsvpType: 'standard' | 'dietary' | 'branch' | 'vip' | 'potluck';
+  rsvpType: 'standard' | 'dietary' | 'branch' | 'vip';
   closingQuote: string;
   closingSub: string;
   defaultData: {
-    groom: string; // Host / Honoree / Family
-    bride: string; // Co-host / Milestone / Subtitle
+    groom: string;
+    bride?: string;
     tagline: string;
     message: string;
     events: Array<{
@@ -61,596 +485,364 @@ export interface ThemedTemplateConfig {
   };
 }
 
+const SECTION_REVEAL = {
+  initial: { opacity: 0, y: 22 },
+  whileInView: { opacity: 1, y: 0 },
+  viewport: { once: true, amount: 'some' as const },
+  transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] as const },
+};
+
+function inferVisualDefaults(category: string, gateTheme?: GateTheme): {
+  gateStyle: OccasionGateStyle;
+  crestKind: OccasionCrestKind;
+  particleMood: OccasionParticleMood;
+  musicalScale: 'royal' | 'celebration' | 'lullaby' | 'devotional' | 'groovy' | 'jazz' | 'orchestral';
+} {
+  if (gateTheme === 'arcade') {
+    return { gateStyle: 'arcade_cabinet', crestKind: 'arcade_coin', particleMood: 'synth_grid', musicalScale: 'groovy' };
+  }
+  if (gateTheme === 'storybook') {
+    return { gateStyle: 'storybook_popup', crestKind: 'storybook_butterfly', particleMood: 'confetti_spark', musicalScale: 'celebration' };
+  }
+  if (gateTheme === 'safari') {
+    return { gateStyle: 'gift_box', crestKind: 'safari_sun', particleMood: 'confetti_spark', musicalScale: 'celebration' };
+  }
+  switch (normalizeOccasionKey(category)) {
+    case 'birthday':
+      return { gateStyle: 'gift_box', crestKind: 'cake_candle', particleMood: 'confetti_spark', musicalScale: 'celebration' };
+    case 'anniversary':
+      return { gateStyle: 'velvet_locket', crestKind: 'jubilee_rings', particleMood: 'petals_champagne', musicalScale: 'jazz' };
+    case 'baby_shower':
+      return { gateStyle: 'storybook_popup', crestKind: 'crescent_lullaby', particleMood: 'stars_clouds', musicalScale: 'lullaby' };
+    case 'housewarming':
+      return { gateStyle: 'sanctuary_doors', crestKind: 'brass_key_diya', particleMood: 'embers_marigold', musicalScale: 'devotional' };
+    case 'party':
+      return { gateStyle: 'neon_shutter', crestKind: 'disco_mirrorball', particleMood: 'mirrorball_rays', musicalScale: 'groovy' };
+    case 'religious':
+      return { gateStyle: 'mandap_sanctum', crestKind: 'sacred_lotus', particleMood: 'embers_marigold', musicalScale: 'devotional' };
+    case 'family_celebration':
+      return { gateStyle: 'heirloom_folio', crestKind: 'banyan_lineage', particleMood: 'lantern_leaves', musicalScale: 'jazz' };
+    default:
+      return { gateStyle: 'crystal_monolith', crestKind: 'sapphire_laurel', particleMood: 'aurora_crystals', musicalScale: 'orchestral' };
+  }
+}
+
 export function createThemedTemplate(config: ThemedTemplateConfig) {
-  return function ThemedOccasionTemplate({ data }: { data: any }) {
-    const isThumbnail = Boolean(data?._isThumbnail || data?.options?.intro === false || data?.previewOpened);
-    const [opened, setOpened] = useState(isThumbnail);
-    const [isPlaying, setIsPlaying] = useState(false);
-    const [copiedKey, setCopiedKey] = useState<string | null>(null);
-    const [rsvpSent, setRsvpSent] = useState(false);
-    const [rsvpName, setRsvpName] = useState('');
-    const [rsvpOption, setRsvpOption] = useState('');
-    const playerRef = useRef<ReturnType<typeof createAmbientPlayer> | null>(null);
+  return function CelebrationShowcaseTemplate({ data }: { data: TemplateData }) {
+    const isThumbnail = Boolean((data as any)?._isThumbnail);
+    const occKey = normalizeOccasionKey(data.occasionType || config.category);
+    const inferred = useMemo(
+      () => inferVisualDefaults(occKey, config.gateTheme),
+      [occKey]
+    );
+    const heroDefault = OCCASION_HERO_IMAGES[occKey] || OCCASION_HERO_IMAGES.other;
+    const occFallbackSample = useMemo(
+      () => getOccasionSampleData(occKey, config.slug),
+      [occKey]
+    );
 
-    useEffect(() => {
-      if (data?._isThumbnail || data?.options?.intro === false || data?.previewOpened) {
-        setOpened(true);
-      }
-    }, [data?._isThumbnail, data?.options?.intro, data?.previewOpened]);
+    const s = useCelebrationState(data, {
+      defaultHeroPhoto: heroDefault,
+      defaultPreset: occFallbackSample.customFields.settings?.theme_color,
+      revealDelayMs: 650,
+      occasionType: occKey,
+      musicalScale: config.musicalScale || inferred.musicalScale,
+    });
 
-    const hostName = data?.couple ? (data.couple.groom || config.defaultData.groom) : config.defaultData.groom;
-    const coHostName = data?.couple ? (data.couple.bride || '') : config.defaultData.bride;
-    const tagline = data?.couple?.tagline || config.defaultData.tagline;
-    const message = data?.message || config.defaultData.message;
-
-    const events =
-      data?.events && data.events.length > 0 ? data.events : config.defaultData.events;
-    const mainEvent = events[0] || config.defaultData.events[0];
-
-    useEffect(() => {
-      playerRef.current = createAmbientPlayer();
-      return () => {
-        if (playerRef.current) {
-          playerRef.current.stop();
-        }
+    const paletteOverride = PRESET_CSS_PALETTES[s.themePreset];
+    const cssVars = useMemo(() => {
+      const base: Record<string, string> = {
+        '--occ-bg': paletteOverride?.bg || config.colors.bg,
+        '--occ-surface': paletteOverride?.surface || config.colors.cardBg,
+        '--occ-card': paletteOverride?.card || `${config.colors.cardBg}e6`,
+        '--occ-ink': paletteOverride?.ink || config.colors.primaryText,
+        '--occ-muted': paletteOverride?.muted || config.colors.mutedText,
+        '--occ-accent': paletteOverride?.accent || config.colors.accentText,
+        '--occ-accent-2': paletteOverride?.accent2 || config.colors.cardBorder,
+        '--occ-border': paletteOverride?.border || `${config.colors.cardBorder}66`,
+        '--occ-btn-bg': paletteOverride?.btnBg || config.colors.buttonGradient,
+        '--occ-btn-ink': paletteOverride?.btnInk || config.colors.buttonText,
+        '--occ-font-display': config.fonts.heading,
+        '--occ-font-body': config.fonts.body,
       };
-    }, []);
+      return base as React.CSSProperties;
+    }, [paletteOverride]);
 
-    const toggleMusic = () => {
-      if (!playerRef.current) return;
-      const playing = playerRef.current.toggle(config.ambientStyle, data?.music?.trackId);
-      setIsPlaying(playing);
-    };
+    const { t, heroCfg, p1, p2, coupleLine, isPairOccasion } = s;
 
-    const handleOpen = () => {
-      setOpened(true);
-      if (data?.music?.enabled !== false && playerRef.current) {
-        const playing = playerRef.current.toggle(config.ambientStyle, data?.music?.trackId);
-        setIsPlaying(playing);
-      }
-    };
+    const displayPrimaryName = s.isNonEmpty(p1) ? p1 : config.defaultData.groom;
+    const displaySecondary = s.isNonEmpty(p2) ? p2 : config.defaultData.bride || '';
+    const displayTagline =
+      heroCfg.tagline || data.couple?.tagline || config.defaultData.tagline;
+    const displayInviteLine = heroCfg.invite_line || '';
+    const gateDateCity = [
+      s.weddingDate ? s.formatFriendlyDate(s.weddingDate, s.lang) : '',
+      s.weddingCity,
+    ]
+      .filter(s.isNonEmpty)
+      .join(' • ');
 
-    const copyAddress = (key: string, addressText: string) => {
-      if (navigator.clipboard) {
-        navigator.clipboard.writeText(addressText).then(() => {
-          setCopiedKey(key);
-          setTimeout(() => setCopiedKey(null), 2500);
-        });
-      }
-    };
-
-    const targetDate = useMemo(() => {
-      try {
-        const d = new Date(mainEvent.date);
-        return isNaN(d.getTime()) ? new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) : d;
-      } catch {
-        return new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
-      }
-    }, [mainEvent.date]);
-
-    const [timeLeft, setTimeLeft] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
-
-    useEffect(() => {
-      const calc = () => {
-        const diff = Math.max(0, targetDate.getTime() - Date.now());
-        setTimeLeft({
-          days: Math.floor(diff / (1000 * 60 * 60 * 24)),
-          hours: Math.floor((diff / (1000 * 60 * 60)) % 24),
-          minutes: Math.floor((diff / 1000 / 60) % 60),
-          seconds: Math.floor((diff / 1000) % 60),
-        });
-      };
-      calc();
-      const timer = setInterval(calc, 1000);
-      return () => clearInterval(timer);
-    }, [targetDate]);
-
-    // UNREVEALED STATE (Bespoke Themed Gate / Screen / Sealed Folio)
-    if (!opened) {
-      return (
-        <ThemedGateScreen
-          gateTheme={config.gateTheme || 'default'}
-          hostName={hostName}
-          coHostName={coHostName}
-          tagline={tagline}
-          badgeText={config.badgeText}
-          badgeEmoji={config.badgeEmoji}
-          actionText={config.seal.actionText}
-          onOpen={handleOpen}
-          colors={{
-            bg: config.colors.bg,
-            primaryText: config.colors.primaryText,
-            accentText: config.colors.accentText,
-            mutedText: config.colors.mutedText,
-            cardBg: config.colors.cardBg,
-            sealGlow: config.colors.sealGlow,
-          }}
-          fonts={{
-            heading: config.fonts.heading,
-            body: config.fonts.body,
-          }}
-        />
-      );
-    }
-
-    // REVEALED STATE (Full Interactive Invitation)
     return (
       <div
-        className="min-h-screen relative pb-24 overflow-x-hidden"
-        style={{
-          backgroundColor: config.colors.bg,
-          color: config.colors.primaryText,
-          fontFamily: config.fonts.body,
-        }}
+        className="ih-stage-root"
+        data-theme={s.themePreset}
+        data-occasion={occKey}
+        lang={s.lang}
+        style={cssVars}
       >
-        {/* Sticky Audio Control */}
-        <button
-          onClick={toggleMusic}
-          className="fixed top-5 right-5 z-50 p-2.5 sm:p-3 rounded-full border shadow-lg backdrop-blur-sm transition-transform hover:scale-110 cursor-pointer flex items-center gap-1.5"
-          style={{
-            backgroundColor: config.colors.cardBg,
-            borderColor: config.colors.sealBorder,
-            color: config.colors.accentText,
-          }}
-          aria-label="Toggle ambient music"
+        {!isThumbnail && (
+          <AmbientCelebrationParticles
+            mood={config.particleMood || inferred.particleMood}
+          />
+        )}
+
+        {s.previewMode && !isThumbnail && data.previewWatermark !== '' && (
+          <div className="relative z-40 py-1.5 text-center text-[11px] font-bold uppercase tracking-[0.25em] bg-amber-500/90 text-slate-950">
+            {data.previewWatermark || t('preview.watermark')}
+          </div>
+        )}
+
+        {/* 3D Animated Entrance Portal */}
+        {!s.curtainOpen && !isThumbnail && (
+          <OccasionGate3D
+            gateStyle={config.gateStyle || inferred.gateStyle}
+            crestKind={config.crestKind || inferred.crestKind}
+            isOpening={s.isOpeningDoor}
+            onOpen={s.handleOpenInvitation}
+            eyebrow={heroCfg.blessing_line || config.seal.eyebrow}
+            title={
+              isPairOccasion && displaySecondary
+                ? `${displayPrimaryName} & ${displaySecondary}`
+                : displayPrimaryName
+            }
+            subtitle={displayTagline}
+            metaLine={gateDateCity}
+            ctaLabel={config.seal.actionText || t('curtain.openCta')}
+            badgeEmoji={config.badgeEmoji}
+          />
+        )}
+
+        {/* Sticky Navigation Rail */}
+        {!isThumbnail && (
+          <nav className="sticky top-0 z-40 backdrop-blur-xl border-b border-[var(--occ-border)] bg-[var(--occ-bg)]/82 px-4 sm:px-8 h-16 flex items-center justify-between gap-4">
+            <a href="#section-hero" className="flex items-center gap-2.5 min-w-0">
+              <span className="text-[var(--occ-accent)] shrink-0">
+                <OccasionCrestSvg
+                  kind={config.crestKind || inferred.crestKind}
+                  className="w-7 h-7"
+                />
+              </span>
+              <span className="ih-stage-display font-semibold text-sm sm:text-base tracking-wide text-[var(--occ-ink)] truncate">
+                {coupleLine || displayPrimaryName}
+              </span>
+            </a>
+
+            <div className="hidden lg:flex items-center gap-5 text-xs font-medium tracking-wider uppercase text-[var(--occ-muted)]">
+              {s.navItems.slice(0, 7).map((item) => (
+                <a
+                  key={item.id}
+                  href={`#${item.id}`}
+                  className="hover:text-[var(--occ-accent)] transition-colors whitespace-nowrap"
+                >
+                  {item.label}
+                </a>
+              ))}
+            </div>
+
+            {s.hasRsvp && (
+              <a
+                href="#section-rsvp"
+                className="px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-widest shrink-0 shadow-md transition-transform hover:scale-105"
+                style={{
+                  background: 'var(--occ-btn-bg)',
+                  color: 'var(--occ-btn-ink)',
+                }}
+              >
+                {t('nav.rsvpBtn')}
+              </a>
+            )}
+          </nav>
+        )}
+
+        {/* SECTION: HERO BANNER */}
+        <header
+          id="section-hero"
+          className="relative z-10 py-14 sm:py-20 px-4 sm:px-8 max-w-6xl mx-auto"
         >
-          {isPlaying ? (
-            <span className="flex items-center gap-1.5 text-xs font-sans tracking-wide">
-              <span
-                className="w-2 h-2 rounded-full animate-pulse"
-                style={{ backgroundColor: config.colors.accentText }}
-              />
-              {config.audioLabel} Playing
-            </span>
-          ) : (
-            <span className="text-xs font-sans tracking-wide">🎵 {config.audioLabel}</span>
-          )}
-        </button>
-
-        {/* HERO SECTION */}
-        <header className="pt-16 pb-12 px-4 text-center max-w-3xl mx-auto relative">
-          <div
-            className="inline-flex items-center gap-2 px-4 py-1 rounded-full border text-[11px] tracking-[0.25em] uppercase mb-6 font-sans"
-            style={{
-              borderColor: config.colors.cardBorder,
-              backgroundColor: config.colors.cardBg,
-              color: config.colors.accentText,
-            }}
-          >
-            <span>{config.badgeEmoji || '✨'}</span>
-            <span>{config.badgeText}</span>
-            <span>{config.badgeEmoji || '✨'}</span>
-          </div>
-
-          <h1
-            className="text-3xl sm:text-5xl tracking-wide mb-3 leading-tight"
-            style={{
-              fontFamily: config.fonts.heading,
-              color: config.colors.primaryText,
-            }}
-          >
-            {hostName} {coHostName ? <span style={{ color: config.colors.accentText }}>&amp; {coHostName}</span> : ''}
-          </h1>
-
-          <p
-            className="text-sm sm:text-base italic max-w-lg mx-auto mb-8"
-            style={{ color: config.colors.accentText }}
-          >
-            "{tagline}"
-          </p>
-
-          {/* Date & Main Venue Card */}
-          <div
-            className="border rounded-xl p-5 max-w-lg mx-auto shadow-xl"
-            style={{
-              backgroundColor: config.colors.cardBg,
-              borderColor: config.colors.cardBorder,
-            }}
-          >
-            <p
-              className="text-sm sm:text-base mb-1 font-medium"
-              style={{
-                fontFamily: config.fonts.heading,
-                color: config.colors.primaryText,
-              }}
-            >
-              📅 {format(targetDate, 'EEEE, MMMM d, yyyy')}
-            </p>
-            <p className="text-xs font-sans" style={{ color: config.colors.mutedText }}>
-              📍 {mainEvent.venue} {mainEvent.address ? `• ${mainEvent.address}` : ''}
-            </p>
-          </div>
-
-          {/* Countdown Section */}
-          <div className="mt-8">
-            <p
-              className="text-xs uppercase tracking-widest mb-3 font-sans"
-              style={{ color: config.colors.accentText }}
-            >
-              {config.countdownLabel}
-            </p>
-            <div className="flex justify-center gap-2.5 sm:gap-4 font-mono">
-              <div
-                className="w-16 sm:w-20 py-2.5 rounded-lg border text-center"
-                style={{
-                  backgroundColor: config.colors.cardBg,
-                  borderColor: config.colors.cardBorder,
-                }}
-              >
-                <span
-                  className="block text-xl sm:text-2xl font-bold"
-                  style={{ color: config.colors.accentText }}
-                >
-                  {timeLeft.days}
-                </span>
-                <span
-                  className="text-[10px] uppercase font-sans"
-                  style={{ color: config.colors.mutedText }}
-                >
-                  Days
-                </span>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+            <div className="lg:col-span-7 text-center lg:text-left">
+              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-[var(--occ-border)] bg-[var(--occ-card)] text-[11px] font-bold uppercase tracking-[0.24em] text-[var(--occ-accent)] mb-5">
+                {config.badgeEmoji && <span>{config.badgeEmoji}</span>}
+                <span>{heroCfg.blessing_line || config.badgeText}</span>
               </div>
-              <div
-                className="w-16 sm:w-20 py-2.5 rounded-lg border text-center"
-                style={{
-                  backgroundColor: config.colors.cardBg,
-                  borderColor: config.colors.cardBorder,
-                }}
-              >
-                <span
-                  className="block text-xl sm:text-2xl font-bold"
-                  style={{ color: config.colors.accentText }}
-                >
-                  {timeLeft.hours}
-                </span>
-                <span
-                  className="text-[10px] uppercase font-sans"
-                  style={{ color: config.colors.mutedText }}
-                >
-                  Hours
-                </span>
+
+              {s.isNonEmpty(heroCfg.intro_line) && (
+                <p className="text-xs uppercase tracking-[0.22em] text-[var(--occ-muted)] font-semibold mb-3">
+                  {heroCfg.intro_line}
+                </p>
+              )}
+
+              <h1 className="ih-stage-display text-4xl sm:text-5xl lg:text-6xl font-bold leading-[1.1] tracking-tight text-[var(--occ-ink)] mb-4">
+                {isPairOccasion && displaySecondary ? (
+                  <>
+                    {displayPrimaryName}{' '}
+                    <span className="text-[var(--occ-accent)] font-normal italic ih-stage-serif">
+                      &amp;
+                    </span>{' '}
+                    {displaySecondary}
+                  </>
+                ) : (
+                  <>
+                    <span>{displayPrimaryName}</span>
+                    {displaySecondary && (
+                      <span className="block mt-2.5">
+                        <span className="inline-block px-4 py-1 rounded-full text-base sm:text-lg font-bold tracking-widest uppercase border border-[var(--occ-border)] bg-[var(--occ-surface)] text-[var(--occ-accent)]">
+                          {displaySecondary}
+                        </span>
+                      </span>
+                    )}
+                  </>
+                )}
+              </h1>
+
+              {(s.isNonEmpty(heroCfg.partner1_full_name) ||
+                s.isNonEmpty(heroCfg.partner2_full_name)) && (
+                <p className="text-sm text-[var(--occ-accent)] font-medium mb-4">
+                  {[heroCfg.partner1_full_name, heroCfg.partner2_full_name]
+                    .filter(s.isNonEmpty)
+                    .join(' • ')}
+                </p>
+              )}
+
+              <p className="ih-stage-serif italic text-xl sm:text-2xl text-[var(--occ-muted)] leading-relaxed mb-4 max-w-2xl mx-auto lg:mx-0">
+                &ldquo;{displayTagline}&rdquo;
+              </p>
+
+              {displayInviteLine && (
+                <p className="text-sm sm:text-base text-[var(--occ-muted)]/90 leading-relaxed mb-7 max-w-xl mx-auto lg:mx-0">
+                  {displayInviteLine}
+                </p>
+              )}
+
+              <div className="flex flex-wrap justify-center lg:justify-start gap-2.5 mb-8">
+                {s.isNonEmpty(s.weddingDate) && (
+                  <span className="px-3.5 py-1.5 rounded-full text-xs font-semibold border border-[var(--occ-border)] bg-[var(--occ-card)] text-[var(--occ-ink)]">
+                    📅 {s.formatFriendlyDate(s.weddingDate, s.lang)}
+                  </span>
+                )}
+                {s.isNonEmpty(s.weddingCity) && (
+                  <span className="px-3.5 py-1.5 rounded-full text-xs font-semibold border border-[var(--occ-border)] bg-[var(--occ-card)] text-[var(--occ-ink)]">
+                    📍 {s.weddingCity}
+                  </span>
+                )}
+                {s.isNonEmpty(heroCfg.hashtag) && (
+                  <span className="px-3.5 py-1.5 rounded-full text-xs font-semibold border border-[var(--occ-border)] bg-[var(--occ-card)] text-[var(--occ-accent)]">
+                    {heroCfg.hashtag}
+                  </span>
+                )}
               </div>
-              <div
-                className="w-16 sm:w-20 py-2.5 rounded-lg border text-center"
-                style={{
-                  backgroundColor: config.colors.cardBg,
-                  borderColor: config.colors.cardBorder,
-                }}
-              >
-                <span
-                  className="block text-xl sm:text-2xl font-bold"
-                  style={{ color: config.colors.accentText }}
-                >
-                  {timeLeft.minutes}
-                </span>
-                <span
-                  className="text-[10px] uppercase font-sans"
-                  style={{ color: config.colors.mutedText }}
-                >
-                  Mins
-                </span>
-              </div>
-              <div
-                className="w-16 sm:w-20 py-2.5 rounded-lg border text-center"
-                style={{
-                  backgroundColor: config.colors.cardBg,
-                  borderColor: config.colors.cardBorder,
-                }}
-              >
-                <span
-                  className="block text-xl sm:text-2xl font-bold"
-                  style={{ color: config.colors.accentText }}
-                >
-                  {timeLeft.seconds}
-                </span>
-                <span
-                  className="text-[10px] uppercase font-sans"
-                  style={{ color: config.colors.mutedText }}
-                >
-                  Secs
-                </span>
-              </div>
+
+              {!isThumbnail && (
+                <div className="flex flex-wrap justify-center lg:justify-start gap-3">
+                  {s.hasEvents && (
+                    <a
+                      href="#section-events"
+                      className="px-6 py-3 rounded-full text-xs font-bold uppercase tracking-[0.2em] shadow-lg transition-transform hover:scale-105"
+                      style={{
+                        background: 'var(--occ-btn-bg)',
+                        color: 'var(--occ-btn-ink)',
+                      }}
+                    >
+                      {t('hero.exploreCta')} ✨
+                    </a>
+                  )}
+                  {s.hasRsvp && (
+                    <a
+                      href="#section-rsvp"
+                      className="px-6 py-3 rounded-full text-xs font-bold uppercase tracking-[0.2em] border border-[var(--occ-border)] bg-[var(--occ-card)] text-[var(--occ-accent)] hover:bg-white/5 transition"
+                    >
+                      {t('hero.rsvpCta')}
+                    </a>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div className="lg:col-span-5 flex justify-center">
+              <CelebrationTiltCard3D className="w-full max-w-md rounded-[2rem] p-3 border border-[var(--occ-border)] bg-[var(--occ-card)]">
+                <div className="relative rounded-[1.5rem] overflow-hidden aspect-[4/4.6]">
+                  <img
+                    src={s.heroPhotoSrc}
+                    alt={displayPrimaryName}
+                    className="w-full h-full object-cover"
+                    style={{ objectPosition: s.heroPhotoPosition }}
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent" />
+                  <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between occ-depth-badge">
+                    <span className="px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-widest bg-black/55 text-[var(--occ-accent)] border border-[var(--occ-border)] backdrop-blur-md">
+                      {config.themeName}
+                    </span>
+                    <span className="text-[var(--occ-accent)]">
+                      <OccasionCrestSvg
+                        kind={config.crestKind || inferred.crestKind}
+                        className="w-8 h-8"
+                      />
+                    </span>
+                  </div>
+                </div>
+              </CelebrationTiltCard3D>
             </div>
           </div>
         </header>
 
-        {/* WELCOME / BLESSING MESSAGE */}
-        <section className="py-6 px-4 max-w-2xl mx-auto">
-          <div
-            className="border-l-4 p-6 rounded-r-xl"
-            style={{
-              backgroundColor: config.colors.cardBg,
-              borderColor: config.colors.accentText,
-            }}
+        {/* SECTION: 3D FLIP COUNTDOWN */}
+        {s.hasCountdown && !isThumbnail && (
+          <motion.section
+            {...SECTION_REVEAL}
+            id="section-countdown"
+            className="relative z-10 py-10 px-4 sm:px-8 max-w-4xl mx-auto text-center"
           >
-            <h3
-              className="text-xs uppercase tracking-[0.2em] font-sans font-semibold mb-2"
-              style={{ color: config.colors.accentText }}
-            >
-              {config.messageHeading}
-            </h3>
-            <p
-              className="text-sm sm:text-base leading-relaxed italic"
-              style={{ color: config.colors.primaryText }}
-            >
-              {message}
+            <p className="text-xs font-bold uppercase tracking-[0.26em] text-[var(--occ-accent)] mb-5">
+              {s.countdownCfg.countdown_label || config.countdownLabel}
             </p>
-          </div>
-        </section>
-
-        {/* SCHEDULE OF EVENTS */}
-        <section className="py-8 px-4 max-w-3xl mx-auto">
-          <div className="text-center mb-8">
-            <span
-              className="text-xs uppercase tracking-[0.25em] font-sans"
-              style={{ color: config.colors.accentText }}
-            >
-              Itinerary &amp; Timeline
-            </span>
-            <h2
-              className="text-2xl sm:text-3xl mt-1"
-              style={{
-                fontFamily: config.fonts.heading,
-                color: config.colors.primaryText,
-              }}
-            >
-              Celebration Program
-            </h2>
-          </div>
-
-          <div className="space-y-5">
-            {events.map((event: any, idx: number) => (
-              <div
-                key={event.key || idx}
-                className="border rounded-xl p-6 shadow-md transition-all flex flex-col md:flex-row md:items-center justify-between gap-4"
-                style={{
-                  backgroundColor: config.colors.cardBg,
-                  borderColor: config.colors.cardBorder,
-                }}
-              >
-                <div className="flex-1">
-                  <div className="flex items-center gap-3 mb-1">
-                    <span
-                      className="px-2.5 py-0.5 rounded text-[10px] font-sans font-bold uppercase tracking-wider"
-                      style={{
-                        backgroundColor: config.colors.accentText,
-                        color: config.colors.buttonText,
-                      }}
-                    >
-                      {event.time || '12:00 PM'}
-                    </span>
-                    <span
-                      className="text-xs font-mono"
-                      style={{ color: config.colors.mutedText }}
-                    >
-                      {event.date}
-                    </span>
-                  </div>
-                  <h3
-                    className="text-lg sm:text-xl font-medium"
-                    style={{
-                      fontFamily: config.fonts.heading,
-                      color: config.colors.primaryText,
-                    }}
-                  >
-                    {event.title}
-                  </h3>
-                  <p
-                    className="text-xs font-sans mt-0.5"
-                    style={{ color: config.colors.accentText }}
-                  >
-                    📍 {event.venue} {event.address ? `• ${event.address}` : ''}
-                  </p>
-                  {event.description && (
-                    <p
-                      className="text-xs mt-2 leading-relaxed"
-                      style={{ color: config.colors.mutedText }}
-                    >
-                      {event.description}
-                    </p>
-                  )}
-                </div>
-
-                <div className="flex items-center gap-2 pt-2 md:pt-0">
-                  {event.address && (
-                    <button
-                      onClick={() => copyAddress(event.key, `${event.venue}, ${event.address}`)}
-                      className="px-3 py-1.5 rounded-lg border text-xs font-sans transition-colors cursor-pointer"
-                      style={{
-                        borderColor: config.colors.cardBorder,
-                        color: config.colors.accentText,
-                      }}
-                    >
-                      {copiedKey === event.key ? 'Copied ✓' : 'Copy Venue'}
-                    </button>
-                  )}
-                  <a
-                    href={event.mapUrl || 'https://maps.google.com'}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="px-3 py-1.5 rounded-lg text-xs font-sans font-medium transition-colors"
-                    style={{
-                      backgroundColor: config.colors.accentText,
-                      color: config.colors.buttonText,
-                    }}
-                  >
-                    View Map
-                  </a>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* OCCASION RSVP SECTION */}
-        <section className="py-8 px-4 max-w-xl mx-auto">
-          <div
-            className="border-2 rounded-2xl p-6 sm:p-8 text-center shadow-2xl"
-            style={{
-              backgroundColor: config.colors.cardBg,
-              borderColor: config.colors.sealBorder,
-            }}
-          >
-            <h2
-              className="text-xl sm:text-2xl mb-1"
-              style={{
-                fontFamily: config.fonts.heading,
-                color: config.colors.primaryText,
-              }}
-            >
-              RSVP &amp; Guest Registry
-            </h2>
-            <p className="text-xs font-sans mb-6" style={{ color: config.colors.mutedText }}>
-              Kindly confirm your presence so we may welcome you with full preparations
-            </p>
-
-            {rsvpSent ? (
-              <div
-                className="p-4 rounded-xl border text-sm"
-                style={{
-                  backgroundColor: config.colors.bg,
-                  borderColor: config.colors.sealBorder,
-                  color: config.colors.accentText,
-                }}
-              >
-                ✨ Response recorded with gratitude! We look forward to celebrating together.
+            {s.countdownParts.isPast ? (
+              <div className="p-6 rounded-2xl border border-[var(--occ-border)] bg-[var(--occ-card)] text-base font-medium text-[var(--occ-ink)]">
+                {s.countdownCfg.after_event_message || t('countdown.afterFallback')}
               </div>
             ) : (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  setRsvpSent(true);
-                }}
-                className="space-y-4 text-left"
-              >
-                <div>
-                  <label
-                    className="block text-xs uppercase tracking-wider mb-1 font-sans"
-                    style={{ color: config.colors.accentText }}
-                  >
-                    Guest / Family Name
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={rsvpName}
-                    onChange={(e) => setRsvpName(e.target.value)}
-                    placeholder="Enter full name"
-                    className="w-full px-3 py-2 rounded-lg border text-xs sm:text-sm focus:outline-none"
-                    style={{
-                      backgroundColor: config.colors.bg,
-                      borderColor: config.colors.cardBorder,
-                      color: config.colors.primaryText,
-                    }}
-                  />
-                </div>
-
-                {config.rsvpType === 'dietary' && (
-                  <div>
-                    <label
-                      className="block text-xs uppercase tracking-wider mb-1 font-sans"
-                      style={{ color: config.colors.accentText }}
-                    >
-                      Dietary Preferences
-                    </label>
-                    <select
-                      value={rsvpOption}
-                      onChange={(e) => setRsvpOption(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg border text-xs sm:text-sm focus:outline-none"
-                      style={{
-                        backgroundColor: config.colors.bg,
-                        borderColor: config.colors.cardBorder,
-                        color: config.colors.primaryText,
-                      }}
-                    >
-                      <option value="Vegetarian">Pure Vegetarian Feast</option>
-                      <option value="Jain">Jain Vegetarian</option>
-                      <option value="Non-Vegetarian">Non-Vegetarian Tasting Menu</option>
-                      <option value="Vegan">Vegan / Gluten-Free</option>
-                    </select>
+              <div className="grid grid-cols-4 gap-3 sm:gap-5 max-w-xl mx-auto">
+                {[
+                  { val: s.countdownParts.days, label: t('countdown.days') },
+                  { val: s.countdownParts.hours, label: t('countdown.hours') },
+                  { val: s.countdownParts.mins, label: t('countdown.mins') },
+                  { val: s.countdownParts.secs, label: t('countdown.secs') },
+                ].map((unit) => (
+                  <div key={unit.label} className="occ-countdown-tile py-4 sm:py-5 px-2">
+                    <div className="ih-stage-display text-2xl sm:text-4xl font-bold text-[var(--occ-accent)]">
+                      {String(unit.val).padStart(2, '0')}
+                    </div>
+                    <div className="text-[10px] sm:text-xs uppercase tracking-widest text-[var(--occ-muted)] mt-1">
+                      {unit.label}
+                    </div>
                   </div>
-                )}
-
-                {config.rsvpType === 'branch' && (
-                  <div>
-                    <label
-                      className="block text-xs uppercase tracking-wider mb-1 font-sans"
-                      style={{ color: config.colors.accentText }}
-                    >
-                      Number of Family Members Attending
-                    </label>
-                    <select
-                      value={rsvpOption}
-                      onChange={(e) => setRsvpOption(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg border text-xs sm:text-sm focus:outline-none"
-                      style={{
-                        backgroundColor: config.colors.bg,
-                        borderColor: config.colors.cardBorder,
-                        color: config.colors.primaryText,
-                      }}
-                    >
-                      <option value="1">1 Person</option>
-                      <option value="2">2 Persons</option>
-                      <option value="4">4 Persons (Family)</option>
-                      <option value="6+">6+ Persons (Branch)</option>
-                    </select>
-                  </div>
-                )}
-
-                {config.rsvpType === 'vip' && (
-                  <div>
-                    <label
-                      className="block text-xs uppercase tracking-wider mb-1 font-sans"
-                      style={{ color: config.colors.accentText }}
-                    >
-                      VIP Table Seating
-                    </label>
-                    <select
-                      value={rsvpOption}
-                      onChange={(e) => setRsvpOption(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg border text-xs sm:text-sm focus:outline-none"
-                      style={{
-                        backgroundColor: config.colors.bg,
-                        borderColor: config.colors.cardBorder,
-                        color: config.colors.primaryText,
-                      }}
-                    >
-                      <option value="Reserved Table">Reserved Table Seating</option>
-                      <option value="Balcony Lounge">Balcony Lounge Admission</option>
-                      <option value="Standard Table">Standard Banquet Table</option>
-                    </select>
-                  </div>
-                )}
-
-                <button
-                  type="submit"
-                  className="w-full py-2.5 rounded-lg font-sans font-semibold text-xs sm:text-sm uppercase tracking-wider hover:brightness-110 transition cursor-pointer shadow-md"
-                  style={{
-                    background: config.colors.buttonGradient,
-                    color: config.colors.buttonText,
-                  }}
-                >
-                  Confirm Celebration RSVP
-                </button>
-              </form>
+                ))}
+              </div>
             )}
-          </div>
-        </section>
+          </motion.section>
+        )}
 
-        {/* CLOSING SECTION */}
-        <footer className="text-center pt-8 pb-4 text-xs font-serif">
-          <p
-            className="text-sm mb-1 font-medium"
-            style={{ color: config.colors.accentText }}
-          >
-            {config.closingQuote}
-          </p>
-          <p style={{ color: config.colors.mutedText }}>
-            {config.closingSub || `${hostName} Celebrations`}
-          </p>
-        </footer>
+        <OccasionBodySections
+          s={s}
+          crestKind={config.crestKind || inferred.crestKind}
+          heroFallbackPhoto={heroDefault}
+          isThumbnail={isThumbnail}
+          audioLabel={config.audioLabel}
+          labels={{
+            welcomeHeading: config.messageHeading,
+            closingQuote: config.closingQuote,
+          }}
+        />
       </div>
     );
   };
 }
-

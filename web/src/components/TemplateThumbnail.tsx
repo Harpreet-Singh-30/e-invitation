@@ -1,4 +1,6 @@
 import { memo, Suspense } from 'react';
+import { getOccasionSampleData, normalizeOccasionKey } from '@invitehub/shared';
+import { adaptInvitationToTemplateData } from '../templates/adapter';
 import { resolveTemplate } from '../templates/registry';
 import { DEMO_DATA } from '../pages/TemplatePreview';
 
@@ -478,42 +480,78 @@ const TemplateThumbnail = memo(({
   const groom = nameParts[0]?.trim() || cleanName;
   const bride = nameParts[1]?.trim() || (category === 'wedding' ? 'Royal Celebration' : '');
 
-  const thumbnailData = {
-    ...(baseData || {}),
-    title: name,
-    couple: {
-      groom: isCustomTheme ? groom : (baseData?.couple?.groom || groom),
-      bride: isCustomTheme ? bride : (baseData?.couple?.bride || bride),
-      tagline: isCustomTheme
-        ? (description || 'Two Souls, One Sacred Journey')
-        : (baseData?.couple?.tagline || description || 'Two Souls, One Sacred Journey'),
-    },
-    events:
-      baseData?.events && baseData.events.length > 0 && !isCustomTheme
-        ? baseData.events
-        : [
-            {
-              key: 'main-event',
-              title: name,
-              name: name,
-              date: '2027-11-20',
-              eventDate: '2027-11-20',
-              time: '6:30 PM',
-              startTime: '6:30 PM',
-              venue: 'The Grand Heritage Pavilion',
-              venueName: 'The Grand Heritage Pavilion',
-              address: 'Palace Grounds, Jaipur',
-              venueAddress: 'Palace Grounds, Jaipur',
-              description: description || 'Ceremony & Grand Feast',
-            },
-          ],
-    message: description || baseData?.message || 'Join us in celebrating this auspicious occasion.',
-    defaultColors,
-    defaultFonts,
-    _isThumbnail: true,
-    music: { enabled: false },
-    options: { ...(baseData?.options || {}), intro: false },
-  };
+  const effCat = normalizeOccasionKey(category || templateDef?.category || 'wedding');
+  const occThumbnailData =
+    effCat !== 'wedding'
+      ? (() => {
+          const occSample = getOccasionSampleData(effCat, slug);
+          return adaptInvitationToTemplateData({
+            title: name,
+            slug,
+            occasionType: effCat,
+            language: 'en',
+            timezone: 'Asia/Kolkata',
+            themePresetKey: occSample.customFields.settings?.theme_color,
+            groomName: occSample.customFields.hero?.partner1_name,
+            brideName: occSample.customFields.hero?.partner2_name,
+            tagline: occSample.customFields.hero?.tagline,
+            welcomeMessage: occSample.customFields.welcome?.welcome_message,
+            heroImageUrl: occSample.customFields.hero?.hero_photo,
+            customFieldsJson: occSample.customFields,
+            events: occSample.events.map((e, i) => ({ id: `thumb-ev-${i}`, ...e })),
+            guestbookWishes: occSample.wishes,
+            isPreview: true,
+            previewOpened: true,
+            options: { intro: false },
+          });
+        })()
+      : null;
+
+  const thumbnailData = occThumbnailData
+    ? {
+        ...occThumbnailData,
+        defaultColors,
+        defaultFonts,
+        _isThumbnail: true,
+        music: { enabled: false },
+        options: { intro: false },
+      }
+    : {
+        ...(baseData || {}),
+        title: name,
+        couple: {
+          groom: isCustomTheme ? groom : baseData?.couple?.groom || groom,
+          bride: isCustomTheme ? bride : baseData?.couple?.bride || bride,
+          tagline: isCustomTheme
+            ? description || 'Two Souls, One Sacred Journey'
+            : baseData?.couple?.tagline || description || 'Two Souls, One Sacred Journey',
+        },
+        events:
+          baseData?.events && baseData.events.length > 0 && !isCustomTheme
+            ? baseData.events
+            : [
+                {
+                  key: 'main-event',
+                  title: name,
+                  name: name,
+                  date: '2027-11-20',
+                  eventDate: '2027-11-20',
+                  time: '6:30 PM',
+                  startTime: '6:30 PM',
+                  venue: 'The Grand Heritage Pavilion',
+                  venueName: 'The Grand Heritage Pavilion',
+                  address: 'Palace Grounds, Jaipur',
+                  venueAddress: 'Palace Grounds, Jaipur',
+                  description: description || 'Ceremony & Grand Feast',
+                },
+              ],
+        message: description || baseData?.message || 'Join us in celebrating this auspicious occasion.',
+        defaultColors,
+        defaultFonts,
+        _isThumbnail: true,
+        music: { enabled: false },
+        options: { ...(baseData?.options || {}), intro: false },
+      };
 
   if (!TemplateComponent) {
     const primary = defaultColors?.primary || '#7A1C30';
@@ -586,7 +624,25 @@ const TemplateThumbnail = memo(({
           userSelect: 'none',
         }}
       >
-        <Suspense fallback={null}>
+        <Suspense
+          fallback={
+            <div
+              className="w-full h-full flex flex-col items-center justify-center p-16 text-center"
+              style={{
+                background: defaultColors?.background || '#14111E',
+                color: defaultColors?.text || '#FAF7F0',
+              }}
+            >
+              <span
+                className="text-4xl tracking-[0.3em] uppercase font-semibold mb-4"
+                style={{ color: defaultColors?.accent || '#D4AF37' }}
+              >
+                ✦ {name}
+              </span>
+              <span className="text-2xl opacity-75">{description || 'Handcrafted Celebration Suite'}</span>
+            </div>
+          }
+        >
           <TemplateComponent data={thumbnailData} />
         </Suspense>
       </div>

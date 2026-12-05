@@ -1,4 +1,5 @@
 import { InvitationStatus, Prisma, TemplateAvailability } from '@prisma/client';
+import { getOccasionThemePresets } from '@invitehub/shared';
 
 export const ADMIN_THEME_INCLUDE = {
   archetype: true,
@@ -168,7 +169,11 @@ export function formatPublicInvitationView(
     customFieldsJson: sanitizedCustom,
     language: invitation.language,
     timezone: defaultTimezone,
-    themePresetKey: invitation.themePresetKey || rawCustom.settings?.theme_color || 'maroon-gold',
+    themePresetKey:
+      invitation.themePresetKey ||
+      rawCustom.settings?.theme_color ||
+      getOccasionThemePresets(invitation.contentType.slug, activeTheme.slug)[0]?.id ||
+      'maroon-gold',
     allowLanguageToggle: invitation.allowLanguageToggle,
     allowGuestRsvpEdit: invitation.allowGuestRsvpEdit,
     allowSearchIndexing: options.isPreview ? false : invitation.allowSearchIndexing,
@@ -210,7 +215,14 @@ export function formatPublicInvitationView(
       category: invitation.contentType.slug,
       templateComponent: activeTheme.archetype.componentKey,
       defaultColors: activeTheme.designTokensJson,
-      tokenSchema: activeTheme.archetype.tokenSchemaJson,
+      tokenSchema: (() => {
+        const rawSchema = (activeTheme.archetype.tokenSchemaJson as Record<string, any>) || {};
+        if (invitation.contentType.slug === 'wedding') return rawSchema;
+        return {
+          ...rawSchema,
+          presets: getOccasionThemePresets(invitation.contentType.slug, activeTheme.slug),
+        };
+      })(),
       defaultFonts: activeTheme.typographyJson,
     },
     platformBrandName: options.brandName || 'InviteHub',

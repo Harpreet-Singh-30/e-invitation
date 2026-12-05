@@ -197,8 +197,8 @@ export function extractCoupleNames(
   }
 
   return {
-    groom: isCoupleOccasion ? 'Groom Name' : 'Host / Honoree',
-    bride: isCoupleOccasion ? 'Bride Name' : '',
+    groom: occasionType === 'wedding' ? 'Groom Name' : isCoupleOccasion ? 'Partner 1' : 'Host / Honoree',
+    bride: occasionType === 'wedding' ? 'Bride Name' : isCoupleOccasion ? 'Partner 2' : '',
   };
 }
 

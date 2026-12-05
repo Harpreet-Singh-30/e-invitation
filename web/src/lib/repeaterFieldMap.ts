@@ -558,6 +558,34 @@ export const REPEATER_FIELD_SCHEMAS: Record<string, RegistryFieldSpec[]> = {
 /**
  * Get the field specs for a repeater field by its registry key
  */
-export function getRepeaterFieldSpecs(fieldKey: string): RegistryFieldSpec[] {
-  return REPEATER_FIELD_SCHEMAS[fieldKey] || [];
+export function getRepeaterFieldSpecs(
+  fieldKey: string,
+  occasionType?: string | null
+): RegistryFieldSpec[] {
+  const specs = REPEATER_FIELD_SCHEMAS[fieldKey] || [];
+  const occ = (occasionType || 'wedding').toLowerCase().trim();
+  if (occ === 'wedding') return specs;
+
+  if (fieldKey === 'family.family_members') {
+    return specs.map((spec) => {
+      if (spec.key === 'side') {
+        const label =
+          occ === 'birthday'
+            ? 'Circle (Host / Squad)'
+            : occ === 'party'
+            ? 'Crew / Lineup Group'
+            : occ === 'baby_shower'
+            ? 'Circle (Family / Hosts)'
+            : occ === 'family_celebration'
+            ? 'Family Branch / Generation'
+            : occ === 'other'
+            ? 'Committee / Group'
+            : 'Host Group / Side';
+        return { ...spec, label };
+      }
+      return spec;
+    });
+  }
+
+  return specs;
 }
