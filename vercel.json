@@ -53,10 +53,6 @@
       "dest": "web/themes/$1"
     },
     {
-      "src": "/templates/(.*)",
-      "dest": "web/templates/$1"
-    },
-    {
       "src": "/(.*\\..*)",
       "dest": "web/$1"
     },
