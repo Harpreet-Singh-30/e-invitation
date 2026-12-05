@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import api from '../lib/api';
+import ConfirmModal from './ConfirmModal';
 
 interface GuestbookWish {
   id: string;
@@ -19,6 +20,7 @@ export default function GuestbookModeration({ invitationId }: GuestbookModeratio
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('PENDING');
+  const [confirmDeleteWishId, setConfirmDeleteWishId] = useState<string | null>(null);
 
   useEffect(() => {
     loadWishes();
@@ -66,8 +68,6 @@ export default function GuestbookModeration({ invitationId }: GuestbookModeratio
   };
 
   const handleDelete = async (wishId: string) => {
-    if (!confirm('Permanently delete this wish? This cannot be undone.')) return;
-
     try {
       setError('');
       await api.delete(`/api/host/invitations/${invitationId}/guestbook/${wishId}`);
@@ -263,7 +263,7 @@ export default function GuestbookModeration({ invitationId }: GuestbookModeratio
                     </button>
                   )}
                   <button
-                    onClick={() => handleDelete(wish.id)}
+                    onClick={() => setConfirmDeleteWishId(wish.id)}
                     className="px-4 py-2 bg-red-50 text-red-600 rounded-lg text-sm font-medium hover:bg-red-100 transition"
                   >
                     Delete
@@ -274,6 +274,20 @@ export default function GuestbookModeration({ invitationId }: GuestbookModeratio
           ))
         )}
       </div>
+
+      <ConfirmModal
+        open={confirmDeleteWishId !== null}
+        title="Delete Wish"
+        message="Permanently delete this wish? This cannot be undone."
+        confirmLabel="Delete"
+        variant="danger"
+        onCancel={() => setConfirmDeleteWishId(null)}
+        onConfirm={() => {
+          const targetId = confirmDeleteWishId;
+          setConfirmDeleteWishId(null);
+          if (targetId) void handleDelete(targetId);
+        }}
+      />
     </div>
   );
 }

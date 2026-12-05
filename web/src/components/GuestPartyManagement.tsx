@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import api from '../lib/api';
+import ConfirmModal from './ConfirmModal';
 
 interface GuestParty {
   id: string;
@@ -46,6 +47,7 @@ export default function GuestPartyManagement({
   const [error, setError] = useState('');
   const [showAddModal, setShowAddModal] = useState(false);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
+  const [confirmDeleteGuestId, setConfirmDeleteGuestId] = useState<string | null>(null);
 
   // Form state
   const [householdName, setHouseholdName] = useState('');
@@ -101,8 +103,6 @@ export default function GuestPartyManagement({
   };
 
   const handleDeleteGuest = async (guestId: string) => {
-    if (!confirm('Delete this guest party? This cannot be undone.')) return;
-    
     try {
       setError('');
       await api.delete(`/api/host/invitations/${invitationId}/guests/${guestId}`);
@@ -252,7 +252,7 @@ export default function GuestPartyManagement({
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-right text-sm">
                       <button
-                        onClick={() => handleDeleteGuest(guest.id)}
+                        onClick={() => setConfirmDeleteGuestId(guest.id)}
                         className="text-red-600 hover:text-red-800 font-medium"
                       >
                         Delete
@@ -374,6 +374,19 @@ export default function GuestPartyManagement({
           </div>
         </div>
       )}
+      <ConfirmModal
+        open={confirmDeleteGuestId !== null}
+        title="Delete Guest Party"
+        message="Delete this guest party? This cannot be undone."
+        confirmLabel="Delete"
+        variant="danger"
+        onCancel={() => setConfirmDeleteGuestId(null)}
+        onConfirm={() => {
+          const targetId = confirmDeleteGuestId;
+          setConfirmDeleteGuestId(null);
+          if (targetId) void handleDeleteGuest(targetId);
+        }}
+      />
     </div>
   );
 }

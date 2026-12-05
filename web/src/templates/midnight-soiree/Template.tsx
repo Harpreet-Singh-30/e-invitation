@@ -35,6 +35,7 @@ export default function MidnightSoireeTemplate({ data }: TemplateProps) {
   const [opened, setOpened] = useState(isThumbnail);
   const [isPlayingMusic, setIsPlayingMusic] = useState(false);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [rsvpPopupOpen, setRsvpPopupOpen] = useState(false);
   const playerRef = useRef<ReturnType<typeof createAmbientPlayer> | null>(null);
 
   const hostName = data.couple?.groom && data.couple.groom !== 'Groom Name'
@@ -374,11 +375,16 @@ export default function MidnightSoireeTemplate({ data }: TemplateProps) {
           </p>
 
           <button
-            onClick={() => alert("Thank you! Please submit your RSVP via the host's invitation link.")}
+            onClick={() => setRsvpPopupOpen(true)}
             className="w-full sm:w-auto px-10 py-4 bg-gradient-to-r from-[#8b5cf6] via-[#ec4899] to-[#f59e0b] text-white font-bold rounded-2xl text-xs uppercase tracking-[0.2em] shadow-lg hover:opacity-95 hover:scale-[1.02] active:scale-95 transition font-mono"
           >
             Confirm VIP Access
           </button>
+          {rsvpPopupOpen && (
+            <p className="mt-4 text-xs text-emerald-300 font-mono">
+              Thank you! Please submit your RSVP via the host&apos;s invitation link.
+            </p>
+          )}
         </div>
       </section>
 

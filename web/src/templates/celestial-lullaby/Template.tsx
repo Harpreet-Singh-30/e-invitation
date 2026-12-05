@@ -35,6 +35,7 @@ export default function CelestialLullabyTemplate({ data }: TemplateProps) {
   const [opened, setOpened] = useState(isThumbnail);
   const [isPlayingMusic, setIsPlayingMusic] = useState(false);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [rsvpPopupOpen, setRsvpPopupOpen] = useState(false);
   const playerRef = useRef<ReturnType<typeof createAmbientPlayer> | null>(null);
 
   const parent1 = data.couple?.groom || 'Aarav';
@@ -376,11 +377,16 @@ export default function CelestialLullabyTemplate({ data }: TemplateProps) {
           </p>
 
           <button
-            onClick={() => alert("Thank you! Please submit your RSVP via the host's invitation link.")}
+            onClick={() => setRsvpPopupOpen(true)}
             className="w-full sm:w-auto px-10 py-4 bg-gradient-to-r from-[#ca8a04] via-[#eab308] to-[#ca8a04] text-white font-bold rounded-full text-xs font-sans uppercase tracking-[0.2em] shadow-md hover:shadow-lg hover:scale-[1.02] active:scale-95 transition"
           >
             Confirm Attendance
           </button>
+          {rsvpPopupOpen && (
+            <p className="mt-4 text-xs text-amber-800 font-sans">
+              Thank you! Please submit your RSVP via the host&apos;s invitation link.
+            </p>
+          )}
         </div>
       </section>
 

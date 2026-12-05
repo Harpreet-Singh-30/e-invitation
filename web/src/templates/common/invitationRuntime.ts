@@ -73,21 +73,31 @@ export function resolveZonedTimestamp(raw: unknown, timezone = 'Asia/Kolkata'): 
   }
 }
 
+function parseYmdParts(rawDate: unknown): [number, number, number] | null {
+  if (!isNonEmpty(rawDate)) return null;
+  const str = String(rawDate).trim();
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(str);
+  if (match) {
+    return [Number(match[1]), Number(match[2]), Number(match[3])];
+  }
+  const d = new Date(str);
+  if (Number.isNaN(d.getTime())) return null;
+  return [d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate()];
+}
+
 export function deriveYearFromDate(isoDateStr: unknown): string {
-  if (!isNonEmpty(isoDateStr)) return '';
-  const m = /^(\d{4})-\d{2}-\d{2}/.exec(String(isoDateStr).trim());
-  if (m) return m[1];
-  const d = new Date(String(isoDateStr));
-  return Number.isNaN(d.getTime()) ? '' : String(d.getFullYear());
+  const parts = parseYmdParts(isoDateStr);
+  return parts ? String(parts[0]) : '';
 }
 
 export function formatFriendlyDate(isoDateStr: unknown, lang: 'en' | 'hi' | 'pa' = 'en'): string {
   if (!isNonEmpty(isoDateStr)) return '';
-  const clean = String(isoDateStr).split('T')[0];
-  const p = clean.split('-').map(Number);
-  if (p.length !== 3 || p.some(Number.isNaN)) return String(isoDateStr);
+  const p = parseYmdParts(isoDateStr);
+  if (!p) return String(isoDateStr);
   const locale = lang === 'hi' ? 'hi-IN' : lang === 'pa' ? 'pa-IN' : 'en-GB';
-  return new Date(p[0], p[1] - 1, p[2]).toLocaleDateString(locale, {
+  // Use UTC noon + explicit timeZone: 'UTC' so calendar dates never shift by +/- 1 day in any client timezone
+  return new Date(Date.UTC(p[0], p[1] - 1, p[2], 12, 0, 0)).toLocaleDateString(locale, {
+    timeZone: 'UTC',
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -97,11 +107,10 @@ export function formatFriendlyDate(isoDateStr: unknown, lang: 'en' | 'hi' | 'pa'
 
 export function formatShortBadgeDate(isoDateStr: unknown): string {
   if (!isNonEmpty(isoDateStr)) return '';
-  const clean = String(isoDateStr).split('T')[0];
-  const p = clean.split('-').map(Number);
-  if (p.length !== 3 || p.some(Number.isNaN)) return String(isoDateStr);
-  return new Date(p[0], p[1] - 1, p[2])
-    .toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+  const p = parseYmdParts(isoDateStr);
+  if (!p) return String(isoDateStr);
+  return new Date(Date.UTC(p[0], p[1] - 1, p[2], 12, 0, 0))
+    .toLocaleDateString('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short' })
     .toUpperCase();
 }
 
@@ -165,6 +174,12 @@ export function resolveVideoPlayback(
     const vm = rawUrl.match(/vimeo\.com\/(?:video\/)?(\d{4,15})/);
     if (vm) {
       return { mode: 'embed', embedUrl: `https://player.vimeo.com/video/${vm[1]}?dnt=1&autoplay=0` };
+    }
+    const ig = rawUrl.match(/instagram\.com\/(?:p|reel|tv)\/([a-zA-Z0-9_-]+)/i);
+    if (ig) {
+      const kindMatch = rawUrl.match(/instagram\.com\/(p|reel|tv)\//i);
+      const kind = kindMatch ? kindMatch[1].toLowerCase() : 'reel';
+      return { mode: 'embed', embedUrl: `https://www.instagram.com/${kind}/${ig[1]}/embed` };
     }
     if (/\.(mp4|webm|ogg)(\?.*)?$/i.test(rawUrl) && safeHref(rawUrl) !== '#') {
       return { mode: 'native', url: safeHref(rawUrl) };

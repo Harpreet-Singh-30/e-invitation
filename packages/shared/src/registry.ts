@@ -161,7 +161,7 @@ export const FIELD_REGISTRY: readonly RegistryFieldSpec[] = [
   { key: 'settings.invitation_title', section: 'settings', label: 'Invitation Title', type: 'short_text', required: true, defaultValue: '', uiGroup: 'settings', orderIndex: 1, limits: { minLength: 3, maxLength: 140 }, visibilityOnPublicApi: 'public' },
   { key: 'settings.url_slug', section: 'settings', label: 'Custom URL Slug', type: 'short_text', required: true, defaultValue: '', uiGroup: 'settings', orderIndex: 2, limits: { minLength: 3, maxLength: 64 }, visibilityOnPublicApi: 'public' },
   { key: 'settings.language', section: 'settings', label: 'UI Language', type: 'enum', required: true, defaultValue: 'en', uiGroup: 'settings', orderIndex: 3, limits: { enumValues: SUPPORTED_INVITATION_LANGUAGES }, visibilityOnPublicApi: 'public' },
-  { key: 'settings.timezone', section: 'settings', label: 'Celebration Timezone', type: 'short_text', required: true, defaultValue: 'Asia/Kolkata', uiGroup: 'settings', orderIndex: 4, helpText: 'Primary timezone for countdown & calendar downloads (e.g. Asia/Kolkata).', visibilityOnPublicApi: 'public' },
+  { key: 'settings.timezone', section: 'settings', label: 'Celebration Timezone', type: 'iana_timezone', required: true, defaultValue: 'Asia/Kolkata', uiGroup: 'settings', orderIndex: 4, helpText: 'Primary timezone for countdown & calendar downloads (default: Asia/Kolkata).', visibilityOnPublicApi: 'public' },
   { key: 'settings.theme_color', section: 'settings', label: 'Color Theme Preset', type: 'enum', required: true, defaultValue: 'maroon-gold', uiGroup: 'settings', orderIndex: 5, helpText: 'Pick one of the template preset palettes.', visibilityOnPublicApi: 'public' },
   { key: 'settings.visibility', section: 'settings', label: 'Privacy & Access Mode', type: 'enum', required: true, defaultValue: 'public', uiGroup: 'settings', orderIndex: 6, limits: { enumValues: TEMPLATE_VISIBILITY_MODES }, visibilityOnPublicApi: 'public' },
   { key: 'settings.password', section: 'settings', label: 'Passcode (if Password protected)', type: 'secret', required: false, defaultValue: '', uiGroup: 'settings', orderIndex: 7, limits: { minLength: 6, maxLength: 64 }, visibilityOnPublicApi: 'write_only_secret' },
@@ -369,7 +369,13 @@ export function buildInvitationContentSchema(quotas: InvitationQuotas = DEFAULT_
       albums: z.array(z.object({
         id: z.string().uuid().optional(),
         album_name: z.string().trim().max(60),
+        caption: z.string().trim().max(200).optional().nullable(),
         cover_photo: z.string().trim().max(1000).optional().nullable(),
+        photos: z.array(z.object({
+          id: z.string().uuid().optional(),
+          image: z.string().trim().max(1000),
+          caption: z.string().trim().max(200).optional().nullable(),
+        })).max(quotas.maxPhotos).optional(),
       })).max(quotas.maxAlbums).optional(),
       photos: z.array(z.object({
         id: z.string().uuid().optional(),
@@ -379,6 +385,7 @@ export function buildInvitationContentSchema(quotas: InvitationQuotas = DEFAULT_
         album: z.string().trim().max(60).optional().nullable(),
       })).max(quotas.maxPhotos).optional(),
     }).optional(),
+    image_positions: z.record(z.string().trim().max(48)).optional(),
     video: z.object({
       video_section_title: z.string().trim().max(80).optional().nullable(),
       video_subtitle: z.string().trim().max(200).optional().nullable(),

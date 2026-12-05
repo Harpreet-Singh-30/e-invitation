@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { formatMinorCurrency } from '@invitehub/shared';
 import { api } from '../../lib/api';
+import ConfirmModal from '../ConfirmModal';
 
 interface Props {
   categorySlug: string;
@@ -24,6 +25,7 @@ export default function AdminCategoryDetailPanel({
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [archiveTarget, setArchiveTarget] = useState<any | null>(null);
 
   const loadCategoryDetail = async () => {
     setLoading(true);
@@ -53,7 +55,7 @@ export default function AdminCategoryDetailPanel({
       );
       void loadCategoryDetail();
     } catch (err: any) {
-      alert(err.response?.data?.message || 'Permission required to update category status');
+      onNotify(err.response?.data?.message || 'Permission required to update category status');
     }
   };
 
@@ -69,18 +71,24 @@ export default function AdminCategoryDetailPanel({
       onNotify(`Invitation "${inv.title}" updated to ${nextStatus}`);
       void loadCategoryDetail();
     } catch (err: any) {
-      alert(err.response?.data?.message || 'Failed to update invitation status');
+      onNotify(err.response?.data?.message || 'Failed to update invitation status');
     }
   };
 
-  const handleArchiveInvitation = async (inv: any) => {
-    if (!confirm(`Archive invitation "${inv.title}"?`)) return;
+  const handleArchiveInvitation = (inv: any) => {
+    setArchiveTarget(inv);
+  };
+
+  const confirmArchiveInvitation = async () => {
+    if (!archiveTarget) return;
+    const target = archiveTarget;
+    setArchiveTarget(null);
     try {
-      await api.delete(`/api/admin/invitations/${inv.id}`);
-      onNotify(`Archived "${inv.title}"`);
+      await api.delete(`/api/admin/invitations/${target.id}`);
+      onNotify(`Archived "${target.title}"`);
       void loadCategoryDetail();
     } catch (err: any) {
-      alert(err.response?.data?.message || 'Failed to archive invitation');
+      onNotify(err.response?.data?.message || 'Failed to archive invitation');
     }
   };
 
@@ -90,7 +98,7 @@ export default function AdminCategoryDetailPanel({
       onNotify(`Updated availability for "${theme.name}"`);
       void loadCategoryDetail();
     } catch (err: any) {
-      alert(err.response?.data?.message || 'Failed to toggle theme availability');
+      onNotify(err.response?.data?.message || 'Failed to toggle theme availability');
     }
   };
 
@@ -400,6 +408,16 @@ export default function AdminCategoryDetailPanel({
           </div>
         </div>
       </div>
+
+      <ConfirmModal
+        open={archiveTarget !== null}
+        title="Archive Invitation"
+        message={archiveTarget ? `Archive invitation "${archiveTarget.title}"?` : 'Archive this invitation?'}
+        confirmLabel="Archive"
+        variant="danger"
+        onCancel={() => setArchiveTarget(null)}
+        onConfirm={() => void confirmArchiveInvitation()}
+      />
     </div>
   );
 }

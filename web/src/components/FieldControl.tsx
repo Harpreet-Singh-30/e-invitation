@@ -1,5 +1,52 @@
+import { useMemo, useState } from 'react';
 import { RegistryFieldSpec } from '@invitehub/shared';
 import MediaUploadField from './MediaUploadField';
+
+const FALLBACK_TIMEZONES = [
+  'Asia/Kolkata',
+  'Asia/Dubai',
+  'Asia/Singapore',
+  'Europe/London',
+  'Europe/Paris',
+  'America/New_York',
+  'America/Chicago',
+  'America/Denver',
+  'America/Los_Angeles',
+  'America/Toronto',
+  'Australia/Sydney',
+  'Pacific/Auckland',
+  'UTC',
+];
+
+function getTimezoneOptions(): Array<{ id: string; label: string }> {
+  let zones: string[] = FALLBACK_TIMEZONES;
+  try {
+    const supported = (Intl as any).supportedValuesOf?.('timeZone');
+    if (Array.isArray(supported) && supported.length > 0) {
+      zones = supported;
+    }
+  } catch {
+    // Keep fallback list
+  }
+  const ordered = ['Asia/Kolkata', ...zones.filter((z) => z !== 'Asia/Kolkata')];
+  const now = new Date();
+  return ordered.map((tz) => {
+    try {
+      const part = new Intl.DateTimeFormat('en-US', {
+        timeZone: tz,
+        timeZoneName: 'shortOffset',
+      })
+        .formatToParts(now)
+        .find((p) => p.type === 'timeZoneName')?.value;
+      return {
+        id: tz,
+        label: part ? `${tz} (${part})${tz === 'Asia/Kolkata' ? ' — IST Default' : ''}` : tz,
+      };
+    } catch {
+      return { id: tz, label: tz };
+    }
+  });
+}
 
 interface FieldControlProps {
   field: RegistryFieldSpec;
@@ -8,6 +55,8 @@ interface FieldControlProps {
   invitationId: string;
   enumOptions?: Array<{ id: string; label: string }>;
   disabled?: boolean;
+  imagePosition?: string;
+  onImagePositionChange?: (position: string) => void;
 }
 
 export default function FieldControl({
@@ -17,8 +66,13 @@ export default function FieldControl({
   invitationId,
   enumOptions,
   disabled = false,
+  imagePosition,
+  onImagePositionChange,
 }: FieldControlProps) {
   const { type, label, helpText, required, limits, visibilityOnPublicApi } = field;
+  const [listError, setListError] = useState('');
+  const [inputValue, setInputValue] = useState('');
+  const timezoneOptions = useMemo(() => (type === 'iana_timezone' ? getTimezoneOptions() : []), [type]);
 
   // Owner-only field indicator
   const isOwnerOnly = visibilityOnPublicApi === 'owner_only';
@@ -193,19 +247,29 @@ export default function FieldControl({
     );
   }
 
-  // IANA timezone (treat as short text for now)
+  // IANA timezone select dropdown (all timezones, Asia/Kolkata default)
   if (type === 'iana_timezone') {
+    const currentTz = (typeof value === 'string' && value.trim()) || 'Asia/Kolkata';
+    const hasCurrent = timezoneOptions.some((opt) => opt.id === currentTz);
+    const optionsToRender = hasCurrent
+      ? timezoneOptions
+      : [{ id: currentTz, label: currentTz }, ...timezoneOptions];
+
     return (
       <div>
         {renderLabel()}
-        <input
-          type="text"
-          value={value || ''}
+        <select
+          value={currentTz}
           onChange={(e) => onChange(e.target.value)}
           disabled={disabled}
-          className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-rose-500 focus:border-transparent text-sm disabled:bg-gray-100 disabled:cursor-not-allowed"
-          placeholder="Asia/Kolkata"
-        />
+          className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-rose-500 focus:border-transparent text-sm disabled:bg-gray-100 disabled:cursor-not-allowed bg-white"
+        >
+          {optionsToRender.map((opt) => (
+            <option key={opt.id} value={opt.id}>
+              {opt.label}
+            </option>
+          ))}
+        </select>
         {renderHelpText()}
       </div>
     );
@@ -252,7 +316,16 @@ export default function FieldControl({
 
   // Enum select dropdown
   if (type === 'enum') {
-    const options = enumOptions || (limits?.enumValues || []).map((val) => ({ id: val, label: val }));
+    const ENUM_LABEL_MAP: Record<string, string> = {
+      link: 'External Link (YouTube / Instagram Reel / Vimeo)',
+      upload: 'Upload Video File (MP4 / MOV / WebM)',
+    };
+    const options =
+      enumOptions ||
+      (limits?.enumValues || []).map((val) => ({
+        id: val,
+        label: field.key === 'video_source' && ENUM_LABEL_MAP[val] ? ENUM_LABEL_MAP[val] : val,
+      }));
     return (
       <div>
         {renderLabel()}
@@ -302,20 +375,21 @@ export default function FieldControl({
   // String list (tags/chips)
   if (type === 'string_list') {
     const list = Array.isArray(value) ? value : [];
-    const [inputValue, setInputValue] = React.useState('');
 
     const handleAdd = () => {
       const trimmed = inputValue.trim();
       if (!trimmed) return;
       if (limits?.maxItems && list.length >= limits.maxItems) {
-        alert(`Maximum ${limits.maxItems} items allowed`);
+        setListError(`Maximum ${limits.maxItems} items allowed.`);
         return;
       }
+      setListError('');
       onChange([...list, trimmed]);
       setInputValue('');
     };
 
     const handleRemove = (index: number) => {
+      setListError('');
       onChange(list.filter((_, i) => i !== index));
     };
 
@@ -372,6 +446,9 @@ export default function FieldControl({
               {list.length} / {limits.maxItems} items
             </p>
           )}
+          {listError && (
+            <p className="text-xs text-red-600 mt-1">{listError}</p>
+          )}
         </div>
         {renderHelpText()}
       </div>
@@ -387,6 +464,8 @@ export default function FieldControl({
         onChange={onChange}
         invitationId={invitationId}
         disabled={disabled}
+        imagePosition={imagePosition}
+        onImagePositionChange={onImagePositionChange}
       />
     );
   }
@@ -413,6 +492,3 @@ export default function FieldControl({
     </div>
   );
 }
-
-// Add React import at the top (needed for useState)
-import React from 'react';

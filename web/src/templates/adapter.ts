@@ -242,13 +242,18 @@ export function adaptInvitationToTemplateData(input: AdaptInvitationInput): Temp
       const rawDate = e.eventDate || e.date;
       let isoDate = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
       if (rawDate) {
-        try {
-          const parsed = new Date(rawDate);
-          if (!isNaN(parsed.getTime())) {
-            isoDate = parsed.toISOString();
+        const ymdMatch = /^(\d{4}-\d{2}-\d{2})/.exec(String(rawDate).trim());
+        if (ymdMatch) {
+          isoDate = `${ymdMatch[1]}T00:00:00.000Z`;
+        } else {
+          try {
+            const parsed = new Date(rawDate);
+            if (!isNaN(parsed.getTime())) {
+              isoDate = parsed.toISOString();
+            }
+          } catch {
+            // keep fallback
           }
-        } catch {
-          // keep fallback
         }
       }
 

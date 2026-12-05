@@ -318,14 +318,31 @@ export default function RoyalJaipurTemplate({ data }: { data: TemplateData }) {
   const hasStory = isSectionToggleEnabled('story') && (storyParas.length > 0 || milestones.length > 0);
 
   const galleryCfg = (custom.gallery || {}) as Record<string, any>;
-  const rawGalleryPhotos: NormalizedPhoto[] = (
+  const rawAlbums: NormalizedAlbum[] = (Array.isArray(galleryCfg.albums) ? galleryCfg.albums : []).filter((a: any) => a && isNonEmpty(a.album_name));
+  const albumNestedPhotos: NormalizedPhoto[] = rawAlbums.flatMap((album: any) =>
+    Array.isArray(album.photos)
+      ? album.photos
+          .filter((p: any) => p && isNonEmpty(p.image || p.url))
+          .map((p: any) => ({
+            id: p.id,
+            image: p.image || p.url,
+            caption: isNonEmpty(p.caption) ? p.caption : album.caption || '',
+            album_id: album.id,
+            album: album.album_name,
+          }))
+      : []
+  );
+  const legacyFlatPhotos: NormalizedPhoto[] = (
     Array.isArray(galleryCfg.photos) && galleryCfg.photos.length
       ? galleryCfg.photos
       : Array.isArray(data.gallery)
       ? data.gallery.map((g: any) => ({ image: g.url, caption: g.alt, album: g.album }))
       : []
   ).filter((p: any) => p && isNonEmpty(p.image));
-  const rawAlbums: NormalizedAlbum[] = (Array.isArray(galleryCfg.albums) ? galleryCfg.albums : []).filter((a: any) => a && isNonEmpty(a.album_name));
+  const rawGalleryPhotos: NormalizedPhoto[] = albumNestedPhotos.length > 0 ? albumNestedPhotos : legacyFlatPhotos;
+  const imagePositions = (custom.image_positions && typeof custom.image_positions === 'object' ? custom.image_positions : {}) as Record<string, string>;
+  const getRjImagePos = (key?: string, url?: string | null, fallback = '50% 25%') =>
+    (key && imagePositions[key]) || (url && imagePositions[url]) || fallback;
   const hasGallery = isSectionToggleEnabled('gallery') && rawGalleryPhotos.length > 0;
   const filteredPhotos = useMemo(() => {
     if (activeAlbum === 'All') return rawGalleryPhotos;
@@ -639,6 +656,7 @@ export default function RoyalJaipurTemplate({ data }: { data: TemplateData }) {
                   <img
                     src={heroCfg.hero_photo || data.heroImageUrl || '/images/royal-jaipur/hero-couple.jpg'}
                     alt={coupleLine}
+                    style={{ objectPosition: getRjImagePos('hero.hero_photo', heroCfg.hero_photo || data.heroImageUrl, '50% 20%') }}
                     onError={(e) => { (e.currentTarget as HTMLImageElement).src = fallbackSvgUri(coupleLine); }}
                   />
                 </RoyalTiltCard>
@@ -1008,7 +1026,15 @@ export default function RoyalJaipurTemplate({ data }: { data: TemplateData }) {
                   ))}
                 </div>
               )}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              <div
+                className={
+                  rawVideos.length === 1
+                    ? 'max-w-xl mx-auto'
+                    : rawVideos.length === 2
+                    ? 'grid grid-cols-1 sm:grid-cols-2 gap-6 max-w-4xl mx-auto'
+                    : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6'
+                }
+              >
                 {filteredPhotos.map((p, idx) => (
                   <RoyalTiltCard key={p.id || idx} className="group bg-[var(--rj-surface)] border border-[var(--rj-border)] rounded-2xl p-2.5 shadow-[var(--rj-shadow-sm)]" intensity={6}>
                     <figure
@@ -1046,7 +1072,15 @@ export default function RoyalJaipurTemplate({ data }: { data: TemplateData }) {
                 {isNonEmpty(videoCfg.video_subtitle) && <p className="rj-subtitle">{videoCfg.video_subtitle}</p>}
                 <PalaceToranDivider />
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              <div
+                className={
+                  rawVideos.length === 1
+                    ? 'max-w-xl mx-auto'
+                    : rawVideos.length === 2
+                    ? 'grid grid-cols-1 sm:grid-cols-2 gap-6 max-w-4xl mx-auto'
+                    : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6'
+                }
+              >
                 {rawVideos.map((vid, idx) => (
                   <RoyalTiltCard key={vid.id || idx} className="group bg-[var(--rj-surface)] border border-[var(--rj-border)] rounded-2xl overflow-hidden shadow-[var(--rj-shadow-sm)]" intensity={6}>
                     <button

@@ -101,6 +101,22 @@ export function useMasterWeddingState(data: TemplateData, opts: UseMasterWedding
   const p2 = (isNonEmpty(heroCfg.partner2_name) ? heroCfg.partner2_name : data.couple?.bride) || '';
   const coupleLine = [p1, p2].filter(isNonEmpty).join(' & ');
   const heroPhotoSrc = heroCfg.hero_photo || data.heroImageUrl || opts.defaultHeroPhoto;
+  const imagePositions = (custom.image_positions && typeof custom.image_positions === 'object'
+    ? custom.image_positions
+    : {}) as Record<string, string>;
+  const getImagePosition = useCallback(
+    (key?: string | null, url?: string | null, fallback = '50% 25%'): string => {
+      if (key && typeof imagePositions[key] === 'string' && imagePositions[key].trim()) {
+        return imagePositions[key].trim();
+      }
+      if (url && typeof imagePositions[url] === 'string' && imagePositions[url].trim()) {
+        return imagePositions[url].trim();
+      }
+      return fallback;
+    },
+    [imagePositions]
+  );
+  const heroPhotoPosition = getImagePosition('hero.hero_photo', heroPhotoSrc, '50% 20%');
   const t = useMemo(() => createTranslator(lang, brandName, coupleLine || 'the Couple'), [lang, brandName, coupleLine]);
 
   const rawPreset = String(data.themePresetKey || custom.settings?.theme_color || opts.defaultPreset || 'default');
@@ -299,14 +315,29 @@ export function useMasterWeddingState(data: TemplateData, opts: UseMasterWedding
   const [activeAlbum, setActiveAlbum] = useState<string>('All');
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
   const galleryCfg = (custom.gallery || {}) as Record<string, any>;
-  const rawGalleryPhotos: NormalizedPhoto[] = (
+  const rawAlbums: NormalizedAlbum[] = (Array.isArray(galleryCfg.albums) ? galleryCfg.albums : []).filter((a: any) => a && isNonEmpty(a.album_name));
+  const albumNestedPhotos: NormalizedPhoto[] = rawAlbums.flatMap((album: any) =>
+    Array.isArray(album.photos)
+      ? album.photos
+          .filter((p: any) => p && isNonEmpty(p.image || p.url))
+          .map((p: any) => ({
+            id: p.id,
+            image: p.image || p.url,
+            caption: isNonEmpty(p.caption) ? p.caption : album.caption || '',
+            album_id: album.id,
+            album: album.album_name,
+          }))
+      : []
+  );
+  const legacyOrFlatPhotos: NormalizedPhoto[] = (
     Array.isArray(galleryCfg.photos) && galleryCfg.photos.length
       ? galleryCfg.photos
       : Array.isArray(data.gallery)
       ? data.gallery.map((g: any) => ({ image: g.url, caption: g.alt, album: g.album }))
       : []
   ).filter((p: any) => p && isNonEmpty(p.image));
-  const rawAlbums: NormalizedAlbum[] = (Array.isArray(galleryCfg.albums) ? galleryCfg.albums : []).filter((a: any) => a && isNonEmpty(a.album_name));
+  const rawGalleryPhotos: NormalizedPhoto[] =
+    albumNestedPhotos.length > 0 ? albumNestedPhotos : legacyOrFlatPhotos;
   const hasGallery = isSectionToggleEnabled('gallery') && rawGalleryPhotos.length > 0;
   const filteredPhotos = useMemo(() => {
     if (activeAlbum === 'All') return rawGalleryPhotos;
@@ -548,6 +579,8 @@ export function useMasterWeddingState(data: TemplateData, opts: UseMasterWedding
     p2,
     coupleLine,
     heroPhotoSrc,
+    heroPhotoPosition,
+    getImagePosition,
     curtainOpen,
     isOpeningDoor,
     handleOpenInvitation,

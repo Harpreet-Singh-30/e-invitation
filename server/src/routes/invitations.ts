@@ -399,7 +399,10 @@ export function collectReferencedMediaUrls(
   add(custom.hero?.hero_photo);
   for (const m of custom.family?.family_members || []) add(m?.photo);
   for (const ms of custom.story?.milestones || []) add(ms?.photo);
-  for (const al of custom.gallery?.albums || []) add(al?.cover_photo);
+  for (const al of custom.gallery?.albums || []) {
+    add(al?.cover_photo);
+    for (const ap of al?.photos || []) add(ap?.image || ap?.url);
+  }
   for (const ph of custom.gallery?.photos || []) add(ph?.image);
   for (const vd of custom.video?.videos || []) {
     add(vd?.video_file_url);
@@ -561,7 +564,9 @@ router.put('/:id', requireAuth, async (req: Request, res: Response, next: NextFu
         parsedContent.story.milestones = ensureItemIds(parsedContent.story.milestones);
       }
       if (parsedContent.gallery?.albums) {
-        parsedContent.gallery.albums = ensureItemIds(parsedContent.gallery.albums);
+        parsedContent.gallery.albums = ensureItemIds(parsedContent.gallery.albums)?.map((alb: any) =>
+          Array.isArray(alb.photos) ? { ...alb, photos: ensureItemIds(alb.photos) } : alb
+        );
       }
       if (parsedContent.gallery?.photos) {
         parsedContent.gallery.photos = ensureItemIds(parsedContent.gallery.photos);

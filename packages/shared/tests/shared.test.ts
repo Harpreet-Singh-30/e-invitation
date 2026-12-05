@@ -112,6 +112,30 @@ test('@invitehub/shared Master Wedding sample validates cleanly against registry
   assert.ok((parsedContent.guest_info?.info_blocks?.length || 0) > 0);
   assert.ok((parsedContent.contact?.contacts?.length || 0) > 0);
 
+  const tzSpec = FIELD_REGISTRY.find((f: any) => f.key === 'settings.timezone');
+  assert.equal(tzSpec?.type, 'iana_timezone');
+  assert.equal(tzSpec?.defaultValue, 'Asia/Kolkata');
+
+  const albumAndFocalParsed = buildInvitationContentSchema().parse({
+    family: { family_members: [] },
+    guest_info: { info_blocks: [] },
+    gallery: {
+      albums: [
+        {
+          album_name: 'Haldi',
+          caption: 'Morning marigolds',
+          photos: [{ image: 'https://cdn.example.com/haldi-1.jpg', caption: 'First shot' }],
+        },
+      ],
+    },
+    image_positions: { 'hero.hero_photo': '50% 20%' },
+  });
+  assert.deepEqual(albumAndFocalParsed.family?.family_members, []);
+  assert.deepEqual(albumAndFocalParsed.guest_info?.info_blocks, []);
+  assert.equal(albumAndFocalParsed.gallery?.albums?.[0]?.caption, 'Morning marigolds');
+  assert.equal(albumAndFocalParsed.gallery?.albums?.[0]?.photos?.length, 1);
+  assert.equal(albumAndFocalParsed.image_positions?.['hero.hero_photo'], '50% 20%');
+
   assert.ok(MASTER_WEDDING_EVENTS.length >= 1);
   for (const ev of MASTER_WEDDING_EVENTS) {
     const parsedEvent = registryEventSchema.parse({

@@ -27,9 +27,30 @@ import { getRepeaterFieldSpecs } from '../lib/repeaterFieldMap';
 
 function formatDateForInput(val: any): string {
   if (!val) return '';
-  if (typeof val === 'string') return val.slice(0, 10);
+  if (typeof val === 'string') {
+    const m = /^(\d{4}-\d{2}-\d{2})/.exec(val.trim());
+    return m ? m[1] : val.slice(0, 10);
+  }
   const d = new Date(val);
-  return Number.isNaN(d.getTime()) ? '' : d.toISOString().slice(0, 10);
+  if (Number.isNaN(d.getTime())) return '';
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function deriveFlattenedAlbumPhotos(albums: any[]): any[] {
+  if (!Array.isArray(albums)) return [];
+  return albums.flatMap((album: any) =>
+    Array.isArray(album?.photos)
+      ? album.photos
+          .filter((p: any) => p && (p.image || p.url))
+          .map((p: any) => ({
+            id: p.id,
+            image: p.image || p.url,
+            caption: p.caption || album.caption || '',
+            album_id: album.id,
+            album: album.album_name || '',
+          }))
+      : []
+  );
 }
 
 function formatTimeForInput(val: any): string {
@@ -181,12 +202,39 @@ export default function InvitationEditorV2() {
         (invitation.visibilityMode && VISIBILITY_TO_TEMPLATE_MAP[invitation.visibilityMode as VisibilityMode]) ||
         'public';
       const sampleCfLoad = MASTER_WEDDING_CUSTOM_FIELDS as Record<string, any>;
-      const hasArr = (arr: any) => Array.isArray(arr) && arr.length > 0;
+      // Respect explicitly empty arrays (`[]`) when a host deletes all items; only use samples if unset (undefined/null).
+      const resolveArr = (arr: any, fallback: any) => (Array.isArray(arr) ? arr : fallback ?? []);
+      const loadedFlatPhotos = resolveArr(rawCustom.gallery?.photos, sampleCfLoad.gallery?.photos);
+      const rawAlbums = resolveArr(rawCustom.gallery?.albums, sampleCfLoad.gallery?.albums);
+      const hydratedAlbums = rawAlbums.map((alb: any) => {
+        if (Array.isArray(alb?.photos)) return alb;
+        const matching = loadedFlatPhotos
+          .filter(
+            (p: any) =>
+              (alb?.id && p?.album_id === alb.id) ||
+              (alb?.album_name && p?.album === alb.album_name)
+          )
+          .map((p: any) => ({
+            id: p.id,
+            image: p.image,
+            caption: p.caption || '',
+          }));
+        return {
+          ...alb,
+          photos:
+            matching.length > 0
+              ? matching
+              : alb?.cover_photo
+              ? [{ image: alb.cover_photo, caption: alb.caption || '' }]
+              : [],
+        };
+      });
       const loadedCustomFields: Record<string, any> = {
         ...rawCustom,
         settings: {
           ...(sampleCfLoad.settings || {}),
           ...(rawCustom.settings || {}),
+          timezone: rawCustom.settings?.timezone || 'Asia/Kolkata',
           language: rawCustom.settings?.language || invitation.language || 'en',
           visibility: visibilityTemplateVal,
           password: '',
@@ -216,14 +264,15 @@ export default function InvitationEditorV2() {
         story: {
           ...(sampleCfLoad.story || {}),
           ...(rawCustom.story || {}),
-          story_text: rawCustom.story?.story_text || invitation.storyContent || sampleCfLoad.story?.story_text || '',
-          milestones: hasArr(rawCustom.story?.milestones) ? rawCustom.story.milestones : (sampleCfLoad.story?.milestones ?? []),
+          story_text: rawCustom.story?.story_text !== undefined ? rawCustom.story.story_text : (invitation.storyContent || sampleCfLoad.story?.story_text || ''),
+          milestones: resolveArr(rawCustom.story?.milestones, sampleCfLoad.story?.milestones),
         },
         family: {
           ...(sampleCfLoad.family || {}),
           ...(rawCustom.family || {}),
-          request_line: rawCustom.family?.request_line || invitation.familyInfo || sampleCfLoad.family?.request_line || '',
-          family_members: hasArr(rawCustom.family?.family_members) ? rawCustom.family.family_members : (sampleCfLoad.family?.family_members ?? []),
+          request_line: rawCustom.family?.request_line !== undefined ? rawCustom.family.request_line : (invitation.familyInfo || sampleCfLoad.family?.request_line || ''),
+          with_best_compliments_from: resolveArr(rawCustom.family?.with_best_compliments_from, sampleCfLoad.family?.with_best_compliments_from),
+          family_members: resolveArr(rawCustom.family?.family_members, sampleCfLoad.family?.family_members),
         },
         events_section: {
           ...(sampleCfLoad.events_section || {}),
@@ -232,23 +281,23 @@ export default function InvitationEditorV2() {
         gallery: {
           ...(sampleCfLoad.gallery || {}),
           ...(rawCustom.gallery || {}),
-          albums: hasArr(rawCustom.gallery?.albums) ? rawCustom.gallery.albums : (sampleCfLoad.gallery?.albums ?? []),
-          photos: hasArr(rawCustom.gallery?.photos) ? rawCustom.gallery.photos : (sampleCfLoad.gallery?.photos ?? []),
+          albums: hydratedAlbums,
+          photos: deriveFlattenedAlbumPhotos(hydratedAlbums),
         },
         video: {
           ...(sampleCfLoad.video || {}),
           ...(rawCustom.video || {}),
-          videos: hasArr(rawCustom.video?.videos) ? rawCustom.video.videos : (sampleCfLoad.video?.videos ?? []),
+          videos: resolveArr(rawCustom.video?.videos, sampleCfLoad.video?.videos),
         },
         guest_info: {
           ...(sampleCfLoad.guest_info || {}),
           ...(rawCustom.guest_info || {}),
-          info_blocks: hasArr(rawCustom.guest_info?.info_blocks) ? rawCustom.guest_info.info_blocks : (sampleCfLoad.guest_info?.info_blocks ?? []),
+          info_blocks: resolveArr(rawCustom.guest_info?.info_blocks, sampleCfLoad.guest_info?.info_blocks),
         },
         contact: {
           ...(sampleCfLoad.contact || {}),
           ...(rawCustom.contact || {}),
-          contacts: hasArr(rawCustom.contact?.contacts) ? rawCustom.contact.contacts : (sampleCfLoad.contact?.contacts ?? []),
+          contacts: resolveArr(rawCustom.contact?.contacts, sampleCfLoad.contact?.contacts),
         },
         guestbook: {
           ...(sampleCfLoad.guestbook || {}),
@@ -264,6 +313,7 @@ export default function InvitationEditorV2() {
           rsvp_deadline:
             rawCustom.rsvp?.rsvp_deadline || formatDateForInput(invitation.rsvpDeadline) || sampleCfLoad.rsvp?.rsvp_deadline || '',
         },
+        image_positions: rawCustom.image_positions && typeof rawCustom.image_positions === 'object' ? rawCustom.image_positions : {},
       };
       setCustomFieldsJson(loadedCustomFields);
 
@@ -375,8 +425,24 @@ export default function InvitationEditorV2() {
         settingsObj;
       const { videos: _legacyVideos, hospitality: _legacyHospitality, ...restCustomFields } = customFieldsJson;
 
+      const syncedAlbums = Array.isArray(restCustomFields.gallery?.albums)
+        ? restCustomFields.gallery.albums
+        : [];
+      const syncedPhotos = Array.isArray(restCustomFields.gallery?.albums)
+        ? deriveFlattenedAlbumPhotos(syncedAlbums)
+        : restCustomFields.gallery?.photos || [];
+
       const updatedCustomFields: Record<string, any> = {
         ...restCustomFields,
+        ...(restCustomFields.gallery
+          ? {
+              gallery: {
+                ...restCustomFields.gallery,
+                albums: syncedAlbums,
+                photos: syncedPhotos,
+              },
+            }
+          : {}),
         settings: cleanSettings,
         visible_sections: visibleSections,
       };
@@ -473,44 +539,48 @@ export default function InvitationEditorV2() {
   const previewRsvp = (customFieldsJson.rsvp || {}) as Record<string, any>;
 
   const sampleCf = MASTER_WEDDING_CUSTOM_FIELDS as Record<string, any>;
-  const hasItems = (arr: any) => Array.isArray(arr) && arr.length > 0;
+  const keepExplicitArray = (arr: any, fallback: any) => (Array.isArray(arr) ? arr : fallback ?? []);
+  const previewAlbums = keepExplicitArray(previewGallery.albums, sampleCf.gallery?.albums);
+  const previewGalleryPhotos = Array.isArray(previewGallery.albums)
+    ? deriveFlattenedAlbumPhotos(previewAlbums)
+    : keepExplicitArray(previewGallery.photos, sampleCf.gallery?.photos);
 
   const previewCustomFields = {
     ...customFieldsJson,
     story: {
       ...(sampleCf.story || {}),
       ...previewStory,
-      milestones: hasItems(previewStory.milestones) ? previewStory.milestones : (sampleCf.story?.milestones ?? []),
+      milestones: keepExplicitArray(previewStory.milestones, sampleCf.story?.milestones),
     },
     family: {
       ...(sampleCf.family || {}),
       ...previewFamily,
-      family_members: hasItems(previewFamily.family_members)
-        ? previewFamily.family_members
-        : (sampleCf.family?.family_members ?? []),
+      with_best_compliments_from: keepExplicitArray(
+        previewFamily.with_best_compliments_from,
+        sampleCf.family?.with_best_compliments_from
+      ),
+      family_members: keepExplicitArray(previewFamily.family_members, sampleCf.family?.family_members),
     },
     gallery: {
       ...(sampleCf.gallery || {}),
       ...previewGallery,
-      albums: hasItems(previewGallery.albums) ? previewGallery.albums : (sampleCf.gallery?.albums ?? []),
-      photos: hasItems(previewGallery.photos) ? previewGallery.photos : (sampleCf.gallery?.photos ?? []),
+      albums: previewAlbums,
+      photos: previewGalleryPhotos,
     },
     video: {
       ...(sampleCf.video || {}),
       ...previewVideo,
-      videos: hasItems(previewVideo.videos) ? previewVideo.videos : (sampleCf.video?.videos ?? []),
+      videos: keepExplicitArray(previewVideo.videos, sampleCf.video?.videos),
     },
     guest_info: {
       ...(sampleCf.guest_info || {}),
       ...previewGuestInfo,
-      info_blocks: hasItems(previewGuestInfo.info_blocks)
-        ? previewGuestInfo.info_blocks
-        : (sampleCf.guest_info?.info_blocks ?? []),
+      info_blocks: keepExplicitArray(previewGuestInfo.info_blocks, sampleCf.guest_info?.info_blocks),
     },
     contact: {
       ...(sampleCf.contact || {}),
       ...previewContact,
-      contacts: hasItems(previewContact.contacts) ? previewContact.contacts : (sampleCf.contact?.contacts ?? []),
+      contacts: keepExplicitArray(previewContact.contacts, sampleCf.contact?.contacts),
     },
     settings: {
       ...previewSettings,
@@ -572,7 +642,22 @@ export default function InvitationEditorV2() {
   });
 
   // Render field or repeater
+  const updateImagePosition = (posKey: string, pos: string) => {
+    setCustomFieldsJson((prev) => ({
+      ...prev,
+      image_positions: {
+        ...(prev.image_positions || {}),
+        [posKey]: pos,
+      },
+    }));
+  };
+
   const renderField = (field: RegistryFieldSpec, isDisabled = false) => {
+    // Album-managed photos live inside each Album card under gallery.albums (removes duplicate uploads)
+    if (field.key === 'gallery.photos') {
+      return null;
+    }
+
     // Conditional UI: Show settings.password only when visibility === 'password'
     if (field.key === 'settings.password') {
       const visibilityMode = getFieldValue('settings.visibility');
@@ -601,6 +686,8 @@ export default function InvitationEditorV2() {
             quotas={quotas}
             fieldSpecs={repeaterSpecs}
             disabled={isDisabled}
+            imagePositions={customFieldsJson.image_positions || {}}
+            onImagePositionChange={updateImagePosition}
           />
         </div>
       );
@@ -702,14 +789,32 @@ export default function InvitationEditorV2() {
     }
 
     // Regular field
+    const fieldVal = getFieldValue(field.key) ?? field.defaultValue;
+    const positionsMap = customFieldsJson.image_positions || {};
+    const imagePos =
+      field.type === 'media_image'
+        ? (typeof fieldVal === 'string' && positionsMap[fieldVal]) || positionsMap[field.key]
+        : undefined;
+
     return (
       <div key={field.key}>
         <FieldControl
           field={field}
-          value={getFieldValue(field.key) ?? field.defaultValue}
+          value={fieldVal}
           onChange={(value) => setFieldValue(field.key, value)}
           invitationId={id || ''}
           disabled={isDisabled}
+          imagePosition={imagePos}
+          onImagePositionChange={
+            field.type === 'media_image'
+              ? (pos) => {
+                  updateImagePosition(field.key, pos);
+                  if (typeof fieldVal === 'string' && fieldVal) {
+                    updateImagePosition(fieldVal, pos);
+                  }
+                }
+              : undefined
+          }
         />
       </div>
     );

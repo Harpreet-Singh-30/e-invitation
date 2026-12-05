@@ -167,6 +167,7 @@ export default function TempleKanjeevaramTemplate({ data }: { data: TemplateData
                       src={s.heroPhotoSrc}
                       alt={coupleLine}
                       className="w-full h-full object-cover rounded-t-full"
+                      style={{ objectPosition: s.heroPhotoPosition }}
                       onError={(e) => {
                         (e.currentTarget as HTMLImageElement).src = '/images/royal-jaipur/hero-couple.jpg';
                       }}
@@ -401,7 +402,13 @@ export default function TempleKanjeevaramTemplate({ data }: { data: TemplateData
               <motion.section id="section-video" className="py-14 px-4 bg-[var(--tk-bg-alt)]" {...SANCTUARY_REVEAL}>
                 <div className="max-w-5xl mx-auto">
                   <h2 className="tk-serif text-4xl text-[var(--tk-primary)] text-center mb-8">{s.isNonEmpty(s.videoCfg.video_section_title) ? s.videoCfg.video_section_title : t('video.title')}</h2>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div
+                    className={
+                      s.rawVideos.length === 1
+                        ? 'max-w-xl mx-auto'
+                        : 'grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto'
+                    }
+                  >
                     {s.rawVideos.map((vid, idx) => (
                       <div key={vid.id || idx} className="bg-[var(--tk-surface)] rounded-xl overflow-hidden border border-[var(--tk-border)]">
                         <button

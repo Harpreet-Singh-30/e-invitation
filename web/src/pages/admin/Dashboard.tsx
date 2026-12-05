@@ -4,6 +4,7 @@ import { isAdminRole, formatMinorCurrency } from '@invitehub/shared';
 import { api } from '../../lib/api';
 import { useAuth } from '../../contexts/AuthContext';
 import TemplateImportModal from '../../components/admin/TemplateImportModal';
+import ConfirmModal from '../../components/ConfirmModal';
 
 const AdminFinancePanel = lazy(() => import('../../components/admin/AdminFinancePanel'));
 const AdminCampaignsPanel = lazy(() => import('../../components/admin/AdminCampaignsPanel'));
@@ -63,6 +64,12 @@ export default function AdminDashboard() {
   const [invitationStatusFilter, setInvitationStatusFilter] = useState('all');
 
   const [themeCategoryFilter, setThemeCategoryFilter] = useState('all');
+  const [confirmAction, setConfirmAction] = useState<{
+    title: string;
+    message: string;
+    confirmLabel: string;
+    onConfirm: () => void;
+  } | null>(null);
   const [themeSearch, setThemeSearch] = useState('');
 
   // Notification toast
@@ -145,7 +152,7 @@ export default function AdminDashboard() {
       setPricingDraft(null);
       fetchThemes();
     } catch (err: any) {
-      alert(err.response?.data?.message || 'Failed to save theme pricing');
+      showToast(err.response?.data?.message || 'Failed to save theme pricing');
     }
   };
 
@@ -191,7 +198,7 @@ export default function AdminDashboard() {
       showToast(`User ${targetUser.email} role updated to ${roleKey}`);
       fetchUsers();
     } catch (err: any) {
-      alert(err.response?.data?.message || 'Failed to update user role');
+      showToast(err.response?.data?.message || 'Failed to update user role');
     }
   };
 
@@ -201,7 +208,7 @@ export default function AdminDashboard() {
       showToast(`Account ${targetUser.email} status set to ${nextStatus}`);
       fetchUsers();
     } catch (err: any) {
-      alert(err.response?.data?.message || 'Failed to update account status');
+      showToast(err.response?.data?.message || 'Failed to update account status');
     }
   };
 
@@ -258,21 +265,25 @@ export default function AdminDashboard() {
       showToast(`Invitation status updated`);
       fetchInvitations();
     } catch (err: any) {
-      alert(err.response?.data?.message || 'Failed to update invitation status');
+      showToast(err.response?.data?.message || 'Failed to update invitation status');
     }
   };
 
-  const handleDeleteInvitation = async (invitationId: string, title: string) => {
-    if (!window.confirm(`Are you sure you want to permanently delete invitation "${title}"?`)) {
-      return;
-    }
-    try {
-      await api.delete(`/api/admin/invitations/${invitationId}`);
-      showToast(`Invitation deleted`);
-      fetchInvitations();
-    } catch (err: any) {
-      alert(err.response?.data?.message || 'Failed to delete invitation');
-    }
+  const handleDeleteInvitation = (invitationId: string, title: string) => {
+    setConfirmAction({
+      title: 'Delete Invitation',
+      message: `Are you sure you want to permanently delete invitation "${title}"?`,
+      confirmLabel: 'Delete',
+      onConfirm: async () => {
+        try {
+          await api.delete(`/api/admin/invitations/${invitationId}`);
+          showToast(`Invitation deleted`);
+          fetchInvitations();
+        } catch (err: any) {
+          showToast(err.response?.data?.message || 'Failed to delete invitation');
+        }
+      },
+    });
   };
 
   const handleToggleThemeActive = async (themeId: string, currentVal: boolean) => {
@@ -283,7 +294,7 @@ export default function AdminDashboard() {
       showToast(`Theme status updated`);
       fetchThemes();
     } catch (err: any) {
-      alert(err.response?.data?.message || 'Failed to update theme status');
+      showToast(err.response?.data?.message || 'Failed to update theme status');
     }
   };
 
@@ -303,16 +314,22 @@ export default function AdminDashboard() {
     }
   };
 
-  const handleDeleteTheme = async (themeId: string, themeName: string) => {
-    if (!confirm(`Are you sure you want to delete template "${themeName}"?`)) return;
-    try {
-      await api.delete(`/api/admin/themes/${themeId}`);
-      showToast(`Deleted template "${themeName}"`);
-      fetchThemes();
-    } catch (err: any) {
-      console.error('Delete failed:', err);
-      alert(err.response?.data?.message || 'Failed to delete template');
-    }
+  const handleDeleteTheme = (themeId: string, themeName: string) => {
+    setConfirmAction({
+      title: 'Delete Template',
+      message: `Are you sure you want to delete template "${themeName}"?`,
+      confirmLabel: 'Delete',
+      onConfirm: async () => {
+        try {
+          await api.delete(`/api/admin/themes/${themeId}`);
+          showToast(`Deleted template "${themeName}"`);
+          fetchThemes();
+        } catch (err: any) {
+          console.error('Delete failed:', err);
+          showToast(err.response?.data?.message || 'Failed to delete template');
+        }
+      },
+    });
   };
 
   const handleLogout = async () => {
@@ -1431,6 +1448,20 @@ export default function AdminDashboard() {
         onImportSuccess={(count) => {
           showToast(`Successfully imported ${count} template(s)!`);
           fetchThemes();
+        }}
+      />
+
+      <ConfirmModal
+        open={confirmAction !== null}
+        title={confirmAction?.title || 'Confirm Action'}
+        message={confirmAction?.message || ''}
+        confirmLabel={confirmAction?.confirmLabel || 'Confirm'}
+        variant="danger"
+        onCancel={() => setConfirmAction(null)}
+        onConfirm={() => {
+          const fn = confirmAction?.onConfirm;
+          setConfirmAction(null);
+          fn?.();
         }}
       />
     </div>

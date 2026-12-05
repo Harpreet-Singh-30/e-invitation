@@ -46,7 +46,7 @@ export default function AdminCmsPanel({ onNotify }: Props) {
       onNotify(`ContentType "${ct.name}" ${!ct.isActive ? 'activated' : 'disabled'}`);
       void loadCms();
     } catch (err: any) {
-      alert(err.response?.data?.message || 'Failed to update ContentType');
+      onNotify(err.response?.data?.message || 'Failed to update ContentType');
     }
   };
 
@@ -65,7 +65,7 @@ export default function AdminCmsPanel({ onNotify }: Props) {
       onNotify('Field definition added & schema bumped');
       void loadCms();
     } catch (err: any) {
-      alert(err.response?.data?.message || 'Failed to add field definition');
+      onNotify(err.response?.data?.message || 'Failed to add field definition');
     }
   };
 
@@ -75,7 +75,7 @@ export default function AdminCmsPanel({ onNotify }: Props) {
       onNotify(`Field "${field.key}" ${!field.isActive ? 'enabled' : 'deprecated'}`);
       void loadCms();
     } catch (err: any) {
-      alert(err.response?.data?.message || 'Failed to toggle field');
+      onNotify(err.response?.data?.message || 'Failed to toggle field');
     }
   };
 
@@ -91,7 +91,7 @@ export default function AdminCmsPanel({ onNotify }: Props) {
       onNotify('Taxonomy term added');
       void loadCms();
     } catch (err: any) {
-      alert(err.response?.data?.message || 'Failed to add taxonomy term');
+      onNotify(err.response?.data?.message || 'Failed to add taxonomy term');
     }
   };
 

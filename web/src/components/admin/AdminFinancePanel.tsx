@@ -91,7 +91,7 @@ export default function AdminFinancePanel({ onNotify }: Props) {
       setRefundDraft(null);
       setSubTab('refunds');
     } catch (err: any) {
-      alert(err.response?.data?.message || 'Failed to initiate refund');
+      onNotify(err.response?.data?.message || 'Failed to initiate refund');
     }
   };
 
@@ -105,7 +105,7 @@ export default function AdminFinancePanel({ onNotify }: Props) {
       onNotify(`Refund marked ${succeeded ? 'SUCCEEDED' : 'FAILED'}`);
       void fetchSubTab('refunds');
     } catch (err: any) {
-      alert(err.response?.data?.message || 'Failed to settle refund');
+      onNotify(err.response?.data?.message || 'Failed to settle refund');
     }
   };
 
@@ -123,7 +123,7 @@ export default function AdminFinancePanel({ onNotify }: Props) {
       setAdjustDraft(null);
       void fetchSubTab('entitlements');
     } catch (err: any) {
-      alert(err.response?.data?.message || 'Failed to apply entitlement adjustment');
+      onNotify(err.response?.data?.message || 'Failed to apply entitlement adjustment');
     }
   };
 

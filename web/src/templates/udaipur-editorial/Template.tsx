@@ -235,6 +235,7 @@ export default function UdaipurEditorialTemplate({ data }: { data: TemplateData 
                       src={s.heroPhotoSrc}
                       alt={coupleLine}
                       className="w-full h-full object-cover"
+                      style={{ objectPosition: s.heroPhotoPosition }}
                       onError={(e) => {
                         (e.currentTarget as HTMLImageElement).src = '/images/royal-jaipur/hero-couple.jpg';
                       }}
@@ -605,7 +606,13 @@ export default function UdaipurEditorialTemplate({ data }: { data: TemplateData 
                     <p className="ue-mono text-[10px] tracking-[0.26em] uppercase text-[var(--ue-accent)] mb-2">{t('video.eyebrow')}</p>
                     <h2 className="ue-serif text-4xl">{s.isNonEmpty(s.videoCfg.video_section_title) ? s.videoCfg.video_section_title : t('video.title')}</h2>
                   </div>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div
+                    className={
+                      s.rawVideos.length === 1
+                        ? 'max-w-xl mx-auto'
+                        : 'grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto'
+                    }
+                  >
                     {s.rawVideos.map((vid, idx) => (
                       <div key={vid.id || idx} className="border border-[var(--ue-border)] bg-[var(--ue-surface)]">
                         <button

@@ -68,7 +68,7 @@ export default function AdminCampaignsPanel({ onNotify }: Props) {
       onNotify('Promotional campaign created');
       void loadData();
     } catch (err: any) {
-      alert(err.response?.data?.message || 'Failed to create campaign');
+      onNotify(err.response?.data?.message || 'Failed to create campaign');
     }
   };
 
@@ -78,7 +78,7 @@ export default function AdminCampaignsPanel({ onNotify }: Props) {
       onNotify(`Campaign set to ${status}`);
       void loadData();
     } catch (err: any) {
-      alert(err.response?.data?.message || 'Failed to update campaign status');
+      onNotify(err.response?.data?.message || 'Failed to update campaign status');
     }
   };
 
@@ -101,7 +101,7 @@ export default function AdminCampaignsPanel({ onNotify }: Props) {
       onNotify('Coupon code created');
       void loadData();
     } catch (err: any) {
-      alert(err.response?.data?.message || 'Failed to create coupon');
+      onNotify(err.response?.data?.message || 'Failed to create coupon');
     }
   };
 
@@ -111,7 +111,7 @@ export default function AdminCampaignsPanel({ onNotify }: Props) {
       onNotify(`Coupon ${!isActive ? 'enabled' : 'disabled'}`);
       void loadData();
     } catch (err: any) {
-      alert(err.response?.data?.message || 'Failed to toggle coupon');
+      onNotify(err.response?.data?.message || 'Failed to toggle coupon');
     }
   };
 

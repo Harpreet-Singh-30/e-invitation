@@ -182,6 +182,7 @@ export default function MughalCharbaghTemplate({ data }: { data: TemplateData })
                       src={s.heroPhotoSrc}
                       alt={coupleLine}
                       className="w-full h-full object-cover rounded-t-full"
+                      style={{ objectPosition: s.heroPhotoPosition }}
                       onError={(e) => {
                         (e.currentTarget as HTMLImageElement).src = '/images/royal-jaipur/reception-ballroom.jpg';
                       }}
@@ -264,7 +265,7 @@ export default function MughalCharbaghTemplate({ data }: { data: TemplateData })
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 mb-6">
                       {s.familyMembers.map((m, i) => (
                         <div key={m.id || i} className="mc-card rounded-2xl p-5 text-center">
-                          {s.isNonEmpty(m.photo) && <img src={m.photo} alt={m.name} className="w-20 h-20 rounded-full object-cover mx-auto mb-3 border-2 border-[var(--mc-gold)]" />}
+                          {s.isNonEmpty(m.photo) && <img src={m.photo} alt={m.name} className="w-20 h-20 rounded-full object-cover mx-auto mb-3 border-2 border-[var(--mc-gold)]" style={{ objectPosition: s.getImagePosition(`family.family_members.${i}.photo`, m.photo, '50% 20%') }} />}
                           <div className="mc-serif text-xl text-[var(--mc-ink)]">{m.name}</div>
                           <div className="text-xs text-[var(--mc-muted)]">{m.relation}</div>
                         </div>
@@ -296,7 +297,7 @@ export default function MughalCharbaghTemplate({ data }: { data: TemplateData })
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                       {s.milestones.map((m, i) => (
                         <div key={m.id || i} className="mc-card rounded-2xl overflow-hidden">
-                          {s.isNonEmpty(m.photo) && <img src={m.photo} alt={m.label || 'Milestone'} className="w-full h-44 object-cover" />}
+                          {s.isNonEmpty(m.photo) && <img src={m.photo} alt={m.label || 'Milestone'} className="w-full h-44 object-cover" style={{ objectPosition: s.getImagePosition(`story.milestones.${i}.photo`, m.photo, '50% 25%') }} />}
                           <div className="p-5">
                             <p className="mc-cinzel text-[10px] uppercase text-[var(--mc-gold)]">{m.date}</p>
                             <h3 className="mc-serif text-2xl my-1">{m.label}</h3>
@@ -391,7 +392,13 @@ export default function MughalCharbaghTemplate({ data }: { data: TemplateData })
               <motion.section id="section-video" className="py-14 px-4 bg-[var(--mc-bg-alt)]" {...NOCTURNAL_REVEAL}>
                 <div className="max-w-5xl mx-auto">
                   <h2 className="mc-serif text-4xl text-center mb-8">{s.isNonEmpty(s.videoCfg.video_section_title) ? s.videoCfg.video_section_title : t('video.title')}</h2>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div
+                    className={
+                      s.rawVideos.length === 1
+                        ? 'max-w-xl mx-auto'
+                        : 'grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto'
+                    }
+                  >
                     {s.rawVideos.map((vid, idx) => (
                       <div key={vid.id || idx} className="mc-card rounded-2xl overflow-hidden">
                         <button

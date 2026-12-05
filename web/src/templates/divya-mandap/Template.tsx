@@ -35,6 +35,7 @@ export default function DivyaMandapTemplate({ data }: TemplateProps) {
   const [opened, setOpened] = useState(isThumbnail);
   const [isPlayingMusic, setIsPlayingMusic] = useState(false);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [rsvpPopupOpen, setRsvpPopupOpen] = useState(false);
   const playerRef = useRef<ReturnType<typeof createAmbientPlayer> | null>(null);
 
   const familyName = data.couple?.groom && data.couple.groom !== 'Groom Name'
@@ -375,11 +376,16 @@ export default function DivyaMandapTemplate({ data }: TemplateProps) {
           </p>
 
           <button
-            onClick={() => alert("Thank you! Please submit your RSVP via the host's invitation link.")}
+            onClick={() => setRsvpPopupOpen(true)}
             className="w-full sm:w-auto px-10 py-4 bg-gradient-to-r from-[#d97706] via-[#f59e0b] to-[#b45309] text-[#220909] font-bold rounded-full text-xs font-sans uppercase tracking-[0.2em] shadow-md hover:shadow-lg hover:scale-[1.02] active:scale-95 transition"
           >
             Confirm Attendance
           </button>
+          {rsvpPopupOpen && (
+            <p className="mt-4 text-xs text-amber-300 font-sans">
+              Thank you! Please submit your RSVP via the host&apos;s invitation link.
+            </p>
+          )}
         </div>
       </section>
 

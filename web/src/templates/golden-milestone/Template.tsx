@@ -35,6 +35,7 @@ export default function GoldenMilestoneTemplate({ data }: TemplateProps) {
   const [opened, setOpened] = useState(isThumbnail);
   const [isPlayingMusic, setIsPlayingMusic] = useState(false);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [rsvpPopupOpen, setRsvpPopupOpen] = useState(false);
   const playerRef = useRef<ReturnType<typeof createAmbientPlayer> | null>(null);
 
   // Extract honoree name from groom or title
@@ -415,11 +416,16 @@ export default function GoldenMilestoneTemplate({ data }: TemplateProps) {
           </p>
 
           <button
-            onClick={() => alert("Thank you! Please submit your RSVP via the host's invitation link.")}
+            onClick={() => setRsvpPopupOpen(true)}
             className="w-full sm:w-auto px-10 py-4 bg-gradient-to-r from-[#d4af37] via-[#f3e5ab] to-[#d4af37] text-[#0a0a0e] font-bold rounded-full text-xs uppercase tracking-[0.25em] shadow-[0_0_25px_rgba(212,175,55,0.4)] hover:shadow-[0_0_35px_rgba(212,175,55,0.7)] hover:scale-[1.02] active:scale-95 transition"
           >
             Confirm Attendance
           </button>
+          {rsvpPopupOpen && (
+            <p className="mt-4 text-xs text-amber-200 font-sans">
+              Thank you! Please submit your RSVP via the host&apos;s invitation link.
+            </p>
+          )}
         </div>
       </section>
 

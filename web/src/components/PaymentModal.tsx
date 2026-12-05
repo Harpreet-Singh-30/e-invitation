@@ -76,6 +76,7 @@ export default function PaymentModal({
   const [couponInput, setCouponInput] = useState('');
   const [activeCouponCode, setActiveCouponCode] = useState<string | null>(null);
   const [couponError, setCouponError] = useState('');
+  const [couponBusyAction, setCouponBusyAction] = useState<'apply' | 'remove' | null>(null);
 
   const [paymentMethod, setPaymentMethod] = useState<'card' | 'upi' | 'netbanking'>('card');
   const [isProcessing, setIsProcessing] = useState(false);
@@ -159,15 +160,26 @@ export default function PaymentModal({
 
   const handleApplyCoupon = async () => {
     const cleaned = couponInput.trim().toUpperCase();
-    if (!cleaned) return;
+    if (!cleaned || loadingQuote) return;
+    setCouponBusyAction('apply');
     setActiveCouponCode(cleaned);
-    await fetchAuthoritativeQuote(cleaned);
+    try {
+      await fetchAuthoritativeQuote(cleaned);
+    } finally {
+      setCouponBusyAction(null);
+    }
   };
 
   const handleClearCoupon = async () => {
+    if (loadingQuote) return;
+    setCouponBusyAction('remove');
     setCouponInput('');
     setActiveCouponCode(null);
-    await fetchAuthoritativeQuote(null);
+    try {
+      await fetchAuthoritativeQuote(null);
+    } finally {
+      setCouponBusyAction(null);
+    }
   };
 
   const handleFillDemoCard = () => {
@@ -542,19 +554,25 @@ export default function PaymentModal({
                       <button
                         type="button"
                         onClick={handleClearCoupon}
-                        disabled={loadingQuote}
-                        className="shrink-0 px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-semibold"
+                        disabled={loadingQuote || couponBusyAction !== null}
+                        className="shrink-0 px-3.5 py-2 bg-slate-800 hover:bg-slate-700 disabled:opacity-60 text-slate-200 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5"
                       >
-                        Remove
+                        {couponBusyAction === 'remove' && (
+                          <span className="w-3 h-3 border-2 border-slate-200 border-t-transparent rounded-full animate-spin" />
+                        )}
+                        <span>{couponBusyAction === 'remove' ? 'Removing...' : 'Remove'}</span>
                       </button>
                     ) : (
                       <button
                         type="button"
                         onClick={handleApplyCoupon}
-                        disabled={loadingQuote || !couponInput.trim()}
-                        className="shrink-0 px-3.5 py-2 bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-amber-300 rounded-xl text-xs font-semibold"
+                        disabled={loadingQuote || couponBusyAction !== null || !couponInput.trim()}
+                        className="shrink-0 px-3.5 py-2 bg-slate-800 hover:bg-slate-700 disabled:opacity-50 text-amber-300 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5"
                       >
-                        Apply
+                        {couponBusyAction === 'apply' && (
+                          <span className="w-3 h-3 border-2 border-amber-300 border-t-transparent rounded-full animate-spin" />
+                        )}
+                        <span>{couponBusyAction === 'apply' ? 'Applying...' : 'Apply'}</span>
                       </button>
                     )}
                   </div>

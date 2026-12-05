@@ -1,24 +1,84 @@
-import { lazy, Suspense } from 'react';
+import { Component, ErrorInfo, ReactNode, Suspense, lazy, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { AdminProtectedRoute } from './components/AdminProtectedRoute';
 
-const Home = lazy(() => import('./pages/Home'));
-const TemplateGallery = lazy(() => import('./pages/TemplateGallery'));
-const TemplatePreview = lazy(() => import('./pages/TemplatePreview'));
-const Login = lazy(() => import('./pages/Login'));
-const Signup = lazy(() => import('./pages/Signup'));
-const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
-const ResetPassword = lazy(() => import('./pages/ResetPassword'));
-const Dashboard = lazy(() => import('./pages/Dashboard'));
-const CreateInvitation = lazy(() => import('./pages/CreateInvitation'));
-const InvitationEditor = lazy(() => import('./pages/InvitationEditor'));
-const InvitationManagement = lazy(() => import('./pages/InvitationManagement'));
-const AdminLogin = lazy(() => import('./pages/admin/Login'));
-const AdminDashboard = lazy(() => import('./pages/admin/Dashboard'));
-const TemplateStudio = lazy(() => import('./pages/admin/TemplateStudio'));
-const PublicInvitationView = lazy(() => import('./pages/PublicInvitationView'));
+/** Retry lazy chunk import once by forcing a fresh HTML reload if a deployment invalidated old hashed bundles. */
+function lazyWithRetry<T extends React.ComponentType<any>>(
+  factory: () => Promise<{ default: T }>,
+  chunkKey: string
+) {
+  return lazy(async () => {
+    try {
+      const mod = await factory();
+      sessionStorage.removeItem(`chunk_retry_${chunkKey}`);
+      return mod;
+    } catch (err) {
+      const flag = `chunk_retry_${chunkKey}`;
+      if (!sessionStorage.getItem(flag)) {
+        sessionStorage.setItem(flag, '1');
+        window.location.reload();
+        return new Promise<{ default: T }>(() => {});
+      }
+      throw err;
+    }
+  });
+}
+
+const Home = lazyWithRetry(() => import('./pages/Home'), 'Home');
+const TemplateGallery = lazyWithRetry(() => import('./pages/TemplateGallery'), 'TemplateGallery');
+const TemplatePreview = lazyWithRetry(() => import('./pages/TemplatePreview'), 'TemplatePreview');
+const Login = lazyWithRetry(() => import('./pages/Login'), 'Login');
+const Signup = lazyWithRetry(() => import('./pages/Signup'), 'Signup');
+const ForgotPassword = lazyWithRetry(() => import('./pages/ForgotPassword'), 'ForgotPassword');
+const ResetPassword = lazyWithRetry(() => import('./pages/ResetPassword'), 'ResetPassword');
+const Dashboard = lazyWithRetry(() => import('./pages/Dashboard'), 'Dashboard');
+const CreateInvitation = lazyWithRetry(() => import('./pages/CreateInvitation'), 'CreateInvitation');
+const InvitationEditor = lazyWithRetry(() => import('./pages/InvitationEditor'), 'InvitationEditor');
+const InvitationManagement = lazyWithRetry(() => import('./pages/InvitationManagement'), 'InvitationManagement');
+const AdminLogin = lazyWithRetry(() => import('./pages/admin/Login'), 'AdminLogin');
+const AdminDashboard = lazyWithRetry(() => import('./pages/admin/Dashboard'), 'AdminDashboard');
+const TemplateStudio = lazyWithRetry(() => import('./pages/admin/TemplateStudio'), 'TemplateStudio');
+const PublicInvitationView = lazyWithRetry(() => import('./pages/PublicInvitationView'), 'PublicInvitationView');
+
+class RouteErrorBoundary extends Component<
+  { children: ReactNode },
+  { hasError: boolean }
+> {
+  constructor(props: { children: ReactNode }) {
+    super(props);
+    this.state = { hasError: false };
+  }
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    console.error('Route load error:', error, info);
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="min-h-screen flex items-center justify-center bg-slate-950 text-slate-200 p-4">
+          <div className="text-center space-y-4 max-w-sm">
+            <h2 className="text-lg font-bold text-white">Page Update Available</h2>
+            <p className="text-xs text-slate-400">
+              A newer version of InviteHub was just deployed. Reload to continue seamlessly.
+            </p>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="px-5 py-2.5 bg-amber-500 text-slate-950 font-semibold rounded-xl text-xs hover:bg-amber-400 transition"
+            >
+              Reload Page
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 function RouteLoader() {
   return (
@@ -38,11 +98,23 @@ declare global {
 }
 
 function App() {
+  useEffect(() => {
+    const onPreloadError = () => {
+      if (!sessionStorage.getItem('vite_preload_reloaded')) {
+        sessionStorage.setItem('vite_preload_reloaded', '1');
+        window.location.reload();
+      }
+    };
+    window.addEventListener('vite:preloadError', onPreloadError);
+    return () => window.removeEventListener('vite:preloadError', onPreloadError);
+  }, []);
+
   return (
     <AuthProvider>
       <BrowserRouter>
-        <Suspense fallback={<RouteLoader />}>
-          <Routes>
+        <RouteErrorBoundary>
+          <Suspense fallback={<RouteLoader />}>
+            <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/templates" element={<TemplateGallery />} />
           <Route path="/templates/:slug" element={<TemplatePreview />} />
@@ -120,9 +192,10 @@ function App() {
               </AdminProtectedRoute>
             }
           />
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </Suspense>
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </Suspense>
+        </RouteErrorBoundary>
       </BrowserRouter>
     </AuthProvider>
   );

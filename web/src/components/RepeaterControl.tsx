@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { RegistryFieldSpec, InvitationQuotas } from '@invitehub/shared';
 import FieldControl from './FieldControl';
+import AlbumPhotosField from './AlbumPhotosField';
+import ConfirmModal from './ConfirmModal';
 
 interface RepeaterControlProps {
   field: RegistryFieldSpec;
@@ -10,6 +12,8 @@ interface RepeaterControlProps {
   quotas: InvitationQuotas;
   fieldSpecs: RegistryFieldSpec[]; // Child field specs for this repeater
   disabled?: boolean;
+  imagePositions?: Record<string, string>;
+  onImagePositionChange?: (posKey: string, pos: string) => void;
 }
 
 export default function RepeaterControl({
@@ -20,6 +24,8 @@ export default function RepeaterControl({
   quotas,
   fieldSpecs,
   disabled = false,
+  imagePositions = {},
+  onImagePositionChange,
 }: RepeaterControlProps) {
   const { label, quotaKey, limits } = field;
   const items = Array.isArray(value) ? value : [];
@@ -30,12 +36,15 @@ export default function RepeaterControl({
   const [expandedIndex, setExpandedIndex] = useState<number | null>(
     items.length > 0 ? 0 : null
   );
+  const [confirmRemoveIdx, setConfirmRemoveIdx] = useState<number | null>(null);
+  const [limitNotice, setLimitNotice] = useState('');
 
   const handleAdd = () => {
     if (items.length >= maxItems) {
-      alert(`Maximum ${maxItems} items allowed`);
+      setLimitNotice(`Maximum ${maxItems} items allowed.`);
       return;
     }
+    setLimitNotice('');
 
     // Create empty item with default values from field specs
     const newItem: Record<string, any> = {};
@@ -43,6 +52,11 @@ export default function RepeaterControl({
       const fieldKey = spec.key.split('.').pop() || spec.key;
       newItem[fieldKey] = spec.defaultValue;
     });
+    if (field.key === 'gallery.albums') {
+      newItem.id =
+        typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}`;
+      newItem.photos = [];
+    }
 
     const newItems = [...items, newItem];
     onChange(newItems);
@@ -51,19 +65,24 @@ export default function RepeaterControl({
 
   const handleRemove = (index: number) => {
     if (items.length <= minItems) {
-      alert(`Minimum ${minItems} items required`);
+      setLimitNotice(`Minimum ${minItems} item${minItems === 1 ? '' : 's'} required.`);
       return;
     }
+    setLimitNotice('');
+    setConfirmRemoveIdx(index);
+  };
 
-    if (confirm('Remove this item?')) {
-      const newItems = items.filter((_, i) => i !== index);
-      onChange(newItems);
-      if (expandedIndex === index) {
-        setExpandedIndex(newItems.length > 0 ? 0 : null);
-      } else if (expandedIndex !== null && expandedIndex > index) {
-        setExpandedIndex(expandedIndex - 1);
-      }
+  const confirmRemoveItem = () => {
+    if (confirmRemoveIdx === null) return;
+    const index = confirmRemoveIdx;
+    const newItems = items.filter((_, i) => i !== index);
+    onChange(newItems);
+    if (expandedIndex === index) {
+      setExpandedIndex(newItems.length > 0 ? 0 : null);
+    } else if (expandedIndex !== null && expandedIndex > index) {
+      setExpandedIndex(expandedIndex - 1);
     }
+    setConfirmRemoveIdx(null);
   };
 
   const handleMoveUp = (index: number) => {
@@ -122,6 +141,15 @@ export default function RepeaterControl({
           <span>Add {label.replace(/s$/, '')}</span>
         </button>
       </div>
+
+      {limitNotice && (
+        <div className="mb-3 p-2.5 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-800 flex items-center justify-between gap-2">
+          <span>{limitNotice}</span>
+          <button type="button" onClick={() => setLimitNotice('')} className="text-amber-600 font-bold">
+            ✕
+          </button>
+        </div>
+      )}
 
       {items.length === 0 ? (
         <div className="p-6 border-2 border-dashed border-gray-300 rounded-lg text-center text-gray-500 text-sm">
@@ -224,6 +252,11 @@ export default function RepeaterControl({
                         }
                       }
 
+                      const posKey =
+                        typeof fieldValue === 'string' && fieldValue
+                          ? fieldValue
+                          : `${field.key}.${index}.${fieldKey}`;
+
                       return (
                         <FieldControl
                           key={spec.key}
@@ -232,9 +265,45 @@ export default function RepeaterControl({
                           onChange={(newValue) => handleItemChange(index, fieldKey, newValue)}
                           invitationId={invitationId}
                           disabled={disabled}
+                          imagePosition={
+                            (typeof fieldValue === 'string' && imagePositions[fieldValue]) ||
+                            imagePositions[posKey] ||
+                            imagePositions[`${field.key}.${index}.${fieldKey}`]
+                          }
+                          onImagePositionChange={
+                            onImagePositionChange && spec.type === 'media_image'
+                              ? (pos) => {
+                                  if (typeof fieldValue === 'string' && fieldValue) {
+                                    onImagePositionChange(fieldValue, pos);
+                                  }
+                                  onImagePositionChange(`${field.key}.${index}.${fieldKey}`, pos);
+                                }
+                              : undefined
+                          }
                         />
                       );
                     })}
+
+                    {field.key === 'gallery.albums' && (
+                      <div className="pt-2 border-t border-gray-200">
+                        <AlbumPhotosField
+                          photos={Array.isArray(item.photos) ? item.photos : []}
+                          onChange={(nextPhotos) => {
+                            const updated = [...items];
+                            updated[index] = {
+                              ...updated[index],
+                              photos: nextPhotos,
+                              cover_photo: nextPhotos[0]?.image || updated[index].cover_photo || '',
+                            };
+                            onChange(updated);
+                          }}
+                          invitationId={invitationId}
+                          albumCaption={item.caption || ''}
+                          maxTotalPhotos={quotas.maxPhotos}
+                          disabled={disabled}
+                        />
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
@@ -242,6 +311,20 @@ export default function RepeaterControl({
           })}
         </div>
       )}
+
+      <ConfirmModal
+        open={confirmRemoveIdx !== null}
+        title="Remove Item"
+        message={
+          confirmRemoveIdx !== null
+            ? `Remove "${getItemSummary(items[confirmRemoveIdx] || {}, confirmRemoveIdx)}" from ${label}?`
+            : 'Remove this item?'
+        }
+        confirmLabel="Remove"
+        variant="danger"
+        onCancel={() => setConfirmRemoveIdx(null)}
+        onConfirm={confirmRemoveItem}
+      />
     </div>
   );
 }

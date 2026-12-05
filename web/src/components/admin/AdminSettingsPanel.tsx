@@ -52,7 +52,7 @@ export default function AdminSettingsPanel({ onNotify }: Props) {
       onNotify(`Saved setting ${key}`);
       void loadSettings();
     } catch (err: any) {
-      alert(err.response?.data?.message || `Failed to save setting ${key}`);
+      onNotify(err.response?.data?.message || `Failed to save setting ${key}`);
     }
   };
 
