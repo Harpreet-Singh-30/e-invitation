@@ -1191,6 +1191,122 @@ export default function InvitationEditorV2() {
                 </p>
               </div>
             )}
+
+            {activeSection === 'settings' && (
+              <div className="mt-4 p-4 rounded-xl border border-gray-200 bg-gray-50 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <h4 className="text-xs font-semibold text-gray-800">
+                      Section Order &amp; Page Sequence
+                    </h4>
+                    <p className="text-[11px] text-gray-500">
+                      Arrange how sections appear down the invitation page.
+                    </p>
+                  </div>
+                  {Array.isArray(customFieldsJson.settings?.section_order) &&
+                    customFieldsJson.settings.section_order.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setFieldValue('settings.section_order', undefined)}
+                        className="text-[11px] font-medium text-rose-600 hover:text-rose-700 cursor-pointer"
+                      >
+                        Reset Default
+                      </button>
+                    )}
+                </div>
+
+                {(() => {
+                  const defaultOrder = [
+                    'welcome',
+                    'family',
+                    'story',
+                    'events',
+                    'gallery',
+                    'video',
+                    'rsvp',
+                    'guest_info',
+                    'contact',
+                    'guestbook',
+                  ];
+                  const savedOrder: string[] = Array.isArray(customFieldsJson.settings?.section_order)
+                    ? customFieldsJson.settings.section_order
+                    : [];
+                  const currentOrder: string[] = [];
+                  for (const k of savedOrder) {
+                    if (defaultOrder.includes(k) && !currentOrder.includes(k)) currentOrder.push(k);
+                  }
+                  for (const k of defaultOrder) {
+                    if (!currentOrder.includes(k)) currentOrder.push(k);
+                  }
+
+                  const moveItem = (idx: number, delta: -1 | 1) => {
+                    const targetIdx = idx + delta;
+                    if (targetIdx < 0 || targetIdx >= currentOrder.length) return;
+                    const next = [...currentOrder];
+                    const [picked] = next.splice(idx, 1);
+                    next.splice(targetIdx, 0, picked);
+                    setFieldValue('settings.section_order', next);
+                  };
+
+                  return (
+                    <div className="space-y-1.5">
+                      {currentOrder.map((secKey, idx) => {
+                        const meta = occasionSections.find((s) => s.key === secKey);
+                        return (
+                          <div
+                            key={secKey}
+                            className="flex items-center justify-between px-3 py-1.5 rounded-lg bg-white border border-gray-200 text-xs"
+                          >
+                            <span className="font-medium text-gray-700">
+                              {idx + 1}. {meta?.label || secKey}
+                            </span>
+                            <div className="flex items-center gap-1">
+                              <button
+                                type="button"
+                                disabled={idx === 0}
+                                onClick={() => moveItem(idx, -1)}
+                                className="px-2 py-0.5 rounded border border-gray-200 text-gray-600 hover:bg-gray-100 disabled:opacity-30 cursor-pointer"
+                                aria-label={`Move ${meta?.label || secKey} up`}
+                              >
+                                ↑
+                              </button>
+                              <button
+                                type="button"
+                                disabled={idx === currentOrder.length - 1}
+                                onClick={() => moveItem(idx, 1)}
+                                className="px-2 py-0.5 rounded border border-gray-200 text-gray-600 hover:bg-gray-100 disabled:opacity-30 cursor-pointer"
+                                aria-label={`Move ${meta?.label || secKey} down`}
+                              >
+                                ↓
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  );
+                })()}
+
+                {(occasionType || '').toLowerCase() === 'birthday' && (
+                  <div className="pt-2 border-t border-gray-200">
+                    <label className="block text-xs font-semibold text-gray-800 mb-1">
+                      Interactive Cake Candles (1–12)
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={12}
+                      value={Number(customFieldsJson.settings?.candle_count) || 5}
+                      onChange={(e) => {
+                        const n = Math.max(1, Math.min(12, Number(e.target.value) || 1));
+                        setFieldValue('settings.candle_count', n);
+                      }}
+                      className="w-28 px-3 py-1.5 border border-gray-300 rounded-lg text-sm bg-white"
+                    />
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         );
 

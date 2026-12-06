@@ -15,6 +15,10 @@
   --occ-border: rgba(243, 200, 100, 0.34);
   --occ-btn-bg: linear-gradient(135deg, #f3c864 0%, #d49637 100%);
   --occ-btn-ink: #180d24;
+  --occ-glass: rgba(255, 255, 255, 0.05);
+  --occ-hairline: rgba(255, 255, 255, 0.12);
+  --occ-badge-bg: rgba(0, 0, 0, 0.56);
+  --occ-badge-ink: #fdf9f3;
   --occ-font-display: 'Cinzel', 'Playfair Display', serif;
   --occ-font-serif: 'Cormorant Garamond', Georgia, serif;
   --occ-font-body: 'Plus Jakarta Sans', system-ui, sans-serif;
@@ -109,6 +113,40 @@
 .occ-gate-backdrop.is-gift-hinge.is-opening .occ-gate-wing.is-right {
   transform: rotateX(-78deg) translateY(18%);
   transform-origin: bottom center;
+}
+
+.occ-gate-backdrop.is-wax-envelope.is-opening .occ-gate-wing.is-left {
+  transform: rotateX(110deg) scaleY(0.9);
+  transform-origin: top center;
+}
+
+.occ-gate-backdrop.is-wax-envelope.is-opening .occ-gate-wing.is-right {
+  transform: rotateX(-110deg) scaleY(0.9);
+  transform-origin: bottom center;
+}
+
+.occ-gate-backdrop.is-comic-burst.is-opening .occ-gate-wing.is-left {
+  transform: translateX(-105%) skewY(-6deg);
+}
+
+.occ-gate-backdrop.is-comic-burst.is-opening .occ-gate-wing.is-right {
+  transform: translateX(105%) skewY(6deg);
+}
+
+.occ-gate-backdrop.is-shell-reveal.is-opening .occ-gate-wing.is-left {
+  transform: rotateY(-120deg) scale(1.04);
+}
+
+.occ-gate-backdrop.is-shell-reveal.is-opening .occ-gate-wing.is-right {
+  transform: rotateY(120deg) scale(1.04);
+}
+
+.occ-gate-backdrop.is-holo-pass.is-opening .occ-gate-wing.is-left {
+  transform: translateY(-105%) scale(0.98);
+}
+
+.occ-gate-backdrop.is-holo-pass.is-opening .occ-gate-wing.is-right {
+  transform: translateY(105%) scale(0.98);
 }
 
 .occ-gate-stage-card {

@@ -133,6 +133,18 @@ export function useMasterWeddingState(data: TemplateData, opts: UseMasterWedding
         : opts.defaultPreset || opts.allowedPresets[0]
       : rawPreset;
 
+  const celebrationAge: string = isNonEmpty(custom.settings?.celebration_age)
+    ? String(custom.settings.celebration_age).trim()
+    : '';
+  const candleCount: number = Math.max(
+    1,
+    Math.min(12, Math.round(Number(custom.settings?.candle_count) || 5))
+  );
+  const soundEffectsEnabled: boolean = custom.settings?.sound_effects !== false;
+  const sectionOrder: string[] = Array.isArray(custom.settings?.section_order)
+    ? custom.settings.section_order.filter((k: unknown) => typeof k === 'string' && k.trim().length > 0)
+    : [];
+
   const visibleFlags = (custom.visible_sections || {}) as Record<string, boolean>;
   const dbKeyBySection = useMemo(() => {
     const map: Record<string, string | null> = {};
@@ -540,18 +552,28 @@ export function useMasterWeddingState(data: TemplateData, opts: UseMasterWedding
   const footerNames = isNonEmpty(footerCfg.footer_names) ? footerCfg.footer_names : coupleLine;
   const showBranding = footerCfg.show_platform_branding !== false;
 
-  const navItems = [
-    hasWelcome ? { id: 'section-welcome', label: t('nav.welcome') } : null,
-    hasFamily ? { id: 'section-family', label: t('nav.family') } : null,
-    hasStory ? { id: 'section-story', label: t('nav.story') } : null,
-    hasEvents ? { id: 'section-events', label: t('nav.events') } : null,
-    hasGallery ? { id: 'section-gallery', label: t('nav.gallery') } : null,
-    hasVideo ? { id: 'section-video', label: t('nav.video') } : null,
-    hasRsvp ? { id: 'section-rsvp', label: t('nav.rsvp') } : null,
-    hasGuestInfo ? { id: 'section-guest_info', label: t('nav.guest_info') } : null,
-    hasContact ? { id: 'section-contact', label: t('nav.contact') } : null,
-    hasGuestbook ? { id: 'section-guestbook', label: t('nav.guestbook') } : null,
-  ].filter(Boolean) as Array<{ id: string; label: string }>;
+  const baseNavItems = [
+    hasWelcome ? { key: 'welcome', id: 'section-welcome', label: t('nav.welcome') } : null,
+    hasFamily ? { key: 'family', id: 'section-family', label: t('nav.family') } : null,
+    hasStory ? { key: 'story', id: 'section-story', label: t('nav.story') } : null,
+    hasEvents ? { key: 'events', id: 'section-events', label: t('nav.events') } : null,
+    hasGallery ? { key: 'gallery', id: 'section-gallery', label: t('nav.gallery') } : null,
+    hasVideo ? { key: 'video', id: 'section-video', label: t('nav.video') } : null,
+    hasRsvp ? { key: 'rsvp', id: 'section-rsvp', label: t('nav.rsvp') } : null,
+    hasGuestInfo ? { key: 'guest_info', id: 'section-guest_info', label: t('nav.guest_info') } : null,
+    hasContact ? { key: 'contact', id: 'section-contact', label: t('nav.contact') } : null,
+    hasGuestbook ? { key: 'guestbook', id: 'section-guestbook', label: t('nav.guestbook') } : null,
+  ].filter(Boolean) as Array<{ key: string; id: string; label: string }>;
+
+  const navItems = useMemo(() => {
+    if (!sectionOrder.length) return baseNavItems;
+    const rank = new Map(sectionOrder.map((k, idx) => [k, idx]));
+    return [...baseNavItems].sort((a, b) => {
+      const ra = rank.has(a.key) ? rank.get(a.key)! : 999;
+      const rb = rank.has(b.key) ? rank.get(b.key)! : 999;
+      return ra - rb;
+    });
+  }, [baseNavItems, sectionOrder]);
 
   // Keyboard modal navigation
   useEffect(() => {
@@ -707,6 +729,10 @@ export function useMasterWeddingState(data: TemplateData, opts: UseMasterWedding
     unicodeInitial,
     occasion,
     isPairOccasion,
+    celebrationAge,
+    candleCount,
+    soundEffectsEnabled,
+    sectionOrder,
   };
 }
 

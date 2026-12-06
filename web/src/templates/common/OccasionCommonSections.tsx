@@ -18,12 +18,30 @@ export const OCCASION_SECTION_REVEAL = {
   transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] as const },
 };
 
+export type OccasionLayoutVariant = 'default' | 'comic' | 'couture' | 'festival' | 'storybook';
+
+export const DEFAULT_OCCASION_SECTION_ORDER = [
+  'welcome',
+  'family',
+  'story',
+  'events',
+  'gallery',
+  'video',
+  'rsvp',
+  'guest_info',
+  'contact',
+  'guestbook',
+] as const;
+
 export interface OccasionBodyProps {
   s: CelebrationStateReturn;
   crestKind: OccasionCrestKind;
   heroFallbackPhoto: string;
   isThumbnail?: boolean;
   audioLabel?: string;
+  layoutVariant?: OccasionLayoutVariant;
+  defaultSectionOrder?: readonly string[];
+  interactiveSlot?: React.ReactNode;
   labels?: {
     welcomeHeading?: string;
     familyEyebrow?: string;
@@ -43,6 +61,7 @@ export interface OccasionBodyProps {
  * Shared 3D interactive section stack rendering Welcome, Family/Hosts, Story & Milestones,
  * Collector Event Posters, Filterable Gallery Albums, Centered Videos, Live DB RSVP,
  * Guest Info Accordion, Hospitality Contacts, Guestbook Wishes & Floating Music Suite.
+ * Supports host-configurable section ordering and theme-specific layout variants.
  */
 export function OccasionBodySections({
   s,
@@ -50,58 +69,88 @@ export function OccasionBodySections({
   heroFallbackPhoto,
   isThumbnail = false,
   audioLabel = 'Celebration Suite',
+  layoutVariant = 'default',
+  defaultSectionOrder,
+  interactiveSlot,
   labels = {},
 }: OccasionBodyProps) {
   const { t, isNonEmpty } = s;
   if (isThumbnail) return null;
 
+  const isComic = layoutVariant === 'comic';
+  const isCouture = layoutVariant === 'couture';
+  const cardSurfaceClass = isComic
+    ? 'border-[3px] border-black shadow-[6px_6px_0_#000] rounded-2xl'
+    : isCouture
+    ? 'border border-[var(--occ-border)] rounded-xl shadow-sm'
+    : 'border border-[var(--occ-border)] rounded-[2rem]';
+
+  const activeOrderSource =
+    s.sectionOrder && s.sectionOrder.length > 0
+      ? s.sectionOrder
+      : defaultSectionOrder && defaultSectionOrder.length > 0
+      ? [...defaultSectionOrder]
+      : [...DEFAULT_OCCASION_SECTION_ORDER];
+
+  const orderedSectionKeys: string[] = [];
+  for (const key of activeOrderSource) {
+    if (!orderedSectionKeys.includes(key)) orderedSectionKeys.push(key);
+  }
+  for (const key of DEFAULT_OCCASION_SECTION_ORDER) {
+    if (!orderedSectionKeys.includes(key)) orderedSectionKeys.push(key);
+  }
+
   const mealOptions: string[] = Array.isArray(s.rsvpCfg.meal_options)
     ? s.rsvpCfg.meal_options
     : ['Vegetarian', 'Non-Vegetarian', 'Vegan'];
 
-  return (
-    <>
-      {/* SECTION: WELCOME */}
-      {s.hasWelcome && (
-        <motion.section
-          {...OCCASION_SECTION_REVEAL}
-          id="section-welcome"
-          className="relative z-10 py-12 px-4 sm:px-8 max-w-3xl mx-auto"
-        >
-          <CelebrationTiltCard3D
-            intensity={5}
-            className="rounded-[2rem] border border-[var(--occ-border)] bg-[var(--occ-card)] p-7 sm:p-11 text-center"
-          >
-            <div className="flex justify-center mb-3 text-[var(--occ-accent)]">
-              <OccasionCrestSvg kind={crestKind} className="w-10 h-10" />
-            </div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.26em] text-[var(--occ-accent)] mb-2">
-              {labels.welcomeHeading || t('welcome.eyebrow')}
-            </p>
-            {isNonEmpty(s.welcomeCfg.welcome_title) && (
-              <h2 className="ih-stage-display text-2xl sm:text-3xl font-semibold text-[var(--occ-ink)] mb-5">
-                {s.welcomeCfg.welcome_title}
-              </h2>
-            )}
-            <div className="space-y-4 text-sm sm:text-base text-[var(--occ-muted)] leading-relaxed whitespace-pre-line">
-              {s.welcomeMsgFallback}
-            </div>
-            {isNonEmpty(s.welcomeCfg.closing_note) && (
-              <p className="ih-stage-serif italic text-lg text-[var(--occ-accent)] mt-6">
-                {s.welcomeCfg.closing_note}
-              </p>
-            )}
-          </CelebrationTiltCard3D>
-        </motion.section>
-      )}
-
-      {/* SECTION: FAMILY / HOSTS / CIRCLE */}
-      {s.hasFamily && (
-        <motion.section
-          {...OCCASION_SECTION_REVEAL}
-          id="section-family"
-          className="relative z-10 py-12 px-4 sm:px-8 max-w-5xl mx-auto"
-        >
+  const renderSection = (sectionKey: string): React.ReactNode => {
+    switch (sectionKey) {
+      case 'welcome':
+        return (
+          s.hasWelcome && (
+            <motion.section
+              key="welcome"
+              {...OCCASION_SECTION_REVEAL}
+              id="section-welcome"
+              className="relative z-10 py-12 px-4 sm:px-8 max-w-3xl mx-auto"
+            >
+              <CelebrationTiltCard3D
+                intensity={isCouture ? 2 : 5}
+                className={`${cardSurfaceClass} bg-[var(--occ-card)] p-7 sm:p-11 text-center`}
+              >
+                <div className="flex justify-center mb-3 text-[var(--occ-accent)]">
+                  <OccasionCrestSvg kind={crestKind} className="w-10 h-10" />
+                </div>
+                <p className="text-[11px] font-bold uppercase tracking-[0.26em] text-[var(--occ-accent)] mb-2">
+                  {labels.welcomeHeading || t('welcome.eyebrow')}
+                </p>
+                {isNonEmpty(s.welcomeCfg.welcome_title) && (
+                  <h2 className="ih-stage-display text-2xl sm:text-3xl font-semibold text-[var(--occ-ink)] mb-5">
+                    {s.welcomeCfg.welcome_title}
+                  </h2>
+                )}
+                <div className="space-y-4 text-sm sm:text-base text-[var(--occ-muted)] leading-relaxed whitespace-pre-line">
+                  {s.welcomeMsgFallback}
+                </div>
+                {isNonEmpty(s.welcomeCfg.closing_note) && (
+                  <p className="ih-stage-serif italic text-lg text-[var(--occ-accent)] mt-6">
+                    {s.welcomeCfg.closing_note}
+                  </p>
+                )}
+              </CelebrationTiltCard3D>
+            </motion.section>
+          )
+        );
+      case 'family':
+        return (
+          s.hasFamily && (
+            <motion.section
+              key="family"
+              {...OCCASION_SECTION_REVEAL}
+              id="section-family"
+              className="relative z-10 py-12 px-4 sm:px-8 max-w-5xl mx-auto"
+            >
           <div className="text-center mb-8">
             <p className="text-xs font-bold uppercase tracking-[0.25em] text-[var(--occ-accent)]">
               {s.familyCfg.hosted_by || labels.familyEyebrow || t('family.eyebrow')}
@@ -215,16 +264,18 @@ export function OccasionBodySections({
               </p>
             </div>
           )}
-        </motion.section>
-      )}
-
-      {/* SECTION: STORY & MILESTONES */}
-      {s.hasStory && (
-        <motion.section
-          {...OCCASION_SECTION_REVEAL}
-          id="section-story"
-          className="relative z-10 py-12 px-4 sm:px-8 max-w-5xl mx-auto"
-        >
+            </motion.section>
+          )
+        );
+      case 'story':
+        return (
+          s.hasStory && (
+            <motion.section
+              key="story"
+              {...OCCASION_SECTION_REVEAL}
+              id="section-story"
+              className="relative z-10 py-12 px-4 sm:px-8 max-w-5xl mx-auto"
+            >
           <div className="text-center mb-8">
             <p className="text-xs font-bold uppercase tracking-[0.25em] text-[var(--occ-accent)]">
               {labels.storyEyebrow || t('story.eyebrow')}
@@ -285,16 +336,18 @@ export function OccasionBodySections({
               ))}
             </div>
           )}
-        </motion.section>
-      )}
-
-      {/* SECTION: EVENTS */}
-      {s.hasEvents && (
-        <motion.section
-          {...OCCASION_SECTION_REVEAL}
-          id="section-events"
-          className="relative z-10 py-12 px-4 sm:px-8 max-w-5xl mx-auto"
-        >
+            </motion.section>
+          )
+        );
+      case 'events':
+        return (
+          s.hasEvents && (
+            <motion.section
+              key="events"
+              {...OCCASION_SECTION_REVEAL}
+              id="section-events"
+              className="relative z-10 py-12 px-4 sm:px-8 max-w-5xl mx-auto"
+            >
           <div className="text-center mb-10">
             <p className="text-xs font-bold uppercase tracking-[0.25em] text-[var(--occ-accent)]">
               {labels.eventsEyebrow || t('events.eyebrow')}
@@ -330,16 +383,18 @@ export function OccasionBodySections({
               />
             ))}
           </div>
-        </motion.section>
-      )}
-
-      {/* SECTION: GALLERY */}
-      {s.hasGallery && (
-        <motion.section
-          {...OCCASION_SECTION_REVEAL}
-          id="section-gallery"
-          className="relative z-10 py-12 px-4 sm:px-8 max-w-6xl mx-auto"
-        >
+            </motion.section>
+          )
+        );
+      case 'gallery':
+        return (
+          s.hasGallery && (
+            <motion.section
+              key="gallery"
+              {...OCCASION_SECTION_REVEAL}
+              id="section-gallery"
+              className="relative z-10 py-12 px-4 sm:px-8 max-w-6xl mx-auto"
+            >
           <div className="text-center mb-8">
             <p className="text-xs font-bold uppercase tracking-[0.25em] text-[var(--occ-accent)]">
               {t('gallery.eyebrow')}
@@ -418,16 +473,18 @@ export function OccasionBodySections({
               </CelebrationTiltCard3D>
             ))}
           </div>
-        </motion.section>
-      )}
-
-      {/* SECTION: VIDEOS */}
-      {s.hasVideo && (
-        <motion.section
-          {...OCCASION_SECTION_REVEAL}
-          id="section-video"
-          className="relative z-10 py-12 px-4 sm:px-8 max-w-5xl mx-auto"
-        >
+            </motion.section>
+          )
+        );
+      case 'video':
+        return (
+          s.hasVideo && (
+            <motion.section
+              key="video"
+              {...OCCASION_SECTION_REVEAL}
+              id="section-video"
+              className="relative z-10 py-12 px-4 sm:px-8 max-w-5xl mx-auto"
+            >
           <div className="text-center mb-8">
             <p className="text-xs font-bold uppercase tracking-[0.25em] text-[var(--occ-accent)]">
               {t('video.eyebrow')}
@@ -471,17 +528,19 @@ export function OccasionBodySections({
               </CelebrationTiltCard3D>
             ))}
           </div>
-        </motion.section>
-      )}
-
-      {/* SECTION: REAL INTERACTIVE RSVP */}
-      {s.hasRsvp && (
-        <motion.section
-          {...OCCASION_SECTION_REVEAL}
-          id="section-rsvp"
-          className="relative z-10 py-14 px-4 sm:px-8 max-w-2xl mx-auto"
-        >
-          <div className="rounded-[2rem] border border-[var(--occ-border)] bg-[var(--occ-card)] p-7 sm:p-10 shadow-2xl">
+            </motion.section>
+          )
+        );
+      case 'rsvp':
+        return (
+          s.hasRsvp && (
+            <motion.section
+              key="rsvp"
+              {...OCCASION_SECTION_REVEAL}
+              id="section-rsvp"
+              className="relative z-10 py-14 px-4 sm:px-8 max-w-2xl mx-auto"
+            >
+              <div className={`${cardSurfaceClass} bg-[var(--occ-card)] p-7 sm:p-10 shadow-2xl`}>
             <div className="text-center mb-6">
               <p className="text-xs font-bold uppercase tracking-[0.25em] text-[var(--occ-accent)]">
                 {labels.rsvpEyebrow || 'RSVP'}
@@ -538,7 +597,7 @@ export function OccasionBodySections({
                     {t('rsvp.unlockBtn')}
                   </button>
                 </div>
-                {s.rsvpError && <p className="text-xs text-rose-300">{s.rsvpError}</p>}
+                {s.rsvpError && <p className="text-xs text-rose-500 font-medium">{s.rsvpError}</p>}
               </form>
             ) : (
               <form onSubmit={s.handleRsvpSubmit} className="space-y-4">
@@ -640,7 +699,7 @@ export function OccasionBodySections({
                   className="w-full px-4 py-2.5 rounded-xl bg-[var(--occ-bg)] border border-[var(--occ-border)] text-sm text-[var(--occ-ink)]"
                 />
 
-                {s.rsvpError && <p className="text-xs text-rose-300">{s.rsvpError}</p>}
+                {s.rsvpError && <p className="text-xs text-rose-500 font-medium">{s.rsvpError}</p>}
 
                 <button
                   type="submit"
@@ -654,15 +713,17 @@ export function OccasionBodySections({
             )}
           </div>
         </motion.section>
-      )}
-
-      {/* SECTION: GUEST INFO */}
-      {s.hasGuestInfo && (
-        <motion.section
-          {...OCCASION_SECTION_REVEAL}
-          id="section-guest_info"
-          className="relative z-10 py-12 px-4 sm:px-8 max-w-4xl mx-auto"
-        >
+          )
+        );
+      case 'guest_info':
+        return (
+          s.hasGuestInfo && (
+            <motion.section
+              key="guest_info"
+              {...OCCASION_SECTION_REVEAL}
+              id="section-guest_info"
+              className="relative z-10 py-12 px-4 sm:px-8 max-w-4xl mx-auto"
+            >
           <div className="text-center mb-8">
             <p className="text-xs font-bold uppercase tracking-[0.25em] text-[var(--occ-accent)]">
               {t('guestInfo.eyebrow')}
@@ -697,16 +758,18 @@ export function OccasionBodySections({
               );
             })}
           </div>
-        </motion.section>
-      )}
-
-      {/* SECTION: HOSPITALITY CONTACTS */}
-      {s.hasContact && (
-        <motion.section
-          {...OCCASION_SECTION_REVEAL}
-          id="section-contact"
-          className="relative z-10 py-12 px-4 sm:px-8 max-w-4xl mx-auto"
-        >
+            </motion.section>
+          )
+        );
+      case 'contact':
+        return (
+          s.hasContact && (
+            <motion.section
+              key="contact"
+              {...OCCASION_SECTION_REVEAL}
+              id="section-contact"
+              className="relative z-10 py-12 px-4 sm:px-8 max-w-4xl mx-auto"
+            >
           <div className="text-center mb-8">
             <p className="text-xs font-bold uppercase tracking-[0.25em] text-[var(--occ-accent)]">
               {t('contact.eyebrow')}
@@ -753,16 +816,18 @@ export function OccasionBodySections({
               </div>
             ))}
           </div>
-        </motion.section>
-      )}
-
-      {/* SECTION: GUESTBOOK */}
-      {s.hasGuestbook && (
-        <motion.section
-          {...OCCASION_SECTION_REVEAL}
-          id="section-guestbook"
-          className="relative z-10 py-12 px-4 sm:px-8 max-w-5xl mx-auto"
-        >
+            </motion.section>
+          )
+        );
+      case 'guestbook':
+        return (
+          s.hasGuestbook && (
+            <motion.section
+              key="guestbook"
+              {...OCCASION_SECTION_REVEAL}
+              id="section-guestbook"
+              className="relative z-10 py-12 px-4 sm:px-8 max-w-5xl mx-auto"
+            >
           <div className="text-center mb-8">
             <p className="text-xs font-bold uppercase tracking-[0.25em] text-[var(--occ-accent)]">
               {t('guestbook.eyebrow')}
@@ -836,13 +901,28 @@ export function OccasionBodySections({
               </button>
             </form>
           )}
-        </motion.section>
+            </motion.section>
+          )
+        );
+      default:
+        return null;
+    }
+  };
+
+  return (
+    <>
+      {interactiveSlot && (
+        <div className="relative z-10 py-8 px-4 sm:px-8 max-w-5xl mx-auto space-y-6">
+          {interactiveSlot}
+        </div>
       )}
+
+      {orderedSectionKeys.map((secKey) => renderSection(secKey))}
 
       {/* FOOTER */}
       <footer
         id="section-footer"
-        className="relative z-10 py-12 px-4 text-center border-t border-[var(--occ-border)] bg-[var(--occ-bg)]/80"
+        className="relative z-10 py-12 px-4 text-center border-t border-[var(--occ-border)] bg-[var(--occ-surface)]/80"
       >
         <p className="ih-stage-display text-lg font-semibold text-[var(--occ-accent)] mb-1">
           {s.footerNames || s.coupleLine || s.p1}

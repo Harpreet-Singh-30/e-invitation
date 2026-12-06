@@ -1,8 +1,11 @@
-import { useState } from 'react';
 import { motion } from 'framer-motion';
 import type { TemplateData } from '../adapter';
 import { useCelebrationState } from '../common/useMasterWeddingState';
 import { OccasionBodySections } from '../common/OccasionCommonSections';
+import {
+  InteractiveBirthdayCake,
+  PoppableBalloonsStage,
+} from '../common/BirthdayInteractiveWidgets';
 import {
   AmbientCelebrationParticles,
   CelebrationTiltCard3D,
@@ -23,6 +26,10 @@ const BIRTHDAY_PRESET_VARS: Record<string, Record<string, string>> = {
     '--occ-border': 'rgba(245, 196, 81, 0.36)',
     '--occ-btn-bg': 'linear-gradient(135deg, #f5c451 0%, #d4962a 100%)',
     '--occ-btn-ink': '#170f21',
+    '--occ-glass': 'rgba(255, 255, 255, 0.05)',
+    '--occ-hairline': 'rgba(255, 255, 255, 0.12)',
+    '--occ-badge-bg': 'rgba(0, 0, 0, 0.56)',
+    '--occ-badge-ink': '#fffaf0',
   },
   'cyber-arcade': {
     '--occ-bg': '#090318',
@@ -137,8 +144,6 @@ const HERO_DEFAULT = '/images/occasions/birthday-hero.jpg';
  */
 export default function GoldenMilestoneTemplate({ data }: { data: TemplateData }) {
   const isThumbnail = Boolean((data as any)?._isThumbnail);
-  const [wishLit, setWishLit] = useState(true);
-  const [wishSentToast, setWishSentToast] = useState(false);
 
   const s = useCelebrationState(data, {
     defaultHeroPhoto: HERO_DEFAULT,
@@ -154,22 +159,11 @@ export default function GoldenMilestoneTemplate({ data }: { data: TemplateData }
 
   const { t, heroCfg, p1, p2, coupleLine } = s;
   const honoreeName = s.isNonEmpty(p1) ? p1 : 'Aryan Malhotra';
-  const milestoneBadge = s.isNonEmpty(p2) ? p2 : 'Turning 25';
+  const milestoneBadge = s.celebrationAge || (s.isNonEmpty(p2) ? p2 : 'Turning 25');
   const tagline =
     heroCfg.tagline ||
     data.couple?.tagline ||
     'Young, fearless dreams, loud laughs & unforgettable midnight toasts';
-
-  const handleToggleCandles = () => {
-    setWishLit((prev) => {
-      const next = !prev;
-      if (!next) {
-        setWishSentToast(true);
-        window.setTimeout(() => setWishSentToast(false), 4500);
-      }
-      return next;
-    });
-  };
 
   return (
     <div
@@ -187,13 +181,14 @@ export default function GoldenMilestoneTemplate({ data }: { data: TemplateData }
         </div>
       )}
 
-      {/* 3D Embossed Velvet Gift-Box Entrance Portal */}
+      {/* 3D Cinema Shutter & Embossed Gold Entrance Portal */}
       {!s.curtainOpen && !isThumbnail && (
         <OccasionGate3D
-          gateStyle="gift_box"
+          gateStyle="cinema_shutter"
           crestKind="cake_candle"
           isOpening={s.isOpeningDoor}
           onOpen={s.handleOpenInvitation}
+          soundEnabled={s.soundEffectsEnabled}
           eyebrow={heroCfg.blessing_line || 'CHEERS TO ANOTHER GOLDEN CHAPTER'}
           title={honoreeName}
           subtitle={tagline}
@@ -381,44 +376,29 @@ export default function GoldenMilestoneTemplate({ data }: { data: TemplateData }
             </div>
           )}
 
-          {/* Joyful Interactive Three-Candle Wish Stage */}
-          <CelebrationTiltCard3D
-            intensity={4}
-            className="max-w-lg mx-auto rounded-3xl border border-[var(--occ-border)] bg-[var(--occ-card)] p-6 text-center"
-          >
-            <div className="flex justify-center gap-6 mb-4">
-              {[0, 1, 2].map((candleIdx) => (
-                <div key={candleIdx} className="flex flex-col items-center">
-                  <div
-                    className={`w-4 h-6 rounded-full transition-all duration-500 ${
-                      wishLit
-                        ? 'bg-gradient-to-t from-orange-500 via-amber-300 to-yellow-100 shadow-[0_0_20px_rgba(251,191,36,0.9)] animate-pulse scale-100 opacity-100'
-                        : 'scale-50 opacity-20 bg-slate-500'
-                    }`}
-                  />
-                  <div className="w-3 h-10 rounded-b-md bg-gradient-to-b from-amber-100 to-amber-300 border border-[var(--occ-border)] mt-0.5" />
-                </div>
-              ))}
-            </div>
-            <p className="text-xs sm:text-sm text-[var(--occ-muted)] mb-3">
-              {wishLit
-                ? `Tap below to blow out the birthday candles for ${honoreeName}!`
-                : 'Your birthday wish is soaring to the stars ✨'}
-            </p>
-            <button
-              type="button"
-              onClick={handleToggleCandles}
-              className="px-5 py-2 rounded-full text-xs font-bold uppercase tracking-widest transition-transform hover:scale-105 cursor-pointer"
-              style={{ background: 'var(--occ-btn-bg)', color: 'var(--occ-btn-ink)' }}
-            >
-              {wishLit ? '🎂 Make a Wish & Blow Candles' : '🔥 Relight Birthday Candles'}
-            </button>
-            {wishSentToast && (
-              <p className="text-xs font-semibold text-[var(--occ-accent)] mt-2.5 animate-fade-in">
-                ✨ Happy Birthday {honoreeName}! Wishing you endless light &amp; joy!
-              </p>
-            )}
-          </CelebrationTiltCard3D>
+          {/* Interactive Multi-Candle Cake & Celebration Notes */}
+          <div className="space-y-6 text-left">
+            <InteractiveBirthdayCake
+              honoreeName={honoreeName}
+              ageLabel={milestoneBadge}
+              candleCount={s.candleCount}
+              variant="golden"
+              soundEnabled={s.soundEffectsEnabled}
+              isThumbnail={isThumbnail}
+            />
+            <PoppableBalloonsStage
+              heading="Rooftop Soirée Notes — Tap to Pop"
+              variant="balloons"
+              soundEnabled={s.soundEffectsEnabled}
+              isThumbnail={isThumbnail}
+              notes={[
+                { label: 'Dress Code', text: 'Obsidian black, silk shirts & a touch of champagne gold.' },
+                { label: 'Signature Pour', text: 'Yuzu smoked old fashioned & zero-proof elderflower spritz.' },
+                { label: 'Midnight Toast', text: 'Rooftop sparklers light up at 11:45 PM sharp.' },
+                { label: 'House Rule', text: 'Zero work shop-talk after sunset — only good music & stories.' },
+              ]}
+            />
+          </div>
         </motion.section>
       )}
 

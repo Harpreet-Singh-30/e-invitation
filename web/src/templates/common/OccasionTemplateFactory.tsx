@@ -2,7 +2,17 @@ import React, { useMemo } from 'react';
 import { motion } from 'framer-motion';
 import type { TemplateData } from '../adapter';
 import { useCelebrationState } from './useMasterWeddingState';
-import { OccasionBodySections } from './OccasionCommonSections';
+import {
+  OccasionBodySections,
+  type OccasionLayoutVariant,
+} from './OccasionCommonSections';
+import {
+  BirthdaySceneBackdrop,
+  InteractiveBeatPadStage,
+  InteractiveBirthdayCake,
+  PoppableBalloonsStage,
+  type BirthdayThemeVariant,
+} from './BirthdayInteractiveWidgets';
 import { GateTheme } from './ThemedGateScreen';
 import {
   AmbientCelebrationParticles,
@@ -27,6 +37,10 @@ export interface ThemedPresetPalette {
   border: string;
   btnBg: string;
   btnInk: string;
+  glass?: string;
+  hairline?: string;
+  badgeBg?: string;
+  badgeInk?: string;
 }
 
 const PRESET_CSS_PALETTES: Record<string, ThemedPresetPalette> = {
@@ -56,16 +70,20 @@ const PRESET_CSS_PALETTES: Record<string, ThemedPresetPalette> = {
     btnInk: '#ffffff',
   },
   'fairy-twilight': {
-    bg: '#190c29',
-    surface: '#271342',
-    card: 'rgba(40, 20, 68, 0.86)',
-    ink: '#fdf4ff',
-    muted: '#e9d5ff',
-    accent: '#f472b6',
-    accent2: '#c084fc',
-    border: 'rgba(244, 114, 182, 0.38)',
-    btnBg: 'linear-gradient(135deg, #f472b6 0%, #c084fc 100%)',
-    btnInk: '#1b0d2a',
+    bg: '#fdf4ff',
+    surface: '#f5e8ff',
+    card: 'rgba(255, 255, 255, 0.92)',
+    ink: '#3b0764',
+    muted: '#6b21a8',
+    accent: '#db2777',
+    accent2: '#9333ea',
+    border: 'rgba(219, 39, 119, 0.30)',
+    btnBg: 'linear-gradient(135deg, #db2777 0%, #9333ea 100%)',
+    btnInk: '#ffffff',
+    glass: 'rgba(59, 7, 100, 0.05)',
+    hairline: 'rgba(59, 7, 100, 0.14)',
+    badgeBg: 'rgba(255, 255, 255, 0.92)',
+    badgeInk: '#3b0764',
   },
   'safari-sunburst': {
     bg: '#1c2416',
@@ -80,16 +98,108 @@ const PRESET_CSS_PALETTES: Record<string, ThemedPresetPalette> = {
     btnInk: '#1c2416',
   },
   'pastel-carousel': {
-    bg: '#13293d',
-    surface: '#1d3e53',
-    card: 'rgba(29, 62, 83, 0.88)',
-    ink: '#fffbf5',
-    muted: '#bae6fd',
-    accent: '#7dd3fc',
-    accent2: '#fdba74',
-    border: 'rgba(125, 211, 252, 0.38)',
-    btnBg: 'linear-gradient(135deg, #7dd3fc 0%, #fdba74 100%)',
-    btnInk: '#13293d',
+    bg: '#eff8ff',
+    surface: '#e0f2fe',
+    card: 'rgba(255, 255, 255, 0.94)',
+    ink: '#0c4a6e',
+    muted: '#0369a1',
+    accent: '#ea580c',
+    accent2: '#0284c7',
+    border: 'rgba(14, 116, 144, 0.24)',
+    btnBg: 'linear-gradient(135deg, #f97316 0%, #0284c7 100%)',
+    btnInk: '#ffffff',
+    glass: 'rgba(12, 74, 110, 0.05)',
+    hairline: 'rgba(12, 74, 110, 0.14)',
+    badgeBg: 'rgba(255, 255, 255, 0.94)',
+    badgeInk: '#0c4a6e',
+  },
+  'midnight-lullaby': {
+    bg: '#0b142c',
+    surface: '#142347',
+    card: 'rgba(20, 35, 71, 0.90)',
+    ink: '#fdfaf2',
+    muted: '#bfdbfe',
+    accent: '#f8d47c',
+    accent2: '#93c5fd',
+    border: 'rgba(248, 212, 124, 0.38)',
+    btnBg: 'linear-gradient(135deg, #f8d47c 0%, #93c5fd 100%)',
+    btnInk: '#0b142c',
+  },
+  'ivory-buttercream': {
+    bg: '#fffbf7',
+    surface: '#fdf2ec',
+    card: 'rgba(255, 255, 255, 0.94)',
+    ink: '#3c2330',
+    muted: '#7a5468',
+    accent: '#d95884',
+    accent2: '#6b9b76',
+    border: 'rgba(217, 88, 132, 0.25)',
+    btnBg: 'linear-gradient(135deg, #d95884 0%, #be3e6c 100%)',
+    btnInk: '#ffffff',
+    glass: 'rgba(60, 35, 48, 0.05)',
+    hairline: 'rgba(60, 35, 48, 0.14)',
+    badgeBg: 'rgba(255, 255, 255, 0.94)',
+    badgeInk: '#3c2330',
+  },
+  'comic-pop': {
+    bg: '#fffcf0',
+    surface: '#fef3c7',
+    card: '#ffffff',
+    ink: '#0f172a',
+    muted: '#334155',
+    accent: '#dc2626',
+    accent2: '#2563eb',
+    border: '#0f172a',
+    btnBg: 'linear-gradient(135deg, #dc2626 0%, #b91c1c 100%)',
+    btnInk: '#ffffff',
+    glass: 'rgba(15, 23, 42, 0.06)',
+    hairline: 'rgba(15, 23, 42, 0.20)',
+    badgeBg: '#facc15',
+    badgeInk: '#0f172a',
+  },
+  'turquoise-pearl': {
+    bg: '#eefcfb',
+    surface: '#daf7f4',
+    card: 'rgba(255, 255, 255, 0.92)',
+    ink: '#083344',
+    muted: '#155e75',
+    accent: '#0d9488',
+    accent2: '#f43f5e',
+    border: 'rgba(13, 148, 136, 0.28)',
+    btnBg: 'linear-gradient(135deg, #0d9488 0%, #0284c7 100%)',
+    btnInk: '#ffffff',
+    glass: 'rgba(8, 51, 68, 0.05)',
+    hairline: 'rgba(8, 51, 68, 0.14)',
+    badgeBg: 'rgba(255, 255, 255, 0.94)',
+    badgeInk: '#083344',
+  },
+  'holographic-pass': {
+    bg: '#0b0a12',
+    surface: '#161325',
+    card: 'rgba(22, 19, 37, 0.92)',
+    ink: '#f8fafc',
+    muted: '#cbd5e1',
+    accent: '#f472b6',
+    accent2: '#38bdf8',
+    border: 'rgba(244, 114, 182, 0.40)',
+    btnBg: 'linear-gradient(135deg, #f472b6 0%, #8b5cf6 52%, #38bdf8 100%)',
+    btnInk: '#0b0a12',
+  },
+  'alabaster-rose': {
+    bg: '#fbf6ee',
+    surface: '#f3eadc',
+    card: 'rgba(255, 253, 249, 0.95)',
+    ink: '#2b1d17',
+    muted: '#6c5347',
+    accent: '#9d4e5a',
+    accent2: '#5f856b',
+    border: 'rgba(157, 78, 90, 0.28)',
+    btnBg: 'linear-gradient(135deg, #9d4e5a 0%, #7c3541 100%)',
+    btnInk: '#fffaf5',
+    glass: 'rgba(43, 29, 23, 0.05)',
+    hairline: 'rgba(43, 29, 23, 0.15)',
+    badgeBg: 'rgba(251, 246, 238, 0.94)',
+    badgeInk: '#2b1d17',
   },
   'cosmic-galaxy': {
     bg: '#070e24',
@@ -472,6 +582,13 @@ const PRESET_CSS_PALETTES: Record<string, ThemedPresetPalette> = {
   },
 };
 
+export type BirthdayHeroLayout =
+  | 'split'
+  | 'magazine'
+  | 'comic_grid'
+  | 'festival_pass'
+  | 'storybook_card';
+
 export interface ThemedTemplateConfig {
   slug: string;
   category: string;
@@ -481,6 +598,12 @@ export interface ThemedTemplateConfig {
   crestKind?: OccasionCrestKind;
   particleMood?: OccasionParticleMood;
   musicalScale?: 'royal' | 'celebration' | 'lullaby' | 'devotional' | 'groovy' | 'jazz' | 'orchestral';
+  birthdayVariant?: BirthdayThemeVariant;
+  heroLayout?: BirthdayHeroLayout;
+  layoutVariant?: OccasionLayoutVariant;
+  defaultSectionOrder?: readonly string[];
+  balloonVariant?: 'balloons' | 'planets' | 'pearls' | 'vinyl' | 'sparkles';
+  balloonNotes?: Array<{ label: string; text: string }>;
   badgeText: string;
   badgeEmoji?: string;
   colors: {
@@ -613,6 +736,10 @@ export function createThemedTemplate(config: ThemedTemplateConfig) {
         '--occ-border': paletteOverride?.border || `${config.colors.cardBorder}66`,
         '--occ-btn-bg': paletteOverride?.btnBg || config.colors.buttonGradient,
         '--occ-btn-ink': paletteOverride?.btnInk || config.colors.buttonText,
+        '--occ-glass': paletteOverride?.glass || 'rgba(255, 255, 255, 0.05)',
+        '--occ-hairline': paletteOverride?.hairline || 'rgba(255, 255, 255, 0.12)',
+        '--occ-badge-bg': paletteOverride?.badgeBg || 'rgba(0, 0, 0, 0.56)',
+        '--occ-badge-ink': paletteOverride?.badgeInk || paletteOverride?.ink || config.colors.primaryText,
         '--occ-font-display': config.fonts.heading,
         '--occ-font-body': config.fonts.body,
       };
@@ -647,6 +774,10 @@ export function createThemedTemplate(config: ThemedTemplateConfig) {
           />
         )}
 
+        {!isThumbnail && config.birthdayVariant && (
+          <BirthdaySceneBackdrop variant={config.birthdayVariant} />
+        )}
+
         {s.previewMode && !isThumbnail && data.previewWatermark !== '' && (
           <div className="relative z-40 py-1.5 text-center text-[11px] font-bold uppercase tracking-[0.25em] bg-amber-500/90 text-slate-950">
             {data.previewWatermark || t('preview.watermark')}
@@ -660,6 +791,7 @@ export function createThemedTemplate(config: ThemedTemplateConfig) {
             crestKind={config.crestKind || inferred.crestKind}
             isOpening={s.isOpeningDoor}
             onOpen={s.handleOpenInvitation}
+            soundEnabled={s.soundEffectsEnabled}
             eyebrow={heroCfg.blessing_line || config.seal.eyebrow}
             title={
               isPairOccasion && displaySecondary
@@ -722,8 +854,28 @@ export function createThemedTemplate(config: ThemedTemplateConfig) {
         >
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
             <div className="lg:col-span-7 text-center lg:text-left">
-              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-[var(--occ-border)] bg-[var(--occ-card)] text-[11px] font-bold uppercase tracking-[0.24em] text-[var(--occ-accent)] mb-5">
-                {config.badgeEmoji && <span>{config.badgeEmoji}</span>}
+              <div
+                className={`inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.24em] mb-5 ${
+                  config.heroLayout === 'comic_grid'
+                    ? 'px-4 py-1.5 rounded-md border-2 border-black bg-[#facc15] text-black shadow-[3px_3px_0_#000]'
+                    : config.heroLayout === 'magazine'
+                    ? 'pb-2 border-b border-[var(--occ-border)] text-[var(--occ-accent)] tracking-[0.3em]'
+                    : config.heroLayout === 'festival_pass'
+                    ? 'px-4 py-1.5 rounded-lg border border-[var(--occ-accent)] bg-[var(--occ-surface)] font-mono text-[var(--occ-accent)]'
+                    : 'px-4 py-1.5 rounded-full border border-[var(--occ-border)] bg-[var(--occ-card)] text-[var(--occ-accent)]'
+                }`}
+              >
+                {config.badgeEmoji && (
+                  <span
+                    className={
+                      config.heroLayout === 'comic_grid'
+                        ? 'px-1.5 py-0.5 rounded bg-white border border-black leading-none'
+                        : undefined
+                    }
+                  >
+                    {config.badgeEmoji}
+                  </span>
+                )}
                 <span>{heroCfg.blessing_line || config.badgeText}</span>
               </div>
 
@@ -733,7 +885,15 @@ export function createThemedTemplate(config: ThemedTemplateConfig) {
                 </p>
               )}
 
-              <h1 className="ih-stage-display text-4xl sm:text-5xl lg:text-6xl font-bold leading-[1.1] tracking-tight text-[var(--occ-ink)] mb-4">
+              <h1
+                className={`ih-stage-display text-4xl sm:text-5xl lg:text-6xl leading-[1.08] tracking-tight text-[var(--occ-ink)] mb-4 ${
+                  config.heroLayout === 'comic_grid'
+                    ? 'font-black uppercase'
+                    : config.heroLayout === 'magazine'
+                    ? 'font-normal italic sm:text-6xl lg:text-7xl'
+                    : 'font-bold'
+                }`}
+              >
                 {isPairOccasion && displaySecondary ? (
                   <>
                     {displayPrimaryName}{' '}
@@ -798,7 +958,11 @@ export function createThemedTemplate(config: ThemedTemplateConfig) {
                   {s.hasEvents && (
                     <a
                       href="#section-events"
-                      className="px-6 py-3 rounded-full text-xs font-bold uppercase tracking-[0.2em] shadow-lg transition-transform hover:scale-105"
+                      className={`px-6 py-3 text-xs font-bold uppercase tracking-[0.2em] transition-transform hover:scale-105 ${
+                        config.heroLayout === 'comic_grid'
+                          ? 'rounded-xl border-2 border-black shadow-[4px_4px_0_#000]'
+                          : 'rounded-full shadow-lg'
+                      }`}
                       style={{
                         background: 'var(--occ-btn-bg)',
                         color: 'var(--occ-btn-ink)',
@@ -810,7 +974,11 @@ export function createThemedTemplate(config: ThemedTemplateConfig) {
                   {s.hasRsvp && (
                     <a
                       href="#section-rsvp"
-                      className="px-6 py-3 rounded-full text-xs font-bold uppercase tracking-[0.2em] border border-[var(--occ-border)] bg-[var(--occ-card)] text-[var(--occ-accent)] hover:bg-white/5 transition"
+                      className={`px-6 py-3 text-xs font-bold uppercase tracking-[0.2em] bg-[var(--occ-card)] text-[var(--occ-accent)] hover:bg-[var(--occ-glass)] transition ${
+                        config.heroLayout === 'comic_grid'
+                          ? 'rounded-xl border-2 border-black shadow-[4px_4px_0_#000]'
+                          : 'rounded-full border border-[var(--occ-border)]'
+                      }`}
                     >
                       {t('hero.rsvpCta')}
                     </a>
@@ -820,18 +988,48 @@ export function createThemedTemplate(config: ThemedTemplateConfig) {
             </div>
 
             <div className="lg:col-span-5 flex justify-center">
-              <CelebrationTiltCard3D className="w-full max-w-md rounded-[2rem] p-3 border border-[var(--occ-border)] bg-[var(--occ-card)]">
-                <div className="relative rounded-[1.5rem] overflow-hidden aspect-[4/4.6]">
+              <CelebrationTiltCard3D
+                className={`w-full max-w-md p-3 bg-[var(--occ-card)] ${
+                  config.heroLayout === 'comic_grid'
+                    ? 'rounded-2xl border-[3px] border-black shadow-[8px_8px_0_#000]'
+                    : config.heroLayout === 'magazine'
+                    ? 'rounded-xl border border-[var(--occ-border)] shadow-sm'
+                    : config.heroLayout === 'festival_pass'
+                    ? 'rounded-3xl border-2 border-[var(--occ-accent)] shadow-2xl'
+                    : 'rounded-[2rem] border border-[var(--occ-border)]'
+                }`}
+              >
+                {config.heroLayout === 'festival_pass' && (
+                  <div className="flex items-center justify-between px-3 py-1.5 mb-2 rounded-xl border border-[var(--occ-hairline)] bg-[var(--occ-surface)] text-[10px] font-mono uppercase tracking-[0.22em] text-[var(--occ-accent)]">
+                    <span>ALL-ACCESS PASS</span>
+                    <span>NO. {s.celebrationAge || displaySecondary || 'VIP'}</span>
+                  </div>
+                )}
+                <div
+                  className={`relative overflow-hidden ${
+                    config.heroLayout === 'storybook_card'
+                      ? 'rounded-t-[9rem] rounded-b-[1.5rem] aspect-[4/4.6]'
+                      : config.heroLayout === 'magazine'
+                      ? 'rounded-lg aspect-[4/4.8]'
+                      : 'rounded-[1.5rem] aspect-[4/4.6]'
+                  }`}
+                >
                   <img
                     src={s.heroPhotoSrc}
                     alt={displayPrimaryName}
                     className="w-full h-full object-cover"
                     style={{ objectPosition: s.heroPhotoPosition }}
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
                   <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between occ-depth-badge">
-                    <span className="px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-widest bg-black/55 text-[var(--occ-accent)] border border-[var(--occ-border)] backdrop-blur-md">
-                      {config.themeName}
+                    <span
+                      className="px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-widest border border-[var(--occ-border)] backdrop-blur-md"
+                      style={{
+                        background: 'var(--occ-badge-bg)',
+                        color: config.heroLayout === 'comic_grid' ? '#0f172a' : 'var(--occ-accent)',
+                      }}
+                    >
+                      {s.celebrationAge || config.themeName}
                     </span>
                     <span className="text-[var(--occ-accent)]">
                       <OccasionCrestSvg
@@ -888,6 +1086,36 @@ export function createThemedTemplate(config: ThemedTemplateConfig) {
           heroFallbackPhoto={heroDefault}
           isThumbnail={isThumbnail}
           audioLabel={config.audioLabel}
+          layoutVariant={config.layoutVariant || 'default'}
+          defaultSectionOrder={config.defaultSectionOrder}
+          interactiveSlot={
+            occKey === 'birthday' && !isThumbnail ? (
+              <>
+                <InteractiveBirthdayCake
+                  honoreeName={displayPrimaryName}
+                  ageLabel={s.celebrationAge || displaySecondary}
+                  candleCount={s.candleCount}
+                  variant={config.birthdayVariant || 'golden'}
+                  soundEnabled={s.soundEffectsEnabled}
+                  isThumbnail={isThumbnail}
+                />
+                {(config.birthdayVariant === 'arcade' || config.birthdayVariant === 'festival') && (
+                  <InteractiveBeatPadStage
+                    soundEnabled={s.soundEffectsEnabled}
+                    isThumbnail={isThumbnail}
+                  />
+                )}
+                {config.balloonNotes && config.balloonNotes.length > 0 && (
+                  <PoppableBalloonsStage
+                    notes={config.balloonNotes}
+                    variant={config.balloonVariant || 'balloons'}
+                    soundEnabled={s.soundEffectsEnabled}
+                    isThumbnail={isThumbnail}
+                  />
+                )}
+              </>
+            ) : undefined
+          }
           labels={{
             welcomeHeading: config.messageHeading,
             closingQuote: config.closingQuote,

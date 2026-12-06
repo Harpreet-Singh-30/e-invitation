@@ -171,6 +171,8 @@ export const FIELD_REGISTRY: readonly RegistryFieldSpec[] = [
   { key: 'settings.share_image', section: 'settings', label: 'Link Share Preview Image (OG)', type: 'media_image', required: false, defaultValue: '', uiGroup: 'settings', orderIndex: 11, mediaConstraints: { acceptedMimes: ALLOWED_IMAGE_MIME_TYPES, maxBytes: DEFAULT_MAX_UPLOAD_BYTES }, visibilityOnPublicApi: 'public' },
   { key: 'settings.share_description', section: 'settings', label: 'Link Share Description', type: 'long_text', required: false, defaultValue: '', uiGroup: 'settings', orderIndex: 12, limits: { maxLength: 240 }, visibilityOnPublicApi: 'public' },
   { key: 'settings.allow_search_indexing', section: 'settings', label: 'Allow Search Engine Indexing', type: 'boolean', required: false, defaultValue: false, uiGroup: 'settings', orderIndex: 13, visibilityOnPublicApi: 'owner_only' },
+  { key: 'settings.sound_effects', section: 'settings', label: 'Interactive Celebration Sound Effects', type: 'boolean', required: false, defaultValue: true, uiGroup: 'settings', orderIndex: 14, helpText: 'Play gentle themed chimes & pops when guests tap candles, balloons, or surprises.', visibilityOnPublicApi: 'public' },
+  { key: 'settings.celebration_age', section: 'settings', label: 'Age / Milestone Badge Number (Optional)', type: 'short_text', required: false, defaultValue: '', uiGroup: 'hero', orderIndex: 32, limits: { maxLength: 24 }, visibilityOnPublicApi: 'public' },
 
   { key: 'hero.blessing_line', section: 'hero', label: 'Auspicious Opening / Blessing', type: 'short_text', required: false, defaultValue: '', uiGroup: 'hero', orderIndex: 20, limits: { maxLength: 100 }, visibilityOnPublicApi: 'public' },
   { key: 'hero.intro_line', section: 'hero', label: 'Intro Line', type: 'short_text', required: false, defaultValue: '', uiGroup: 'hero', orderIndex: 21, limits: { maxLength: 100 }, visibilityOnPublicApi: 'public' },
@@ -305,6 +307,10 @@ export function buildInvitationContentSchema(quotas: InvitationQuotas = DEFAULT_
       music_autoplay: z.boolean().default(false),
       share_image: z.string().trim().max(1000).optional().nullable(),
       share_description: z.string().trim().max(240).optional().nullable(),
+      sound_effects: z.boolean().optional(),
+      celebration_age: z.string().trim().max(24).optional().nullable(),
+      candle_count: z.number().int().min(1).max(12).optional().nullable(),
+      section_order: z.array(z.string().trim().max(32)).max(16).optional(),
     }).optional(),
     hero: z.object({
       blessing_line: z.string().trim().max(100).optional().nullable(),

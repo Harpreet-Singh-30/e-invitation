@@ -150,3 +150,137 @@ export function createAmbientPlayer() {
   return new AmbientPlayer();
 }
 
+export type CelebrationSfxKind =
+  | 'candle_blow'
+  | 'balloon_pop'
+  | 'magic_sparkle'
+  | 'arcade_blip'
+  | 'comic_pow'
+  | 'champagne_pop'
+  | 'confetti'
+  | 'chime'
+  | 'vinyl_drop';
+
+let sharedSfxCtx: AudioContext | null = null;
+
+function getSfxContext(): AudioContext | null {
+  if (typeof window === 'undefined') return null;
+  const AudioCtx =
+    window.AudioContext ||
+    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!AudioCtx) return null;
+  if (!sharedSfxCtx || sharedSfxCtx.state === 'closed') {
+    sharedSfxCtx = new AudioCtx();
+  }
+  if (sharedSfxCtx.state === 'suspended') {
+    sharedSfxCtx.resume().catch(() => {});
+  }
+  return sharedSfxCtx;
+}
+
+/**
+ * Lightweight zero-asset Web Audio celebration sound effects.
+ * Respects muted preference and fails gracefully without throwing in headless browsers.
+ */
+export function playCelebrationSfx(kind: CelebrationSfxKind, enabled = true): void {
+  if (!enabled) return;
+  try {
+    if (
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches &&
+      kind === 'comic_pow'
+    ) {
+      // Gentle tone even if reduced motion
+      kind = 'chime';
+    }
+    const ctx = getSfxContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    const tone = (freq: number, endFreq: number, dur: number, type: OscillatorType = 'sine', vol = 0.08, delay = 0) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now + delay);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(30, endFreq), now + delay + dur);
+      g.gain.setValueAtTime(0.0001, now + delay);
+      g.gain.linearRampToValueAtTime(vol, now + delay + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + delay + dur);
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(now + delay);
+      osc.stop(now + delay + dur + 0.03);
+    };
+
+    const noiseBurst = (dur: number, vol = 0.06, delay = 0, bandFreq = 1200) => {
+      const len = Math.max(1, Math.floor(ctx.sampleRate * dur));
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i += 1) {
+        data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+      }
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(bandFreq, now + delay);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(vol, now + delay);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + delay + dur);
+      src.connect(filter);
+      filter.connect(g);
+      g.connect(ctx.destination);
+      src.start(now + delay);
+    };
+
+    switch (kind) {
+      case 'candle_blow':
+        noiseBurst(0.32, 0.075, 0, 750);
+        tone(587.33, 880, 0.28, 'sine', 0.06, 0.14);
+        tone(880, 1174.66, 0.36, 'triangle', 0.05, 0.24);
+        break;
+      case 'balloon_pop':
+        tone(420, 90, 0.11, 'triangle', 0.12, 0);
+        noiseBurst(0.09, 0.08, 0.01, 1800);
+        break;
+      case 'magic_sparkle':
+        [659.25, 783.99, 987.77, 1318.51, 1567.98].forEach((f, idx) =>
+          tone(f, f * 1.04, 0.24, 'sine', 0.045, idx * 0.055)
+        );
+        break;
+      case 'arcade_blip':
+        tone(440, 880, 0.08, 'square', 0.045, 0);
+        tone(880, 1320, 0.1, 'square', 0.045, 0.07);
+        break;
+      case 'comic_pow':
+        tone(220, 65, 0.18, 'sawtooth', 0.07, 0);
+        tone(523.25, 1046.5, 0.14, 'triangle', 0.06, 0.05);
+        noiseBurst(0.12, 0.06, 0, 1400);
+        break;
+      case 'champagne_pop':
+        tone(190, 620, 0.1, 'sine', 0.09, 0);
+        noiseBurst(0.22, 0.065, 0.07, 2600);
+        tone(783.99, 1046.5, 0.32, 'sine', 0.04, 0.16);
+        break;
+      case 'confetti':
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) =>
+          tone(f, f * 1.02, 0.2, 'triangle', 0.055, idx * 0.04)
+        );
+        noiseBurst(0.18, 0.045, 0.06, 3200);
+        break;
+      case 'vinyl_drop':
+        tone(110, 55, 0.16, 'sine', 0.1, 0);
+        tone(329.63, 440, 0.22, 'triangle', 0.05, 0.08);
+        break;
+      case 'chime':
+      default:
+        tone(659.25, 987.77, 0.25, 'sine', 0.05, 0);
+        tone(987.77, 1318.51, 0.3, 'sine', 0.04, 0.08);
+        break;
+    }
+  } catch {
+    // Web Audio unavailable in sandboxed environment
+  }
+}
+
+

@@ -1657,6 +1657,42 @@ const TEMPLATE_INFO: Record<string, any> = {
     category: 'birthday',
     themeId: 'b1700008-1111-4222-8333-000000000008'
   },
+  'little-astronaut-boy': {
+    name: 'Starbound Astronaut Teddy (Baby Boy 0–2 Yrs)',
+    description: 'Cozy midnight moon & planetarium 1st birthday suite for baby boys (0–2 yrs) with knitted teddy copilots & interactive cake',
+    category: 'birthday',
+    themeId: 'b1700009-1111-4222-8333-000000000009'
+  },
+  'fairy-petal-baby-girl': {
+    name: 'Ivory Butterfly Conservatory (Baby Girl 0–2 Yrs)',
+    description: 'Sunlit ivory glasshouse & floating silk butterflies 1st birthday tea for baby girls (0–2 yrs)',
+    category: 'birthday',
+    themeId: 'b170000a-1111-4222-8333-00000000000a'
+  },
+  'comic-superhero-hq': {
+    name: 'Superhero Comic Issue #7 (Boys 3–12 Yrs)',
+    description: 'High-energy pop-art comic panel birthday suite for boys (3–12 yrs) with halftone action frames & lightning cake',
+    category: 'birthday',
+    themeId: 'b170000b-1111-4222-8333-00000000000b'
+  },
+  'mermaid-lagoon-girls': {
+    name: 'Iridescent Mermaid Lagoon (Girls 3–12 Yrs)',
+    description: 'Sunlit turquoise coral palace birthday suite for girls (3–12 yrs) with pearl clamshell gate & ocean magic',
+    category: 'birthday',
+    themeId: 'b170000c-1111-4222-8333-00000000000c'
+  },
+  'velvet-festival-pass': {
+    name: 'VIP Backstage Festival Pass (Teens 13–19 Yrs)',
+    description: 'Holographic backstage festival credential & vinyl listening lounge pass for teens (13–19 yrs)',
+    category: 'birthday',
+    themeId: 'b170000d-1111-4222-8333-00000000000d'
+  },
+  'couture-botanical-women': {
+    name: 'Parisian Botanical Couture (Women 20+ Yrs)',
+    description: 'Luminous alabaster garden orangerie birthday salon for women (20+ yrs) with pressed-flower cake & wax-seal reveal',
+    category: 'birthday',
+    themeId: 'b170000e-1111-4222-8333-00000000000e'
+  },
   'golden-jubilee-50th': {
     name: '50th Golden Jubilee',
     description: 'Half a century of devotion with 24K polished gold, royal emerald, and grand gala banquet',

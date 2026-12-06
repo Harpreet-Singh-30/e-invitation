@@ -9,6 +9,7 @@ import {
   safeHref,
 } from './invitationRuntime';
 import { OCCASION_HERO_IMAGES } from '@invitehub/shared';
+import { playCelebrationSfx } from './audio';
 import './occasionStage.css';
 
 export type OccasionCrestKind =
@@ -17,6 +18,12 @@ export type OccasionCrestKind =
   | 'storybook_butterfly'
   | 'safari_sun'
   | 'distillery_oak'
+  | 'comic_bolt'
+  | 'mermaid_shell'
+  | 'vinyl_disc'
+  | 'fairy_butterfly'
+  | 'botanical_camellia'
+  | 'astronaut_planet'
   | 'jubilee_rings'
   | 'ruby_gem'
   | 'sunset_arch'
@@ -50,7 +57,14 @@ export type OccasionGateStyle =
   | 'neon_shutter'
   | 'mandap_sanctum'
   | 'heirloom_folio'
-  | 'crystal_monolith';
+  | 'crystal_monolith'
+  | 'wax_envelope'
+  | 'comic_burst'
+  | 'shell_reveal'
+  | 'holo_pass'
+  | 'space_hatch'
+  | 'carousel_curtain'
+  | 'cinema_shutter';
 
 export type OccasionParticleMood =
   | 'confetti_spark'
@@ -103,6 +117,46 @@ export function OccasionCrestSvg({
           <path d="M12 43 Q22 47 32 43 Q42 47 52 43" stroke="currentColor" strokeWidth="1.6" />
         </svg>
       );
+    case 'comic_bolt':
+      return (
+        <svg viewBox="0 0 64 64" fill="none" className={className} aria-hidden="true">
+          <polygon points="36,8 14,36 30,36 26,56 50,26 34,26" fill="currentColor" fillOpacity="0.25" stroke="currentColor" strokeWidth="2.4" strokeLinejoin="round" />
+        </svg>
+      );
+    case 'mermaid_shell':
+      return (
+        <svg viewBox="0 0 64 64" fill="none" className={className} aria-hidden="true">
+          <path d="M12 42 C10 24 22 14 32 14 C42 14 54 24 52 42 L42 50 H22 Z" fill="currentColor" fillOpacity="0.2" stroke="currentColor" strokeWidth="2.2" />
+          <path d="M32 14 V50 M22 18 L27 50 M42 18 L37 50" stroke="currentColor" strokeWidth="1.4" strokeOpacity="0.65" />
+          <circle cx="32" cy="40" r="4.5" fill="currentColor" />
+        </svg>
+      );
+    case 'vinyl_disc':
+      return (
+        <svg viewBox="0 0 64 64" fill="none" className={className} aria-hidden="true">
+          <circle cx="32" cy="32" r="20" stroke="currentColor" strokeWidth="2.2" fill="currentColor" fillOpacity="0.16" />
+          <circle cx="32" cy="32" r="12" stroke="currentColor" strokeWidth="1.2" strokeOpacity="0.55" />
+          <circle cx="32" cy="32" r="5" fill="currentColor" />
+        </svg>
+      );
+    case 'astronaut_planet':
+      return (
+        <svg viewBox="0 0 64 64" fill="none" className={className} aria-hidden="true">
+          <circle cx="32" cy="32" r="13" fill="currentColor" fillOpacity="0.22" stroke="currentColor" strokeWidth="2.2" />
+          <ellipse cx="32" cy="32" rx="25" ry="7" transform="rotate(-22 32 32)" stroke="currentColor" strokeWidth="2" />
+          <circle cx="48" cy="18" r="2.5" fill="currentColor" />
+        </svg>
+      );
+    case 'botanical_camellia':
+      return (
+        <svg viewBox="0 0 64 64" fill="none" className={className} aria-hidden="true">
+          <circle cx="32" cy="32" r="7" fill="currentColor" fillOpacity="0.35" stroke="currentColor" strokeWidth="1.8" />
+          {[0, 60, 120, 180, 240, 300].map((deg) => (
+            <ellipse key={deg} cx="32" cy="18" rx="6" ry="10" transform={`rotate(${deg} 32 32)`} stroke="currentColor" strokeWidth="1.6" fill="currentColor" fillOpacity="0.12" />
+          ))}
+        </svg>
+      );
+    case 'fairy_butterfly':
     case 'storybook_butterfly':
       return (
         <svg viewBox="0 0 64 64" fill="none" className={className} aria-hidden="true">
@@ -293,6 +347,7 @@ export function OccasionGate3D({
   metaLine,
   ctaLabel,
   badgeEmoji,
+  soundEnabled = true,
 }: {
   gateStyle: OccasionGateStyle;
   crestKind: OccasionCrestKind;
@@ -304,15 +359,48 @@ export function OccasionGate3D({
   metaLine?: string;
   ctaLabel: string;
   badgeEmoji?: string;
+  soundEnabled?: boolean;
 }) {
-  const isGiftHinge = gateStyle === 'gift_box';
+  const gateClassMap: Record<OccasionGateStyle, string> = {
+    gift_box: 'is-gift-hinge',
+    carousel_curtain: 'is-gift-hinge',
+    wax_envelope: 'is-wax-envelope',
+    comic_burst: 'is-comic-burst',
+    shell_reveal: 'is-shell-reveal',
+    holo_pass: 'is-holo-pass',
+    arcade_cabinet: '',
+    velvet_locket: '',
+    storybook_popup: 'is-wax-envelope',
+    sanctuary_doors: '',
+    neon_shutter: 'is-holo-pass',
+    mandap_sanctum: '',
+    heirloom_folio: '',
+    crystal_monolith: '',
+    space_hatch: 'is-shell-reveal',
+    cinema_shutter: 'is-holo-pass',
+  };
+
+  const handleOpenClick = () => {
+    const sfxKind =
+      gateStyle === 'arcade_cabinet'
+        ? 'arcade_blip'
+        : gateStyle === 'comic_burst'
+        ? 'comic_pow'
+        : gateStyle === 'holo_pass'
+        ? 'vinyl_drop'
+        : gateStyle === 'wax_envelope' || gateStyle === 'storybook_popup' || gateStyle === 'shell_reveal'
+        ? 'magic_sparkle'
+        : 'confetti';
+    playCelebrationSfx(sfxKind, soundEnabled);
+    onOpen();
+  };
 
   return (
     <section
       role="dialog"
       aria-modal="true"
       aria-label={title}
-      className={`occ-gate-backdrop ${isGiftHinge ? 'is-gift-hinge' : ''} ${isOpening ? 'is-opening' : ''}`}
+      className={`occ-gate-backdrop ${gateClassMap[gateStyle] || ''} ${isOpening ? 'is-opening' : ''}`}
     >
       <div className="occ-gate-sticky-viewport">
         <div className="occ-gate-wing is-left" aria-hidden="true" />
@@ -383,7 +471,7 @@ export function OccasionGate3D({
 
         <button
           type="button"
-          onClick={onOpen}
+          onClick={handleOpenClick}
           className="w-full py-3.5 px-6 rounded-full font-bold text-xs sm:text-sm uppercase tracking-[0.2em] shadow-xl transition-transform hover:scale-[1.03] active:scale-[0.98] flex items-center justify-center gap-2.5 cursor-pointer"
           style={{
             background: 'var(--occ-btn-bg)',
@@ -437,7 +525,10 @@ export function CelebrationEventPoster3D({
             className="w-full h-full object-cover"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
-          <div className="absolute top-3.5 left-3.5 occ-depth-badge px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest border border-[var(--occ-border)] bg-black/55 text-[var(--occ-accent)] backdrop-blur-md">
+          <div
+            className="top-3.5 left-3.5 occ-depth-badge px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest border border-[var(--occ-border)] backdrop-blur-md absolute"
+            style={{ background: 'var(--occ-badge-bg)', color: 'var(--occ-accent)' }}
+          >
             #{index + 1} • {dateBadge || formatFriendlyDate(ev.eventDate || ev.date)}
           </div>
           {ev.subtitle && (
@@ -497,11 +588,11 @@ export function CelebrationEventPoster3D({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 pt-2 border-t border-white/10">
+          <div className="flex flex-wrap items-center gap-2.5 pt-2 border-t border-[var(--occ-hairline)]">
             <button
               type="button"
               onClick={() => onDownloadIcs(ev)}
-              className="px-4 py-2 rounded-full text-xs font-semibold uppercase tracking-wider border border-[var(--occ-border)] text-[var(--occ-accent)] hover:bg-white/5 transition cursor-pointer"
+              className="px-4 py-2 rounded-full text-xs font-semibold uppercase tracking-wider border border-[var(--occ-border)] text-[var(--occ-accent)] hover:bg-[var(--occ-glass)] transition cursor-pointer"
             >
               📅 {labels.addCalendar}
             </button>
