@@ -42,7 +42,7 @@ export default function FloatingMusicButton({
   }, [playing, musicTitle]);
 
   return (
-    <div className="fixed bottom-4 left-4 z-50 flex flex-col items-start gap-2 max-w-[calc(100vw-2rem)]">
+    <div className="ih-floating-music fixed bottom-4 left-4 z-50 flex flex-col items-start gap-2 max-w-[calc(100vw-2rem)]">
       {popupText && (
         <div
           role="status"

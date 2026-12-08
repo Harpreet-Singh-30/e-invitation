@@ -22,6 +22,10 @@ import {
   getOccasionThemePresets,
   getOccasionSectionConfig,
   applyOccasionFieldOverrides,
+  buildWhatsAppChatUrl,
+  DEFAULT_SUPPORT_WHATSAPP_NUMBER,
+  normalizeWhatsAppDigits,
+  validateWhatsAppNumberInput,
 } from '../dist/cjs/index.js';
 
 test('@invitehub/shared currency & GST integer arithmetic', () => {
@@ -265,4 +269,24 @@ test('@invitehub/shared all non-wedding category & theme sample datasets validat
     const dateField = fields.find((f: any) => f.key === 'hero.wedding_date');
     assert.notEqual(dateField?.label, 'Primary Wedding Date', `${cat} should customize wedding date label`);
   }
+});
+
+test('WhatsApp helpers normalize default 10-digit & international numbers cleanly', () => {
+  assert.equal(normalizeWhatsAppDigits(undefined), `91${DEFAULT_SUPPORT_WHATSAPP_NUMBER}`);
+  assert.equal(normalizeWhatsAppDigits('6284716328'), '916284716328');
+  assert.equal(normalizeWhatsAppDigits('+91 62847-16328'), '916284716328');
+  assert.equal(normalizeWhatsAppDigits('14155551234'), '14155551234');
+
+  assert.equal(validateWhatsAppNumberInput('6284716328').ok, true);
+  assert.equal(validateWhatsAppNumberInput('12345').ok, false);
+  assert.equal(validateWhatsAppNumberInput(6284716328).ok, false);
+
+  const url = buildWhatsAppChatUrl({
+    number: '6284716328',
+    templateName: 'Royal Jaipur',
+    categoryLabel: 'Wedding',
+    priceText: '₹499',
+  });
+  assert.ok(url.startsWith('https://wa.me/916284716328?text='));
+  assert.ok(decodeURIComponent(url).includes('Royal Jaipur'));
 });

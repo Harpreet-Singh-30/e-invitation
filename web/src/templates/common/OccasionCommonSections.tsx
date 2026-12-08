@@ -75,7 +75,7 @@ export function OccasionBodySections({
   labels = {},
 }: OccasionBodyProps) {
   const { t, isNonEmpty } = s;
-  if (isThumbnail) return null;
+  if (isThumbnail && !s.isScrollableThumbnail) return null;
 
   const isComic = layoutVariant === 'comic';
   const isCouture = layoutVariant === 'couture';
@@ -937,23 +937,27 @@ export function OccasionBodySections({
         )}
       </footer>
 
-      <FloatingMusicButton
-        playing={s.musicPlaying}
-        onClick={() => s.toggleMusic()}
-        label={s.musicPlaying ? t('audio.playing') : audioLabel}
-        musicTitle={s.musicTitle}
-        buttonClassName="border-[var(--occ-border)] bg-[var(--occ-surface)] text-[var(--occ-accent)]"
-      />
-      <SharedLightboxModal
-        photo={s.lightboxIdx !== null ? s.filteredPhotos[s.lightboxIdx] : null}
-        onClose={() => s.setLightboxIdx(null)}
-      />
-      <SharedVideoModal
-        video={s.activeVideo}
-        previewMode={s.previewMode}
-        fallbackThumb={s.heroPhotoSrc}
-        onClose={() => s.setActiveVideo(null)}
-      />
+      {!isThumbnail && (
+        <>
+          <FloatingMusicButton
+            playing={s.musicPlaying}
+            onClick={() => s.toggleMusic()}
+            label={s.musicPlaying ? t('audio.playing') : audioLabel}
+            musicTitle={s.musicTitle}
+            buttonClassName="border-[var(--occ-border)] bg-[var(--occ-surface)] text-[var(--occ-accent)]"
+          />
+          <SharedLightboxModal
+            photo={s.lightboxIdx !== null ? s.filteredPhotos[s.lightboxIdx] : null}
+            onClose={() => s.setLightboxIdx(null)}
+          />
+          <SharedVideoModal
+            video={s.activeVideo}
+            previewMode={s.previewMode}
+            fallbackThumb={s.heroPhotoSrc}
+            onClose={() => s.setActiveVideo(null)}
+          />
+        </>
+      )}
     </>
   );
 }

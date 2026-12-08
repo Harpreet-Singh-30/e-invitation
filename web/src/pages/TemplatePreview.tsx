@@ -11,6 +11,7 @@ import {
 } from '@invitehub/shared';
 import { useAuth } from '../contexts/AuthContext';
 import MobilePhoneMockup from '../components/MobilePhoneMockup';
+import FloatingWhatsAppButton from '../components/FloatingWhatsAppButton';
 import api from '../lib/api';
 
 export const DEMO_DATA: Record<string, any> = {
@@ -2278,6 +2279,8 @@ export default function TemplatePreview() {
           </svg>
         </button>
       </div>
+
+      <FloatingWhatsAppButton bottomClassName="bottom-24 sm:bottom-6" />
     </div>
   );
 }

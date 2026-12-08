@@ -145,7 +145,7 @@ export default function ArtDecoNoirTemplate({ data }: TemplateProps) {
           venueLine={model.heroVenue}
         />
         {model.message ? <MessageSection message={model.message} /> : null}
-        {data.story ? <StorySection story={data.story} /> : null}
+        {data.story && Array.isArray(data.story.chapters) && data.story.chapters.length > 0 ? <StorySection story={data.story} /> : null}
         {model.countdown ? (
           <CountdownSection target={model.countdown.at} eventLabel={model.countdown.label} whenLabel={model.countdown.when} />
         ) : null}
@@ -210,7 +210,7 @@ function buildModel(data: TemplateData) {
 
   const nav: Array<{ key: string; label: string }> = [];
   if (clean(data.message)) nav.push({ key: 'invitation', label: 'Invitation' });
-  if (data.story && data.story.chapters.length > 0) nav.push({ key: 'story', label: 'Story' });
+  if (data.story && Array.isArray(data.story.chapters) && data.story.chapters.length > 0) nav.push({ key: 'story', label: 'Story' });
   if (countdown) nav.push({ key: 'countdown', label: 'Countdown' });
   if (groups.length > 0) nav.push({ key: 'itinerary', label: 'Itinerary' });
   if (gallery.length > 0) nav.push({ key: 'gallery', label: 'Gallery' });

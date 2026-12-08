@@ -405,3 +405,20 @@ test('Admin draft preview enforces RBAC and serializes draftTheme accurately', a
   assert.equal(serialized.isPublished, false);
   assert.equal(serialized.theme.slug, 'botanical-romance');
 });
+
+test('validatePlatformSettingValue enforces support.whatsapp_number validation and public site-config returns default', async () => {
+  const validDefault = validatePlatformSettingValue('support.whatsapp_number', '6284716328');
+  assert.equal(validDefault.ok, true);
+  if (validDefault.ok) {
+    assert.equal(validDefault.value, '6284716328');
+  }
+
+  const validFormatted = validatePlatformSettingValue('support.whatsapp_number', '+91 98765-43210');
+  assert.equal(validFormatted.ok, true);
+  if (validFormatted.ok) {
+    assert.equal(validFormatted.value, '919876543210');
+  }
+
+  const tooShort = validatePlatformSettingValue('support.whatsapp_number', '12345');
+  assert.equal(tooShort.ok, false);
+});

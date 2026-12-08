@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import FloatingWhatsAppButton from '../components/FloatingWhatsAppButton';
 import { 
   Sparkles, 
   Search, 
@@ -864,6 +865,8 @@ export default function Home() {
           </Link>
         </div>
       </nav>
+
+      <FloatingWhatsAppButton bottomClassName="bottom-20 sm:bottom-6" />
     </div>
   );
 }

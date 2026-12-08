@@ -1,5 +1,12 @@
-import { memo, Suspense } from 'react';
-import { getOccasionSampleData, normalizeOccasionKey } from '@invitehub/shared';
+import { Component, memo, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { MotionConfig } from 'framer-motion';
+import {
+  getOccasionSampleData,
+  MASTER_WEDDING_CUSTOM_FIELDS,
+  MASTER_WEDDING_EVENTS,
+  MASTER_WEDDING_WISHES,
+  normalizeOccasionKey,
+} from '@invitehub/shared';
 import { adaptInvitationToTemplateData } from '../templates/adapter';
 import { resolveTemplate } from '../templates/registry';
 import { DEMO_DATA } from '../pages/TemplatePreview';
@@ -24,6 +31,15 @@ interface TemplateThumbnailProps {
   category?: string;
   description?: string;
   previewImageUrl?: string;
+  sampleData?: any;
+  /** 'phone' renders a mobile-scaled vertical full-page preview that auto-scrolls on hover. */
+  variant?: 'card' | 'phone';
+  /** Trigger auto-scrolling inside the portrait preview (e.g. card hover or touch toggle). */
+  hovered?: boolean;
+  /** Viewport width of the phone mockup screen (defaults to 204px inside Stitch 220px phone bezel). */
+  frameWidth?: number;
+  /** Viewport height of the phone mockup screen (defaults to 394px inside Stitch 410px phone bezel). */
+  frameHeight?: number;
 }
 
 // Sample data for thumbnail previews
@@ -451,6 +467,30 @@ const THUMBNAIL_DATA: Record<string, any> = {
   }
 };
 
+const PHONE_FALLBACK_GALLERY = [
+  { url: '/images/royal-jaipur/amber-fort-portrait.jpg', src: '/images/royal-jaipur/amber-fort-portrait.jpg', alt: 'Couple Portrait' },
+  { url: '/images/royal-jaipur/sangeet-palace.jpg', src: '/images/royal-jaipur/sangeet-palace.jpg', alt: 'Evening Sangeet' },
+  { url: '/images/royal-jaipur/haldi-courtyard.jpg', src: '/images/royal-jaipur/haldi-courtyard.jpg', alt: 'Sunlit Courtyard' },
+  { url: '/images/royal-jaipur/family-blessings.jpg', src: '/images/royal-jaipur/family-blessings.jpg', alt: 'Family Blessings' },
+];
+
+class ThumbnailErrorBoundary extends Component<
+  { fallback: ReactNode; children: ReactNode },
+  { hasError: boolean }
+> {
+  state = { hasError: false };
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+  componentDidCatch(err: unknown) {
+    console.warn('TemplateThumbnail render fallback:', err);
+  }
+  render() {
+    if (this.state.hasError) return this.props.fallback;
+    return this.props.children;
+  }
+}
+
 const TemplateThumbnail = memo(({
   slug,
   name,
@@ -459,7 +499,20 @@ const TemplateThumbnail = memo(({
   defaultFonts,
   category = 'wedding',
   description,
+  sampleData,
+  variant = 'card',
+  hovered = false,
+  frameWidth = 196,
+  frameHeight = 384,
 }: TemplateThumbnailProps) => {
+  const isPhoneVariant = variant === 'phone';
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const innerContentRef = useRef<HTMLDivElement | null>(null);
+  const [scaledContentHeight, setScaledContentHeight] = useState<number>(frameHeight);
+
+  const virtualMobileWidth = 390;
+  const phoneScale = frameWidth / virtualMobileWidth;
+
   // 1. Resolve archetype: try slug, then templateComponent, then category match
   const templateDef =
     resolveTemplate(slug) ||
@@ -467,91 +520,317 @@ const TemplateThumbnail = memo(({
     resolveTemplate('imperial-burgundy');
 
   const TemplateComponent = templateDef?.component;
-  const baseData =
-    THUMBNAIL_DATA[slug] ||
-    (templateDef ? THUMBNAIL_DATA[templateDef.slug] : null) ||
-    DEMO_DATA[slug];
-
-  const isCustomTheme = !THUMBNAIL_DATA[slug] && !DEMO_DATA[slug];
-
-  // Clean name for display: e.g. "Moonlit Jasmine & Peacock Palace" -> groom: "Moonlit Jasmine", bride: "Peacock Palace"
-  const cleanName = name.replace(/\b(template|theme|suite)\b/gi, '').trim();
-  const nameParts = cleanName.includes('&') ? cleanName.split('&') : [cleanName, ''];
-  const groom = nameParts[0]?.trim() || cleanName;
-  const bride = nameParts[1]?.trim() || (category === 'wedding' ? 'Royal Celebration' : '');
-
   const effCat = normalizeOccasionKey(category || templateDef?.category || 'wedding');
-  const occThumbnailData =
-    effCat !== 'wedding'
-      ? (() => {
-          const occSample = getOccasionSampleData(effCat, slug);
-          return adaptInvitationToTemplateData({
-            title: name,
-            slug,
-            occasionType: effCat,
-            language: 'en',
-            timezone: 'Asia/Kolkata',
-            themePresetKey: occSample.customFields.settings?.theme_color,
-            groomName: occSample.customFields.hero?.partner1_name,
-            brideName: occSample.customFields.hero?.partner2_name,
-            tagline: occSample.customFields.hero?.tagline,
-            welcomeMessage: occSample.customFields.welcome?.welcome_message,
-            heroImageUrl: occSample.customFields.hero?.hero_photo,
-            customFieldsJson: occSample.customFields,
-            events: occSample.events.map((e, i) => ({ id: `thumb-ev-${i}`, ...e })),
-            guestbookWishes: occSample.wishes,
-            isPreview: true,
-            previewOpened: true,
-            options: { intro: false },
-          });
-        })()
-      : null;
 
-  const thumbnailData = occThumbnailData
-    ? {
-        ...occThumbnailData,
+  const thumbnailData = useMemo(() => {
+    const cleanName = name.replace(/\b(template|theme|suite)\b/gi, '').trim();
+    const nameParts = cleanName.includes('&') ? cleanName.split('&') : [cleanName, ''];
+    const groom = nameParts[0]?.trim() || cleanName;
+    const bride = nameParts[1]?.trim() || (effCat === 'wedding' ? 'Royal Celebration' : '');
+
+    if (effCat !== 'wedding') {
+      const occSample = getOccasionSampleData(effCat, slug);
+      const mergedCustom =
+        sampleData && typeof sampleData === 'object' && (sampleData.hero || sampleData.welcome || sampleData.events_section)
+          ? {
+              ...occSample.customFields,
+              ...sampleData,
+              hero: { ...occSample.customFields.hero, ...(sampleData.hero || {}) },
+              welcome: { ...occSample.customFields.welcome, ...(sampleData.welcome || {}) },
+              settings: { ...occSample.customFields.settings, ...(sampleData.settings || {}) },
+            }
+          : occSample.customFields;
+      const eventsSource =
+        Array.isArray(sampleData?.events) && sampleData.events.length > 0
+          ? sampleData.events
+          : occSample.events;
+      const wishesSource =
+        Array.isArray(sampleData?.guestbookWishes) && sampleData.guestbookWishes.length > 0
+          ? sampleData.guestbookWishes
+          : occSample.wishes;
+
+      const adapted = adaptInvitationToTemplateData({
+        title: name,
+        slug,
+        occasionType: effCat,
+        language: 'en',
+        timezone: 'Asia/Kolkata',
+        themePresetKey: mergedCustom.settings?.theme_color,
+        groomName: mergedCustom.hero?.partner1_name,
+        brideName: mergedCustom.hero?.partner2_name,
+        tagline: mergedCustom.hero?.tagline,
+        welcomeMessage: mergedCustom.welcome?.welcome_message,
+        heroImageUrl: mergedCustom.hero?.hero_photo,
+        customFieldsJson: mergedCustom,
+        events: eventsSource.map((e: any, i: number) => ({ id: `thumb-ev-${i}`, ...e })),
+        guestbookWishes: wishesSource,
+        isPreview: true,
+        previewOpened: true,
+        previewWatermark: '',
+        options: { intro: false },
+      });
+
+      return {
+        ...adapted,
         defaultColors,
         defaultFonts,
         _isThumbnail: true,
+        _thumbnailScrollable: isPhoneVariant,
+        previewOpened: true,
+        isPreview: true,
+        previewWatermark: '',
         music: { enabled: false },
         options: { intro: false },
+      };
+    }
+
+    // Wedding category
+    if (isPhoneVariant) {
+      const richWeddingDemo =
+        DEMO_DATA[slug] ||
+        (templateDef ? DEMO_DATA[templateDef.slug] : null) ||
+        THUMBNAIL_DATA[slug] ||
+        (templateDef ? THUMBNAIL_DATA[templateDef.slug] : null);
+
+      const isMasterSlug =
+        slug === 'royal-jaipur' ||
+        slug === 'udaipur-editorial' ||
+        slug === 'bhangra-mela' ||
+        slug === 'temple-kanjeevaram' ||
+        slug === 'mughal-charbagh' ||
+        slug === 'kalamkari-atelier';
+
+      const isCustomTheme = !richWeddingDemo && !THUMBNAIL_DATA[slug] && !DEMO_DATA[slug];
+
+      if (sampleData && typeof sampleData === 'object' && (sampleData.hero || sampleData.welcome || sampleData.customFields)) {
+        const cf = sampleData.customFields || sampleData;
+        const adapted = adaptInvitationToTemplateData({
+          title: name,
+          slug,
+          occasionType: 'wedding',
+          language: cf.settings?.language || MASTER_WEDDING_CUSTOM_FIELDS.settings.language,
+          timezone: cf.settings?.timezone || MASTER_WEDDING_CUSTOM_FIELDS.settings.timezone,
+          themePresetKey: cf.settings?.theme_color || MASTER_WEDDING_CUSTOM_FIELDS.settings.theme_color,
+          groomName: cf.hero?.partner1_name || groom,
+          brideName: cf.hero?.partner2_name || bride,
+          tagline: cf.hero?.tagline || description || MASTER_WEDDING_CUSTOM_FIELDS.hero.tagline,
+          welcomeMessage: cf.welcome?.welcome_message || MASTER_WEDDING_CUSTOM_FIELDS.welcome.welcome_message,
+          heroImageUrl: cf.hero?.hero_photo || MASTER_WEDDING_CUSTOM_FIELDS.hero.hero_photo,
+          customFieldsJson: {
+            ...MASTER_WEDDING_CUSTOM_FIELDS,
+            ...cf,
+            hero: { ...MASTER_WEDDING_CUSTOM_FIELDS.hero, ...(cf.hero || {}) },
+          },
+          events:
+            Array.isArray(sampleData.events) && sampleData.events.length > 0
+              ? sampleData.events
+              : MASTER_WEDDING_EVENTS.map((e, idx) => ({ id: `thumb-wed-${idx + 1}`, ...e })),
+          guestbookWishes:
+            Array.isArray(sampleData.guestbookWishes) && sampleData.guestbookWishes.length > 0
+              ? sampleData.guestbookWishes
+              : [...MASTER_WEDDING_WISHES],
+          isPreview: true,
+          previewOpened: true,
+          previewWatermark: '',
+          options: { intro: false },
+        });
+        return {
+          ...adapted,
+          defaultColors,
+          defaultFonts,
+          _isThumbnail: true,
+          _thumbnailScrollable: true,
+          music: { enabled: false },
+          options: { intro: false },
+        };
       }
-    : {
-        ...(baseData || {}),
+
+      if (isMasterSlug && richWeddingDemo) {
+        return {
+          ...richWeddingDemo,
+          title: name,
+          defaultColors,
+          defaultFonts,
+          _isThumbnail: true,
+          _thumbnailScrollable: true,
+          previewOpened: true,
+          isPreview: true,
+          previewWatermark: '',
+          music: { enabled: false },
+          options: { ...(richWeddingDemo.options || {}), intro: false },
+        };
+      }
+
+      const fallbackEvents =
+        richWeddingDemo?.events && richWeddingDemo.events.length > 0
+          ? richWeddingDemo.events
+          : MASTER_WEDDING_EVENTS.map((e, idx) => ({ id: `thumb-wed-${idx + 1}`, ...e }));
+
+      const fallbackGallery =
+        richWeddingDemo?.gallery && richWeddingDemo.gallery.length > 0
+          ? richWeddingDemo.gallery
+          : PHONE_FALLBACK_GALLERY;
+
+      return {
+        ...(isCustomTheme ? DEMO_DATA['royal-jaipur'] || {} : {}),
+        ...(richWeddingDemo || {}),
         title: name,
         couple: {
-          groom: isCustomTheme ? groom : baseData?.couple?.groom || groom,
-          bride: isCustomTheme ? bride : baseData?.couple?.bride || bride,
+          groom: isCustomTheme ? groom : richWeddingDemo?.couple?.groom || groom,
+          bride: isCustomTheme ? bride : richWeddingDemo?.couple?.bride || bride,
           tagline: isCustomTheme
             ? description || 'Two Souls, One Sacred Journey'
-            : baseData?.couple?.tagline || description || 'Two Souls, One Sacred Journey',
+            : richWeddingDemo?.couple?.tagline || description || 'Two Souls, One Sacred Journey',
         },
-        events:
-          baseData?.events && baseData.events.length > 0 && !isCustomTheme
-            ? baseData.events
-            : [
-                {
-                  key: 'main-event',
-                  title: name,
-                  name: name,
-                  date: '2027-11-20',
-                  eventDate: '2027-11-20',
-                  time: '6:30 PM',
-                  startTime: '6:30 PM',
-                  venue: 'The Grand Heritage Pavilion',
-                  venueName: 'The Grand Heritage Pavilion',
-                  address: 'Palace Grounds, Jaipur',
-                  venueAddress: 'Palace Grounds, Jaipur',
-                  description: description || 'Ceremony & Grand Feast',
-                },
-              ],
-        message: description || baseData?.message || 'Join us in celebrating this auspicious occasion.',
+        ...(richWeddingDemo?.story ? { story: richWeddingDemo.story } : {}),
+        family: richWeddingDemo?.family || 'Together with the Singhania & Rathore Families',
+        events: fallbackEvents,
+        gallery: fallbackGallery,
+        message:
+          richWeddingDemo?.message ||
+          description ||
+          'With heartfelt gratitude and blessings, join us in celebrating this unforgettable union.',
         defaultColors,
         defaultFonts,
         _isThumbnail: true,
+        _thumbnailScrollable: true,
+        previewOpened: true,
+        isPreview: true,
+        previewWatermark: '',
         music: { enabled: false },
-        options: { ...(baseData?.options || {}), intro: false },
+        options: { ...(richWeddingDemo?.options || {}), intro: false },
       };
+    }
+
+    // Legacy compact 'card' variant for any non-catalog consumers
+    const baseData =
+      THUMBNAIL_DATA[slug] ||
+      (templateDef ? THUMBNAIL_DATA[templateDef.slug] : null) ||
+      DEMO_DATA[slug];
+    const isCustomTheme = !THUMBNAIL_DATA[slug] && !DEMO_DATA[slug];
+
+    return {
+      ...(baseData || {}),
+      title: name,
+      couple: {
+        groom: isCustomTheme ? groom : baseData?.couple?.groom || groom,
+        bride: isCustomTheme ? bride : baseData?.couple?.bride || bride,
+        tagline: isCustomTheme
+          ? description || 'Two Souls, One Sacred Journey'
+          : baseData?.couple?.tagline || description || 'Two Souls, One Sacred Journey',
+      },
+      events:
+        baseData?.events && baseData.events.length > 0 && !isCustomTheme
+          ? baseData.events
+          : [
+              {
+                key: 'main-event',
+                title: name,
+                name: name,
+                date: '2027-11-20',
+                eventDate: '2027-11-20',
+                time: '6:30 PM',
+                startTime: '6:30 PM',
+                venue: 'The Grand Heritage Pavilion',
+                venueName: 'The Grand Heritage Pavilion',
+                address: 'Palace Grounds, Jaipur',
+                venueAddress: 'Palace Grounds, Jaipur',
+                description: description || 'Ceremony & Grand Feast',
+              },
+            ],
+      message: description || baseData?.message || 'Join us in celebrating this auspicious occasion.',
+      defaultColors,
+      defaultFonts,
+      _isThumbnail: true,
+      music: { enabled: false },
+      options: { ...(baseData?.options || {}), intro: false },
+    };
+  }, [slug, name, effCat, templateDef, description, sampleData, defaultColors, defaultFonts, isPhoneVariant]);
+
+  // Measure scaled full-page height so programmatic scroll reaches the footer without trailing whitespace
+  useEffect(() => {
+    if (!isPhoneVariant) return;
+    const node = innerContentRef.current;
+    if (!node) return;
+
+    const updateSize = () => {
+      const rawH = Math.max(node.scrollHeight || 0, node.offsetHeight || 0);
+      if (rawH > 0) {
+        setScaledContentHeight(Math.max(frameHeight, Math.ceil(rawH * phoneScale)));
+      }
+    };
+
+    updateSize();
+    const timer = window.setTimeout(updateSize, 320);
+
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(updateSize);
+      observer.observe(node);
+    }
+
+    return () => {
+      window.clearTimeout(timer);
+      observer?.disconnect();
+    };
+  }, [isPhoneVariant, frameHeight, phoneScale, slug, thumbnailData]);
+
+  // Smoothly auto-scroll full invitation site down while card is hovered, rewind smoothly on leave
+  useEffect(() => {
+    if (!isPhoneVariant) return;
+    const scroller = scrollRef.current;
+    if (!scroller) return;
+
+    let rafId = 0;
+    let lastTime = 0;
+    let direction = 1;
+    let pauseUntil = 0;
+
+    const tick = (now: number) => {
+      const maxScroll = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
+      if (maxScroll <= 4) return;
+
+      if (hovered) {
+        if (!lastTime) lastTime = now;
+        const dt = Math.min(0.064, (now - lastTime) / 1000);
+        lastTime = now;
+
+        if (now < pauseUntil) {
+          rafId = window.requestAnimationFrame(tick);
+          return;
+        }
+
+        const speedPxPerSec = direction > 0 ? 78 : 165;
+        const nextTop = scroller.scrollTop + direction * speedPxPerSec * dt;
+
+        if (direction > 0 && nextTop >= maxScroll) {
+          scroller.scrollTop = maxScroll;
+          direction = -1;
+          pauseUntil = now + 900;
+        } else if (direction < 0 && nextTop <= 0) {
+          scroller.scrollTop = 0;
+          direction = 1;
+          pauseUntil = now + 700;
+        } else {
+          scroller.scrollTop = nextTop;
+        }
+        rafId = window.requestAnimationFrame(tick);
+      } else if (scroller.scrollTop > 1) {
+        scroller.scrollTop = Math.max(0, scroller.scrollTop - Math.max(10, scroller.scrollTop * 0.16));
+        rafId = window.requestAnimationFrame(tick);
+      } else {
+        scroller.scrollTop = 0;
+      }
+    };
+
+    if (hovered || scroller.scrollTop > 0) {
+      rafId = window.requestAnimationFrame(tick);
+    }
+
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, [hovered, isPhoneVariant, scaledContentHeight]);
 
   if (!TemplateComponent) {
     const primary = defaultColors?.primary || '#7A1C30';
@@ -586,13 +865,7 @@ const TemplateThumbnail = memo(({
     );
   }
 
-  // Dynamic CSS variables so custom palette is applied to the archetype
-  const customStyles: React.CSSProperties = {
-    transform: 'scale(0.3)',
-    transformOrigin: 'top left',
-    width: '333%',
-    height: '333%',
-    isolation: 'isolate',
+  const themeVarStyles: React.CSSProperties = {
     ...(defaultColors?.primary
       ? {
           '--burg': defaultColors.primary,
@@ -608,6 +881,102 @@ const TemplateThumbnail = memo(({
           '--cinzel': defaultFonts?.heading ? `'${defaultFonts.heading}', serif` : undefined,
         }
       : {}),
+  } as React.CSSProperties;
+
+  if (isPhoneVariant) {
+    return (
+      <div
+        ref={scrollRef}
+        data-phone-scroll-viewport="true"
+        className="relative w-full h-full overflow-hidden select-none pointer-events-none ih-thumbnail-wrapper ih-phone-thumb-stage"
+        aria-hidden="true"
+        tabIndex={-1}
+        style={{
+          contain: 'layout style paint',
+          background: defaultColors?.background || '#14111E',
+        }}
+      >
+        <div
+          style={{
+            position: 'relative',
+            width: `${frameWidth}px`,
+            height: `${scaledContentHeight}px`,
+            overflow: 'hidden',
+          }}
+        >
+          <div
+            ref={innerContentRef}
+            style={{
+              ...themeVarStyles,
+              transform: `scale(${phoneScale})`,
+              transformOrigin: 'top left',
+              width: `${virtualMobileWidth}px`,
+              minHeight: `${Math.ceil(frameHeight / phoneScale)}px`,
+              overflowX: 'hidden',
+              isolation: 'isolate',
+              pointerEvents: 'none',
+              userSelect: 'none',
+            }}
+          >
+            <MotionConfig reducedMotion="always">
+              <ThumbnailErrorBoundary
+                fallback={
+                  <div
+                    className="w-full h-full flex flex-col items-center justify-center p-10 text-center"
+                    style={{
+                      minHeight: `${Math.ceil(frameHeight / phoneScale)}px`,
+                      background: defaultColors?.background || '#14111E',
+                      color: defaultColors?.text || '#FAF7F0',
+                    }}
+                  >
+                    <span
+                      className="text-2xl tracking-[0.25em] uppercase font-semibold mb-3"
+                      style={{ color: defaultColors?.accent || '#D4AF37' }}
+                    >
+                      ✦ {name}
+                    </span>
+                    <span className="text-sm opacity-75">{description || 'Handcrafted Celebration Suite'}</span>
+                  </div>
+                }
+              >
+                <Suspense
+                  fallback={
+                    <div
+                      className="w-full h-full flex flex-col items-center justify-center p-10 text-center"
+                      style={{
+                        minHeight: `${Math.ceil(frameHeight / phoneScale)}px`,
+                        background: defaultColors?.background || '#14111E',
+                        color: defaultColors?.text || '#FAF7F0',
+                      }}
+                    >
+                      <span
+                        className="text-2xl tracking-[0.25em] uppercase font-semibold mb-3"
+                        style={{ color: defaultColors?.accent || '#D4AF37' }}
+                      >
+                        ✦ {name}
+                      </span>
+                      <span className="text-sm opacity-75">{description || 'Handcrafted Celebration Suite'}</span>
+                    </div>
+                  }
+                >
+                  <TemplateComponent data={thumbnailData} />
+                </Suspense>
+              </ThumbnailErrorBoundary>
+            </MotionConfig>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Legacy 0.3x card scale mode
+  const customStyles: React.CSSProperties = {
+    transform: 'scale(0.3)',
+    transformOrigin: 'top left',
+    width: '333%',
+    height: '333%',
+    isolation: 'isolate',
+    ...themeVarStyles,
   };
 
   return (

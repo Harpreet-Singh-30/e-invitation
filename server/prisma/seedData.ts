@@ -3,12 +3,14 @@ import bcrypt from 'bcryptjs';
 import { PrismaClient, DiscountType, TemplateAvailability, FieldType, GuestbookStatus } from '@prisma/client';
 import {
   DEFAULT_INVITATION_QUOTAS,
+  DEFAULT_SUPPORT_WHATSAPP_NUMBER,
   getOccasionSampleData,
   getOccasionThemePresets,
   MASTER_WEDDING_CUSTOM_FIELDS,
   MASTER_WEDDING_EVENTS,
   MASTER_WEDDING_WISHES,
   ROYAL_WEDDING_DEFAULT_PRESETS,
+  SUPPORT_WHATSAPP_SETTING_KEY,
 } from '@invitehub/shared';
 import { CATALOG_TEMPLATES } from './catalogTemplates';
 
@@ -190,6 +192,11 @@ const PLATFORM_SETTINGS_SEED: Array<{ key: string; valueJson: unknown; descripti
     key: 'media.max_video_bytes',
     valueJson: 52428800,
     description: 'Maximum allowed video upload size in bytes (default 50 MB)',
+  },
+  {
+    key: SUPPORT_WHATSAPP_SETTING_KEY,
+    valueJson: DEFAULT_SUPPORT_WHATSAPP_NUMBER,
+    description: 'Public WhatsApp support number used across template catalog CTAs and the floating chat button',
   },
 ];
 

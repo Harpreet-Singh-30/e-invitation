@@ -157,3 +157,15 @@
 .ih-music-popup {
   animation: ihMusicPop 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
+
+/* Thumbnail & scrollable portrait phone preview isolation */
+.ih-thumbnail-wrapper .ih-floating-music {
+  display: none !important;
+}
+
+.ih-phone-thumb-stage [data-reveal],
+.ih-phone-thumb-stage [data-reveal-card] {
+  opacity: 1 !important;
+  transform: none !important;
+  transition: none !important;
+}

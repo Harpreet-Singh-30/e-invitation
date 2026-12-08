@@ -12,10 +12,12 @@ import {
   VisibilityMode,
 } from '@prisma/client';
 import {
+  DEFAULT_SUPPORT_WHATSAPP_NUMBER,
   getOccasionSampleData,
   getOccasionThemePresets,
   getUiStrings,
   isAdminRole,
+  SUPPORT_WHATSAPP_SETTING_KEY,
   VISIBILITY_TO_TEMPLATE_MAP,
 } from '@invitehub/shared';
 import { prisma } from '../lib/prisma';
@@ -856,15 +858,26 @@ router.get('/themes', async (req: Request, res: Response, next: NextFunction) =>
       where.primaryContentType = { slug: String(category) };
     }
 
-    const themes = await prisma.theme.findMany({
-      where,
-      orderBy: [{ isFeatured: 'desc' }, { createdAt: 'desc' }],
-      include: {
-        archetype: { select: { componentKey: true, tokenSchemaJson: true } },
-        primaryContentType: { select: { slug: true, name: true } },
-        pricing: { where: { currency: cur, isActive: true } },
-      },
-    });
+    const [themes, whatsappSetting] = await Promise.all([
+      prisma.theme.findMany({
+        where,
+        orderBy: [{ isFeatured: 'desc' }, { createdAt: 'desc' }],
+        include: {
+          archetype: { select: { componentKey: true, tokenSchemaJson: true } },
+          primaryContentType: { select: { slug: true, name: true } },
+          pricing: { where: { currency: cur, isActive: true } },
+        },
+      }),
+      prisma.platformSetting.findUnique({
+        where: { key: SUPPORT_WHATSAPP_SETTING_KEY },
+        select: { valueJson: true },
+      }),
+    ]);
+
+    const rawWhatsapp =
+      typeof whatsappSetting?.valueJson === 'string' && whatsappSetting.valueJson.trim()
+        ? whatsappSetting.valueJson.trim()
+        : DEFAULT_SUPPORT_WHATSAPP_NUMBER;
 
     const mappedThemes = themes.map((t) => {
       const pr = t.pricing[0];
@@ -911,6 +924,33 @@ router.get('/themes', async (req: Request, res: Response, next: NextFunction) =>
       success: true,
       themes: mappedThemes,
       total: mappedThemes.length,
+      supportWhatsappNumber: rawWhatsapp,
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * GET /api/public/site-config
+ * Returns live runtime configuration for public browsing pages (support WhatsApp number, etc.).
+ * Uses no-store caching so Admin setting updates take effect immediately.
+ */
+router.get('/site-config', async (_req: Request, res: Response, next: NextFunction) => {
+  try {
+    const whatsappSetting = await prisma.platformSetting.findUnique({
+      where: { key: SUPPORT_WHATSAPP_SETTING_KEY },
+      select: { valueJson: true },
+    });
+    const supportWhatsappNumber =
+      typeof whatsappSetting?.valueJson === 'string' && whatsappSetting.valueJson.trim()
+        ? whatsappSetting.valueJson.trim()
+        : DEFAULT_SUPPORT_WHATSAPP_NUMBER;
+
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({
+      success: true,
+      supportWhatsappNumber,
     });
   } catch (error) {
     next(error);

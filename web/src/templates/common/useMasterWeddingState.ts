@@ -733,6 +733,7 @@ export function useMasterWeddingState(data: TemplateData, opts: UseMasterWedding
     candleCount,
     soundEffectsEnabled,
     sectionOrder,
+    isScrollableThumbnail: Boolean((data as any)?._thumbnailScrollable),
   };
 }
 

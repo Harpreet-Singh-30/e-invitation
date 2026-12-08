@@ -10,7 +10,11 @@ import {
   StackingPolicy,
   TemplateAvailability,
 } from '@prisma/client';
-import { normalizeSlug } from '@invitehub/shared';
+import {
+  normalizeSlug,
+  SUPPORT_WHATSAPP_SETTING_KEY,
+  validateWhatsAppNumberInput,
+} from '@invitehub/shared';
 import { prisma } from '../lib/prisma';
 import { requirePermission } from '../middleware/auth';
 import { DEFAULT_TX_OPTIONS } from '../modules/common/locks';
@@ -121,6 +125,8 @@ export function validatePlatformSettingValue(key: string, value: unknown): { ok:
       }
       return { ok: true, value };
     }
+    case SUPPORT_WHATSAPP_SETTING_KEY:
+      return validateWhatsAppNumberInput(value);
     default:
       return { ok: true, value };
   }

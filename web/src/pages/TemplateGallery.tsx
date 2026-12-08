@@ -1,6 +1,11 @@
 import { useState, useEffect } from 'react';
 import { Link, useSearchParams, useNavigate } from 'react-router-dom';
+import {
+  buildWhatsAppChatUrl,
+  DEFAULT_SUPPORT_WHATSAPP_NUMBER,
+} from '@invitehub/shared';
 import TemplateThumbnail from '../components/TemplateThumbnail';
+import FloatingWhatsAppButton, { WhatsAppIcon } from '../components/FloatingWhatsAppButton';
 import { useAuth } from '../contexts/AuthContext';
 import { registerThemeInCatalog } from '../templates/registry';
 import api from '../lib/api';
@@ -19,7 +24,10 @@ interface Template {
   themeId?: string; // Database Theme ID
   defaultColors?: any;
   defaultFonts?: any;
+  sampleData?: any;
 }
+
+const CARD_STAGE_BACKDROPS = ['#ECEFF5', '#F6EFE4', '#FDF0EB', '#F2EFE9'] as const;
 
 const OCCASION_FILTERS = [
   { id: 'all', name: 'All', icon: '✨' },
@@ -868,12 +876,18 @@ export default function TemplateGallery() {
   const [dbLoaded, setDbLoaded] = useState(false);
   const [apiFailed, setApiFailed] = useState(false);
   const [pendingTitle] = useState(sessionStorage.getItem('invitationTitle') || '');
+  const [supportWhatsappNumber, setSupportWhatsappNumber] = useState<string>(DEFAULT_SUPPORT_WHATSAPP_NUMBER);
+  const [hoveredCardId, setHoveredCardId] = useState<string | null>(null);
+  const [tappedScrollId, setTappedScrollId] = useState<string | null>(null);
   const isLoading = !dbLoaded && !apiFailed;
 
   useEffect(() => {
     // Dynamically fetch only enabled/available themes from the backend database
     api.get('/api/public/themes')
       .then((res) => {
+        if (typeof res.data?.supportWhatsappNumber === 'string' && res.data.supportWhatsappNumber.trim()) {
+          setSupportWhatsappNumber(res.data.supportWhatsappNumber.trim());
+        }
         if (res.data?.themes && Array.isArray(res.data.themes)) {
           // Register dynamic database themes into the template catalog registry
           res.data.themes.forEach((t: any) => registerThemeInCatalog(t));
@@ -892,6 +906,7 @@ export default function TemplateGallery() {
             themeId: t.id,
             defaultColors: t.defaultColors,
             defaultFonts: t.defaultFonts,
+            sampleData: t.sampleData,
           }));
           setDbTemplates(mapped);
           setDbLoaded(true);
@@ -902,6 +917,17 @@ export default function TemplateGallery() {
       .catch((err) => {
         console.warn('Using local fallback templates:', err.message);
         setApiFailed(true);
+      });
+
+    // Always pull fresh uncached support WhatsApp setting so Admin updates reflect immediately
+    api.get('/api/public/site-config')
+      .then((res) => {
+        if (typeof res.data?.supportWhatsappNumber === 'string' && res.data.supportWhatsappNumber.trim()) {
+          setSupportWhatsappNumber(res.data.supportWhatsappNumber.trim());
+        }
+      })
+      .catch(() => {
+        // Fallback default already initialized
       });
   }, []);
 
@@ -947,6 +973,8 @@ export default function TemplateGallery() {
       : allTemplates.filter((t) => t.category === selectedCategory);
 
   const handleCategoryChange = (category: string) => {
+    setHoveredCardId(null);
+    setTappedScrollId(null);
     setSelectedCategory(category);
     if (category === 'all') {
       setSearchParams({});
@@ -961,7 +989,10 @@ export default function TemplateGallery() {
   };
 
   return (
-    <div className="kora-bg min-h-screen text-slate-800 font-sans antialiased selection:bg-amber-200 selection:text-red-950">
+    <div
+      className="min-h-screen bg-[#FDF9F1] text-[#1A1816] font-sans antialiased selection:bg-[#E2C68D]/40 selection:text-[#6B0904]"
+      style={{ fontFamily: "'Lato', 'Plus Jakarta Sans', system-ui, sans-serif" }}
+    >
       {/* Navigation */}
       <nav className="glass-nav border-b border-amber-200/70 sticky top-0 z-50 transition-all duration-200 shadow-xs">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -1110,24 +1141,27 @@ export default function TemplateGallery() {
       {/* Header */}
       <div className="pt-10 pb-8 px-4 text-center">
         <div className="max-w-4xl mx-auto">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-gradient-to-r from-amber-100/90 to-red-50 border border-amber-300 text-primary text-xs font-semibold tracking-wide shadow-xs mb-3">
-            <span className="text-amber-600">✦</span>
-            <span className="font-serif italic">The Masterpiece Gallery</span>
-            <span className="text-amber-600">✦</span>
+          <div className="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-[#FBF3E4] border border-[#E2C68D] text-[#7A5110] text-[11px] font-bold uppercase tracking-[0.18em] shadow-xs mb-3.5">
+            <span aria-hidden="true">✦</span>
+            <span>The Masterpiece Gallery</span>
+            <span aria-hidden="true">✦</span>
           </div>
-          <h1 className="text-3xl sm:text-5xl font-serif font-bold text-slate-900 mb-3 tracking-tight">
+          <h1
+            className="text-3xl sm:text-5xl font-bold text-[#1A1816] mb-3 tracking-tight"
+            style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}
+          >
             Browse Royal &amp; Bespoke Templates
           </h1>
-          <p className="text-sm sm:text-base text-slate-600 max-w-xl mx-auto leading-relaxed">
-            From heritage Rajasthani palaces to modern minimal lotus aesthetics, discover curated designs crafted for unforgettable celebrations.
+          <p className="text-sm sm:text-base text-[#5A534E] max-w-xl mx-auto leading-relaxed">
+            From heritage Rajasthani palaces to modern minimal lotus aesthetics, hover any card to scroll through the full invitation experience.
           </p>
         </div>
       </div>
 
       {/* Filter Tabs */}
-      <div className="glass-nav border-y border-amber-200/80 sticky top-16 z-40 shadow-xs">
+      <div className="bg-[#FDF9F1]/95 backdrop-blur-md border-y border-[#E5DEC9] sticky top-16 z-40 shadow-xs">
         <div className="max-w-7xl mx-auto px-4">
-          <div className="flex overflow-x-auto gap-2 py-3 scroll-smooth no-scrollbar" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
+          <div className="flex overflow-x-auto gap-2.5 py-3 scroll-smooth no-scrollbar" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
             {OCCASION_FILTERS.map((filter) => {
               const count = getTemplateCount(filter.id);
               const isActive = selectedCategory === filter.id;
@@ -1137,15 +1171,20 @@ export default function TemplateGallery() {
                   onClick={() => handleCategoryChange(filter.id)}
                   className={`flex items-center space-x-2 px-4 md:px-5 py-2 rounded-full whitespace-nowrap transition-all flex-shrink-0 cursor-pointer ${
                     isActive
-                      ? 'bg-gradient-to-r from-primary to-amber-700 text-white font-semibold shadow-gold-soft border border-amber-300/40'
-                      : 'bg-white/80 text-slate-700 hover:bg-amber-50 border border-amber-200/80'
+                      ? 'text-white font-semibold shadow-sm border border-[#6B0904]'
+                      : 'bg-white text-[#3E3833] hover:bg-[#F7EFE0] border border-[#E5DEC9]'
                   }`}
+                  style={
+                    isActive
+                      ? { background: 'linear-gradient(135deg, #6B0904, #8B2317)' }
+                      : undefined
+                  }
                 >
                   <span className="text-base">{filter.icon}</span>
-                  <span className="font-medium text-xs sm:text-sm">{filter.name}</span>
+                  <span className="font-semibold text-xs sm:text-sm">{filter.name}</span>
                   <span
                     className={`inline-flex items-center text-xs ${
-                      isActive ? 'text-amber-200 font-bold' : 'text-slate-500'
+                      isActive ? 'text-[#F6E2B3] font-bold' : 'text-[#736C66]'
                     }`}
                   >
                     {isLoading ? (
@@ -1153,8 +1192,8 @@ export default function TemplateGallery() {
                         aria-label="Loading count"
                         className={`inline-block w-3 h-3 rounded-full border-[1.5px] animate-spin ${
                           isActive
-                            ? 'border-amber-200 border-t-transparent'
-                            : 'border-amber-500/70 border-t-transparent'
+                            ? 'border-[#F6E2B3] border-t-transparent'
+                            : 'border-[#8B2317]/60 border-t-transparent'
                         }`}
                       />
                     ) : (
@@ -1169,112 +1208,239 @@ export default function TemplateGallery() {
       </div>
 
       {/* Templates Grid */}
-      <div className="max-w-7xl mx-auto px-4 py-10">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 pb-24">
         {isLoading ? (
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-7" aria-busy="true" aria-label="Loading enabled templates">
-            {Array.from({ length: 6 }).map((_, idx) => (
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-7" aria-busy="true" aria-label="Loading enabled templates">
+            {Array.from({ length: 4 }).map((_, idx) => (
               <div
                 key={idx}
-                className="bg-white/80 rounded-2xl border border-amber-200/70 overflow-hidden animate-pulse"
+                className="bg-white rounded-[20px] border border-[#E5DEC9] overflow-hidden animate-pulse grid grid-cols-1 md:grid-cols-[45%_55%] md:min-h-[455px]"
               >
-                <div className="h-64 bg-amber-100/60" />
-                <div className="p-5 space-y-3">
-                  <div className="flex justify-between">
-                    <div className="h-4 w-20 bg-amber-100 rounded" />
-                    <div className="h-4 w-12 bg-amber-100 rounded" />
+                <div className="h-[330px] md:h-auto bg-[#ECEFF5] flex items-center justify-center p-6">
+                  <div className="w-[220px] h-[300px] md:h-[400px] rounded-[36px] bg-white/80 border border-white" />
+                </div>
+                <div className="p-6 md:p-7 flex flex-col justify-between gap-4">
+                  <div className="space-y-3">
+                    <div className="h-5 w-24 bg-[#FDF0EB] rounded" />
+                    <div className="h-7 w-4/5 bg-[#F2ECE1] rounded" />
+                    <div className="h-3.5 w-full bg-[#F7F3EA] rounded" />
+                    <div className="h-3.5 w-3/4 bg-[#F7F3EA] rounded" />
                   </div>
-                  <div className="h-5 w-3/4 bg-slate-200 rounded" />
-                  <div className="h-3 w-full bg-slate-100 rounded" />
-                  <div className="h-3 w-2/3 bg-slate-100 rounded" />
-                  <div className="flex gap-2.5 pt-3 border-t border-amber-100">
-                    <div className="h-9 flex-1 bg-amber-50 rounded-xl" />
-                    <div className="h-9 flex-1 bg-amber-200/70 rounded-xl" />
+                  <div className="space-y-3">
+                    <div className="h-12 bg-[#FAF6EE] rounded-xl" />
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div className="h-10 bg-[#F7F3EA] rounded-xl" />
+                      <div className="h-10 bg-[#EBDAD6] rounded-xl" />
+                    </div>
+                    <div className="h-10 bg-[#ECFDF3] rounded-xl" />
                   </div>
                 </div>
               </div>
             ))}
           </div>
         ) : filteredTemplates.length > 0 ? (
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-7">
-            {filteredTemplates.map((template) => (
-              <div
-                key={template.id}
-                className="bg-white/95 rounded-2xl shadow-sm hover:shadow-card-royal border border-amber-200/80 hover:border-amber-400 transition-all duration-300 overflow-hidden flex flex-col justify-between group"
-              >
-                {/* Real Template Thumbnail */}
-                <div className="relative h-64 overflow-hidden bg-white">
-                  <TemplateThumbnail
-                    slug={template.slug}
-                    name={template.name}
-                    templateComponent={template.templateComponent}
-                    defaultColors={template.defaultColors}
-                    defaultFonts={template.defaultFonts}
-                    category={template.category}
-                    description={template.description}
-                    previewImageUrl={template.previewImageUrl}
-                  />
-                  {template.isFeatured && (
-                    <div className="absolute top-3.5 right-3.5 bg-gradient-to-r from-amber-600 to-primary text-amber-100 border border-amber-300/80 px-2.5 py-0.5 rounded-full text-[10px] font-bold z-10 shadow-xs">
-                      {template.category === 'wedding' ? '✦ Royal Edition' : '✦ Featured'}
-                    </div>
-                  )}
-                </div>
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-7">
+            {filteredTemplates.map((template, cardIndex) => {
+              const stageBg = CARD_STAGE_BACKDROPS[cardIndex % CARD_STAGE_BACKDROPS.length];
+              const isCardActive = hoveredCardId === template.id || tappedScrollId === template.id;
+              const formattedPrice =
+                template.priceAmount > 0
+                  ? `₹${Math.round(template.priceAmount / 100).toLocaleString('en-IN')}`
+                  : 'Free';
+              const categoryLabel = template.category.replace(/_/g, ' ');
+              const whatsappHref = buildWhatsAppChatUrl({
+                number: supportWhatsappNumber,
+                templateName: template.name,
+                categoryLabel,
+                priceText: formattedPrice,
+              });
 
-                {/* Template Info */}
-                <div className="p-5 flex flex-col justify-between flex-grow">
-                  <div>
-                    <div className="flex items-center justify-between mb-1.5">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-primary bg-red-50 px-2 py-0.5 rounded border border-red-200/60">
-                        {template.category.replace('_', ' ')}
-                      </span>
-                      <span className="text-xs font-semibold text-secondary">
-                        {template.priceAmount > 0 ? `₹${(template.priceAmount / 100).toLocaleString('en-IN')}` : 'Free'}
-                      </span>
-                    </div>
+              return (
+                <article
+                  key={template.id}
+                  data-testid={`template-card-${template.slug}`}
+                  onMouseEnter={() => setHoveredCardId(template.id)}
+                  onMouseMove={() => {
+                    if (hoveredCardId !== template.id) {
+                      setHoveredCardId(template.id);
+                    }
+                  }}
+                  onMouseLeave={() => {
+                    setHoveredCardId((curr) => (curr === template.id ? null : curr));
+                  }}
+                  className="bg-white rounded-[20px] border border-[#E5DEC9]/90 hover:border-[#C7A15A]/70 shadow-[0_6px_24px_rgba(26,24,22,0.04)] hover:shadow-[0_18px_42px_rgba(107,9,4,0.10)] transition-all duration-300 overflow-hidden grid grid-cols-1 md:grid-cols-[45%_55%] md:min-h-[455px] group"
+                >
+                  {/* Portrait Phone Preview Stage (Left 45% desktop / Top banner mobile) */}
+                  <div
+                    className="relative h-[330px] md:h-auto flex items-start md:items-center justify-center pt-6 md:py-5 px-4 overflow-hidden select-none"
+                    style={{ backgroundColor: stageBg }}
+                  >
+                    {template.isFeatured && (
+                      <div className="absolute top-2.5 left-2.5 bg-[#FBF3E4]/95 border border-[#E2C68D] text-[#7A5110] px-2.5 py-0.5 rounded-full text-[10px] font-bold z-20 shadow-xs flex items-center gap-1">
+                        <span aria-hidden="true">✦</span>
+                        <span>{template.category === 'wedding' ? 'Royal Edition' : 'Featured'}</span>
+                      </div>
+                    )}
 
-                    <h3 className="text-lg font-serif font-bold text-slate-900 mb-1 group-hover:text-primary transition-colors">
-                      {template.name}
-                    </h3>
-                    <p className="text-xs text-slate-600 mb-4 line-clamp-2 leading-relaxed">
-                      {template.description}
-                    </p>
-                  </div>
-
-                  <div className="flex space-x-2.5 pt-3 border-t border-amber-100">
-                    <Link
-                      to={`/templates/${template.slug}`}
-                      className="flex-1 py-2.5 px-3 bg-amber-50 hover:bg-amber-100 text-secondary border border-amber-200/80 text-center rounded-xl text-xs font-semibold transition"
+                    {/* Portrait Phone Mockup */}
+                    <div
+                      onClick={() =>
+                        setTappedScrollId((curr) => (curr === template.id ? null : template.id))
+                      }
+                      title="Hover card or tap phone to auto-scroll full template preview"
+                      className="relative w-[212px] h-[340px] md:h-[400px] rounded-[34px] bg-white p-[8px] border border-[#DDD4CA] shadow-[0_18px_36px_rgba(26,24,22,0.12)] transition-transform duration-300 group-hover:-translate-y-1 cursor-pointer md:cursor-default shrink-0"
                     >
-                      Preview
-                    </Link>
+                      <div className="relative w-full h-full rounded-[26px] overflow-hidden bg-[#14111E]">
+                        {/* Subtle Phone Notch */}
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-16 h-2.5 bg-white rounded-b-lg z-20 shadow-xs"
+                        />
+
+                        <TemplateThumbnail
+                          slug={template.slug}
+                          name={template.name}
+                          templateComponent={template.templateComponent}
+                          defaultColors={template.defaultColors}
+                          defaultFonts={template.defaultFonts}
+                          category={template.category}
+                          description={template.description}
+                          previewImageUrl={template.previewImageUrl}
+                          sampleData={template.sampleData}
+                          variant="phone"
+                          hovered={isCardActive}
+                          frameWidth={196}
+                          frameHeight={384}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Hover / Scroll Indicator Pill positioned cleanly within visible stage bounds */}
                     <button
                       type="button"
-                      onClick={() => handleUseTemplate(template)}
-                      className="flex-1 py-2.5 px-3 bg-gradient-to-r from-primary via-primary-container to-amber-700 text-white text-center rounded-xl text-xs font-semibold hover:brightness-105 active:scale-95 transition-all shadow-xs border border-amber-300/40 cursor-pointer"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setTappedScrollId((curr) => (curr === template.id ? null : template.id));
+                      }}
+                      className={`absolute bottom-3 md:bottom-7 left-1/2 -translate-x-1/2 z-30 px-3 py-1 rounded-full text-[10px] font-semibold whitespace-nowrap backdrop-blur-md transition-all flex items-center gap-1.5 shadow-sm cursor-pointer ${
+                        isCardActive
+                          ? 'bg-[#6B0904]/95 text-[#FBF3E4] border border-[#E2C68D]/80'
+                          : 'bg-[#1A1816]/80 text-[#FDF9F1] border border-white/25'
+                      }`}
                     >
-                      Use This
+                      {isCardActive ? (
+                        <>
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                          <span>Scrolling preview...</span>
+                        </>
+                      ) : (
+                        <>
+                          <span aria-hidden="true">↕</span>
+                          <span className="hidden md:inline">Hover to scroll</span>
+                          <span className="md:hidden">Tap to scroll</span>
+                        </>
+                      )}
                     </button>
                   </div>
-                </div>
-              </div>
-            ))}
+
+                  {/* Card Details & Actions (Right 55% desktop / Bottom stack mobile) */}
+                  <div className="p-5 sm:p-6 md:p-7 flex flex-col justify-between gap-5">
+                    <div>
+                      <div className="flex items-center justify-between gap-2 mb-2.5">
+                        <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#8B2317] bg-[#FDF0EB] px-2.5 py-1 rounded-md border border-[#F5D3C8]">
+                          {categoryLabel}
+                        </span>
+                        <span className="text-[11px] font-medium text-[#7A5110]">
+                          Mobile &amp; Desktop Ready
+                        </span>
+                      </div>
+
+                      <h3
+                        className="text-[26px] font-bold text-[#1A1816] group-hover:text-[#6B0904] transition-colors leading-[1.15] mb-2.5"
+                        style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}
+                      >
+                        {template.name}
+                      </h3>
+
+                      <p className="text-[13.5px] text-[#5B544F] line-clamp-3 leading-relaxed">
+                        {template.description}
+                      </p>
+                    </div>
+
+                    <div className="space-y-3">
+                      {/* Price Band */}
+                      <div className="flex items-baseline justify-between px-4 py-2.5 rounded-xl bg-[#FAF6EE] border border-[#EAE1CF]">
+                        <div className="flex items-baseline gap-1.5">
+                          <span className="text-[22px] font-bold text-[#1A1816] tracking-tight">
+                            {formattedPrice}
+                          </span>
+                          <span className="text-xs text-[#6E6761]">per invitation</span>
+                        </div>
+                        <span className="text-[11px] font-semibold text-[#7A5110]">
+                          Instant customization
+                        </span>
+                      </div>
+
+                      {/* Responsive Action Stack:
+                          Mobile: 1. Use This -> 2. Chat with us on WhatsApp -> 3. Preview
+                          Desktop: Row 1: Preview + Use This -> Row 2: Chat with us on WhatsApp */}
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                        <Link
+                          to={`/templates/${template.slug}`}
+                          className="order-3 md:order-1 py-2.5 px-3 rounded-xl border border-[#DFD4C8] bg-white hover:bg-[#FAF6EE] text-[#4A2521] text-center text-[13px] font-semibold transition"
+                        >
+                          Preview
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => handleUseTemplate(template)}
+                          className="order-1 md:order-2 py-2.5 px-3 rounded-xl text-white text-center text-[13px] font-bold hover:brightness-110 active:scale-[0.98] transition-all shadow-sm cursor-pointer"
+                          style={{ background: 'linear-gradient(135deg, #6B0904, #8B2317)' }}
+                        >
+                          Use This
+                        </button>
+                        <a
+                          href={whatsappHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          data-testid="card-whatsapp-btn"
+                          className="order-2 md:order-3 md:col-span-2 py-2.5 px-3.5 rounded-xl bg-[#ECFDF3] hover:bg-[#DCFCE8] border border-[#9BD8B5] text-[#0F7A3E] text-[13px] font-bold flex items-center justify-center gap-2 transition"
+                        >
+                          <WhatsAppIcon className="w-4 h-4 shrink-0" />
+                          <span>Chat with us on WhatsApp</span>
+                        </a>
+                      </div>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
           </div>
         ) : (
-          <div className="text-center py-20 bg-white/70 rounded-3xl border border-amber-200">
+          <div className="text-center py-20 bg-white rounded-3xl border border-[#E5DEC9] shadow-xs">
             <div className="text-5xl mb-3">🪔</div>
-            <h3 className="text-xl font-serif font-bold text-slate-900 mb-1.5">More Designs Coming Soon</h3>
-            <p className="text-xs sm:text-sm text-slate-600 mb-6 max-w-sm mx-auto">
+            <h3
+              className="text-2xl font-bold text-[#1A1816] mb-1.5"
+              style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}
+            >
+              More Designs Coming Soon
+            </h3>
+            <p className="text-xs sm:text-sm text-[#5A534E] mb-6 max-w-sm mx-auto">
               We're crafting bespoke royal templates for this celebration. Check back soon or explore our master collection!
             </p>
             <button
               onClick={() => handleCategoryChange('all')}
-              className="px-6 py-2.5 bg-gradient-to-r from-primary to-amber-700 text-white rounded-xl text-xs font-semibold hover:brightness-105 transition shadow-sm cursor-pointer"
+              className="px-6 py-2.5 text-white rounded-xl text-xs font-bold hover:brightness-110 transition shadow-sm cursor-pointer"
+              style={{ background: 'linear-gradient(135deg, #6B0904, #8B2317)' }}
             >
               View All Templates
             </button>
           </div>
         )}
       </div>
+
+      {/* Bottom-Right Floating WhatsApp Support CTA */}
+      <FloatingWhatsAppButton whatsappNumber={supportWhatsappNumber} />
     </div>
   );
 }

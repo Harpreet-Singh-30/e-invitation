@@ -7,4 +7,5 @@ export * from './uiStrings.js';
 export * from './registry.js';
 export * from './masterWeddingSample.js';
 export * from './occasionSamples.js';
+export * from './whatsapp.js';
 
