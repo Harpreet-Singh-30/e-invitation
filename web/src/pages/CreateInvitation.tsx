@@ -1,6 +1,8 @@
 import { useState, useEffect, FormEvent } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import api from '../lib/api';
+import BrandLogo from '../components/BrandLogo';
+import CategoryLineIcon from '../components/CategoryLineIcon';
 
 const OCCASION_TYPES = [
   { value: 'wedding', label: 'Wedding', icon: '💒', desc: 'Luxury multi-event wedding suites & traditions' },
@@ -209,20 +211,18 @@ export default function CreateInvitation() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans">
+    <div className="min-h-screen tis-ivory-bg text-[#0F2D56] flex flex-col font-sans">
       {/* Header */}
-      <header className="bg-slate-900/80 backdrop-blur-md border-b border-slate-800 sticky top-0 z-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-          <div className="flex items-center justify-between">
-            <Link to="/dashboard" className="flex items-center space-x-2 text-slate-400 hover:text-white transition">
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+      <header className="bg-[#FAF9F6]/95 backdrop-blur-md border-b border-[#D4AF37]/30 sticky top-0 z-20 shadow-xs">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+          <div className="flex items-center justify-between gap-4">
+            <Link to="/dashboard" className="flex items-center space-x-2 text-[#0F2D56]/75 hover:text-[#0F2D56] transition">
+              <svg className="w-4 h-4 text-[#D4AF37]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M15 19l-7-7 7-7" />
               </svg>
-              <span className="font-medium text-sm">Back to Dashboard</span>
+              <span className="font-semibold text-xs sm:text-sm">Back to Dashboard</span>
             </Link>
-            <Link to="/" className="text-xl font-bold bg-gradient-to-r from-amber-400 via-rose-400 to-purple-400 bg-clip-text text-transparent">
-              InviteHub
-            </Link>
+            <BrandLogo to="/" variant="horizontal" theme="light" showTagline={false} />
           </div>
         </div>
       </header>
@@ -234,31 +234,31 @@ export default function CreateInvitation() {
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-2">
               <span className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold ${
-                !selectedTemplate ? 'bg-amber-500 text-slate-950 ring-4 ring-amber-500/20' : 'bg-emerald-500 text-white'
+                !selectedTemplate ? 'bg-[#D4AF37] text-[#0F2D56] ring-4 ring-[#D4AF37]/20' : 'bg-[#0F2D56] text-[#F3E5AB]'
               }`}>
                 {selectedTemplate ? '✓' : '1'}
               </span>
-              <span className={`text-xs font-medium ${!selectedTemplate ? 'text-amber-400' : 'text-slate-300'}`}>
+              <span className={`text-xs font-semibold ${!selectedTemplate ? 'text-[#0F2D56]' : 'text-[#4A5B78]'}`}>
                 1. Select Category
               </span>
             </div>
-            <div className={`h-0.5 flex-1 mx-3 ${selectedTemplate ? 'bg-emerald-500/50' : 'bg-slate-800'}`} />
+            <div className={`h-0.5 flex-1 mx-3 ${selectedTemplate ? 'bg-[#D4AF37]' : 'bg-[#D4AF37]/25'}`} />
             <div className="flex items-center space-x-2">
               <span className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold ${
-                selectedTemplate ? 'bg-amber-500 text-slate-950 ring-4 ring-amber-500/20' : 'bg-slate-800 text-slate-500'
+                selectedTemplate ? 'bg-[#D4AF37] text-[#0F2D56] ring-4 ring-[#D4AF37]/20' : 'bg-[#EDE9DF] text-[#4A5B78]'
               }`}>
                 2
               </span>
-              <span className={`text-xs font-medium ${selectedTemplate ? 'text-amber-400' : 'text-slate-500'}`}>
-                2. Choose Template
+              <span className={`text-xs font-semibold ${selectedTemplate ? 'text-[#0F2D56]' : 'text-[#4A5B78]'}`}>
+                2. Choose Theme
               </span>
             </div>
-            <div className="h-0.5 flex-1 mx-3 bg-slate-800" />
+            <div className="h-0.5 flex-1 mx-3 bg-[#D4AF37]/25" />
             <div className="flex items-center space-x-2">
-              <span className="w-8 h-8 rounded-full bg-slate-800 text-slate-500 flex items-center justify-center text-xs font-bold">
+              <span className="w-8 h-8 rounded-full bg-[#EDE9DF] text-[#4A5B78] flex items-center justify-center text-xs font-bold">
                 3
               </span>
-              <span className="text-xs font-medium text-slate-500">
+              <span className="text-xs font-semibold text-[#4A5B78]">
                 3. Customize
               </span>
             </div>
@@ -267,33 +267,33 @@ export default function CreateInvitation() {
 
         {/* STATE A: A Template has already been selected */}
         {selectedTemplate ? (
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-8 md:p-12 shadow-2xl">
+          <div className="bg-[#FFFDF9] border border-[#D4AF37]/40 rounded-3xl p-8 md:p-12 shadow-[0_20px_50px_-12px_rgba(15,45,86,0.12)]">
             <div className="text-center mb-8">
-              <span className="px-3 py-1 bg-amber-500/10 text-amber-400 text-xs font-semibold rounded-full border border-amber-500/20">
-                Step 2 Complete • Design Selected
+              <span className="px-3.5 py-1 bg-[#F7CBD3]/25 text-[#0F2D56] text-xs font-semibold rounded-full border border-[#D4AF37]/45">
+                Step 2 Complete • Theme Selected
               </span>
-              <h1 className="text-3xl sm:text-4xl font-bold text-white mt-3 mb-2 font-serif">
+              <h1 className="text-3xl sm:text-4xl font-bold text-[#0F2D56] mt-3 mb-2 font-serif">
                 Name Your Invitation
               </h1>
-              <p className="text-sm text-slate-400 max-w-md mx-auto">
+              <p className="text-sm text-[#4A5B78] max-w-md mx-auto">
                 Give your invitation a title to start customizing your guests, itinerary, and venue details.
               </p>
             </div>
 
             {/* Template Summary Card */}
-            <div className="mb-8 p-5 bg-slate-950/80 border border-amber-500/30 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div className="mb-8 p-5 bg-[#FAF9F6] border border-[#D4AF37]/40 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-4">
               <div className="flex items-center space-x-4">
-                <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-amber-500 to-rose-500 flex items-center justify-center text-2xl shadow-lg">
-                  {OCCASION_TYPES.find(o => o.value === occasionType)?.icon || '✨'}
+                <div className="w-14 h-14 rounded-2xl bg-[#F7CBD3]/25 border border-[#D4AF37]/50 flex items-center justify-center text-[#B58E24] shadow-xs">
+                  <CategoryLineIcon category={occasionType} className="w-7 h-7" />
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold uppercase tracking-wider text-amber-400">Selected Design</span>
-                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 capitalize">
+                    <span className="text-xs font-bold uppercase tracking-wider text-[#B58E24]">Selected Design</span>
+                    <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-[#0F2D56] text-[#F3E5AB] capitalize font-semibold">
                       {occasionType.replace('_', ' ')}
                     </span>
                   </div>
-                  <h3 className="text-lg font-bold text-white mt-0.5">
+                  <h3 className="text-lg font-serif font-bold text-[#0F2D56] mt-0.5">
                     {TEMPLATE_NAMES[selectedTemplate] || selectedTemplate}
                   </h3>
                 </div>
@@ -302,23 +302,23 @@ export default function CreateInvitation() {
                 <button
                   type="button"
                   onClick={() => navigate(`/templates?category=${occasionType || 'all'}`)}
-                  className="px-4 py-2 text-xs font-semibold text-amber-400 hover:text-amber-300 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 rounded-xl transition"
+                  className="px-4 py-2 text-xs font-semibold text-[#0F2D56] hover:text-[#B58E24] bg-[#FFFDF9] border border-[#D4AF37]/50 rounded-full transition cursor-pointer"
                 >
-                  Change Template ↻
+                  Change Theme ↻
                 </button>
               </div>
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-6">
               {error && (
-                <div className="p-4 bg-red-950/40 border border-red-800 text-red-200 text-xs rounded-xl">
+                <div className="p-4 bg-rose-50 border border-rose-200 text-rose-800 text-xs rounded-xl">
                   {error}
                 </div>
               )}
 
               <div>
-                <label htmlFor="title-input" className="block text-sm font-semibold text-slate-200 mb-2">
-                  Invitation Title <span className="text-rose-400">*</span>
+                <label htmlFor="title-input" className="block text-sm font-semibold text-[#0F2D56] mb-2">
+                  Invitation Title <span className="text-[#B58E24]">*</span>
                 </label>
                 <input
                   id="title-input"
@@ -329,14 +329,14 @@ export default function CreateInvitation() {
                   disabled={loading}
                   autoFocus
                   maxLength={255}
-                  className="w-full px-4 py-3.5 bg-slate-950 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-transparent transition text-base"
+                  className="w-full px-4 py-3.5 bg-white border border-[#D4AF37]/45 rounded-xl text-[#0F2D56] placeholder-[#4A5B78]/60 focus:outline-none focus:ring-2 focus:ring-[#D4AF37] focus:border-transparent transition text-base"
                 />
-                <p className="mt-2 text-xs text-slate-400">
+                <p className="mt-2 text-xs text-[#4A5B78]">
                   This will be the main title displayed on your live invitation and guest gate screen.
                 </p>
               </div>
 
-              <div className="pt-6 border-t border-slate-800 flex items-center justify-between">
+              <div className="pt-6 border-t border-[#D4AF37]/25 flex items-center justify-between gap-3">
                 <button
                   type="button"
                   onClick={() => {
@@ -344,7 +344,7 @@ export default function CreateInvitation() {
                     sessionStorage.removeItem('selectedTemplate');
                     sessionStorage.removeItem('selectedThemeId');
                   }}
-                  className="px-4 py-2.5 text-xs text-slate-400 hover:text-white transition"
+                  className="px-4 py-2.5 text-xs font-semibold text-[#4A5B78] hover:text-[#0F2D56] transition cursor-pointer"
                 >
                   ← Pick Different Occasion
                 </button>
@@ -352,11 +352,11 @@ export default function CreateInvitation() {
                 <button
                   type="submit"
                   disabled={loading || !title.trim() || title.trim().length < 3}
-                  className="px-7 py-3 bg-gradient-to-r from-amber-500 via-amber-400 to-rose-500 hover:from-amber-400 hover:to-rose-400 text-slate-950 font-bold rounded-xl text-sm transition shadow-lg shadow-amber-500/10 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2 cursor-pointer"
+                  className="px-7 py-3 bg-gradient-to-r from-[#DFBA52] via-[#D4AF37] to-[#B58E24] hover:brightness-105 text-[#0F2D56] font-bold rounded-full text-sm transition shadow-gold-soft border border-[#F3E5AB] disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2 cursor-pointer"
                 >
                   {loading ? (
                     <span className="flex items-center space-x-2">
-                      <svg className="animate-spin h-4 w-4 text-slate-950" fill="none" viewBox="0 0 24 24">
+                      <svg className="animate-spin h-4 w-4 text-[#0F2D56]" fill="none" viewBox="0 0 24 24">
                         <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                         <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                       </svg>
@@ -371,23 +371,23 @@ export default function CreateInvitation() {
           </div>
         ) : (
           /* STATE B: User is picking an Occasion Category */
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-8 md:p-12 shadow-2xl">
+          <div className="bg-[#FFFDF9] border border-[#D4AF37]/40 rounded-3xl p-8 md:p-12 shadow-[0_20px_50px_-12px_rgba(15,45,86,0.12)]">
             <div className="text-center mb-10">
-              <span className="px-3 py-1 bg-amber-500/10 text-amber-400 text-xs font-semibold rounded-full border border-amber-500/20">
+              <span className="px-3.5 py-1 bg-[#F7CBD3]/25 text-[#0F2D56] text-xs font-semibold rounded-full border border-[#D4AF37]/45">
                 Step 1 • Select Category
               </span>
-              <h1 className="text-3xl sm:text-4xl font-bold text-white mt-3 mb-2 font-serif">
+              <h1 className="text-3xl sm:text-4xl font-bold text-[#0F2D56] mt-3 mb-2 font-serif">
                 Select Your Occasion
               </h1>
-              <p className="text-sm text-slate-400 max-w-lg mx-auto">
-                Pick the type of event you are hosting. We will immediately navigate you to our handcrafted templates tailored for that occasion.
+              <p className="text-sm text-[#4A5B78] max-w-lg mx-auto">
+                Pick the celebration you are hosting. We will open curated themes designed specifically for that moment.
               </p>
             </div>
 
             {/* Optional Title Input */}
             <div className="max-w-xl mx-auto mb-10">
-              <label htmlFor="pre-title-input" className="block text-xs font-semibold text-slate-300 mb-2">
-                Event Title <span className="text-slate-500 font-normal">(Optional for now, e.g. "Aarav's 30th Birthday")</span>
+              <label htmlFor="pre-title-input" className="block text-xs font-semibold text-[#0F2D56] mb-2">
+                Event Title <span className="text-[#4A5B78] font-normal">(Optional for now, e.g. &ldquo;Aarav&apos;s 30th Birthday&rdquo;)</span>
               </label>
               <input
                 id="pre-title-input"
@@ -395,7 +395,7 @@ export default function CreateInvitation() {
                 value={title}
                 onChange={(e) => handleTitleChange(e.target.value)}
                 placeholder="Enter event name or leave blank to decide later"
-                className="w-full px-4 py-3 bg-slate-950 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500 text-sm transition"
+                className="w-full px-4 py-3 bg-white border border-[#D4AF37]/45 rounded-xl text-[#0F2D56] placeholder-[#4A5B78]/60 focus:outline-none focus:ring-2 focus:ring-[#D4AF37] text-sm transition"
               />
             </div>
 
@@ -406,22 +406,22 @@ export default function CreateInvitation() {
                   key={occasion.value}
                   type="button"
                   onClick={() => handleCategorySelect(occasion.value)}
-                  className="group relative p-6 bg-slate-950/70 hover:bg-slate-950 border border-slate-800 hover:border-amber-500/50 rounded-2xl text-left transition-all duration-200 hover:shadow-xl hover:shadow-amber-500/5 hover:-translate-y-0.5 flex flex-col justify-between cursor-pointer"
+                  className="group relative p-6 bg-[#FAF9F6] hover:bg-[#FFFDF9] border border-[#D4AF37]/30 hover:border-[#D4AF37] rounded-2xl text-left transition-all duration-200 hover:shadow-lg hover:-translate-y-0.5 flex flex-col justify-between cursor-pointer"
                 >
                   <div>
-                    <div className="text-4xl mb-4 group-hover:scale-110 transition-transform duration-200">
-                      {occasion.icon}
+                    <div className="w-12 h-12 rounded-2xl bg-[#F7CBD3]/25 border border-[#D4AF37]/45 text-[#B58E24] flex items-center justify-center mb-4 group-hover:scale-105 transition-transform duration-200">
+                      <CategoryLineIcon category={occasion.value} className="w-6 h-6" />
                     </div>
-                    <h3 className="text-base font-bold text-white group-hover:text-amber-400 transition-colors">
+                    <h3 className="font-serif text-lg font-bold text-[#0F2D56] group-hover:text-[#B58E24] transition-colors">
                       {occasion.label}
                     </h3>
-                    <p className="text-xs text-slate-400 mt-1 line-clamp-2">
+                    <p className="text-xs text-[#4A5B78] mt-1 line-clamp-2">
                       {occasion.desc}
                     </p>
                   </div>
 
-                  <div className="mt-5 pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs font-semibold text-amber-400 group-hover:translate-x-1 transition-transform">
-                    <span>Browse {occasion.label} Templates</span>
+                  <div className="mt-5 pt-3 border-t border-[#D4AF37]/20 flex items-center justify-between text-xs font-semibold text-[#B58E24] group-hover:translate-x-1 transition-transform">
+                    <span>Browse {occasion.label} Themes</span>
                     <span>→</span>
                   </div>
                 </button>
@@ -429,11 +429,11 @@ export default function CreateInvitation() {
             </div>
 
             {/* Browse All Link */}
-            <div className="mt-10 text-center pt-6 border-t border-slate-800">
-              <p className="text-xs text-slate-400">
+            <div className="mt-10 text-center pt-6 border-t border-[#D4AF37]/25">
+              <p className="text-xs text-[#4A5B78]">
                 Want to explore the entire catalog across all categories?{' '}
-                <Link to="/templates" className="text-amber-400 hover:text-amber-300 font-semibold underline underline-offset-4">
-                  Browse All Templates →
+                <Link to="/templates" className="text-[#0F2D56] hover:text-[#B58E24] font-semibold underline underline-offset-4">
+                  Browse All Themes →
                 </Link>
               </p>
             </div>

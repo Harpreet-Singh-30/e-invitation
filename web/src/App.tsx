@@ -59,16 +59,16 @@ class RouteErrorBoundary extends Component<
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen flex items-center justify-center bg-slate-950 text-slate-200 p-4">
-          <div className="text-center space-y-4 max-w-sm">
-            <h2 className="text-lg font-bold text-white">Page Update Available</h2>
-            <p className="text-xs text-slate-400">
-              A newer version of InviteHub was just deployed. Reload to continue seamlessly.
+        <div className="min-h-screen flex items-center justify-center bg-[#FAF9F6] text-[#0F2D56] p-4">
+          <div className="text-center space-y-4 max-w-sm bg-white p-8 rounded-2xl border border-[#D4AF37]/35 shadow-lg">
+            <h2 className="text-lg font-serif font-bold text-[#0F2D56]">Page Update Available</h2>
+            <p className="text-xs text-[#354A6A]">
+              A newer version of The Invite Studio was just deployed. Reload to continue seamlessly.
             </p>
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="px-5 py-2.5 bg-amber-500 text-slate-950 font-semibold rounded-xl text-xs hover:bg-amber-400 transition"
+              className="px-6 py-2.5 bg-gradient-to-r from-[#DFBA52] to-[#B58E24] text-[#0F2D56] font-bold rounded-full text-xs hover:brightness-105 transition"
             >
               Reload Page
             </button>
@@ -82,10 +82,10 @@ class RouteErrorBoundary extends Component<
 
 function RouteLoader() {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-950 text-slate-200">
+    <div className="min-h-screen flex items-center justify-center bg-[#FAF9F6] text-[#0F2D56]">
       <div className="text-center space-y-3">
-        <div className="w-10 h-10 border-4 border-amber-400 border-t-transparent rounded-full animate-spin mx-auto" />
-        <p className="text-xs tracking-widest uppercase text-amber-200/80">Loading...</p>
+        <div className="w-10 h-10 border-4 border-[#D4AF37] border-t-transparent rounded-full animate-spin mx-auto" />
+        <p className="text-xs tracking-[0.22em] uppercase text-[#0F2D56]/70">Loading Studio...</p>
       </div>
     </div>
   );

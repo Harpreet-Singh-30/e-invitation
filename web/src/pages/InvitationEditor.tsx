@@ -861,31 +861,31 @@ export default function InvitationEditorV2() {
   const isSectionVisible = visibleSections[activeVisKey] ?? activeConfig.defaultEnabled;
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col overflow-x-clip">
+    <div className="min-h-screen bg-[#FAF9F6] flex flex-col overflow-x-clip">
       {/* Top Navbar */}
-      <header className="bg-white border-b border-gray-200 sticky top-0 z-50 shadow-sm">
+      <header className="bg-[#FFFDF9]/95 backdrop-blur-md border-b border-[#D4AF37]/35 sticky top-0 z-50 shadow-xs">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-2">
           <div className="flex items-center space-x-2 sm:space-x-3 min-w-0 flex-1">
             <Link
               to="/dashboard"
-              className="text-gray-600 hover:text-gray-900 transition flex items-center space-x-1 font-medium text-sm shrink-0"
+              className="text-[#0F2D56]/75 hover:text-[#0F2D56] transition flex items-center space-x-1 font-semibold text-sm shrink-0"
             >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="w-4 h-4 text-[#D4AF37]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
                   strokeLinecap="round"
                   strokeLinejoin="round"
-                  strokeWidth={2}
+                  strokeWidth={2.2}
                   d="M15 19l-7-7 7-7"
                 />
               </svg>
               <span className="hidden sm:inline">Dashboard</span>
             </Link>
-            <span className="text-gray-300 shrink-0">|</span>
+            <span className="text-[#D4AF37]/45 shrink-0">|</span>
             <div className="flex items-center space-x-2 min-w-0 flex-1">
-              <span className="font-semibold text-gray-900 truncate text-sm sm:text-base">
+              <span className="font-serif font-bold text-[#0F2D56] truncate text-sm sm:text-base">
                 {invitationTitle || 'Untitled Invitation'}
               </span>
-              <span className="text-xs bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full font-medium hidden xl:inline-block shrink-0">
+              <span className="text-xs bg-[#F7CBD3]/25 text-[#0F2D56] border border-[#D4AF37]/40 px-2.5 py-0.5 rounded-full font-semibold hidden xl:inline-block shrink-0">
                 {resolvedTemplate?.name || 'Template'}
               </span>
             </div>
@@ -893,12 +893,12 @@ export default function InvitationEditorV2() {
 
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {/* Workspace Mode Switcher (desktop) */}
-            <div className="hidden lg:flex bg-gray-100 p-0.5 rounded-lg text-xs font-medium">
+            <div className="hidden lg:flex bg-[#F4F1EA] border border-[#D4AF37]/35 p-0.5 rounded-full text-xs font-medium">
               <button
                 type="button"
                 onClick={() => setStudioMode('studio')}
-                className={`px-2.5 py-1.5 rounded-md transition ${
-                  studioMode === 'studio' ? 'bg-white text-gray-900 shadow-sm font-semibold' : 'text-gray-600'
+                className={`px-3 py-1.5 rounded-full transition cursor-pointer ${
+                  studioMode === 'studio' ? 'bg-[#0F2D56] text-[#F3E5AB] shadow-sm font-semibold' : 'text-[#0F2D56]/70'
                 }`}
               >
                 ✨ In-Preview Studio
@@ -906,8 +906,8 @@ export default function InvitationEditorV2() {
               <button
                 type="button"
                 onClick={() => setStudioMode('split')}
-                className={`px-2.5 py-1.5 rounded-md transition ${
-                  studioMode === 'split' ? 'bg-white text-gray-900 shadow-sm font-semibold' : 'text-gray-600'
+                className={`px-3 py-1.5 rounded-full transition cursor-pointer ${
+                  studioMode === 'split' ? 'bg-[#0F2D56] text-[#F3E5AB] shadow-sm font-semibold' : 'text-[#0F2D56]/70'
                 }`}
               >
                 ⊞ Classic Split
@@ -918,10 +918,10 @@ export default function InvitationEditorV2() {
               <button
                 type="button"
                 onClick={() => setDrawerOpen((v) => !v)}
-                className={`hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${
+                className={`hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition cursor-pointer ${
                   drawerOpen
-                    ? 'bg-rose-50 text-rose-700 border-rose-200'
-                    : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
+                    ? 'bg-[#F7CBD3]/30 text-[#0F2D56] border-[#D4AF37]'
+                    : 'bg-[#FFFDF9] text-[#0F2D56] border-[#D4AF37]/45 hover:bg-[#FAF9F6]'
                 }`}
               >
                 <span>✏️</span>
@@ -932,7 +932,7 @@ export default function InvitationEditorV2() {
             {/* Publish & Pay OR Share Live Link + Manage Guests */}
             <Link
               to={`/invitations/${id}/manage`}
-              className="px-2 sm:px-3 py-1.5 sm:py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg font-bold text-xs sm:text-sm transition shadow-sm flex items-center space-x-1 whitespace-nowrap"
+              className="px-2.5 sm:px-3.5 py-1.5 sm:py-2 bg-[#0F2D56] hover:bg-[#1E4276] text-[#FAF9F6] rounded-full font-semibold text-xs sm:text-sm transition shadow-sm border border-[#D4AF37]/45 flex items-center space-x-1 whitespace-nowrap"
               title="Manage Guests & RSVPs"
             >
               <span>👥</span>
@@ -943,7 +943,7 @@ export default function InvitationEditorV2() {
               <button
                 type="button"
                 onClick={() => setShareModalOpen(true)}
-                className="px-2.5 sm:px-3 py-1.5 sm:py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg font-bold text-xs sm:text-sm transition shadow-sm flex items-center space-x-1 whitespace-nowrap"
+                className="px-2.5 sm:px-3.5 py-1.5 sm:py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-full font-bold text-xs sm:text-sm transition shadow-sm flex items-center space-x-1 whitespace-nowrap"
               >
                 <span className="hidden sm:inline">✓ Live •</span>
                 <span>Share 🔗</span>
@@ -953,7 +953,7 @@ export default function InvitationEditorV2() {
                 type="button"
                 onClick={handlePublishClick}
                 disabled={saving}
-                className="px-2.5 sm:px-3 py-1.5 sm:py-2 bg-gradient-to-r from-amber-500 via-amber-600 to-rose-600 hover:from-amber-400 hover:to-rose-500 text-slate-950 font-extrabold rounded-lg text-xs sm:text-sm transition shadow-[0_0_15px_rgba(245,158,11,0.3)] flex items-center space-x-1 disabled:opacity-50 whitespace-nowrap"
+                className="px-2.5 sm:px-4 py-1.5 sm:py-2 bg-gradient-to-r from-[#DFBA52] via-[#D4AF37] to-[#B58E24] hover:brightness-105 text-[#0F2D56] font-bold rounded-full text-xs sm:text-sm transition shadow-gold-soft border border-[#F3E5AB] flex items-center space-x-1 disabled:opacity-50 whitespace-nowrap cursor-pointer"
               >
                 <span>🚀</span>
                 <span>Publish</span>
@@ -964,11 +964,11 @@ export default function InvitationEditorV2() {
             <button
               onClick={handleSave}
               disabled={saving}
-              className="px-2.5 sm:px-4 py-1.5 sm:py-2 bg-gradient-to-r from-rose-500 to-rose-600 text-white rounded-lg font-medium hover:from-rose-600 hover:to-rose-700 transition disabled:opacity-50 flex items-center space-x-1 text-xs sm:text-sm shadow-sm whitespace-nowrap"
+              className="px-2.5 sm:px-4 py-1.5 sm:py-2 bg-[#0F2D56] hover:bg-[#1E4276] text-[#F3E5AB] rounded-full font-semibold transition disabled:opacity-50 flex items-center space-x-1 text-xs sm:text-sm shadow-sm border border-[#D4AF37]/50 whitespace-nowrap cursor-pointer"
             >
               {saving ? (
                 <>
-                  <div className="animate-spin rounded-full h-3.5 w-3.5 border-b-2 border-white"></div>
+                  <div className="animate-spin rounded-full h-3.5 w-3.5 border-b-2 border-[#F3E5AB]"></div>
                   <span>Saving...</span>
                 </>
               ) : (
@@ -982,13 +982,13 @@ export default function InvitationEditorV2() {
         </div>
 
         {/* Dedicated Mobile Edit / Interactive Preview Segmented Bar */}
-        <div className="lg:hidden border-t border-gray-100 bg-gray-50/90 px-3 py-1.5">
-          <div className="grid grid-cols-2 gap-1 bg-gray-200/80 p-1 rounded-xl text-xs font-semibold">
+        <div className="lg:hidden border-t border-[#D4AF37]/25 bg-[#FAF9F6] px-3 py-1.5">
+          <div className="grid grid-cols-2 gap-1 bg-[#EDE9DF] p-1 rounded-full text-xs font-semibold">
             <button
               type="button"
               onClick={() => setMobileTab('form')}
-              className={`px-2 py-1.5 rounded-lg transition flex items-center justify-center gap-1 min-w-0 ${
-                mobileTab === 'form' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600'
+              className={`px-2 py-1.5 rounded-full transition flex items-center justify-center gap-1 min-w-0 ${
+                mobileTab === 'form' ? 'bg-[#0F2D56] text-[#F3E5AB] shadow-sm' : 'text-[#0F2D56]/75'
               }`}
             >
               <span className="shrink-0">✏️</span>
@@ -997,8 +997,8 @@ export default function InvitationEditorV2() {
             <button
               type="button"
               onClick={() => setMobileTab('preview')}
-              className={`px-2 py-1.5 rounded-lg transition flex items-center justify-center gap-1 min-w-0 ${
-                mobileTab === 'preview' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600'
+              className={`px-2 py-1.5 rounded-full transition flex items-center justify-center gap-1 min-w-0 ${
+                mobileTab === 'preview' ? 'bg-[#0F2D56] text-[#F3E5AB] shadow-sm' : 'text-[#0F2D56]/75'
               }`}
             >
               <span className="shrink-0">👁️</span>
@@ -1024,7 +1024,7 @@ export default function InvitationEditorV2() {
       {(() => {
         const renderSectionTabs = (compact = false) => (
           <div
-            className={`bg-white rounded-xl shadow-sm border border-gray-200 p-1.5 flex gap-1 overflow-x-auto no-scrollbar max-w-full ${
+            className={`bg-[#FFFDF9] rounded-2xl shadow-sm border border-[#D4AF37]/30 p-1.5 flex gap-1 overflow-x-auto no-scrollbar max-w-full ${
               compact ? 'flex-nowrap' : 'flex-nowrap lg:flex-wrap'
             }`}
           >
@@ -1036,12 +1036,12 @@ export default function InvitationEditorV2() {
                   key={section.key}
                   type="button"
                   onClick={() => handleSelectSection(section.key, true)}
-                  className={`flex-shrink-0 py-1.5 px-3 rounded-lg text-xs font-medium whitespace-nowrap transition flex items-center gap-1.5 ${
+                  className={`flex-shrink-0 py-1.5 px-3 rounded-xl text-xs font-medium whitespace-nowrap transition flex items-center gap-1.5 cursor-pointer ${
                     activeSection === section.key
-                      ? 'bg-rose-50 text-rose-700 font-semibold shadow-sm ring-1 ring-rose-200'
+                      ? 'bg-[#0F2D56] text-[#F3E5AB] font-semibold shadow-sm ring-1 ring-[#D4AF37]'
                       : isEnabled
-                      ? 'text-gray-600 hover:bg-gray-50'
-                      : 'text-gray-400 hover:bg-gray-50'
+                      ? 'text-[#0F2D56]/80 hover:bg-[#FAF9F6]'
+                      : 'text-[#4A5B78]/60 hover:bg-[#FAF9F6]'
                   }`}
                 >
                   <span
@@ -1058,25 +1058,25 @@ export default function InvitationEditorV2() {
 
         const renderInspectorCard = (isDrawer = false) => (
           <div
-            className={`w-full min-w-0 bg-white rounded-2xl shadow-sm border border-gray-200 p-4 sm:p-6 space-y-4 sm:space-y-5 ${
+            className={`w-full min-w-0 bg-[#FFFDF9] rounded-2xl shadow-sm border border-[#D4AF37]/35 p-4 sm:p-6 space-y-4 sm:space-y-5 ${
               isDrawer ? 'lg:max-h-[calc(100vh-195px)] lg:overflow-y-auto lg:shadow-xl' : ''
             }`}
           >
-            <div className="flex flex-wrap sm:flex-nowrap items-start justify-between gap-2.5 sm:gap-3 border-b border-gray-100 pb-3.5 sm:pb-4">
+            <div className="flex flex-wrap sm:flex-nowrap items-start justify-between gap-2.5 sm:gap-3 border-b border-[#D4AF37]/20 pb-3.5 sm:pb-4">
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                  <h2 className="text-base sm:text-lg font-semibold text-gray-900">
+                  <h2 className="text-base sm:text-lg font-serif font-bold text-[#0F2D56]">
                     {activeConfig.label}
                   </h2>
                   {activeConfig.minVisibleItemsToPublish &&
                     activeConfig.minVisibleItemsToPublish > 0 && (
-                      <span className="text-[11px] bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full font-medium">
+                      <span className="text-[11px] bg-[#F7CBD3]/25 text-[#0F2D56] border border-[#D4AF37]/40 px-2 py-0.5 rounded-full font-semibold">
                         Min {activeConfig.minVisibleItemsToPublish} to publish
                       </span>
                     )}
                 </div>
                 {activeConfig.emptyBehavior && (
-                  <p className="text-xs text-gray-500 mt-1">{activeConfig.emptyBehavior}</p>
+                  <p className="text-xs text-[#4A5B78] mt-1">{activeConfig.emptyBehavior}</p>
                 )}
               </div>
 

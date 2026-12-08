@@ -356,7 +356,7 @@ export default function AdminDashboard() {
               🛡️
             </div>
             <div>
-              <h1 className="text-base font-extrabold text-white tracking-wide">InviteHub</h1>
+              <h1 className="text-base font-extrabold text-white tracking-wide">The Invite Studio</h1>
               <p className="text-[10px] uppercase tracking-widest text-amber-400 font-bold">Admin Console</p>
             </div>
           </div>

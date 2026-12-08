@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 280" fill="none">
+  <defs>
+    <linearGradient id="tisGold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E7CA6E" />
+      <stop offset="50%" stop-color="#D4AF37" />
+      <stop offset="100%" stop-color="#9E7718" />
+    </linearGradient>
+    <linearGradient id="tisRoseOuter" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FCE0E6" />
+      <stop offset="100%" stop-color="#ED9FAE" />
+    </linearGradient>
+  </defs>
+  <!-- Sparkles -->
+  <path d="M320 14l2.2 5.6 5.6 2.2-5.6 2.2-2.2 5.6-2.2-5.6-5.6-2.2 5.6-2.2L320 14ZM295 22l1.4 3.4 3.4 1.4-3.4 1.4-1.4 3.4-1.4-3.4-3.4-1.4 3.4-1.4L295 22ZM345 22l1.4 3.4 3.4 1.4-3.4 1.4-1.4 3.4-1.4-3.4-3.4-1.4 3.4-1.4L345 22Z" fill="url(#tisGold)" />
+  <!-- Envelope -->
+  <rect x="278" y="42" width="84" height="58" rx="4" fill="#FFFDF9" stroke="url(#tisGold)" stroke-width="2.8" />
+  <path d="M279.5 43.5 320 75 360.5 43.5" stroke="url(#tisGold)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M281 98 306 74M359 98 334 74" stroke="url(#tisGold)" stroke-width="1.6" opacity="0.65" />
+  <!-- Heart Seal -->
+  <path d="M320 84.5s-11.2-7.1-11.2-14.2c0-4 3.1-7.1 6.7-7.1 2.2 0 3.7 1.1 4.5 2.7.8-1.6 2.3-2.7 4.5-2.7 3.6 0 6.7 3.1 6.7 7.1 0 7.1-11.2 14.2-11.2 14.2Z" fill="url(#tisGold)" />
+  <!-- Watercolor Rose Spray on Top-Left of Envelope -->
+  <g transform="translate(238 30)">
+    <path d="M22 46c-8-4-15-10-18-17 7 2 14 7 18 17ZM28 18c-3-7-2-14 2-18 4 6 3 13-2 18ZM18 58c-8 1-14-1-17-6 6-1 13 1 17 6Z" fill="#9BB287" opacity="0.9" />
+    <circle cx="32" cy="40" r="14" fill="url(#tisRoseOuter)" stroke="#D97C8D" stroke-width="0.9" />
+    <circle cx="32" cy="40" r="9" fill="#F2AEBB" />
+    <path d="M27 39c0-3.2 2.4-5.5 5-5.5s4.8 2 4.8 4.8c0 3-2.5 5-5.2 4.8-1.8-.1-3-1.4-2.8-3" stroke="#BA566A" stroke-width="1.3" stroke-linecap="round" />
+    <circle cx="49" cy="24" r="9.5" fill="url(#tisRoseOuter)" stroke="#D97C8D" stroke-width="0.8" />
+    <circle cx="49" cy="24" r="5" fill="#DF8596" />
+    <circle cx="45" cy="54" r="7.5" fill="#FCE6EA" stroke="#E29AA8" stroke-width="0.8" />
+  </g>
+  <!-- Symmetrical Calligraphic Flourishes -->
+  <path d="M274 71c-44-3-86-16-126 6-14 8-19 20-11 29 8 9 23 6 24-4 1-7-7-11-13-7" stroke="url(#tisGold)" stroke-width="2" stroke-linecap="round" />
+  <path d="M366 71c44-3 86-16 126 6 14 8 19 20 11 29-8 9-23 6-24-4-1-7 7-11 13-7" stroke="url(#tisGold)" stroke-width="2" stroke-linecap="round" />
+  <!-- Typography -->
+  <text x="320" y="128" text-anchor="middle" fill="#0F2D56" font-family="'Playfair Display', Georgia, serif" font-size="16" font-weight="700" letter-spacing="5">THE</text>
+  <text x="320" y="182" text-anchor="middle" fill="#0F2D56" font-family="'Playfair Display', Georgia, serif" font-size="52" font-weight="700" letter-spacing="2">INVITE STUDIO</text>
+  <!-- Tagline Hairlines & Tagline -->
+  <line x1="78" y1="212" x2="160" y2="212" stroke="url(#tisGold)" stroke-width="1.3" />
+  <text x="320" y="220" text-anchor="middle" fill="#0F2D56" font-family="'Allura', 'Cormorant Garamond', cursive" font-size="29">Your Moments, Beautifully Invited.</text>
+  <line x1="480" y1="212" x2="562" y2="212" stroke="url(#tisGold)" stroke-width="1.3" />
+  <!-- Bottom Heart Flourish -->
+  <line x1="252" y1="248" x2="305" y2="248" stroke="url(#tisGold)" stroke-width="1.1" opacity="0.85" />
+  <path d="M320 256s-7-4.5-7-9c0-2.6 1.9-4.5 4.2-4.5 1.4 0 2.3.7 2.8 1.7.5-1 1.4-1.7 2.8-1.7 2.3 0 4.2 1.9 4.2 4.5 0 4.5-7 9-7 9Z" stroke="url(#tisGold)" stroke-width="1.4" fill="#FAF9F6" />
+  <line x1="335" y1="248" x2="388" y2="248" stroke="url(#tisGold)" stroke-width="1.1" opacity="0.85" />
+</svg>
+

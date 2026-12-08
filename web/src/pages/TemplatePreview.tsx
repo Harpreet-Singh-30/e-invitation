@@ -2470,36 +2470,36 @@ export default function TemplatePreview() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-100">
+    <div className="min-h-screen bg-[#FAF9F6]">
       {/* Header Bar */}
-      <div className="bg-white border-b border-gray-200 sticky top-0 z-[100]">
-        <div className="max-w-7xl mx-auto px-4 py-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-4">
+      <div className="bg-[#FFFDF9]/95 backdrop-blur-md border-b border-[#D4AF37]/35 sticky top-0 z-[100] shadow-xs">
+        <div className="max-w-7xl mx-auto px-4 py-3.5">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center space-x-4 min-w-0">
               <Link
                 to="/templates"
-                className="flex items-center space-x-2 text-gray-600 hover:text-gray-900 transition"
+                className="flex items-center space-x-1.5 text-[#0F2D56] hover:text-[#B58E24] transition shrink-0 text-sm font-semibold"
               >
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+                <svg className="w-4 h-4 text-[#D4AF37]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M15 19l-7-7 7-7" />
                 </svg>
-                <span className="font-medium">Back to Templates</span>
+                <span>Back to Themes</span>
               </Link>
-              <div className="hidden md:block">
-                <h1 className="text-lg font-semibold text-gray-900">{templateInfo.name}</h1>
-                <p className="text-sm text-gray-600">{templateInfo.description}</p>
+              <div className="hidden md:block min-w-0 border-l border-[#D4AF37]/30 pl-4">
+                <h1 className="text-lg font-serif font-bold text-[#0F2D56] truncate">{templateInfo.name}</h1>
+                <p className="text-xs text-[#4A5B78] truncate">{templateInfo.description}</p>
               </div>
             </div>
 
-            <div className="flex items-center space-x-2 sm:space-x-4">
+            <div className="flex items-center space-x-2 sm:space-x-3 shrink-0">
               {/* View Mode Toggle */}
-              <div className="flex items-center space-x-1 bg-gray-100 rounded-lg p-1 text-xs sm:text-sm">
+              <div className="flex items-center space-x-1 bg-[#F4F1EA] border border-[#D4AF37]/35 rounded-full p-1 text-xs sm:text-sm">
                 <button
                   onClick={() => setViewMode('desktop')}
-                  className={`px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-md font-medium transition ${
+                  className={`px-3 sm:px-4 py-1.5 rounded-full font-semibold transition cursor-pointer ${
                     viewMode === 'desktop'
-                      ? 'bg-white text-gray-900 shadow-sm'
-                      : 'text-gray-600 hover:text-gray-900'
+                      ? 'bg-[#0F2D56] text-[#F3E5AB] shadow-sm'
+                      : 'text-[#0F2D56]/70 hover:text-[#0F2D56]'
                   }`}
                 >
                   <span className="hidden md:inline">Desktop</span>
@@ -2507,10 +2507,10 @@ export default function TemplatePreview() {
                 </button>
                 <button
                   onClick={() => setViewMode('mobile')}
-                  className={`px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-md font-medium transition ${
+                  className={`px-3 sm:px-4 py-1.5 rounded-full font-semibold transition cursor-pointer ${
                     viewMode === 'mobile'
-                      ? 'bg-white text-gray-900 shadow-sm'
-                      : 'text-gray-600 hover:text-gray-900'
+                      ? 'bg-[#0F2D56] text-[#F3E5AB] shadow-sm'
+                      : 'text-[#0F2D56]/70 hover:text-[#0F2D56]'
                   }`}
                 >
                   <span className="hidden md:inline">Mobile</span>
@@ -2521,7 +2521,7 @@ export default function TemplatePreview() {
               {/* Use Template Button */}
               <button
                 onClick={handleUseTemplate}
-                className="px-4 sm:px-6 py-2 bg-gradient-to-r from-rose-500 to-rose-600 text-white rounded-lg text-sm sm:text-base font-medium hover:from-rose-600 hover:to-rose-700 transition shadow-sm"
+                className="px-4 sm:px-6 py-2 sm:py-2.5 rounded-full bg-gradient-to-r from-[#DFBA52] via-[#D4AF37] to-[#B58E24] text-[#0F2D56] text-xs sm:text-sm font-bold hover:brightness-105 transition shadow-gold-soft border border-[#F3E5AB] cursor-pointer whitespace-nowrap"
               >
                 Use Template
               </button>
@@ -2537,7 +2537,7 @@ export default function TemplatePreview() {
             <div className="w-full flex justify-center">
               <MobilePhoneMockup height={760} className="template-preview-container">
                 <div style={dynamicPreviewStyles}>
-                  <Suspense fallback={<div className="p-10 text-center text-xs text-slate-400">Loading template...</div>}>
+                  <Suspense fallback={<div className="p-10 text-center text-xs text-[#4A5B78]">Loading template...</div>}>
                     <TemplateComponent data={demoData} />
                   </Suspense>
                 </div>
@@ -2546,10 +2546,10 @@ export default function TemplatePreview() {
           ) : (
             <div className="w-full">
               <div
-                className="bg-white shadow-2xl overflow-hidden relative transform-gpu template-preview-container rounded-xl"
+                className="bg-white shadow-2xl overflow-hidden relative transform-gpu template-preview-container rounded-2xl border border-[#D4AF37]/25"
                 style={dynamicPreviewStyles}
               >
-                <Suspense fallback={<div className="p-10 text-center text-xs text-slate-400">Loading template...</div>}>
+                <Suspense fallback={<div className="p-10 text-center text-xs text-[#4A5B78]">Loading template...</div>}>
                   <TemplateComponent data={demoData} />
                 </Suspense>
               </div>
@@ -2562,10 +2562,11 @@ export default function TemplatePreview() {
       <div className="fixed bottom-6 right-6 sm:hidden">
         <button
           onClick={handleUseTemplate}
-          className="w-14 h-14 bg-gradient-to-r from-rose-500 to-rose-600 text-white rounded-full shadow-lg flex items-center justify-center hover:from-rose-600 hover:to-rose-700 transition"
+          className="w-14 h-14 bg-gradient-to-r from-[#DFBA52] to-[#B58E24] text-[#0F2D56] rounded-full shadow-lg flex items-center justify-center border border-[#F3E5AB]"
+          aria-label="Use Template"
         >
           <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
           </svg>
         </button>
       </div>

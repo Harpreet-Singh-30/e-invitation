@@ -49,7 +49,7 @@ export default function AdminLogin() {
           <span className="text-3xl">🛡️</span>
         </div>
         <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
-          InviteHub Admin Console
+          The Invite Studio Admin
         </h1>
         <p className="mt-2 text-sm text-slate-400">
           Sign in with an authorized administrator account

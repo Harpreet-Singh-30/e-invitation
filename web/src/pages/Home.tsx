@@ -1,59 +1,142 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import FloatingWhatsAppButton from '../components/FloatingWhatsAppButton';
+import SiteHeader from '../components/SiteHeader';
+import SiteFooter from '../components/SiteFooter';
+import BrandLogo from '../components/BrandLogo';
+import CategoryLineIcon from '../components/CategoryLineIcon';
 import TemplateThumbnail from '../components/TemplateThumbnail';
+import FloatingWhatsAppButton from '../components/FloatingWhatsAppButton';
 import {
-  Sparkles,
-  Search,
-  Plus,
   ArrowRight,
   CheckCircle2,
-  Pause,
-  Play,
-  ChevronRight,
-  Crown,
-  Calendar,
-  Gift,
-  MessageCircle,
-  Star,
-  Heart,
-  Flame,
   Home as HomeIcon,
-  Cake,
   LayoutTemplate,
   Grid,
-  UserCheck
+  Pause,
+  Play,
+  Sparkles,
+  Star,
+  UserCheck,
 } from 'lucide-react';
 
 const HERO_SHOWCASE_TEMPLATES = [
   {
     slug: 'gulab-mahal',
     name: 'Gulab Mahal',
-    tagline: 'Ivory Floral Romance',
+    tagline: 'Watercolor Rose Wedding Suite',
     category: 'wedding',
     templateComponent: 'GulabMahalTemplate',
   },
   {
+    slug: 'fairy-petal-baby-girl',
+    name: 'Fairy Petal',
+    tagline: '1st Birthday Tea Party',
+    category: 'birthday',
+    templateComponent: 'FairyPetalBabyGirlTemplate',
+  },
+  {
     slug: 'royal-jaipur',
     name: 'Royal Jaipur',
-    tagline: 'Heritage Haveli',
+    tagline: 'Heritage Haveli Celebration',
     category: 'wedding',
     templateComponent: 'RoyalJaipurTemplate',
   },
   {
-    slug: 'mughal-charbagh',
-    name: 'Noor-e-Charbagh',
-    tagline: 'Moonlit Courtyard',
-    category: 'wedding',
-    templateComponent: 'MughalCharbaghTemplate',
+    slug: 'aura-grand-gala',
+    name: 'Aura Grand Gala',
+    tagline: 'Executive Evening & Honors',
+    category: 'other',
+    templateComponent: 'AuraGrandGalaTemplate',
+  },
+] as const;
+
+const STUDIO_CATEGORIES = [
+  {
+    id: 'wedding',
+    title: 'Weddings',
+    subtitle: 'Floral, Champagne Gold & Navy',
+    image: '/assets/categories/weddings.jpg',
+    tint: 'bg-[#F7CBD3]/25 border-[#D4AF37]/40',
+    to: '/templates?category=wedding',
+  },
+  {
+    id: 'engagements',
+    title: 'Engagements',
+    subtitle: 'Romantic Gold Detailing',
+    image: '/assets/categories/engagements.jpg',
+    tint: 'bg-[#F3E5AB]/25 border-[#D4AF37]/40',
+    to: '/templates?category=wedding&search=proposal',
+  },
+  {
+    id: 'birthday',
+    title: 'Birthdays',
+    subtitle: 'Playful Pastels & Milestones',
+    image: '/assets/categories/birthdays.jpg',
+    tint: 'bg-[#FCEEF1] border-[#D4AF37]/35',
+    to: '/templates?category=birthday',
+  },
+  {
+    id: 'anniversary',
+    title: 'Anniversaries',
+    subtitle: 'Timeless Romantic Keepsakes',
+    image: '/assets/categories/anniversaries.jpg',
+    tint: 'bg-[#F2F0FA] border-[#A7A1D6]/45',
+    to: '/templates?category=anniversary',
+  },
+  {
+    id: 'baby_shower',
+    title: 'Baby Showers',
+    subtitle: 'Dreamy Clouds & Gentle Pastels',
+    image: '/assets/categories/baby-showers.jpg',
+    tint: 'bg-[#F2F0FA] border-[#A7A1D6]/45',
+    to: '/templates?category=baby_shower',
+  },
+  {
+    id: 'bridal_shower',
+    title: 'Bridal Showers',
+    subtitle: 'Soft Roses & Champagne Soirées',
+    image: '/assets/categories/bridal-showers.jpg',
+    tint: 'bg-[#FCEEF1] border-[#F7CBD3]',
+    to: '/templates?category=party',
+  },
+  {
+    id: 'corporate',
+    title: 'Corporate Events',
+    subtitle: 'Minimal Midnight Navy & Gold',
+    image: '/assets/categories/corporate.jpg',
+    tint: 'bg-[#E9EEF6] border-[#0F2D56]/25',
+    to: '/templates?category=other',
+  },
+  {
+    id: 'religious',
+    title: 'Festivals & Puja',
+    subtitle: 'Sacred Glow & Heritage Joy',
+    image: '/assets/categories/festivals.jpg',
+    tint: 'bg-[#FBF7E9] border-[#D4AF37]/45',
+    to: '/templates?category=religious',
+  },
+  {
+    id: 'housewarming',
+    title: 'Housewarming',
+    subtitle: 'Warm Haven & Courtyard Invites',
+    image: '/assets/categories/special-occasions.jpg',
+    tint: 'bg-[#FAF9F6] border-[#D4AF37]/40',
+    to: '/templates?category=housewarming',
+  },
+  {
+    id: 'family_celebration',
+    title: 'Family & More',
+    subtitle: 'Reunions & Generational Galas',
+    image: '/assets/categories/family.jpg',
+    tint: 'bg-[#FBF7E9] border-[#D4AF37]/40',
+    to: '/templates?category=family_celebration',
   },
 ] as const;
 
 export default function Home() {
   const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [heroShowcaseIdx, setHeroShowcaseIdx] = useState(0);
   const [heroPreviewPaused, setHeroPreviewPaused] = useState(false);
   const [isCompactHeroPhone, setIsCompactHeroPhone] = useState(() =>
@@ -66,803 +149,531 @@ export default function Home() {
     return () => window.removeEventListener('resize', syncWidth);
   }, []);
 
-  const activeShowcase = HERO_SHOWCASE_TEMPLATES[heroShowcaseIdx] || HERO_SHOWCASE_TEMPLATES[0];
+  const activeShowcase =
+    HERO_SHOWCASE_TEMPLATES[heroShowcaseIdx] || HERO_SHOWCASE_TEMPLATES[0];
   const heroFrameWidth = isCompactHeroPhone ? 248 : 276;
   const heroFrameHeight = isCompactHeroPhone ? 416 : 478;
 
-  // Interactive Confetti Particle System
+  // Interactive Celebratory Confetti Burst
   const triggerConfetti = (e?: React.MouseEvent) => {
     let originX = window.innerWidth / 2;
     let originY = window.innerHeight * 0.45;
-
-    if (e && e.currentTarget) {
+    if (e?.currentTarget) {
       const rect = e.currentTarget.getBoundingClientRect();
       originX = rect.left + rect.width / 2;
       originY = rect.top + rect.height / 2;
     }
-
-    const colors = ['#f59e0b', '#be123c', '#d4af37', '#eab308', '#991b1b', '#003f3c', '#ffffff'];
-    const count = 35;
-
-    for (let i = 0; i < count; i++) {
+    const colors = ['#D4AF37', '#F7CBD3', '#A7A1D6', '#0F2D56', '#F3E5AB', '#FFFFFF'];
+    for (let i = 0; i < 32; i++) {
       const p = document.createElement('div');
       p.className = 'confetti-particle';
-
       const size = Math.random() * 7 + 4;
       const angle = Math.PI * 2 * Math.random() - Math.PI / 2;
-      const dist = Math.random() * 150 + 50;
-      const dx = Math.cos(angle) * dist + 'px';
-      const dy = Math.sin(angle) * dist - 40 + 'px';
-      const rot = Math.random() * 720 - 360 + 'deg';
-
+      const dist = Math.random() * 140 + 45;
       p.style.width = `${size}px`;
       p.style.height = `${size}px`;
       p.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
       p.style.left = `${originX - size / 2}px`;
       p.style.top = `${originY - size / 2}px`;
-      p.style.setProperty('--dx', dx);
-      p.style.setProperty('--dy', dy);
-      p.style.setProperty('--rot', rot);
-
+      p.style.setProperty('--dx', `${Math.cos(angle) * dist}px`);
+      p.style.setProperty('--dy', `${Math.sin(angle) * dist - 40}px`);
+      p.style.setProperty('--rot', `${Math.random() * 720 - 360}deg`);
       document.body.appendChild(p);
-
-      setTimeout(() => {
-        if (p.parentNode) p.parentNode.removeChild(p);
-      }, 1200);
+      setTimeout(() => p.parentNode?.removeChild(p), 1150);
     }
   };
 
   return (
-    <div className="kora-bg text-slate-800 font-sans antialiased selection:bg-amber-200 selection:text-red-950 overflow-x-hidden min-h-screen flex flex-col justify-between">
-      {/* ========================================================
-          STICKY HEADER / NAVIGATION BAR
-      ======================================================== */}
-      <header className="sticky top-0 z-50 glass-nav border-b border-amber-200/70 transition-all duration-200 shadow-xs">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between">
-          {/* Brand Logo: Royal Diya / Indo-Chic Accent */}
-          <Link to="/" aria-label="InviteHub Home" className="flex items-center gap-2.5 group">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary via-primary-container to-amber-600 flex items-center justify-center text-amber-200 shadow-gold-soft border border-amber-300/40 group-hover:scale-105 transition-transform">
-              <svg className="w-5 h-5 text-amber-200" fill="currentColor" viewBox="0 0 24 24">
-                <path d="M12 2C12 2 15.5 6.5 15.5 9.5C15.5 11.5 14 13 12 13C10 13 8.5 11.5 8.5 9.5C8.5 6.5 12 2 12 2Z" />
-                <path d="M4 14C4 18.4 7.6 22 12 22C16.4 22 20 18.4 20 14C20 13.5 19.5 13 19 13H5C4.5 13 4 13.5 4 14Z" opacity="0.85" />
-                <circle cx="12" cy="7" fill="#FFF275" r="1.5" />
-              </svg>
-            </div>
-            <div className="flex flex-col">
-              <span className="font-serif text-xl sm:text-2xl font-bold tracking-tight text-slate-900 leading-none">
-                Invite<span className="text-primary font-bold">Hub</span>
-              </span>
-              <span className="text-[9px] uppercase tracking-[0.22em] text-secondary font-bold mt-0.5">
-                Indo-Chic Invitations
-              </span>
-            </div>
-          </Link>
+    <div className="tis-ivory-bg text-[#0F2D56] font-sans antialiased selection:bg-[#D4AF37]/30 selection:text-[#0F2D56] overflow-x-hidden min-h-screen flex flex-col justify-between">
+      <SiteHeader activeNav="home" />
 
-          {/* Desktop Navigation Links */}
-          <nav className="hidden md:flex items-center space-x-7 text-sm font-medium text-slate-700">
-            <a href="#occasions" className="hover:text-primary transition-colors">
-              Occasions
-            </a>
-            <Link to="/templates" className="hover:text-primary transition-colors flex items-center gap-1">
-              <span>Catalog</span>
-              <span className="text-[10px] bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded-full border border-amber-300">New</span>
-            </Link>
-            <a href="#how-it-works" className="hover:text-primary transition-colors">
-              How It Works
-            </a>
-            <a href="#templates" className="hover:text-primary transition-colors">
-              Masterpieces
-            </a>
-          </nav>
+      <main className="flex-grow w-full">
+        {/* ========================================================
+            1. HERO SECTION — Editorial Watercolor & Auto-Scroll Phone
+        ======================================================== */}
+        <section
+          id="hero-section"
+          className="relative overflow-hidden border-b border-[#D4AF37]/25 bg-[#FAF9F6]"
+        >
+          {/* Layered Luminous Backdrop + Subtle Corner Watercolor Blooms */}
+          <img
+            src="/assets/hero/hero-backdrop.jpg"
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none select-none absolute inset-0 w-full h-full object-cover opacity-85"
+          />
+          <img
+            src="/assets/floral/rose-corner-bl.png"
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none select-none hidden sm:block absolute -left-8 -bottom-8 w-56 lg:w-72 h-auto opacity-90 z-[1]"
+          />
+          <img
+            src="/assets/floral/rose-corner-tr.png"
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none select-none hidden lg:block absolute -right-10 -top-10 w-64 h-auto opacity-75 z-[1]"
+          />
 
-          {/* Right Action Buttons */}
-          <div className="flex items-center gap-2 sm:gap-3">
-            <Link
-              to="/templates"
-              aria-label="Search Occasions"
-              className="w-9 h-9 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-900 flex items-center justify-center transition-colors active:scale-95 border border-amber-200/80"
-              title="Search Templates"
-            >
-              <Search className="w-4 h-4" />
-            </Link>
+          {/* Soft ambient lavender & champagne highlights */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute top-16 left-1/3 w-80 h-80 rounded-full bg-[#A7A1D6]/15 blur-3xl z-0"
+          />
 
-            {isAuthenticated ? (
-              <div className="flex items-center gap-2">
-                <Link
-                  to="/dashboard"
-                  className="hidden sm:inline-flex px-4 py-2 rounded-xl text-slate-800 hover:text-primary font-medium text-xs transition border border-amber-200 bg-white/80"
-                >
-                  Dashboard
-                </Link>
-                <Link
-                  to="/invitations/new"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-primary via-primary-container to-amber-700 text-white font-semibold text-xs shadow-md shadow-red-900/20 active:scale-95 transition-all border border-amber-300/40"
-                >
-                  <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-                  <span>Create</span>
-                </Link>
-              </div>
-            ) : (
-              <div className="flex items-center gap-2">
-                <Link
-                  to="/login"
-                  className="hidden sm:inline-flex px-3.5 py-2 rounded-xl text-slate-700 hover:text-primary font-medium text-xs transition"
-                >
-                  Sign In
-                </Link>
-                <Link
-                  to="/invitations/new"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-primary via-primary-container to-amber-700 text-white font-semibold text-xs shadow-md shadow-red-900/20 active:scale-95 transition-all border border-amber-300/40"
-                >
-                  <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-                  <span>Create Free</span>
-                </Link>
-              </div>
-            )}
-
-            {/* Mobile menu hamburger */}
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="md:hidden p-2 rounded-lg text-slate-700 hover:bg-amber-100/50"
-              aria-label="Toggle navigation menu"
-            >
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                {mobileMenuOpen ? (
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                ) : (
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-                )}
-              </svg>
-            </button>
-          </div>
-        </div>
-
-        {/* Mobile dropdown menu */}
-        {mobileMenuOpen && (
-          <div className="md:hidden px-4 pt-2 pb-4 bg-white/95 border-b border-amber-200/80 space-y-2">
-            <a
-              href="#occasions"
-              onClick={() => setMobileMenuOpen(false)}
-              className="block px-3 py-2 text-sm font-medium text-slate-700 hover:bg-amber-50 rounded-lg"
-            >
-              Occasions
-            </a>
-            <Link
-              to="/templates"
-              onClick={() => setMobileMenuOpen(false)}
-              className="block px-3 py-2 text-sm font-medium text-slate-700 hover:bg-amber-50 rounded-lg"
-            >
-              Templates Catalog
-            </Link>
-            <a
-              href="#how-it-works"
-              onClick={() => setMobileMenuOpen(false)}
-              className="block px-3 py-2 text-sm font-medium text-slate-700 hover:bg-amber-50 rounded-lg"
-            >
-              How It Works
-            </a>
-            {isAuthenticated ? (
-              <Link
-                to="/dashboard"
-                onClick={() => setMobileMenuOpen(false)}
-                className="block px-3 py-2 text-sm font-medium text-primary hover:bg-amber-50 rounded-lg"
-              >
-                My Dashboard
-              </Link>
-            ) : (
-              <Link
-                to="/login"
-                onClick={() => setMobileMenuOpen(false)}
-                className="block px-3 py-2 text-sm font-medium text-primary hover:bg-amber-50 rounded-lg"
-              >
-                Sign In / Register
-              </Link>
-            )}
-          </div>
-        )}
-      </header>
-
-      {/* ========================================================
-          MAIN CONTENT AREA (Expansive Responsive 12-Column Layout)
-      ======================================================== */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative overflow-hidden pb-24 flex-grow w-full">
-        {/* Traditional Auspicious Ambient Accents */}
-        <div className="absolute -top-12 -left-16 w-96 h-96 bg-amber-300/20 rounded-full blur-3xl pointer-events-none -z-10" />
-        <div className="absolute top-48 -right-20 w-[30rem] h-[30rem] bg-red-400/15 rounded-full blur-3xl pointer-events-none -z-10" />
-        <div className="absolute top-[850px] -left-12 w-96 h-96 bg-amber-400/20 rounded-full blur-3xl pointer-events-none -z-10" />
-
-        {/* ----------------------------------------------------
-            HERO SECTION (12-Column Asymmetrical Editorial Grid)
-        ---------------------------------------------------- */}
-        <section className="pt-8 sm:pt-12 lg:pt-16 pb-10 lg:pb-16" id="hero-section">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-            {/* Left Column (7 cols): Editorial Copy & Primary CTAs */}
-            <div className="lg:col-span-7 flex flex-col items-center lg:items-start text-center lg:text-left">
-              {/* Top Auspicious Micro Badge */}
-              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-gradient-to-r from-amber-100/90 to-red-50 border border-amber-300 text-primary text-xs font-semibold tracking-wide shadow-xs mb-4">
-                <span className="text-amber-600">✦</span>
-                <span className="font-serif italic text-xs sm:text-sm">Shubh Vivaha &amp; Modern Utsavs</span>
-                <span className="text-amber-600">✦</span>
-              </div>
-
-              {/* Main Heading */}
-              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-serif text-slate-900 leading-[1.12] font-bold tracking-tight">
-                Royal Grandeur, <br />
-                <span className="italic font-serif text-primary">Effortlessly Digital</span>
-              </h1>
-
-              <p className="mt-5 text-slate-600 text-sm sm:text-base lg:text-lg leading-relaxed max-w-xl">
-                Bespoke wedding and celebration e-cards inspired by heritage jaali, royal pichwai craft, and modern luxury.
-                Delivered instantly with seamless RSVP tracking via WhatsApp.
-              </p>
-
-              {/* Primary Action Buttons */}
-              <div className="mt-8 flex flex-col sm:flex-row items-center gap-4 w-full sm:w-auto">
-                <Link
-                  to="/templates"
-                  className="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-gradient-to-r from-primary via-primary-container to-amber-700 text-white font-semibold text-sm shadow-sindoor-soft active:scale-[0.98] transition-all flex items-center justify-center gap-2.5 border border-amber-300/40 hover:brightness-105"
-                >
-                  <span>Explore Royal Templates</span>
-                  <ArrowRight className="w-4 h-4 text-amber-200" />
-                </Link>
-
-                <a
-                  href="#occasions"
-                  className="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-white/95 border border-amber-200 text-secondary font-semibold text-sm hover:bg-amber-50 active:scale-[0.98] transition-all shadow-xs flex items-center justify-center"
-                >
-                  Curated Occasions
-                </a>
-              </div>
-
-              {/* Value Props Micro Highlights */}
-              <div className="mt-7 flex flex-wrap items-center justify-center lg:justify-start gap-4 sm:gap-6 text-xs font-medium text-amber-900/80">
-                <div className="flex items-center gap-1.5">
-                  <CheckCircle2 className="w-4 h-4 text-primary stroke-[2.5]" />
-                  <span>Instant WhatsApp Share</span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <CheckCircle2 className="w-4 h-4 text-primary stroke-[2.5]" />
-                  <span>Live Shagun &amp; RSVP</span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <CheckCircle2 className="w-4 h-4 text-primary stroke-[2.5]" />
-                  <span>Multi-Event Itinerary</span>
-                </div>
-              </div>
-
-              {/* Micro Trust Stats */}
-              <div className="mt-8 pt-6 border-t border-amber-200/60 grid grid-cols-3 gap-4 w-full max-w-md text-center lg:text-left">
-                <div>
-                  <div className="font-serif text-xl sm:text-2xl font-bold text-slate-900">18,000+</div>
-                  <div className="text-[11px] text-slate-500 font-medium">Couples Celebrated</div>
-                </div>
-                <div>
-                  <div className="font-serif text-xl sm:text-2xl font-bold text-primary">100%</div>
-                  <div className="text-[11px] text-slate-500 font-medium">WhatsApp Delivery</div>
-                </div>
-                <div>
-                  <div className="font-serif text-xl sm:text-2xl font-bold text-amber-700">4.96 ★</div>
-                  <div className="text-[11px] text-slate-500 font-medium">Guest Satisfaction</div>
-                </div>
-              </div>
-            </div>
-
-            {/* Right Column (5 cols): Automatic Scrolling Royal Template Showcase */}
-            <div className="lg:col-span-5 flex flex-col items-center w-full mt-2 lg:mt-0">
-              <div className="relative flex flex-col items-center" id="invitation-hero">
-                {/* Floating Gold Foil Stamped Badge */}
-                <div className="self-start mb-2 ml-2 z-20 bg-gradient-to-r from-amber-600 via-amber-700 to-primary text-amber-100 border border-amber-300/80 text-[11px] font-bold px-3.5 py-1 rounded-full shadow-md flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-300 animate-pulse" aria-hidden="true" />
-                  <span>Live Auto-Scroll · {activeShowcase.name}</span>
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-12 lg:pt-14 pb-10 sm:pb-12 lg:pb-16 relative z-10">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-10 items-center">
+              {/* Left Column (7 cols): Brand Messaging & CTAs */}
+              <div className="lg:col-span-7 flex flex-col items-center lg:items-start text-center lg:text-left bg-[#FAF9F6]/70 sm:bg-transparent rounded-3xl p-3 sm:p-0 backdrop-blur-[2px] sm:backdrop-blur-none">
+                {/* Decorative Gold Tagline Pill */}
+                <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#FFFDF9]/95 border border-[#D4AF37]/50 text-[#0F2D56] text-xs font-medium shadow-xs mb-3 sm:mb-4">
+                  <Sparkles className="w-3.5 h-3.5 text-[#D4AF37]" />
+                  <span className="font-script text-lg sm:text-xl leading-none text-[#0F2D56]">
+                    Your Moments, Beautifully Invited.
+                  </span>
                 </div>
 
-                {/* Golden Smartphone Frame */}
-                <div
-                  className="relative rounded-[38px] p-[9px] bg-gradient-to-b from-[#FFFDF9] to-[#F5E9D4] border-2 border-amber-300/90 shadow-card-royal"
-                  style={{ width: heroFrameWidth + 22 }}
-                >
-                  {/* Play / Pause Auto-Scroll Toggle */}
-                  <button
-                    type="button"
-                    onClick={() => setHeroPreviewPaused((prev) => !prev)}
-                    aria-label={heroPreviewPaused ? 'Resume auto-scroll preview' : 'Pause auto-scroll preview'}
-                    title={heroPreviewPaused ? 'Resume auto-scroll' : 'Pause auto-scroll'}
-                    className="absolute top-3.5 right-3.5 z-30 w-8 h-8 rounded-full bg-[#1A1423]/80 hover:bg-[#1A1423] text-amber-200 border border-amber-300/60 shadow-md flex items-center justify-center backdrop-blur-sm cursor-pointer transition-transform active:scale-95"
+                <h1 className="font-serif text-[2rem] sm:text-5xl lg:text-[3.5rem] font-bold text-[#0F2D56] leading-[1.08] tracking-tight">
+                  Celebrate Life&apos;s <br />
+                  <span className="italic font-semibold text-[#B58E24]">
+                    Special Moments
+                  </span>
+                </h1>
+
+                <p className="mt-3 sm:mt-4 text-base sm:text-lg font-serif italic text-[#0F2D56]/90">
+                  Beautiful Invitations for Every Occasion
+                </p>
+
+                <p className="mt-2 sm:mt-2.5 text-sm sm:text-base text-[#354A6A] leading-relaxed max-w-xl">
+                  From romantic floral weddings and cheerful kids&apos; birthdays to dreamy pastel baby showers and refined executive galas — craft and share personalized digital stationery with instant RSVP tracking.
+                </p>
+
+                {/* Primary & Secondary CTAs */}
+                <div className="mt-5 sm:mt-7 flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
+                  <Link
+                    to="/templates"
+                    className="w-full sm:w-auto px-8 py-3 sm:py-3.5 rounded-full bg-gradient-to-r from-[#DFBA52] via-[#D4AF37] to-[#B58E24] text-[#0F2D56] font-bold text-sm shadow-[0_12px_28px_-6px_rgba(212,175,55,0.45)] hover:brightness-105 active:scale-[0.98] transition-all flex items-center justify-center gap-2 border border-[#F3E5AB]"
                   >
-                    {heroPreviewPaused ? <Play className="w-3.5 h-3.5 fill-current ml-0.5" /> : <Pause className="w-3.5 h-3.5" />}
-                  </button>
+                    <span>Explore Themes</span>
+                    <ArrowRight className="w-4 h-4 stroke-[2.25]" />
+                  </Link>
 
-                  {/* Phone Screen Viewport */}
+                  <Link
+                    to={isAuthenticated ? '/invitations/new' : '/templates'}
+                    className="w-full sm:w-auto px-8 py-3 sm:py-3.5 rounded-full bg-[#FFFDF9]/95 border border-[#0F2D56]/25 text-[#0F2D56] font-semibold text-sm hover:border-[#D4AF37] hover:bg-[#FAF9F6] active:scale-[0.98] transition-all shadow-xs flex items-center justify-center"
+                  >
+                    Create Your Invitation
+                  </Link>
+                </div>
+
+                {/* Highlight Row */}
+                <div className="mt-4 sm:mt-6 flex flex-wrap items-center justify-center lg:justify-start gap-3 sm:gap-6 text-xs font-medium text-[#354A6A]">
+                  <span className="inline-flex items-center gap-1.5">
+                    <CheckCircle2 className="w-4 h-4 text-[#D4AF37]" />
+                    Instant Link &amp; WhatsApp Share
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <CheckCircle2 className="w-4 h-4 text-[#D4AF37]" />
+                    Distinct Themes for Every Age
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <CheckCircle2 className="w-4 h-4 text-[#D4AF37]" />
+                    Live RSVP Dashboard
+                  </span>
+                </div>
+
+                {/* Trust Stats */}
+                <div className="mt-5 sm:mt-7 pt-4 sm:pt-5 pb-4 sm:pb-0 border-t border-[#D4AF37]/30 grid grid-cols-3 gap-3 sm:gap-4 w-full max-w-md text-center lg:text-left">
+                  <div>
+                    <div className="font-serif text-xl sm:text-2xl font-bold text-[#0F2D56]">18,000+</div>
+                    <div className="text-[11px] text-[#4A5B78] font-medium">Events Celebrated</div>
+                  </div>
+                  <div>
+                    <div className="font-serif text-xl sm:text-2xl font-bold text-[#B58E24]">10</div>
+                    <div className="text-[11px] text-[#4A5B78] font-medium">Occasion Worlds</div>
+                  </div>
+                  <div>
+                    <div className="font-serif text-xl sm:text-2xl font-bold text-[#0F2D56]">4.96 ★</div>
+                    <div className="text-[11px] text-[#4A5B78] font-medium">Host Satisfaction</div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Right Column (5 cols): Automatic Scrolling Live Template Showcase (Desktop & Mobile) */}
+              <div className="lg:col-span-5 flex flex-col items-center w-full mt-2 lg:mt-0">
+                <div className="relative flex flex-col items-center" id="invitation-hero">
+                  <div className="self-start mb-2 ml-2 z-20 bg-[#0F2D56] text-[#F3E5AB] border border-[#D4AF37]/70 text-[11px] font-semibold px-3.5 py-1 rounded-full shadow-md flex items-center gap-1.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#F7CBD3] animate-pulse" aria-hidden="true" />
+                    <span>Live Auto-Scroll · {activeShowcase.name}</span>
+                  </div>
+
+                  {/* Champagne Gold & Midnight Navy Phone Frame */}
                   <div
-                    className="relative rounded-[29px] overflow-hidden bg-[#14111E] border border-amber-200/70"
-                    style={{ width: heroFrameWidth, height: heroFrameHeight }}
+                    className="relative rounded-[38px] p-[9px] bg-gradient-to-b from-[#FFFDF9] via-[#FAF9F6] to-[#F3E5AB]/55 border-2 border-[#D4AF37]/80 shadow-[0_24px_54px_-12px_rgba(15,45,86,0.22)]"
+                    style={{ width: heroFrameWidth + 22 }}
                   >
-                    {/* Subtle Phone Notch */}
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-16 h-2.5 bg-[#FFFDF9] rounded-b-lg z-20 shadow-xs"
-                    />
-
-                    <TemplateThumbnail
-                      key={activeShowcase.slug}
-                      slug={activeShowcase.slug}
-                      name={activeShowcase.name}
-                      templateComponent={activeShowcase.templateComponent}
-                      category={activeShowcase.category}
-                      description={activeShowcase.tagline}
-                      variant="phone"
-                      hovered={!heroPreviewPaused}
-                      frameWidth={heroFrameWidth}
-                      frameHeight={heroFrameHeight}
-                    />
-
-                    {/* Subtle Gradient Overlay CTA at bottom edge */}
-                    <Link
-                      to={`/templates/${activeShowcase.slug}`}
-                      className="absolute inset-x-0 bottom-0 z-20 pt-8 pb-3 px-3 bg-gradient-to-t from-[#1A0D10]/85 via-[#1A0D10]/35 to-transparent flex items-center justify-center"
+                    <button
+                      type="button"
+                      onClick={() => setHeroPreviewPaused((prev) => !prev)}
+                      aria-label={heroPreviewPaused ? 'Resume auto-scroll preview' : 'Pause auto-scroll preview'}
+                      title={heroPreviewPaused ? 'Resume auto-scroll' : 'Pause auto-scroll'}
+                      className="absolute top-3.5 right-3.5 z-30 w-8 h-8 rounded-full bg-[#0F2D56]/90 hover:bg-[#0F2D56] text-[#F3E5AB] border border-[#D4AF37]/70 shadow-md flex items-center justify-center backdrop-blur-sm cursor-pointer transition-transform active:scale-95"
                     >
-                      <span className="px-3.5 py-1.5 rounded-full bg-gradient-to-r from-primary via-primary-container to-amber-700 text-white text-[11px] font-semibold tracking-wide border border-amber-300/70 shadow-md flex items-center gap-1.5 hover:brightness-110 transition-all">
-                        <span>Preview Full Invitation</span>
-                        <ArrowRight className="w-3 h-3 text-amber-200" />
-                      </span>
-                    </Link>
-                  </div>
-                </div>
+                      {heroPreviewPaused ? (
+                        <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
+                      ) : (
+                        <Pause className="w-3.5 h-3.5" />
+                      )}
+                    </button>
 
-                {/* Compact Showcase Switcher Pills (Desktop & Mobile) */}
-                <div className="mt-4 flex flex-wrap items-center justify-center gap-1.5">
-                  {HERO_SHOWCASE_TEMPLATES.map((tpl, idx) => {
-                    const active = idx === heroShowcaseIdx;
-                    return (
-                      <button
-                        key={tpl.slug}
-                        type="button"
-                        onClick={() => {
-                          setHeroShowcaseIdx(idx);
-                          setHeroPreviewPaused(false);
-                        }}
-                        className={`px-3 py-1 rounded-full text-[11px] font-semibold transition-all cursor-pointer border ${
-                          active
-                            ? 'bg-primary text-amber-50 border-amber-400 shadow-xs'
-                            : 'bg-white/90 text-slate-700 border-amber-200/80 hover:border-amber-400'
-                        }`}
+                    <div
+                      className="relative rounded-[29px] overflow-hidden bg-[#0F2D56] border border-[#D4AF37]/50"
+                      style={{ width: heroFrameWidth, height: heroFrameHeight }}
+                    >
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-16 h-2.5 bg-[#FFFDF9] rounded-b-lg z-20 shadow-xs"
+                      />
+
+                      <TemplateThumbnail
+                        key={activeShowcase.slug}
+                        slug={activeShowcase.slug}
+                        name={activeShowcase.name}
+                        templateComponent={activeShowcase.templateComponent}
+                        category={activeShowcase.category}
+                        description={activeShowcase.tagline}
+                        variant="phone"
+                        hovered={!heroPreviewPaused}
+                        frameWidth={heroFrameWidth}
+                        frameHeight={heroFrameHeight}
+                      />
+
+                      <Link
+                        to={`/templates/${activeShowcase.slug}`}
+                        className="absolute inset-x-0 bottom-0 z-20 pt-8 pb-3 px-3 bg-gradient-to-t from-[#0F2D56]/90 via-[#0F2D56]/40 to-transparent flex items-center justify-center"
                       >
-                        {tpl.name}
-                      </button>
-                    );
-                  })}
+                        <span className="px-4 py-1.5 rounded-full bg-gradient-to-r from-[#DFBA52] via-[#D4AF37] to-[#B58E24] text-[#0F2D56] text-[11px] font-bold tracking-wide border border-[#F3E5AB] shadow-md flex items-center gap-1.5 hover:brightness-105 transition-all">
+                          <span>Preview Full Invitation</span>
+                          <ArrowRight className="w-3 h-3 stroke-[2.5]" />
+                        </span>
+                      </Link>
+                    </div>
+                  </div>
+
+                  {/* Multi-Occasion Live Preview Switcher */}
+                  <div className="mt-4 flex flex-wrap items-center justify-center gap-1.5 max-w-xs sm:max-w-md">
+                    {HERO_SHOWCASE_TEMPLATES.map((tpl, idx) => {
+                      const active = idx === heroShowcaseIdx;
+                      return (
+                        <button
+                          key={tpl.slug}
+                          type="button"
+                          onClick={() => {
+                            setHeroShowcaseIdx(idx);
+                            setHeroPreviewPaused(false);
+                          }}
+                          className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-all cursor-pointer border whitespace-nowrap ${
+                            active
+                              ? 'bg-[#0F2D56] text-[#F3E5AB] border-[#D4AF37] shadow-xs'
+                              : 'bg-[#FFFDF9]/95 text-[#0F2D56]/80 border-[#D4AF37]/35 hover:border-[#D4AF37]'
+                          }`}
+                        >
+                          {tpl.name}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
             </div>
           </div>
+
+          {/* Bottom Strip of Reference Signature Icons directly integrated into the Hero Base */}
+          <div className="relative z-10 bg-[#FFFDF9]/90 backdrop-blur-sm border-t border-[#D4AF37]/25">
+            <div className="max-w-5xl mx-auto px-4 py-4 grid grid-cols-2 sm:grid-cols-5 gap-3 sm:gap-4 sm:pr-12">
+              {[
+                { key: 'wedding', label: 'Weddings', bg: 'bg-[#F7CBD3]/30', to: '/templates?category=wedding' },
+                { key: 'birthday', label: 'Birthdays', bg: 'bg-[#F3E5AB]/35', to: '/templates?category=birthday' },
+                { key: 'baby_shower', label: 'Baby Showers', bg: 'bg-[#A7A1D6]/20', to: '/templates?category=baby_shower' },
+                { key: 'anniversary', label: 'Anniversaries', bg: 'bg-[#F7CBD3]/25', to: '/templates?category=anniversary' },
+                { key: 'corporate', label: 'Corporate', bg: 'bg-[#0F2D56]/10', to: '/templates?category=other' },
+              ].map((item) => (
+                <Link
+                  key={item.key}
+                  to={item.to}
+                  className="group flex items-center justify-center sm:justify-start gap-3 px-3 py-2 rounded-2xl hover:bg-[#FAF9F6] border border-transparent hover:border-[#D4AF37]/35 transition-all"
+                >
+                  <span
+                    className={`w-10 h-10 rounded-full ${item.bg} border border-[#D4AF37]/45 text-[#B58E24] flex items-center justify-center group-hover:scale-105 transition-transform shrink-0`}
+                  >
+                    <CategoryLineIcon category={item.key} className="w-5 h-5" />
+                  </span>
+                  <span className="font-serif text-sm font-semibold text-[#0F2D56] group-hover:text-[#B58E24] transition-colors">
+                    {item.label}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </div>
         </section>
 
-        {/* ----------------------------------------------------
-            CURATED OCCASIONS CAROUSEL / GRID SECTION
-        ---------------------------------------------------- */}
-        <section className="pt-6 pb-8" id="occasions">
-          <div className="mb-6 flex items-end justify-between">
+        {/* ========================================================
+            2. CELEBRATION CATEGORIES — Distinct Art for Every Milestone
+        ======================================================== */}
+        <section id="occasions" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-18">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-9">
             <div>
-              <span className="text-[10px] sm:text-xs font-bold text-primary tracking-widest uppercase">
-                Curated Celebrations
-              </span>
-              <h2 className="text-2xl sm:text-3xl font-serif font-bold text-slate-900 mt-1">
-                Festive &amp; Global Occasions
+              <div className="inline-flex items-center gap-2 text-[11px] font-semibold tracking-[0.2em] uppercase text-[#B58E24] mb-2">
+                <span>Celebrations Directory</span>
+              </div>
+              <h2 className="font-serif text-3xl sm:text-4xl font-bold text-[#0F2D56]">
+                Every Occasion Has Its Own Aesthetic
               </h2>
+              <p className="text-sm sm:text-base text-[#4A5B78] mt-1.5 max-w-2xl">
+                Curated personalities across weddings, playful kids &amp; milestone birthdays, serene baby showers, anniversaries, festivals, and corporate galas.
+              </p>
             </div>
             <Link
               to="/templates"
-              className="text-xs sm:text-sm font-semibold text-primary hover:text-red-900 flex items-center gap-0.5 group"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0F2D56] hover:text-[#B58E24] transition-colors whitespace-nowrap"
             >
-              <span>View All</span>
-              <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+              <span>Browse All Themes</span>
+              <ArrowRight className="w-4 h-4 text-[#D4AF37]" />
             </Link>
           </div>
 
-          {/* Responsive Layout: Smooth swipeable row on mobile, full 5-column grid on md/lg */}
-          <div className="flex md:grid md:grid-cols-3 lg:grid-cols-5 gap-4 overflow-x-auto md:overflow-x-visible no-scrollbar pb-3 md:pb-0 pt-1 scroll-smooth snap-x snap-mandatory">
-            {/* Occasion 1: Wedding */}
-            <div
-              onClick={() => navigate('/templates?category=wedding')}
-              className="snap-start shrink-0 w-44 md:w-auto p-5 rounded-2xl bg-white/95 border border-amber-200 shadow-xs flex flex-col items-center text-center cursor-pointer active:scale-95 transition-all hover:border-amber-400 hover:shadow-md group"
-            >
-              <div className="w-14 h-14 rounded-2xl bg-red-50 text-primary flex items-center justify-center mb-3 border border-red-100 group-hover:scale-105 transition-transform">
-                <Heart className="w-7 h-7" />
-              </div>
-              <span className="text-sm font-bold text-slate-900">Wedding &amp; Pre-Wedding</span>
-              <span className="text-xs text-amber-700 mt-1">Sangeet, Haldi, Mehendi</span>
-            </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 sm:gap-5">
+            {STUDIO_CATEGORIES.map((cat) => (
+              <Link
+                key={cat.id}
+                to={cat.to}
+                className="group bg-[#FFFDF9] rounded-2xl border border-[#D4AF37]/30 hover:border-[#D4AF37] shadow-[0_6px_22px_rgba(15,45,86,0.05)] hover:shadow-[0_18px_36px_rgba(15,45,86,0.12)] overflow-hidden flex flex-col transition-all duration-300 hover:-translate-y-1"
+              >
+                <div className="relative aspect-[4/3] overflow-hidden bg-[#F5F2EB]">
+                  <img
+                    src={cat.image}
+                    alt={cat.title}
+                    loading="lazy"
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#0F2D56]/45 via-transparent to-transparent opacity-80" />
+                  <span
+                    className={`absolute bottom-2.5 left-2.5 w-9 h-9 rounded-full bg-[#FFFDF9]/95 border border-[#D4AF37]/60 text-[#B58E24] flex items-center justify-center shadow-sm`}
+                  >
+                    <CategoryLineIcon category={cat.id} className="w-5 h-5" />
+                  </span>
+                </div>
+                <div className="p-4 flex flex-col flex-grow justify-between">
+                  <div>
+                    <h3 className="font-serif text-lg font-bold text-[#0F2D56] group-hover:text-[#B58E24] transition-colors">
+                      {cat.title}
+                    </h3>
+                    <p className="text-xs text-[#4A5B78] mt-1 leading-relaxed">
+                      {cat.subtitle}
+                    </p>
+                  </div>
+                  <div className="mt-3 pt-2.5 border-t border-[#D4AF37]/20 flex items-center justify-between text-[11px] font-semibold text-[#0F2D56]">
+                    <span>View Themes</span>
+                    <ArrowRight className="w-3.5 h-3.5 text-[#D4AF37] group-hover:translate-x-0.5 transition-transform" />
+                  </div>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
 
-            {/* Occasion 2: Puja & Rituals */}
-            <div
-              onClick={() => navigate('/templates?category=religious')}
-              className="snap-start shrink-0 w-44 md:w-auto p-5 rounded-2xl bg-white/95 border border-amber-200 shadow-xs flex flex-col items-center text-center cursor-pointer active:scale-95 transition-all hover:border-amber-400 hover:shadow-md group"
-            >
-              <div className="w-14 h-14 rounded-2xl bg-amber-50 text-amber-700 flex items-center justify-center mb-3 border border-amber-100 group-hover:scale-105 transition-transform">
-                <Flame className="w-7 h-7" />
-              </div>
-              <span className="text-sm font-bold text-slate-900">Puja &amp; Rituals</span>
-              <span className="text-xs text-amber-700 mt-1">Satyanarayan, Anand Karaj</span>
-            </div>
+        {/* ========================================================
+            3. STATIONERY ARTISTRY & ABOUT STUDIO (#about)
+        ======================================================== */}
+        <section
+          id="about"
+          className="relative py-14 sm:py-18 border-y border-[#D4AF37]/25 bg-[#FFFDF9] overflow-hidden"
+        >
+          <img
+            src="/assets/backgrounds/ivory-silk-wash.jpg"
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none select-none absolute inset-0 w-full h-full object-cover opacity-70"
+          />
 
-            {/* Occasion 3: Griha Pravesh */}
-            <div
-              onClick={() => navigate('/templates?category=housewarming')}
-              className="snap-start shrink-0 w-44 md:w-auto p-5 rounded-2xl bg-white/95 border border-amber-200 shadow-xs flex flex-col items-center text-center cursor-pointer active:scale-95 transition-all hover:border-amber-400 hover:shadow-md group"
-            >
-              <div className="w-14 h-14 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mb-3 border border-amber-100 group-hover:scale-105 transition-transform">
-                <HomeIcon className="w-7 h-7" />
-              </div>
-              <span className="text-sm font-bold text-slate-900">Griha Pravesh</span>
-              <span className="text-xs text-amber-700 mt-1">Housewarming Puja</span>
-            </div>
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+              {/* Stationery Pair Preview (Light Floral Ivory + Midnight Navy Gold) */}
+              <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="bg-[#FAF9F6] p-2.5 rounded-2xl border border-[#D4AF37]/45 shadow-[0_14px_34px_rgba(15,45,86,0.09)] hover:-translate-y-1 transition-transform">
+                  <img
+                    src="/assets/invitations/stationery-light.jpg"
+                    alt="The Invite Studio ivory floral stationery design"
+                    className="w-full aspect-[90/62] object-cover rounded-xl"
+                  />
+                  <div className="px-2 pt-2.5 pb-1 flex items-center justify-between text-xs">
+                    <span className="font-serif font-bold text-[#0F2D56]">Ivory &amp; Blush Suite</span>
+                    <span className="text-[10px] font-semibold uppercase tracking-wider text-[#B58E24]">Romantic</span>
+                  </div>
+                </div>
 
-            {/* Occasion 4: Milestone Birthdays */}
-            <div
-              onClick={() => navigate('/templates?category=birthday')}
-              className="snap-start shrink-0 w-44 md:w-auto p-5 rounded-2xl bg-white/95 border border-amber-200 shadow-xs flex flex-col items-center text-center cursor-pointer active:scale-95 transition-all hover:border-amber-400 hover:shadow-md group"
-            >
-              <div className="w-14 h-14 rounded-2xl bg-red-50 text-red-700 flex items-center justify-center mb-3 border border-red-100 group-hover:scale-105 transition-transform">
-                <Cake className="w-7 h-7" />
+                <div className="bg-[#0F2D56] p-2.5 rounded-2xl border border-[#D4AF37]/55 shadow-[0_16px_38px_rgba(15,45,86,0.18)] sm:translate-y-5 hover:-translate-y-1 sm:hover:translate-y-4 transition-transform">
+                  <img
+                    src="/assets/invitations/stationery-navy.jpg"
+                    alt="The Invite Studio midnight navy and champagne gold stationery design"
+                    className="w-full aspect-[90/62] object-cover rounded-xl"
+                  />
+                  <div className="px-2 pt-2.5 pb-1 flex items-center justify-between text-xs">
+                    <span className="font-serif font-bold text-[#FAF9F6]">Midnight Gold Suite</span>
+                    <span className="text-[10px] font-semibold uppercase tracking-wider text-[#F3E5AB]">Executive</span>
+                  </div>
+                </div>
               </div>
-              <span className="text-sm font-bold text-slate-900">Milestone Birthdays</span>
-              <span className="text-xs text-amber-700 mt-1">1st Year, 30th, 50th Jubilee</span>
-            </div>
 
-            {/* Occasion 5: Royal Galas */}
-            <div
-              onClick={() => navigate('/templates?category=anniversary')}
-              className="snap-start shrink-0 w-44 md:w-auto p-5 rounded-2xl bg-white/95 border border-amber-200 shadow-xs flex flex-col items-center text-center cursor-pointer active:scale-95 transition-all hover:border-amber-400 hover:shadow-md group"
-            >
-              <div className="w-14 h-14 rounded-2xl bg-amber-50 text-secondary flex items-center justify-center mb-3 border border-amber-100 group-hover:scale-105 transition-transform">
-                <Crown className="w-7 h-7" />
+              {/* Studio Story & 3 Simple Steps */}
+              <div className="lg:col-span-6 space-y-5 lg:pl-4">
+                <span className="inline-block text-[11px] font-bold tracking-[0.22em] uppercase text-[#B58E24]">
+                  Crafted Beyond Ordinary Templates
+                </span>
+                <h2 className="font-serif text-3xl sm:text-4xl font-bold text-[#0F2D56] leading-tight">
+                  Stationery Craft Meets Effortless Digital Delivery
+                </h2>
+                <p className="text-sm sm:text-base text-[#354A6A] leading-relaxed">
+                  At <strong>The Invite Studio</strong>, every invitation opens like bespoke correspondence — whether your celebration calls for romantic watercolor blooms, playful kids&apos; storytelling, or architectural navy minimalism.
+                </p>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
+                  {[
+                    {
+                      num: '01',
+                      title: 'Choose Theme',
+                      desc: 'Pick from distinct worlds built for every age & occasion.',
+                    },
+                    {
+                      num: '02',
+                      title: 'Customize Live',
+                      desc: 'Edit names, fonts, schedules, music & photos effortlessly.',
+                    },
+                    {
+                      num: '03',
+                      title: 'Share & Track',
+                      desc: 'Send anywhere via WhatsApp with real-time RSVP management.',
+                    },
+                  ].map((step) => (
+                    <div
+                      key={step.num}
+                      className="p-4 rounded-2xl bg-[#FAF9F6] border border-[#D4AF37]/30 shadow-2xs"
+                    >
+                      <span className="font-serif text-lg font-bold text-[#D4AF37]">
+                        {step.num}
+                      </span>
+                      <h3 className="font-serif text-base font-bold text-[#0F2D56] mt-1">
+                        {step.title}
+                      </h3>
+                      <p className="text-xs text-[#4A5B78] mt-1 leading-relaxed">
+                        {step.desc}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="pt-2">
+                  <Link
+                    to="/templates"
+                    className="inline-flex items-center gap-2 px-7 py-3 rounded-full bg-[#0F2D56] text-[#FAF9F6] font-semibold text-xs sm:text-sm tracking-wide hover:bg-[#1E4276] shadow-md transition-all"
+                  >
+                    <span>Explore Curated Designs</span>
+                    <ArrowRight className="w-4 h-4 text-[#D4AF37]" />
+                  </Link>
+                </div>
               </div>
-              <span className="text-sm font-bold text-slate-900">Royal Galas</span>
-              <span className="text-xs text-amber-700 mt-1">Silver &amp; Golden Jubilee</span>
             </div>
           </div>
         </section>
 
-        {/* ----------------------------------------------------
-            HOW IT WORKS: 3 SIMPLE STEPS
-        ---------------------------------------------------- */}
-        <section className="mt-8 px-6 sm:px-10 lg:px-14 py-10 lg:py-14 bg-white/90 rounded-3xl border border-amber-200 shadow-sm" id="how-it-works">
-          <div className="text-center mb-8 sm:mb-10">
-            <span className="text-[10px] sm:text-xs font-bold tracking-widest uppercase text-primary bg-red-50 px-3.5 py-1.5 rounded-full border border-red-200">
-              Simplicity Meets Elegance
-            </span>
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-serif font-bold text-slate-900 mt-3">
-              Bespoke Invitations in 3 Steps
-            </h2>
-            <p className="text-sm sm:text-base text-slate-600 mt-2 max-w-xl mx-auto">
-              Design, personalize ceremonies, and manage guest RSVPs seamlessly across timezones.
+        {/* ========================================================
+            4. HOST TESTIMONIAL & SOCIAL PROOF
+        ======================================================== */}
+        <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+          <div className="rounded-3xl bg-[#FFFDF9] p-8 sm:p-11 border border-[#D4AF37]/35 shadow-[0_14px_34px_rgba(15,45,86,0.06)] text-center relative overflow-hidden">
+            <img
+              src="/assets/decorations/gold-divider.svg"
+              alt=""
+              aria-hidden="true"
+              className="w-56 mx-auto mb-4 opacity-90"
+            />
+            <div className="flex items-center justify-center gap-1.5 text-[#D4AF37] mb-3">
+              {[0, 1, 2, 3, 4].map((i) => (
+                <Star key={i} className="w-5 h-5 fill-[#D4AF37] text-[#D4AF37]" />
+              ))}
+            </div>
+            <div className="font-serif text-xl sm:text-2xl font-bold text-[#0F2D56]">
+              4.96 / 5 from 18,000+ Memorable Celebrations
+            </div>
+            <p className="text-sm sm:text-base text-[#354A6A] mt-3 italic leading-relaxed font-serif max-w-2xl mx-auto">
+              &ldquo;We used The Invite Studio for both our wedding weekend and my daughter&apos;s first birthday — completely different moods, zero template repetition, and effortless WhatsApp RSVPs for guests across three timezones.&rdquo;
             </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">
-            {/* Step 1 */}
-            <div className="flex flex-col items-start p-6 rounded-2xl bg-amber-50/50 border border-amber-100 hover:border-amber-300 transition-colors">
-              <div className="w-11 h-11 rounded-2xl bg-primary text-white font-bold text-base flex items-center justify-center mb-4 shadow-xs">
-                1
-              </div>
-              <h3 className="text-base font-bold text-slate-900">Choose an Indo-Chic Theme</h3>
-              <p className="text-xs sm:text-sm text-slate-600 mt-2 leading-relaxed">
-                Select from Royal Pichwai, Mughal Jaali filigree, or Modern Minimal Lotus palettes.
-              </p>
-            </div>
-
-            {/* Step 2 */}
-            <div className="flex flex-col items-start p-6 rounded-2xl bg-amber-50/50 border border-amber-100 hover:border-amber-300 transition-colors">
-              <div className="w-11 h-11 rounded-2xl bg-amber-600 text-white font-bold text-base flex items-center justify-center mb-4 shadow-xs">
-                2
-              </div>
-              <h3 className="text-base font-bold text-slate-900">Add Itinerary &amp; Custom Details</h3>
-              <p className="text-xs sm:text-sm text-slate-600 mt-2 leading-relaxed">
-                Map out Sangeet, Baraat, Pheras timing, Google Map venue directions, and dress codes.
-              </p>
-            </div>
-
-            {/* Step 3 */}
-            <div className="flex flex-col items-start p-6 rounded-2xl bg-amber-50/50 border border-amber-100 hover:border-amber-300 transition-colors">
-              <div className="w-11 h-11 rounded-2xl bg-secondary text-white font-bold text-base flex items-center justify-center mb-4 shadow-xs">
-                3
-              </div>
-              <h3 className="text-base font-bold text-slate-900">Share via WhatsApp with Live RSVP</h3>
-              <p className="text-xs sm:text-sm text-slate-600 mt-2 leading-relaxed">
-                Send directly to guest lists with personalized greeting cards and instant digital Shagun tracking.
-              </p>
-            </div>
-          </div>
-
-          <div className="mt-8 sm:mt-10 text-center">
-            <Link
-              to="/invitations/new"
-              className="inline-flex items-center justify-center gap-2.5 px-8 py-3.5 rounded-xl bg-gradient-to-r from-primary via-primary-container to-amber-700 text-white font-semibold text-xs sm:text-sm tracking-wider uppercase shadow-gold-soft active:scale-95 transition-all border border-amber-300/40 hover:brightness-105"
-            >
-              <span>Start Your Invitation Free</span>
-              <ChevronRight className="w-4 h-4 text-amber-200" />
-            </Link>
-          </div>
-        </section>
-
-        {/* ----------------------------------------------------
-            MASTERPIECE TEMPLATES SHOWCASE
-        ---------------------------------------------------- */}
-        <section className="mt-12 sm:mt-16" id="templates">
-          <div className="flex items-end justify-between mb-6">
-            <div>
-              <span className="text-[10px] sm:text-xs font-bold text-primary tracking-widest uppercase">
-                Masterpiece Collection
-              </span>
-              <h2 className="text-2xl sm:text-3xl font-serif font-bold text-slate-900 mt-1">
-                Popular Invitations
-              </h2>
-            </div>
-            <span className="text-xs text-amber-800 font-semibold bg-amber-100/70 px-3.5 py-1 rounded-full border border-amber-300/50">
-              Bespoke 2026/27
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            {/* Card 1: The Royal Darbar / Imperial Burgundy */}
-            <div className="bg-gradient-to-b from-[#1C1427] to-[#120B1C] rounded-3xl overflow-hidden border-2 border-amber-400/60 shadow-xl relative text-white flex flex-col justify-between">
-              <div>
-                {/* Top Decorative Header */}
-                <div className="p-4 sm:p-5 bg-gradient-to-r from-primary/90 via-red-950 to-amber-950 border-b border-amber-400/40 flex items-center justify-between">
-                  <span className="px-3.5 py-1 rounded-full bg-amber-400/20 text-amber-300 border border-amber-300/40 text-[11px] font-bold tracking-wider flex items-center gap-1.5">
-                    <Crown className="w-3.5 h-3.5 text-amber-300" />
-                    Heritage Pichwai &amp; Gold Foil
-                  </span>
-                  <span className="text-[10px] font-semibold text-amber-200 bg-amber-950/80 px-2.5 py-0.5 rounded border border-amber-500/40">
-                    Royal Edition
-                  </span>
-                </div>
-
-                {/* Content */}
-                <div className="p-6 sm:p-8 text-center relative">
-                  <span className="inline-block text-[11px] uppercase tracking-[0.2em] text-amber-400 font-semibold">
-                    Sangeet &amp; Wedding Gala
-                  </span>
-                  <h3 className="font-serif text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-white mt-2 gold-foil-shimmer">
-                    The Royal Darbar
-                  </h3>
-                  <p className="text-xs sm:text-sm text-amber-100/80 font-serif italic mt-1.5">
-                    Imperial Burgundy &amp; Antique Gold Filigree
-                  </p>
-
-                  {/* Badges */}
-                  <div className="mt-6 pt-5 border-t border-amber-400/20 flex flex-wrap items-center justify-center gap-2.5">
-                    <span className="px-3 py-1 rounded-full bg-emerald-950/80 border border-emerald-500/40 text-emerald-300 text-[11px] font-medium flex items-center gap-1.5">
-                      <MessageCircle className="w-3.5 h-3.5" />
-                      WhatsApp Ready
-                    </span>
-                    <span className="px-3 py-1 rounded-full bg-amber-950/80 border border-amber-500/40 text-amber-300 text-[11px] font-medium flex items-center gap-1.5">
-                      <Calendar className="w-3.5 h-3.5" />
-                      Multi-Event Schedule
-                    </span>
-                    <span className="px-3 py-1 rounded-full bg-red-950/80 border border-red-500/40 text-red-200 text-[11px] font-medium flex items-center gap-1.5">
-                      <Gift className="w-3.5 h-3.5" />
-                      Live Shagun Registry
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Bottom bar */}
-              <div className="p-4 sm:p-5 flex items-center justify-between bg-white text-slate-900 border-t border-amber-200">
-                <div>
-                  <div className="text-xs sm:text-sm font-bold text-slate-900">Udaipur Heritage Suite</div>
-                  <div className="text-[10px] sm:text-xs text-slate-500">Gold foil embossing • Traditional music sync</div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => navigate('/templates/imperial-burgundy')}
-                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-primary to-amber-700 text-white text-xs sm:text-sm font-semibold hover:opacity-95 active:scale-95 transition-all shadow-xs cursor-pointer"
-                >
-                  Customize
-                </button>
-              </div>
-            </div>
-
-            {/* Card 2: Modern Minimal Lotus / Coastal Pearl */}
-            <div className="bg-gradient-to-b from-[#FFFDF9] to-[#FAF3E8] rounded-3xl overflow-hidden border border-amber-200/90 shadow-md flex flex-col justify-between">
-              <div>
-                <div className="p-4 sm:p-5 bg-gradient-to-r from-amber-50 to-rose-50 border-b border-amber-200/60 flex items-center justify-between">
-                  <span className="px-3.5 py-1 rounded-full bg-rose-100 text-rose-900 border border-rose-300 text-[11px] font-bold tracking-wide">
-                    Rose Gold &amp; Ivory
-                  </span>
-                  <span className="text-[10px] font-semibold text-amber-800 bg-amber-100/70 px-2.5 py-0.5 rounded border border-amber-300/50">
-                    Cocktail &amp; Reception
-                  </span>
-                </div>
-
-                <div className="p-6 sm:p-8 text-center">
-                  <div className="w-9 h-9 mx-auto rounded-full bg-rose-50 border border-rose-200 flex items-center justify-center text-rose-700 mb-2">
-                    <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
-                      <path d="M12 3c-1.5 3-4 6-4 9 0 2.2 1.8 4 4 4s4-1.8 4-4c0-3-2.5-6-4-9z" />
-                      <path d="M12 16c-3 0-6-1.5-8-4 0 4 3 8 8 8s8-4 8-8c-2 2.5-5 4-8 4z" />
-                    </svg>
-                  </div>
-                  <span className="text-[11px] uppercase tracking-[0.2em] text-secondary font-semibold">
-                    Contemporary Indo-Western
-                  </span>
-                  <h3 className="font-serif text-2xl sm:text-3xl lg:text-4xl font-bold text-slate-900 mt-1.5">
-                    Modern Minimal Lotus
-                  </h3>
-                  <p className="text-xs sm:text-sm font-serif italic text-slate-500 mt-1.5">
-                    Subtle floral borders • Smart RSVP manager
-                  </p>
-
-                  <div className="mt-6 pt-5 border-t border-amber-100 flex flex-wrap items-center justify-center gap-2.5">
-                    <span className="px-3 py-1 rounded-full bg-white border border-amber-200 text-slate-700 text-[11px] font-medium shadow-2xs">
-                      WhatsApp 1-Click Send
-                    </span>
-                    <span className="px-3 py-1 rounded-full bg-white border border-amber-200 text-slate-700 text-[11px] font-medium shadow-2xs">
-                      Guest Dietary Selection
-                    </span>
-                    <span className="px-3 py-1 rounded-full bg-white border border-amber-200 text-slate-700 text-[11px] font-medium shadow-2xs">
-                      Photo Gallery
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="p-4 sm:p-5 flex items-center justify-between bg-white border-t border-amber-100">
-                <div>
-                  <div className="text-xs sm:text-sm font-bold text-slate-900">Ivory Rose Elegance</div>
-                  <div className="text-[10px] sm:text-xs text-slate-500">The Taj Mahal Palace, Mumbai Edition</div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => navigate('/templates/coastal-pearl')}
-                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-600 to-primary text-white text-xs sm:text-sm font-semibold hover:opacity-95 active:scale-95 transition-all shadow-xs cursor-pointer"
-                >
-                  Customize
-                </button>
-              </div>
+            <div className="mt-4 text-xs sm:text-sm font-semibold text-[#0F2D56]">
+              — Ananya &amp; Siddharth, <span className="text-[#B58E24] font-normal">Mumbai &amp; London</span>
             </div>
           </div>
         </section>
 
-        {/* ----------------------------------------------------
-            SOCIAL PROOF & TESTIMONIALS
-        ---------------------------------------------------- */}
-        <section className="mt-12 sm:mt-16">
-          <div className="rounded-3xl bg-white p-8 sm:p-12 border border-amber-200 shadow-sm text-center relative overflow-hidden max-w-4xl mx-auto">
-            <div className="flex items-center justify-center gap-1.5 text-amber-500 mb-3">
-              <Star className="w-5 h-5 fill-amber-400 text-amber-500" />
-              <Star className="w-5 h-5 fill-amber-400 text-amber-500" />
-              <Star className="w-5 h-5 fill-amber-400 text-amber-500" />
-              <Star className="w-5 h-5 fill-amber-400 text-amber-500" />
-              <Star className="w-5 h-5 fill-amber-400 text-amber-500" />
-            </div>
-            <div className="text-lg sm:text-xl font-bold text-slate-900 font-serif">
-              4.96 / 5 from over 18,000+ Celebrations
-            </div>
-            <p className="text-sm sm:text-base text-slate-600 mt-3 italic leading-relaxed font-serif max-w-2xl mx-auto">
-              “Our families in India &amp; the US loved the WhatsApp invite! So regal yet modern. It made tracking 400+ guests for our Sangeet and Pheras totally effortless.”
-            </p>
-            <div className="mt-4 text-xs sm:text-sm font-semibold text-slate-800">
-              — Priyal &amp; Sameer, <span className="text-amber-800 font-normal">Delhi &amp; San Francisco</span>
-            </div>
-          </div>
-        </section>
-
-        {/* ----------------------------------------------------
-            BOTTOM CALL TO ACTION BANNER
-        ---------------------------------------------------- */}
-        <section className="mt-12 sm:mt-16">
-          <div className="p-8 sm:p-12 lg:p-16 rounded-3xl bg-gradient-to-tr from-[#1A1423] via-[#2A161E] to-[#760009] text-white text-center shadow-xl relative overflow-hidden border border-amber-400/40">
+        {/* ========================================================
+            5. BOTTOM MIDNIGHT NAVY CTA BANNER
+        ======================================================== */}
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
+          <div className="p-8 sm:p-12 lg:p-16 rounded-3xl bg-gradient-to-br from-[#0F2D56] via-[#133666] to-[#0A1E3B] text-white text-center shadow-xl relative overflow-hidden border border-[#D4AF37]/45">
+            <img
+              src="/assets/decorations/gold-sparkles.svg"
+              alt=""
+              aria-hidden="true"
+              className="w-20 mx-auto mb-3 opacity-85"
+            />
             <div className="relative z-10 max-w-2xl mx-auto">
-              <span className="inline-block text-amber-300 text-xs font-bold tracking-widest uppercase mb-2">
-                Begin Your Celebration
-              </span>
-              <h3 className="font-serif text-2xl sm:text-4xl lg:text-5xl font-bold text-white mb-3">
-                Craft Your Royal Invitation Today
-              </h3>
-              <p className="text-xs sm:text-base text-amber-100/80 mb-7 leading-relaxed">
-                Instant WhatsApp delivery, live guest counts, and opulent Indo-Chic designs that leave a lasting impression.
+              <BrandLogo variant="stacked" theme="dark" showTagline={false} className="mb-3" />
+              <p className="font-script text-2xl sm:text-3xl text-[#F7CBD3] mb-3">
+                Your Moments, Beautifully Invited.
+              </p>
+              <p className="text-xs sm:text-base text-[#FAF9F6]/80 mb-7 leading-relaxed">
+                Start customizing your celebration suite in minutes — complete with music, event itineraries, photo galleries, and instant RSVP tracking.
               </p>
               <button
                 type="button"
                 onClick={(e) => {
                   triggerConfetti(e);
-                  setTimeout(() => navigate('/invitations/new'), 500);
+                  setTimeout(() => navigate(isAuthenticated ? '/invitations/new' : '/templates'), 420);
                 }}
-                className="w-full sm:w-auto px-10 py-4 rounded-xl bg-gradient-to-r from-amber-500 via-amber-400 to-amber-600 hover:opacity-95 font-bold text-xs sm:text-sm tracking-wider uppercase text-slate-950 shadow-md active:scale-95 transition-all border border-amber-200 cursor-pointer"
+                className="w-full sm:w-auto px-9 py-4 rounded-full bg-gradient-to-r from-[#DFBA52] via-[#D4AF37] to-[#B58E24] hover:brightness-105 font-bold text-xs sm:text-sm tracking-wider uppercase text-[#0F2D56] shadow-gold-soft active:scale-95 transition-all border border-[#F3E5AB] cursor-pointer"
               >
-                Create Royal Invitation Free
+                Create Your Invitation Free
               </button>
             </div>
           </div>
         </section>
       </main>
 
-      {/* ========================================================
-          SITE FOOTER (Regal Midnight)
-      ======================================================== */}
-      <footer className="bg-regal-midnight text-amber-100/70 pt-12 pb-24 sm:pb-12 border-t border-amber-900/60 mt-auto">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
-            {/* Brand column */}
-            <div className="md:col-span-1">
-              <div className="flex items-center gap-2 mb-3">
-                <div className="w-7 h-7 rounded-lg bg-gradient-to-tr from-primary to-amber-600 text-amber-200 flex items-center justify-center">
-                  <Sparkles className="w-4 h-4" />
-                </div>
-                <span className="font-serif text-xl font-bold text-white tracking-tight">
-                  Invite<span className="text-amber-400">Hub</span>
-                </span>
-              </div>
-              <p className="text-xs text-amber-200/70 leading-relaxed font-serif">
-                Modern Indo-Chic and global luxury digital invitations crafted with regal grandeur and instant WhatsApp RSVP tracking.
-              </p>
-            </div>
+      <SiteFooter bottomPad="pb-24 sm:pb-12" />
 
-            {/* Column 2: Occasions */}
-            <div>
-              <span className="font-semibold text-white text-xs sm:text-sm block mb-3">Occasions</span>
-              <ul className="space-y-2 text-xs text-amber-200/60">
-                <li><Link to="/templates?category=wedding" className="hover:text-white transition-colors">Weddings &amp; Pheras</Link></li>
-                <li><Link to="/templates?category=wedding" className="hover:text-white transition-colors">Sangeet &amp; Haldi</Link></li>
-                <li><Link to="/templates?category=housewarming" className="hover:text-white transition-colors">Griha Pravesh</Link></li>
-                <li><Link to="/templates?category=religious" className="hover:text-white transition-colors">Puja &amp; Anand Karaj</Link></li>
-                <li><Link to="/templates?category=birthday" className="hover:text-white transition-colors">Milestone Birthdays</Link></li>
-              </ul>
-            </div>
-
-            {/* Column 3: Features */}
-            <div>
-              <span className="font-semibold text-white text-xs sm:text-sm block mb-3">Features</span>
-              <ul className="space-y-2 text-xs text-amber-200/60">
-                <li><a href="#hero-section" className="hover:text-white transition-colors">WhatsApp 1-Click Send</a></li>
-                <li><a href="#how-it-works" className="hover:text-white transition-colors">Multi-Day Itinerary</a></li>
-                <li><a href="#hero-section" className="hover:text-white transition-colors">Live Shagun &amp; Gifting</a></li>
-                <li><Link to="/dashboard" className="hover:text-white transition-colors">Guest Manager &amp; RSVPs</Link></li>
-                <li><Link to="/admin/studio" className="hover:text-white transition-colors">AI Template Studio</Link></li>
-              </ul>
-            </div>
-
-            {/* Column 4: Company */}
-            <div>
-              <span className="font-semibold text-white text-xs sm:text-sm block mb-3">Company</span>
-              <ul className="space-y-2 text-xs text-amber-200/60">
-                <li><a href="#" className="hover:text-white transition-colors">About InviteHub</a></li>
-                <li><a href="#" className="hover:text-white transition-colors">Royal Stories &amp; Press</a></li>
-                <li><a href="#" className="hover:text-white transition-colors">Privacy &amp; Security</a></li>
-                <li><a href="#" className="hover:text-white transition-colors">Concierge &amp; Support</a></li>
-              </ul>
-            </div>
-          </div>
-
-          <div className="pt-6 border-t border-amber-900/40 text-[11px] text-amber-300/50 flex flex-col sm:flex-row items-center justify-between gap-2">
-            <span>© 2026/27 InviteHub. All rights reserved.</span>
-            <span>Crafted with Shubh Sankalp &amp; Modern Indo-Chic Precision</span>
-          </div>
-        </div>
-      </footer>
-
-      {/* ========================================================
-          STICKY MOBILE GLASS DOCK
-      ======================================================== */}
-      <nav className="fixed bottom-0 inset-x-0 z-50 glass-dock border-t border-amber-500/30 py-2.5 px-6 sm:hidden" data-purpose="mobile-dock">
+      {/* Mobile Glass Bottom Navigation Dock */}
+      <nav
+        className="fixed bottom-0 inset-x-0 z-50 glass-dock border-t border-[#D4AF37]/35 py-2.5 px-6 sm:hidden"
+        aria-label="Mobile quick dock"
+      >
         <div className="flex items-center justify-around max-w-md mx-auto">
-          <a href="#hero-section" className="flex flex-col items-center gap-1 text-amber-400">
+          <a href="#hero-section" className="flex flex-col items-center gap-1 text-[#F3E5AB]">
             <HomeIcon className="w-5 h-5" />
             <span className="text-[10px] font-semibold">Home</span>
           </a>
-          <a href="#occasions" className="flex flex-col items-center gap-1 text-amber-100/70 hover:text-amber-300 transition-colors">
+          <a href="#occasions" className="flex flex-col items-center gap-1 text-[#FAF9F6]/75 hover:text-[#F3E5AB] transition-colors">
             <Grid className="w-5 h-5" />
             <span className="text-[10px] font-medium">Categories</span>
           </a>
-          <Link to="/templates" className="flex flex-col items-center gap-1 text-amber-100/70 hover:text-amber-300 transition-colors">
+          <Link to="/templates" className="flex flex-col items-center gap-1 text-[#FAF9F6]/75 hover:text-[#F3E5AB] transition-colors">
             <LayoutTemplate className="w-5 h-5" />
-            <span className="text-[10px] font-medium">Templates</span>
+            <span className="text-[10px] font-medium">Themes</span>
           </Link>
-          <Link to={isAuthenticated ? "/dashboard" : "/login"} className="flex flex-col items-center gap-1 text-amber-100/70 hover:text-amber-300 transition-colors">
+          <Link
+            to={isAuthenticated ? '/dashboard' : '/login'}
+            className="flex flex-col items-center gap-1 text-[#FAF9F6]/75 hover:text-[#F3E5AB] transition-colors"
+          >
             <UserCheck className="w-5 h-5" />
-            <span className="text-[10px] font-medium">My RSVPs</span>
+            <span className="text-[10px] font-medium">{isAuthenticated ? 'Dashboard' : 'Sign In'}</span>
           </Link>
         </div>
       </nav>

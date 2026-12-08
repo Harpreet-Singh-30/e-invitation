@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none">
+  <defs>
+    <linearGradient id="appBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFDF9" />
+      <stop offset="100%" stop-color="#FAE8EC" />
+    </linearGradient>
+    <linearGradient id="appGold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E8CB72" />
+      <stop offset="100%" stop-color="#9E7617" />
+    </linearGradient>
+  </defs>
+  <rect x="6" y="6" width="244" height="244" rx="54" fill="url(#appBg)" stroke="url(#appGold)" stroke-width="3" />
+  <path d="M128 24l1.8 4.4 4.4 1.8-4.4 1.8L128 36.4l-1.8-4.4-4.4-1.8 4.4-1.8 1.8-4.4ZM108 31l1.1 2.6 2.6 1.1-2.6 1.1-1.1 2.6-1.1-2.6-2.6-1.1 2.6-1.1 1.1-2.6ZM148 31l1.1 2.6 2.6 1.1-2.6 1.1-1.1 2.6-1.1-2.6-2.6-1.1 2.6-1.1 1.1-2.6Z" fill="url(#appGold)" />
+  <path d="M88 68c-26 0-46 6-60 22M168 68c26 0 46 6 60 22" stroke="url(#appGold)" stroke-width="1.8" stroke-linecap="round" />
+  <rect x="92" y="46" width="72" height="48" rx="4" fill="#FFFDF9" stroke="url(#appGold)" stroke-width="2.6" />
+  <path d="M93.5 47.5 128 73 162.5 47.5" stroke="url(#appGold)" stroke-width="2.4" stroke-linecap="round" />
+  <path d="M128 80s-9.5-6-9.5-12c0-3.3 2.5-5.9 5.5-5.9 1.8 0 3.1.9 4 2.2.9-1.3 2.2-2.2 4-2.2 3 0 5.5 2.6 5.5 5.9 0 6-9.5 12-9.5 12Z" fill="url(#appGold)" />
+  <circle cx="80" cy="64" r="12" fill="#F7CBD3" stroke="#D97C8D" stroke-width="0.9" />
+  <circle cx="80" cy="64" r="6.5" fill="#E38B9D" />
+  <circle cx="94" cy="51" r="7.5" fill="#F7CBD3" />
+  <text x="128" y="124" text-anchor="middle" fill="#0F2D56" font-family="'Playfair Display', Georgia, serif" font-size="14" font-weight="700" letter-spacing="4">THE</text>
+  <text x="128" y="158" text-anchor="middle" fill="#0F2D56" font-family="'Playfair Display', Georgia, serif" font-size="33" font-weight="700">INVITE</text>
+  <text x="128" y="192" text-anchor="middle" fill="#0F2D56" font-family="'Playfair Display', Georgia, serif" font-size="33" font-weight="700">STUDIO</text>
+  <line x1="68" y1="214" x2="114" y2="214" stroke="url(#appGold)" stroke-width="1.3" />
+  <path d="M128 221s-6-3.8-6-7.6c0-2.2 1.6-3.8 3.6-3.8 1.2 0 1.9.6 2.4 1.4.5-.8 1.2-1.4 2.4-1.4 2 0 3.6 1.6 3.6 3.8 0 3.8-6 7.6-6 7.6Z" stroke="url(#appGold)" stroke-width="1.4" />
+  <line x1="142" y1="214" x2="188" y2="214" stroke="url(#appGold)" stroke-width="1.3" />
+</svg>
+

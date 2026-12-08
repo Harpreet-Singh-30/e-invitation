@@ -1,11 +1,15 @@
 import { useState, useEffect } from 'react';
 import { Link, useSearchParams, useNavigate } from 'react-router-dom';
+import { Search, X } from 'lucide-react';
 import {
   buildWhatsAppChatUrl,
   DEFAULT_SUPPORT_WHATSAPP_NUMBER,
 } from '@invitehub/shared';
 import TemplateThumbnail from '../components/TemplateThumbnail';
 import FloatingWhatsAppButton, { WhatsAppIcon } from '../components/FloatingWhatsAppButton';
+import SiteHeader from '../components/SiteHeader';
+import SiteFooter from '../components/SiteFooter';
+import CategoryLineIcon from '../components/CategoryLineIcon';
 import { useAuth } from '../contexts/AuthContext';
 import { registerThemeInCatalog } from '../templates/registry';
 import api from '../lib/api';
@@ -27,7 +31,7 @@ interface Template {
   sampleData?: any;
 }
 
-const CARD_STAGE_BACKDROPS = ['#ECEFF5', '#F6EFE4', '#FDF0EB', '#F2EFE9'] as const;
+const CARD_STAGE_BACKDROPS = ['#F7F4ED', '#F3F0FA', '#FCF0F2', '#EEF3F9'] as const;
 
 const OCCASION_FILTERS = [
   { id: 'all', name: 'All', icon: '✨' },
@@ -49,7 +53,7 @@ const AVAILABLE_TEMPLATES: Template[] = [
     id: 'royal-jaipur',
     name: 'Royal Jaipur (Master Wedding)',
     slug: 'royal-jaipur',
-    description: 'Master full-featured royal wedding suite reflecting every InviteHub field: curtain intro, countdown, families, story milestones, multi-event posters, albums, films, RSVP, guest info, contacts, guestbook & 4 preset themes',
+    description: 'Master full-featured royal wedding suite reflecting every The Invite Studio field: curtain intro, countdown, families, story milestones, multi-event posters, albums, films, RSVP, guest info, contacts, guestbook & 4 preset themes',
     category: 'wedding',
     previewImageUrl: '/templates/royal-jaipur-preview.jpg',
     priceTier: 'premium',
@@ -884,7 +888,7 @@ export default function TemplateGallery() {
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
   const [selectedCategory, setSelectedCategory] = useState(searchParams.get('category') || 'all');
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState(searchParams.get('search') || '');
   const [dbTemplates, setDbTemplates] = useState<Template[]>([]);
   const [dbLoaded, setDbLoaded] = useState(false);
   const [apiFailed, setApiFailed] = useState(false);
@@ -949,6 +953,10 @@ export default function TemplateGallery() {
     if (category) {
       setSelectedCategory(category);
     }
+    const q = searchParams.get('search');
+    if (q !== null) {
+      setSearchQuery(q);
+    }
   }, [searchParams]);
 
   // Authoritatively show DB-published themes once loaded so unpublished/hidden templates never appear or flash;
@@ -980,19 +988,29 @@ export default function TemplateGallery() {
     }
   };
 
-  const filteredTemplates =
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const categoryFiltered =
     selectedCategory === 'all'
       ? allTemplates
       : allTemplates.filter((t) => t.category === selectedCategory);
+
+  const filteredTemplates = normalizedQuery
+    ? categoryFiltered.filter(
+        (t) =>
+          t.name.toLowerCase().includes(normalizedQuery) ||
+          t.description.toLowerCase().includes(normalizedQuery) ||
+          t.category.replace(/_/g, ' ').toLowerCase().includes(normalizedQuery)
+      )
+    : categoryFiltered;
 
   const handleCategoryChange = (category: string) => {
     setHoveredCardId(null);
     setTappedScrollId(null);
     setSelectedCategory(category);
     if (category === 'all') {
-      setSearchParams({});
+      setSearchParams(normalizedQuery ? { search: searchQuery.trim() } : {});
     } else {
-      setSearchParams({ category });
+      setSearchParams(normalizedQuery ? { category, search: searchQuery.trim() } : { category });
     }
   };
 
@@ -1002,139 +1020,22 @@ export default function TemplateGallery() {
   };
 
   return (
-    <div
-      className="min-h-screen bg-[#FDF9F1] text-[#1A1816] font-sans antialiased selection:bg-[#E2C68D]/40 selection:text-[#6B0904]"
-      style={{ fontFamily: "'Lato', 'Plus Jakarta Sans', system-ui, sans-serif" }}
-    >
-      {/* Navigation */}
-      <nav className="glass-nav border-b border-amber-200/70 sticky top-0 z-50 transition-all duration-200 shadow-xs">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            <Link to="/" className="flex items-center gap-2.5 group">
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-primary via-primary-container to-amber-600 flex items-center justify-center text-amber-200 shadow-gold-soft border border-amber-300/40">
-                <svg className="w-5 h-5 text-amber-200" fill="currentColor" viewBox="0 0 24 24">
-                  <path d="M12 2C12 2 15.5 6.5 15.5 9.5C15.5 11.5 14 13 12 13C10 13 8.5 11.5 8.5 9.5C8.5 6.5 12 2 12 2Z" />
-                  <path d="M4 14C4 18.4 7.6 22 12 22C16.4 22 20 18.4 20 14C20 13.5 19.5 13 19 13H5C4.5 13 4 13.5 4 14Z" opacity="0.85" />
-                  <circle cx="12" cy="7" fill="#FFF275" r="1.5" />
-                </svg>
-              </div>
-              <div className="flex flex-col">
-                <span className="font-serif text-xl font-bold tracking-tight text-slate-900 leading-none">
-                  Invite<span className="text-primary font-bold">Hub</span>
-                </span>
-                <span className="text-[9px] uppercase tracking-[0.22em] text-secondary font-bold mt-0.5">
-                  Indo-Chic Invitations
-                </span>
-              </div>
-            </Link>
-
-            <div className="hidden md:flex items-center space-x-7 text-sm font-medium text-slate-700">
-              <Link to="/#occasions" className="hover:text-primary transition-colors">
-                Occasions
-              </Link>
-              <Link to="/templates" className="text-primary font-semibold border-b-2 border-primary pb-0.5">
-                Templates Catalog
-              </Link>
-              <Link to="/#how-it-works" className="hover:text-primary transition-colors">
-                How It Works
-              </Link>
-              {isAuthenticated ? (
-                <>
-                  <Link to="/dashboard" className="hover:text-primary transition-colors font-medium">
-                    Dashboard
-                  </Link>
-                  <Link
-                    to="/invitations/new"
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-primary via-primary-container to-amber-700 text-white font-semibold text-xs shadow-md shadow-red-900/20 active:scale-95 transition-all border border-amber-300/40"
-                  >
-                    <span>Create Invitation</span>
-                  </Link>
-                </>
-              ) : (
-                <>
-                  <Link to="/login" className="hover:text-primary transition-colors font-medium">
-                    Sign In
-                  </Link>
-                  <Link
-                    to="/signup"
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-primary via-primary-container to-amber-700 text-white font-semibold text-xs shadow-md shadow-red-900/20 active:scale-95 transition-all border border-amber-300/40"
-                  >
-                    <span>Create Invitation</span>
-                  </Link>
-                </>
-              )}
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="md:hidden p-2 rounded-lg text-slate-700 hover:bg-amber-100/50"
-              aria-label="Toggle navigation menu"
-            >
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                {mobileMenuOpen ? (
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                ) : (
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-                )}
-              </svg>
-            </button>
-          </div>
-
-          {mobileMenuOpen && (
-            <div className="md:hidden py-4 space-y-2 border-t border-amber-200/80">
-              <Link to="/#occasions" className="block px-3 py-2 text-sm font-medium text-slate-700 hover:bg-amber-50 rounded-lg">
-                Occasions
-              </Link>
-              <Link to="/templates" className="block px-3 py-2 text-sm font-semibold text-primary bg-amber-50 rounded-lg">
-                Templates Catalog
-              </Link>
-              <Link to="/#how-it-works" className="block px-3 py-2 text-sm font-medium text-slate-700 hover:bg-amber-50 rounded-lg">
-                How It Works
-              </Link>
-              {isAuthenticated ? (
-                <>
-                  <Link to="/dashboard" className="block px-3 py-2 text-sm font-medium text-slate-700 hover:bg-amber-50 rounded-lg">
-                    Dashboard
-                  </Link>
-                  <Link
-                    to="/invitations/new"
-                    className="block px-4 py-2 bg-gradient-to-r from-primary to-amber-700 text-white text-center rounded-xl font-semibold text-xs"
-                  >
-                    Create Invitation
-                  </Link>
-                </>
-              ) : (
-                <>
-                  <Link to="/login" className="block px-3 py-2 text-sm font-medium text-slate-700 hover:bg-amber-50 rounded-lg">
-                    Sign In
-                  </Link>
-                  <Link
-                    to="/signup"
-                    className="block px-4 py-2 bg-gradient-to-r from-primary to-amber-700 text-white text-center rounded-xl font-semibold text-xs"
-                  >
-                    Create Invitation
-                  </Link>
-                </>
-              )}
-            </div>
-          )}
-        </div>
-      </nav>
+    <div className="min-h-screen tis-ivory-bg text-[#0F2D56] font-sans antialiased selection:bg-[#D4AF37]/30 selection:text-[#0F2D56] flex flex-col justify-between">
+      <SiteHeader activeNav="themes" />
 
       {/* Creation Step 2 Context Banner */}
       {selectedCategory !== 'all' && (
-        <div className="bg-amber-500/10 border-b border-amber-500/20 py-3 px-4">
+        <div className="bg-[#FFFDF9] border-b border-[#D4AF37]/30 py-3 px-4">
           <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs">
-            <div className="flex items-center space-x-2 text-amber-900 font-medium">
-              <span className="w-5 h-5 rounded-full bg-amber-500 text-slate-950 font-bold flex items-center justify-center text-[10px]">
+            <div className="flex items-center space-x-2 text-[#0F2D56] font-medium">
+              <span className="w-5 h-5 rounded-full bg-gradient-to-r from-[#DFBA52] to-[#B58E24] text-[#0F2D56] font-bold flex items-center justify-center text-[10px]">
                 2
               </span>
               <span>
-                Step 2 of 3: Choose an Indo-Chic design for your{' '}
-                <strong className="capitalize text-amber-950">{selectedCategory.replace('_', ' ')}</strong> invitation
+                Step 2 of 3: Choose a design for your{' '}
+                <strong className="capitalize text-[#B58E24]">{selectedCategory.replace('_', ' ')}</strong> invitation
                 {pendingTitle && (
-                  <span className="text-amber-800"> (Title: "{pendingTitle}")</span>
+                  <span className="text-[#4A5B78]"> (Title: &ldquo;{pendingTitle}&rdquo;)</span>
                 )}
               </span>
             </div>
@@ -1143,7 +1044,7 @@ export default function TemplateGallery() {
               onClick={() => {
                 sessionStorage.removeItem('selectedTemplate');
               }}
-              className="text-primary hover:text-red-950 font-semibold underline underline-offset-2 flex items-center gap-1"
+              className="text-[#0F2D56] hover:text-[#B58E24] font-semibold underline underline-offset-2 flex items-center gap-1"
             >
               <span>← Change Category</span>
             </Link>
@@ -1152,29 +1053,26 @@ export default function TemplateGallery() {
       )}
 
       {/* Header */}
-      <div className="pt-10 pb-8 px-4 text-center">
-        <div className="max-w-4xl mx-auto">
-          <div className="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-[#FBF3E4] border border-[#E2C68D] text-[#7A5110] text-[11px] font-bold uppercase tracking-[0.18em] shadow-xs mb-3.5">
+      <div className="pt-10 pb-7 px-4 text-center relative overflow-hidden">
+        <div className="max-w-4xl mx-auto relative z-10">
+          <div className="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-[#FFFDF9] border border-[#D4AF37]/45 text-[#B58E24] text-[11px] font-bold uppercase tracking-[0.18em] shadow-xs mb-3.5">
             <span aria-hidden="true">✦</span>
-            <span>The Masterpiece Gallery</span>
+            <span>The Invite Studio Collection</span>
             <span aria-hidden="true">✦</span>
           </div>
-          <h1
-            className="text-3xl sm:text-5xl font-bold text-[#1A1816] mb-3 tracking-tight"
-            style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}
-          >
-            Browse Royal &amp; Bespoke Templates
+          <h1 className="font-serif text-3xl sm:text-5xl font-bold text-[#0F2D56] mb-3 tracking-tight">
+            Explore Bespoke Themes
           </h1>
-          <p className="text-sm sm:text-base text-[#5A534E] max-w-xl mx-auto leading-relaxed">
-            From heritage Rajasthani palaces to modern minimal lotus aesthetics, hover any card to scroll through the full invitation experience.
+          <p className="text-sm sm:text-base text-[#4A5B78] max-w-2xl mx-auto leading-relaxed">
+            Each celebration enjoys its own design personality — hover any card on desktop or tap on mobile to preview the complete experience.
           </p>
         </div>
       </div>
 
-      {/* Filter Tabs */}
-      <div className="bg-[#FDF9F1]/95 backdrop-blur-md border-y border-[#E5DEC9] sticky top-16 z-40 shadow-xs">
-        <div className="max-w-7xl mx-auto px-4">
-          <div className="flex overflow-x-auto gap-2.5 py-3 scroll-smooth no-scrollbar" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
+      {/* Filter Tabs & Search */}
+      <div className="bg-[#FAF9F6]/95 backdrop-blur-md border-y border-[#D4AF37]/30 sticky top-16 sm:top-[74px] z-40 shadow-xs">
+        <div className="max-w-7xl mx-auto px-4 py-3 space-y-2.5 sm:space-y-0 sm:flex sm:items-center sm:justify-between sm:gap-4">
+          <div className="flex overflow-x-auto gap-2 py-0.5 scroll-smooth no-scrollbar flex-1" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
             {OCCASION_FILTERS.map((filter) => {
               const count = getTemplateCount(filter.id);
               const isActive = selectedCategory === filter.id;
@@ -1182,22 +1080,20 @@ export default function TemplateGallery() {
                 <button
                   key={filter.id}
                   onClick={() => handleCategoryChange(filter.id)}
-                  className={`flex items-center space-x-2 px-4 md:px-5 py-2 rounded-full whitespace-nowrap transition-all flex-shrink-0 cursor-pointer ${
+                  className={`flex items-center space-x-2 px-4 py-2 rounded-full whitespace-nowrap transition-all flex-shrink-0 cursor-pointer border ${
                     isActive
-                      ? 'text-white font-semibold shadow-sm border border-[#6B0904]'
-                      : 'bg-white text-[#3E3833] hover:bg-[#F7EFE0] border border-[#E5DEC9]'
+                      ? 'bg-[#0F2D56] text-[#F3E5AB] font-semibold shadow-sm border-[#D4AF37]'
+                      : 'bg-[#FFFDF9] text-[#0F2D56] hover:bg-[#F7CBD3]/20 border-[#D4AF37]/35'
                   }`}
-                  style={
-                    isActive
-                      ? { background: 'linear-gradient(135deg, #6B0904, #8B2317)' }
-                      : undefined
-                  }
                 >
-                  <span className="text-base">{filter.icon}</span>
+                  <CategoryLineIcon
+                    category={filter.id === 'other' ? 'corporate' : filter.id}
+                    className={`w-4 h-4 ${isActive ? 'text-[#F3E5AB]' : 'text-[#D4AF37]'}`}
+                  />
                   <span className="font-semibold text-xs sm:text-sm">{filter.name}</span>
                   <span
                     className={`inline-flex items-center text-xs ${
-                      isActive ? 'text-[#F6E2B3] font-bold' : 'text-[#736C66]'
+                      isActive ? 'text-[#F3E5AB] font-bold' : 'text-[#4A5B78]'
                     }`}
                   >
                     {isLoading ? (
@@ -1205,8 +1101,8 @@ export default function TemplateGallery() {
                         aria-label="Loading count"
                         className={`inline-block w-3 h-3 rounded-full border-[1.5px] animate-spin ${
                           isActive
-                            ? 'border-[#F6E2B3] border-t-transparent'
-                            : 'border-[#8B2317]/60 border-t-transparent'
+                            ? 'border-[#F3E5AB] border-t-transparent'
+                            : 'border-[#D4AF37] border-t-transparent'
                         }`}
                       />
                     ) : (
@@ -1216,6 +1112,29 @@ export default function TemplateGallery() {
                 </button>
               );
             })}
+          </div>
+
+          {/* Theme Search Field */}
+          <div className="relative w-full sm:w-64 shrink-0">
+            <Search className="w-4 h-4 text-[#B58E24] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search themes or styles..."
+              aria-label="Search themes"
+              className="w-full pl-9 pr-8 py-2 rounded-full bg-[#FFFDF9] border border-[#D4AF37]/45 text-xs sm:text-sm text-[#0F2D56] placeholder-[#4A5B78]/65 focus:outline-none focus:ring-2 focus:ring-[#D4AF37] transition"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                aria-label="Clear search"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#4A5B78] hover:text-[#0F2D56] p-0.5"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -1281,7 +1200,7 @@ export default function TemplateGallery() {
                   onMouseLeave={() => {
                     setHoveredCardId((curr) => (curr === template.id ? null : curr));
                   }}
-                  className="bg-white rounded-[20px] border border-[#E5DEC9]/90 hover:border-[#C7A15A]/70 shadow-[0_6px_24px_rgba(26,24,22,0.04)] hover:shadow-[0_18px_42px_rgba(107,9,4,0.10)] transition-all duration-300 overflow-hidden grid grid-cols-1 md:grid-cols-[45%_55%] md:min-h-[455px] group"
+                  className="bg-[#FFFDF9] rounded-[20px] border border-[#D4AF37]/30 hover:border-[#D4AF37] shadow-[0_6px_24px_rgba(15,45,86,0.05)] hover:shadow-[0_18px_42px_rgba(15,45,86,0.12)] transition-all duration-300 overflow-hidden grid grid-cols-1 md:grid-cols-[45%_55%] md:min-h-[455px] group"
                 >
                   {/* Portrait Phone Preview Stage (Left 45% desktop / Top banner mobile) */}
                   <div
@@ -1289,9 +1208,9 @@ export default function TemplateGallery() {
                     style={{ backgroundColor: stageBg }}
                   >
                     {template.isFeatured && (
-                      <div className="absolute top-2.5 left-2.5 bg-[#FBF3E4]/95 border border-[#E2C68D] text-[#7A5110] px-2.5 py-0.5 rounded-full text-[10px] font-bold z-20 shadow-xs flex items-center gap-1">
-                        <span aria-hidden="true">✦</span>
-                        <span>{template.category === 'wedding' ? 'Royal Edition' : 'Featured'}</span>
+                      <div className="absolute top-2.5 left-2.5 bg-[#FFFDF9]/95 border border-[#D4AF37]/60 text-[#0F2D56] px-2.5 py-0.5 rounded-full text-[10px] font-bold z-20 shadow-xs flex items-center gap-1">
+                        <span className="text-[#D4AF37]" aria-hidden="true">✦</span>
+                        <span>{template.category === 'wedding' ? 'Signature' : 'Featured'}</span>
                       </div>
                     )}
 
@@ -1301,13 +1220,13 @@ export default function TemplateGallery() {
                         setTappedScrollId((curr) => (curr === template.id ? null : template.id))
                       }
                       title="Hover card or tap phone to auto-scroll full template preview"
-                      className="relative w-[212px] h-[340px] md:h-[400px] rounded-[34px] bg-white p-[8px] border border-[#DDD4CA] shadow-[0_18px_36px_rgba(26,24,22,0.12)] transition-transform duration-300 group-hover:-translate-y-1 cursor-pointer md:cursor-default shrink-0"
+                      className="relative w-[212px] h-[340px] md:h-[400px] rounded-[34px] bg-[#FFFDF9] p-[8px] border border-[#D4AF37]/60 shadow-[0_18px_36px_rgba(15,45,86,0.14)] transition-transform duration-300 group-hover:-translate-y-1 cursor-pointer md:cursor-default shrink-0"
                     >
-                      <div className="relative w-full h-full rounded-[26px] overflow-hidden bg-[#14111E]">
+                      <div className="relative w-full h-full rounded-[26px] overflow-hidden bg-[#0F2D56]">
                         {/* Subtle Phone Notch */}
                         <div
                           aria-hidden="true"
-                          className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-16 h-2.5 bg-white rounded-b-lg z-20 shadow-xs"
+                          className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-16 h-2.5 bg-[#FFFDF9] rounded-b-lg z-20 shadow-xs"
                         />
 
                         <TemplateThumbnail
@@ -1337,13 +1256,13 @@ export default function TemplateGallery() {
                       }}
                       className={`absolute bottom-3 md:bottom-7 left-1/2 -translate-x-1/2 z-30 px-3 py-1 rounded-full text-[10px] font-semibold whitespace-nowrap backdrop-blur-md transition-all flex items-center gap-1.5 shadow-sm cursor-pointer ${
                         isCardActive
-                          ? 'bg-[#6B0904]/95 text-[#FBF3E4] border border-[#E2C68D]/80'
-                          : 'bg-[#1A1816]/80 text-[#FDF9F1] border border-white/25'
+                          ? 'bg-[#0F2D56] text-[#F3E5AB] border border-[#D4AF37]'
+                          : 'bg-[#0F2D56]/80 text-[#FAF9F6] border border-white/25'
                       }`}
                     >
                       {isCardActive ? (
                         <>
-                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#F7CBD3] animate-pulse" />
                           <span>Scrolling preview...</span>
                         </>
                       ) : (
@@ -1360,55 +1279,50 @@ export default function TemplateGallery() {
                   <div className="p-5 sm:p-6 md:p-7 flex flex-col justify-between gap-5">
                     <div>
                       <div className="flex items-center justify-between gap-2 mb-2.5">
-                        <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#8B2317] bg-[#FDF0EB] px-2.5 py-1 rounded-md border border-[#F5D3C8]">
+                        <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-[#0F2D56] bg-[#F7CBD3]/25 px-2.5 py-1 rounded-full border border-[#D4AF37]/40">
+                          <CategoryLineIcon category={template.category} className="w-3 h-3 text-[#B58E24]" />
                           {categoryLabel}
                         </span>
-                        <span className="text-[11px] font-medium text-[#7A5110]">
+                        <span className="text-[11px] font-medium text-[#B58E24]">
                           Mobile &amp; Desktop Ready
                         </span>
                       </div>
 
-                      <h3
-                        className="text-[26px] font-bold text-[#1A1816] group-hover:text-[#6B0904] transition-colors leading-[1.15] mb-2.5"
-                        style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}
-                      >
+                      <h3 className="font-serif text-[24px] font-bold text-[#0F2D56] group-hover:text-[#B58E24] transition-colors leading-[1.2] mb-2.5">
                         {template.name}
                       </h3>
 
-                      <p className="text-[13.5px] text-[#5B544F] line-clamp-3 leading-relaxed">
+                      <p className="text-[13.5px] text-[#4A5B78] line-clamp-3 leading-relaxed">
                         {template.description}
                       </p>
                     </div>
 
                     <div className="space-y-3">
                       {/* Price Band */}
-                      <div className="flex items-baseline justify-between px-4 py-2.5 rounded-xl bg-[#FAF6EE] border border-[#EAE1CF]">
-                        <div className="flex items-baseline gap-1.5">
-                          <span className="text-[22px] font-bold text-[#1A1816] tracking-tight">
+                      <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-[#FAF9F6] border border-[#D4AF37]/30">
+                        <div className="flex items-baseline gap-1 whitespace-nowrap">
+                          <span className="text-[20px] font-bold text-[#0F2D56] tracking-tight">
                             {formattedPrice}
                           </span>
-                          <span className="text-xs text-[#6E6761]">per invitation</span>
+                          <span className="text-[11px] text-[#4A5B78]">/ invite</span>
                         </div>
-                        <span className="text-[11px] font-semibold text-[#7A5110]">
+                        <span className="text-[11px] font-semibold text-[#B58E24] whitespace-nowrap">
                           Instant customization
                         </span>
                       </div>
 
-                      {/* Responsive Action Stack:
-                          Mobile: 1. Use This -> 2. Chat with us on WhatsApp -> 3. Preview
-                          Desktop: Row 1: Preview + Use This -> Row 2: Chat with us on WhatsApp */}
+                      {/* Responsive Action Stack */}
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
                         <Link
                           to={`/templates/${template.slug}`}
-                          className="order-3 md:order-1 py-2.5 px-3 rounded-xl border border-[#DFD4C8] bg-white hover:bg-[#FAF6EE] text-[#4A2521] text-center text-[13px] font-semibold transition"
+                          className="order-3 md:order-1 py-2.5 px-3 rounded-full border border-[#0F2D56]/25 bg-[#FFFDF9] hover:border-[#D4AF37] hover:bg-[#FAF9F6] text-[#0F2D56] text-center text-[13px] font-semibold transition"
                         >
                           Preview
                         </Link>
                         <button
                           type="button"
                           onClick={() => handleUseTemplate(template)}
-                          className="order-1 md:order-2 py-2.5 px-3 rounded-xl text-white text-center text-[13px] font-bold hover:brightness-110 active:scale-[0.98] transition-all shadow-sm cursor-pointer"
-                          style={{ background: 'linear-gradient(135deg, #6B0904, #8B2317)' }}
+                          className="order-1 md:order-2 py-2.5 px-3 rounded-full bg-gradient-to-r from-[#DFBA52] via-[#D4AF37] to-[#B58E24] text-[#0F2D56] text-center text-[13px] font-bold hover:brightness-105 active:scale-[0.98] transition-all shadow-xs border border-[#F3E5AB] cursor-pointer"
                         >
                           Use This
                         </button>
@@ -1417,7 +1331,7 @@ export default function TemplateGallery() {
                           target="_blank"
                           rel="noopener noreferrer"
                           data-testid="card-whatsapp-btn"
-                          className="order-2 md:order-3 md:col-span-2 py-2.5 px-3.5 rounded-xl bg-[#ECFDF3] hover:bg-[#DCFCE8] border border-[#9BD8B5] text-[#0F7A3E] text-[13px] font-bold flex items-center justify-center gap-2 transition"
+                          className="order-2 md:order-3 md:col-span-2 py-2.5 px-3.5 rounded-full bg-[#ECFDF3] hover:bg-[#DCFCE8] border border-[#9BD8B5] text-[#0F7A3E] text-[13px] font-bold flex items-center justify-center gap-2 transition"
                         >
                           <WhatsAppIcon className="w-4 h-4 shrink-0" />
                           <span>Chat with us on WhatsApp</span>
@@ -1430,27 +1344,30 @@ export default function TemplateGallery() {
             })}
           </div>
         ) : (
-          <div className="text-center py-20 bg-white rounded-3xl border border-[#E5DEC9] shadow-xs">
-            <div className="text-5xl mb-3">🪔</div>
-            <h3
-              className="text-2xl font-bold text-[#1A1816] mb-1.5"
-              style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}
-            >
-              More Designs Coming Soon
+          <div className="text-center py-20 bg-[#FFFDF9] rounded-3xl border border-[#D4AF37]/35 shadow-xs px-4">
+            <img src="/assets/brand/brand-symbol.svg" alt="" className="w-20 mx-auto mb-3 opacity-90" />
+            <h3 className="font-serif text-2xl font-bold text-[#0F2D56] mb-1.5">
+              No Matching Themes Found
             </h3>
-            <p className="text-xs sm:text-sm text-[#5A534E] mb-6 max-w-sm mx-auto">
-              We're crafting bespoke royal templates for this celebration. Check back soon or explore our master collection!
+            <p className="text-xs sm:text-sm text-[#4A5B78] mb-6 max-w-sm mx-auto">
+              {searchQuery
+                ? `No designs matched "${searchQuery}". Clear the search or explore all celebration categories.`
+                : "We're crafting more bespoke invitations for this celebration. Explore our full collection below."}
             </p>
             <button
-              onClick={() => handleCategoryChange('all')}
-              className="px-6 py-2.5 text-white rounded-xl text-xs font-bold hover:brightness-110 transition shadow-sm cursor-pointer"
-              style={{ background: 'linear-gradient(135deg, #6B0904, #8B2317)' }}
+              onClick={() => {
+                setSearchQuery('');
+                handleCategoryChange('all');
+              }}
+              className="px-6 py-2.5 rounded-full bg-gradient-to-r from-[#DFBA52] to-[#B58E24] text-[#0F2D56] text-xs font-bold hover:brightness-105 transition shadow-xs cursor-pointer"
             >
-              View All Templates
+              View All Themes
             </button>
           </div>
         )}
       </div>
+
+      <SiteFooter />
 
       {/* Bottom-Right Floating WhatsApp Support CTA */}
       <FloatingWhatsAppButton whatsappNumber={supportWhatsappNumber} />

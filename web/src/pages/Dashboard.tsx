@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import api from '../lib/api';
 import PaymentModal from '../components/PaymentModal';
+import BrandLogo from '../components/BrandLogo';
 
 interface Invitation {
   id: string;
@@ -82,50 +83,48 @@ export default function Dashboard() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 flex">
+    <div className="min-h-screen bg-[#FAF9F6] flex">
       {/* Sidebar */}
-      <aside className={`${sidebarOpen ? 'translate-x-0' : '-translate-x-full'} md:translate-x-0 fixed md:static inset-y-0 left-0 w-64 bg-white border-r border-gray-200 transition-transform duration-300 ease-in-out z-30`}>
+      <aside className={`${sidebarOpen ? 'translate-x-0' : '-translate-x-full'} md:translate-x-0 fixed md:static inset-y-0 left-0 w-64 bg-[#FFFDF9] border-r border-[#D4AF37]/30 transition-transform duration-300 ease-in-out z-30`}>
         <div className="h-full flex flex-col">
-          <div className="p-6 border-b border-gray-200">
-            <Link to="/" className="text-2xl font-bold bg-gradient-to-r from-rose-600 to-purple-600 bg-clip-text text-transparent hover:opacity-90 transition block">
-              InviteHub
-            </Link>
+          <div className="p-5 border-b border-[#D4AF37]/25">
+            <BrandLogo to="/" variant="horizontal" theme="light" showTagline={false} />
           </div>
 
-          <nav className="flex-1 p-4 space-y-1">
+          <nav className="flex-1 p-4 space-y-1.5">
             <Link
               to="/dashboard"
-              className="flex items-center space-x-3 px-4 py-3 text-gray-900 bg-rose-50 rounded-lg font-medium"
+              className="flex items-center space-x-3 px-4 py-3 text-[#0F2D56] bg-[#F7CBD3]/25 border border-[#D4AF37]/40 rounded-xl font-semibold"
             >
               <span>📊</span>
               <span>Dashboard</span>
             </Link>
             <Link
               to="/invitations/new"
-              className="flex items-center space-x-3 px-4 py-3 text-gray-600 hover:bg-gray-50 rounded-lg transition"
+              className="flex items-center space-x-3 px-4 py-3 text-[#4A5B78] hover:text-[#0F2D56] hover:bg-[#FAF9F6] rounded-xl transition"
             >
               <span>➕</span>
               <span>Create Invitation</span>
             </Link>
             <Link
               to="/templates"
-              className="flex items-center space-x-3 px-4 py-3 text-gray-600 hover:bg-gray-50 rounded-lg transition"
+              className="flex items-center space-x-3 px-4 py-3 text-[#4A5B78] hover:text-[#0F2D56] hover:bg-[#FAF9F6] rounded-xl transition"
             >
               <span>✨</span>
-              <span>Browse Templates</span>
+              <span>Browse Themes</span>
             </Link>
             <Link
               to="/"
-              className="flex items-center space-x-3 px-4 py-3 text-gray-600 hover:bg-gray-50 rounded-lg transition"
+              className="flex items-center space-x-3 px-4 py-3 text-[#4A5B78] hover:text-[#0F2D56] hover:bg-[#FAF9F6] rounded-xl transition"
             >
               <span>🏠</span>
               <span>Home Page</span>
             </Link>
           </nav>
 
-          <div className="p-4 border-t border-gray-200">
+          <div className="p-4 border-t border-[#D4AF37]/25">
             <div className="flex items-center space-x-3 px-4 py-3 mb-2">
-              <div className="w-10 h-10 rounded-full bg-gradient-to-br from-rose-500 to-purple-500 flex items-center justify-center text-white font-medium">
+              <div className="w-10 h-10 rounded-full bg-[#0F2D56] border border-[#D4AF37] flex items-center justify-center text-[#F3E5AB] font-serif font-bold">
                 {user?.name.charAt(0).toUpperCase()}
               </div>
               <div className="flex-1 min-w-0">

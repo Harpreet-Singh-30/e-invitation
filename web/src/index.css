@@ -2,61 +2,87 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --tis-navy: #0F2D56;
+  --tis-navy-light: #1E4276;
+  --tis-navy-deep: #0A1E3B;
+  --tis-gold: #D4AF37;
+  --tis-gold-deep: #B58E24;
+  --tis-gold-light: #F3E5AB;
+  --tis-blush: #F7CBD3;
+  --tis-blush-soft: #FCEEF1;
+  --tis-lavender: #A7A1D6;
+  --tis-lavender-soft: #F2F0FA;
+  --tis-ivory: #FAF9F6;
+  --tis-ivory-warm: #F4F1EA;
+  --tis-card: #FFFDF9;
+  --tis-border: rgba(212, 175, 55, 0.34);
+  --tis-text: #0F2D56;
+  --tis-text-muted: #4A5B78;
+}
+
 @layer base {
   body {
-    @apply font-sans antialiased text-slate-800;
-    font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', 'Noto Sans Gurmukhi', system-ui, sans-serif;
-    background-color: #FAF4E8;
+    @apply font-sans antialiased;
+    font-family: 'Montserrat', 'Plus Jakarta Sans', 'Noto Sans Devanagari', 'Noto Sans Gurmukhi', system-ui, sans-serif;
+    background-color: var(--tis-ivory);
+    color: var(--tis-text);
   }
-  
+
   h1, h2, h3, h4, h5, h6 {
     @apply font-serif;
-    font-family: 'Cormorant Garamond', 'Noto Sans Devanagari', 'Noto Sans Gurmukhi', Georgia, serif;
+    font-family: 'Playfair Display', 'Noto Sans Devanagari', 'Noto Sans Gurmukhi', Georgia, serif;
   }
 }
 
 @layer components {
   .btn {
-    @apply px-6 py-3 rounded-lg font-medium transition-all duration-200 inline-flex items-center justify-center;
+    @apply px-6 py-3 rounded-full font-medium transition-all duration-200 inline-flex items-center justify-center;
   }
-  
+
   .btn-primary {
-    @apply bg-primary-600 text-white hover:bg-primary-700 active:bg-primary-800;
+    @apply bg-gradient-to-r from-[#DFBA52] via-[#D4AF37] to-[#B58E24] text-[#0F2D56] font-semibold hover:brightness-105 shadow-[0_8px_22px_-6px_rgba(212,175,55,0.45)];
   }
-  
+
+  .btn-navy {
+    @apply bg-[#0F2D56] text-[#FAF9F6] font-semibold hover:bg-[#1E4276] shadow-md;
+  }
+
   .btn-secondary {
-    @apply bg-amber-50 text-slate-800 hover:bg-amber-100 border border-amber-200;
+    @apply bg-[#FAF9F6] text-[#0F2D56] hover:bg-[#F7CBD3]/25 border border-[#D4AF37]/50;
   }
-  
+
   .btn-outline {
-    @apply border-2 border-primary-600 text-primary-600 hover:bg-primary-50 active:bg-primary-100;
+    @apply border border-[#D4AF37] text-[#0F2D56] hover:bg-[#D4AF37]/10;
   }
-  
+
   .input {
-    @apply w-full px-4 py-2 border border-amber-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent bg-white;
+    @apply w-full px-4 py-2.5 border border-[#D4AF37]/40 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#D4AF37] focus:border-transparent bg-white text-[#0F2D56];
   }
-  
+
   .card {
-    @apply bg-white rounded-xl shadow-md p-6 border border-amber-100;
+    @apply bg-[#FFFDF9] rounded-2xl shadow-[0_10px_28px_rgba(15,45,86,0.06)] p-6 border border-[#D4AF37]/30;
   }
 }
 
-/* Custom Craft & Indo-Chic Textures */
-.kora-bg {
-  background-color: #FAF4E8;
-  background-image: radial-gradient(#d4af37 0.45px, transparent 0.45px), radial-gradient(#991b1b 0.45px, #FAF4E8 0.45px);
-  background-size: 24px 24px;
-  background-position: 0 0, 12px 12px;
+/* Luminous Ivory & Pastel Studio Surface */
+.kora-bg,
+.tis-ivory-bg {
+  background-color: #FAF9F6;
+  background-image:
+    radial-gradient(circle at 86% 10%, rgba(247, 203, 211, 0.24) 0%, transparent 40%),
+    radial-gradient(circle at 12% 45%, rgba(167, 161, 214, 0.14) 0%, transparent 42%),
+    radial-gradient(circle at 80% 88%, rgba(212, 175, 55, 0.09) 0%, transparent 40%);
 }
 
 .glass-nav {
-  background: rgba(254, 250, 245, 0.94);
+  background: rgba(250, 249, 246, 0.94);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
 }
 
 .glass-dock {
-  background: rgba(26, 20, 35, 0.95);
+  background: rgba(15, 45, 86, 0.96);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
 }
@@ -66,7 +92,7 @@
 }
 
 .gold-foil-shimmer {
-  background: linear-gradient(120deg, #d4af37 0%, #fff1b0 30%, #e5c07b 55%, #ffd700 75%, #b89428 100%);
+  background: linear-gradient(120deg, #B58E24 0%, #F3E5AB 30%, #D4AF37 55%, #F8E8A6 75%, #9C7314 100%);
   background-size: 200% auto;
   color: transparent;
   -webkit-background-clip: text;
@@ -85,6 +111,26 @@
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
+}
+
+/* Soft Floating Rose Petals & Sparkle Drift */
+@keyframes tisFloatPetal {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+    opacity: 0.72;
+  }
+  50% {
+    transform: translateY(-10px) rotate(10deg);
+    opacity: 0.92;
+  }
+}
+
+.tis-float-slow {
+  animation: tisFloatPetal 6s ease-in-out infinite;
+}
+
+.tis-float-delay {
+  animation: tisFloatPetal 7.2s ease-in-out 1.4s infinite;
 }
 
 /* Festive Celebratory Confetti Particle */
@@ -158,14 +204,11 @@
   animation: ihMusicPop 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-/* Thumbnail & scrollable portrait phone preview isolation */
-.ih-thumbnail-wrapper .ih-floating-music {
-  display: none !important;
-}
-
-.ih-phone-thumb-stage [data-reveal],
-.ih-phone-thumb-stage [data-reveal-card] {
-  opacity: 1 !important;
-  transform: none !important;
-  transition: none !important;
+@media (prefers-reduced-motion: reduce) {
+  .tis-float-slow,
+  .tis-float-delay,
+  .gold-foil-shimmer,
+  .ih-eq-bar {
+    animation: none !important;
+  }
 }

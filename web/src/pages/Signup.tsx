@@ -204,7 +204,7 @@ export default function Signup() {
               maxLength={6}
               value={otp}
               onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-              className="w-full px-3 py-3 border border-slate-300 rounded-xl text-center text-xl sm:text-2xl font-mono tracking-[0.3em] sm:tracking-[0.45em] pl-[0.3em] sm:pl-[0.45em] focus:ring-2 focus:ring-rose-500 focus:border-transparent transition bg-white"
+              className="w-full px-3 py-3 border border-[#D4AF37]/45 rounded-xl text-center text-xl sm:text-2xl font-mono tracking-[0.3em] sm:tracking-[0.45em] pl-[0.3em] sm:pl-[0.45em] text-[#0F2D56] focus:outline-none focus:ring-2 focus:ring-[#D4AF37] focus:border-[#D4AF37] transition bg-white"
               placeholder="000000"
               disabled={loading}
               autoFocus
@@ -217,7 +217,7 @@ export default function Signup() {
           <button
             type="submit"
             disabled={loading || otp.length !== 6}
-            className="w-full bg-gradient-to-r from-rose-600 to-rose-700 text-white py-3 px-4 rounded-xl font-semibold text-sm sm:text-base hover:from-rose-700 hover:to-rose-800 focus:outline-none focus:ring-2 focus:ring-rose-500 focus:ring-offset-2 transition shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full bg-gradient-to-r from-[#0F2D56] to-[#1A3D6E] text-[#F3E5AB] border border-[#D4AF37]/60 py-3 px-4 rounded-xl font-bold text-sm sm:text-base hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-[#D4AF37] focus:ring-offset-2 transition shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {loading ? 'Verifying OTP...' : 'Verify & Activate Account'}
           </button>
@@ -238,7 +238,7 @@ export default function Signup() {
               type="button"
               disabled={resendCooldown > 0 || resending}
               onClick={handleResendOtp}
-              className="text-rose-600 hover:text-rose-700 font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
+              className="text-[#B58E24] hover:text-[#0F2D56] font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {resending
                 ? 'Sending...'
@@ -274,7 +274,7 @@ export default function Signup() {
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full px-3.5 py-2.5 sm:px-4 sm:py-3 text-sm sm:text-base border border-slate-300 rounded-xl focus:ring-2 focus:ring-rose-500 focus:border-transparent transition bg-white"
+                className="w-full px-3.5 py-2.5 sm:px-4 sm:py-3 text-sm sm:text-base text-[#0F2D56] border border-[#D4AF37]/45 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#D4AF37] focus:border-[#D4AF37] transition bg-white"
                 placeholder="John Doe"
                 disabled={loading}
                 autoFocus
@@ -282,7 +282,7 @@ export default function Signup() {
             </div>
 
             <div>
-              <label htmlFor="email" className="block text-sm font-medium text-slate-700 mb-1.5">
+              <label htmlFor="email" className="block text-sm font-medium text-[#0F2D56] mb-1.5">
                 Email Address (Gmail recommended)
               </label>
               <input
@@ -290,14 +290,14 @@ export default function Signup() {
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full px-3.5 py-2.5 sm:px-4 sm:py-3 text-sm sm:text-base border border-slate-300 rounded-xl focus:ring-2 focus:ring-rose-500 focus:border-transparent transition bg-white"
+                className="w-full px-3.5 py-2.5 sm:px-4 sm:py-3 text-sm sm:text-base text-[#0F2D56] border border-[#D4AF37]/45 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#D4AF37] focus:border-[#D4AF37] transition bg-white"
                 placeholder="you@gmail.com"
                 disabled={loading}
               />
             </div>
 
             <div>
-              <label htmlFor="password" className="block text-sm font-medium text-slate-700 mb-1.5">
+              <label htmlFor="password" className="block text-sm font-medium text-[#0F2D56] mb-1.5">
                 Password
               </label>
               <div className="relative">
@@ -306,19 +306,19 @@ export default function Signup() {
                   type={showPassword ? 'text' : 'password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full pl-3.5 pr-11 py-2.5 sm:pl-4 sm:py-3 text-sm sm:text-base border border-slate-300 rounded-xl focus:ring-2 focus:ring-rose-500 focus:border-transparent transition bg-white"
+                  className="w-full pl-3.5 pr-11 py-2.5 sm:pl-4 sm:py-3 text-sm sm:text-base text-[#0F2D56] border border-[#D4AF37]/45 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#D4AF37] focus:border-[#D4AF37] transition bg-white"
                   placeholder="••••••••"
                   disabled={loading}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((v) => !v)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-500 hover:text-slate-800"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-[#4A5B78] hover:text-[#0F2D56]"
                 >
                   {showPassword ? 'Hide' : 'Show'}
                 </button>
               </div>
-              <p className="mt-1 text-xs text-slate-500">
+              <p className="mt-1 text-xs text-[#4A5B78]">
                 Min 8 chars with uppercase, lowercase, and a number
               </p>
             </div>
@@ -326,7 +326,7 @@ export default function Signup() {
             <div>
               <label
                 htmlFor="confirmPassword"
-                className="block text-sm font-medium text-slate-700 mb-1.5"
+                className="block text-sm font-medium text-[#0F2D56] mb-1.5"
               >
                 Confirm Password
               </label>
@@ -335,7 +335,7 @@ export default function Signup() {
                 type={showPassword ? 'text' : 'password'}
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                className="w-full px-3.5 py-2.5 sm:px-4 sm:py-3 text-sm sm:text-base border border-slate-300 rounded-xl focus:ring-2 focus:ring-rose-500 focus:border-transparent transition bg-white"
+                className="w-full px-3.5 py-2.5 sm:px-4 sm:py-3 text-sm sm:text-base text-[#0F2D56] border border-[#D4AF37]/45 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#D4AF37] focus:border-[#D4AF37] transition bg-white"
                 placeholder="••••••••"
                 disabled={loading}
               />
@@ -344,7 +344,7 @@ export default function Signup() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-gradient-to-r from-rose-600 to-rose-700 text-white py-3 px-4 rounded-xl font-semibold text-sm sm:text-base hover:from-rose-700 hover:to-rose-800 focus:outline-none focus:ring-2 focus:ring-rose-500 focus:ring-offset-2 transition shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full bg-gradient-to-r from-[#0F2D56] to-[#1A3D6E] text-[#F3E5AB] border border-[#D4AF37]/60 py-3 px-4 rounded-xl font-bold text-sm sm:text-base hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-[#D4AF37] focus:ring-offset-2 transition shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {loading ? 'Sending verification OTP...' : 'Continue & Send Verification OTP'}
             </button>
@@ -352,10 +352,10 @@ export default function Signup() {
         </div>
       )}
 
-      <div className="mt-6 pt-5 border-t border-slate-100 text-center">
-        <p className="text-sm text-slate-600">
+      <div className="mt-6 pt-5 border-t border-[#D4AF37]/20 text-center">
+        <p className="text-sm text-[#4A5B78]">
           Already have an account?{' '}
-          <Link to="/login" className="text-rose-600 hover:text-rose-700 font-semibold">
+          <Link to="/login" className="text-[#B58E24] hover:text-[#0F2D56] font-semibold">
             Sign in
           </Link>
         </p>

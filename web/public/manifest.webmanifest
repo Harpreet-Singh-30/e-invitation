@@ -1,0 +1,23 @@
+{
+  "name": "The Invite Studio",
+  "short_name": "Invite Studio",
+  "description": "Your Moments, Beautifully Invited.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FAF9F6",
+  "theme_color": "#0F2D56",
+  "icons": [
+    {
+      "src": "/assets/brand/app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
+

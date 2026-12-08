@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 96" fill="none">
+  <defs>
+    <linearGradient id="tisHGold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E7CA6E" />
+      <stop offset="50%" stop-color="#D4AF37" />
+      <stop offset="100%" stop-color="#9E7718" />
+    </linearGradient>
+  </defs>
+  <g transform="translate(8 6) scale(0.56)">
+    <path d="M92 8l2 5 5 2-5 2-2 5-2-5-5-2 5-2 2-5ZM68 15l1.3 3 3 1.3-3 1.3-1.3 3-1.3-3-3-1.3 3-1.3L68 15ZM116 15l1.3 3 3 1.3-3 1.3-1.3 3-1.3-3-3-1.3 3-1.3L116 15Z" fill="url(#tisHGold)" />
+    <rect x="50" y="34" width="84" height="58" rx="4" fill="#FFFDF9" stroke="url(#tisHGold)" stroke-width="2.8" />
+    <path d="M51.5 35.5 92 67 132.5 35.5" stroke="url(#tisHGold)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+    <path d="M92 76.5s-11-7-11-14c0-4 3-7 6.6-7 2.2 0 3.7 1.1 4.4 2.7.7-1.6 2.2-2.7 4.4-2.7 3.6 0 6.6 3 6.6 7 0 7-11 14-11 14Z" fill="url(#tisHGold)" />
+    <circle cx="42" cy="62" r="14" fill="#F7CBD3" stroke="#D97C8D" stroke-width="1" />
+    <circle cx="42" cy="62" r="8" fill="#EE9EAD" />
+    <circle cx="58" cy="46" r="9" fill="#F7CBD3" stroke="#D97C8D" stroke-width="0.9" />
+  </g>
+  <text x="108" y="32" fill="#0F2D56" font-family="'Playfair Display', Georgia, serif" font-size="11" font-weight="700" letter-spacing="3.5">THE</text>
+  <text x="108" y="60" fill="#0F2D56" font-family="'Playfair Display', Georgia, serif" font-size="27" font-weight="700" letter-spacing="0.8">INVITE STUDIO</text>
+  <text x="108" y="81" fill="#0F2D56" font-family="'Allura', 'Cormorant Garamond', cursive" font-size="16" opacity="0.88">Your Moments, Beautifully Invited.</text>
+</svg>
+
