@@ -100,7 +100,7 @@ export const CATALOG_TEMPLATES: CatalogTemplateSeed[] = [
     "name": "Gulab Mahal (Ivory Floral Romance)",
     "componentKey": "GulabMahalTemplate",
     "category": "wedding",
-    "description": "Ivory & deep crimson floral suite featuring petal entrance doors, arched portrait silhouette, milestone timeline, and split RSVP atelier",
+    "description": "Watercolor garden rose & blush parchment wedding suite with illuminated mandap cover gate, scalloped countdown tiles, stacked welcome deck, sunset milestones, and velvet crimson footer",
     "inrPriceMinor": 99900,
     "usdPriceMinor": 2500,
     "promoDiscountType": "NONE",

@@ -171,7 +171,7 @@ export const TEMPLATE_DEFINITIONS: Record<string, TemplateDefinition> = {
     themeId: '9a4f3b26-1c8d-4e7a-9b52-8c6d1e0f4a16',
     name: 'Gulab Mahal (Ivory Floral Romance)',
     category: 'wedding',
-    description: 'Ivory & deep crimson floral suite featuring petal entrance doors, arched portrait silhouette, milestone timeline, and split RSVP atelier',
+    description: 'Watercolor garden rose & blush parchment wedding suite with illuminated mandap cover gate, scalloped countdown tiles, stacked welcome deck, sunset milestones, and velvet crimson footer',
     component: GulabMahal,
   },
   'botanical-romance': {
