@@ -776,7 +776,15 @@ const TemplateThumbnail = memo(({
     };
   }, [isPhoneVariant, frameHeight, phoneScale, slug, thumbnailData]);
 
-  // Smoothly auto-scroll full invitation site down while card is hovered, rewind smoothly on leave
+  // Reset scroll offset when previewed template changes
+  useEffect(() => {
+    if (!isPhoneVariant) return;
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = 0;
+    }
+  }, [slug, isPhoneVariant]);
+
+  // Smoothly auto-scroll full invitation site down while card is hovered/active, rewind smoothly on pause/leave
   useEffect(() => {
     if (!isPhoneVariant) return;
     const scroller = scrollRef.current;
@@ -786,10 +794,17 @@ const TemplateThumbnail = memo(({
     let lastTime = 0;
     let direction = 1;
     let pauseUntil = 0;
+    let settledFrames = 0;
 
     const tick = (now: number) => {
       const maxScroll = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
-      if (maxScroll <= 4) return;
+      if (maxScroll <= 4) {
+        if (hovered && settledFrames < 90) {
+          settledFrames += 1;
+          rafId = window.requestAnimationFrame(tick);
+        }
+        return;
+      }
 
       if (hovered) {
         if (!lastTime) lastTime = now;
@@ -831,7 +846,7 @@ const TemplateThumbnail = memo(({
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);
     };
-  }, [hovered, isPhoneVariant, scaledContentHeight]);
+  }, [hovered, isPhoneVariant, scaledContentHeight, slug]);
 
   if (!TemplateComponent) {
     const primary = defaultColors?.primary || '#7A1C30';

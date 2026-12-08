@@ -1,35 +1,74 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import FloatingWhatsAppButton from '../components/FloatingWhatsAppButton';
-import { 
-  Sparkles, 
-  Search, 
-  Plus, 
-  ArrowRight, 
-  CheckCircle2, 
-  Users, 
-  ChevronRight, 
-  Crown, 
-  Calendar, 
-  Gift, 
-  MessageCircle, 
-  Star, 
-  Heart, 
-  Flame, 
-  Home as HomeIcon, 
-  Cake, 
-  LayoutTemplate, 
-  Grid, 
-  UserCheck 
+import TemplateThumbnail from '../components/TemplateThumbnail';
+import {
+  Sparkles,
+  Search,
+  Plus,
+  ArrowRight,
+  CheckCircle2,
+  Pause,
+  Play,
+  ChevronRight,
+  Crown,
+  Calendar,
+  Gift,
+  MessageCircle,
+  Star,
+  Heart,
+  Flame,
+  Home as HomeIcon,
+  Cake,
+  LayoutTemplate,
+  Grid,
+  UserCheck
 } from 'lucide-react';
+
+const HERO_SHOWCASE_TEMPLATES = [
+  {
+    slug: 'gulab-mahal',
+    name: 'Gulab Mahal',
+    tagline: 'Ivory Floral Romance',
+    category: 'wedding',
+    templateComponent: 'GulabMahalTemplate',
+  },
+  {
+    slug: 'royal-jaipur',
+    name: 'Royal Jaipur',
+    tagline: 'Heritage Haveli',
+    category: 'wedding',
+    templateComponent: 'RoyalJaipurTemplate',
+  },
+  {
+    slug: 'mughal-charbagh',
+    name: 'Noor-e-Charbagh',
+    tagline: 'Moonlit Courtyard',
+    category: 'wedding',
+    templateComponent: 'MughalCharbaghTemplate',
+  },
+] as const;
 
 export default function Home() {
   const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [rsvpCount, setRsvpCount] = useState(142);
-  const [hasRsvpClicked, setHasRsvpClicked] = useState(false);
+  const [heroShowcaseIdx, setHeroShowcaseIdx] = useState(0);
+  const [heroPreviewPaused, setHeroPreviewPaused] = useState(false);
+  const [isCompactHeroPhone, setIsCompactHeroPhone] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 640 : false
+  );
+
+  useEffect(() => {
+    const syncWidth = () => setIsCompactHeroPhone(window.innerWidth < 640);
+    window.addEventListener('resize', syncWidth);
+    return () => window.removeEventListener('resize', syncWidth);
+  }, []);
+
+  const activeShowcase = HERO_SHOWCASE_TEMPLATES[heroShowcaseIdx] || HERO_SHOWCASE_TEMPLATES[0];
+  const heroFrameWidth = isCompactHeroPhone ? 248 : 276;
+  const heroFrameHeight = isCompactHeroPhone ? 416 : 478;
 
   // Interactive Confetti Particle System
   const triggerConfetti = (e?: React.MouseEvent) => {
@@ -70,19 +109,6 @@ export default function Home() {
       setTimeout(() => {
         if (p.parentNode) p.parentNode.removeChild(p);
       }, 1200);
-    }
-  };
-
-  const handleHeroRsvp = (e: React.MouseEvent<HTMLButtonElement>) => {
-    const btn = e.currentTarget;
-    btn.classList.add('btn-haptic-active');
-    setTimeout(() => btn.classList.remove('btn-haptic-active'), 350);
-
-    triggerConfetti(e);
-
-    if (!hasRsvpClicked) {
-      setRsvpCount((prev) => prev + 1);
-      setHasRsvpClicked(true);
     }
   };
 
@@ -322,120 +348,95 @@ export default function Home() {
               </div>
             </div>
 
-            {/* Right Column (5 cols): Jharokha Arch Showcase Card */}
-            <div className="lg:col-span-5 flex justify-center w-full">
-              <div className="relative w-full max-w-md" id="invitation-hero">
-            {/* Floating Gold Foil Stamped Badge */}
-            <div className="absolute -top-3.5 -left-2 z-20 bg-gradient-to-r from-amber-600 via-amber-700 to-primary text-amber-100 border border-amber-300/80 text-[11px] font-bold px-3.5 py-1 rounded-full shadow-md flex items-center gap-1.5">
-              <span className="text-amber-300">✦</span>
-              <span>Imperial Gold Foil Stamped</span>
-            </div>
+            {/* Right Column (5 cols): Automatic Scrolling Royal Template Showcase */}
+            <div className="lg:col-span-5 flex flex-col items-center w-full mt-2 lg:mt-0">
+              <div className="relative flex flex-col items-center" id="invitation-hero">
+                {/* Floating Gold Foil Stamped Badge */}
+                <div className="self-start mb-2 ml-2 z-20 bg-gradient-to-r from-amber-600 via-amber-700 to-primary text-amber-100 border border-amber-300/80 text-[11px] font-bold px-3.5 py-1 rounded-full shadow-md flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-300 animate-pulse" aria-hidden="true" />
+                  <span>Live Auto-Scroll · {activeShowcase.name}</span>
+                </div>
 
-            {/* Live RSVP Counter Pill */}
-            <div
-              className={`absolute -bottom-3 -right-2 z-20 bg-regal-midnight text-amber-200 border border-amber-400/50 text-[11px] font-bold px-3.5 py-1.5 rounded-full shadow-md flex items-center gap-1.5 transition-transform duration-300 ${
-                hasRsvpClicked ? 'scale-105 border-amber-300 ring-2 ring-amber-400/40' : ''
-              }`}
-              id="hero-rsvp-badge"
-            >
-              <Users className="w-3.5 h-3.5 text-amber-400" />
-              <span>{rsvpCount} RSVPs Confirmed {hasRsvpClicked ? '🎉' : ''}</span>
-            </div>
-
-            {/* Royal Invitation Card Envelope & Arch Body */}
-            <div className="bg-gradient-to-b from-[#FFFDF9] to-[#FAF3E6] rounded-3xl p-6 sm:p-8 border-2 border-amber-300/80 shadow-card-royal relative overflow-hidden text-center">
-              {/* Delicate Rangoli / Floral Mandala Watermark */}
-              <div className="absolute top-0 right-0 w-52 h-52 pointer-events-none opacity-[0.05] -mr-10 -mt-10">
-                <svg fill="#760009" viewBox="0 0 100 100">
-                  <circle cx="50" cy="50" r="45" stroke="#760009" strokeWidth="2" />
-                  <path d="M50 5 L55 45 L95 50 L55 55 L50 95 L45 55 L5 50 L45 45 Z" />
-                </svg>
-              </div>
-
-              {/* Heritage Jharokha Arch Frame Container */}
-              <div className="border border-amber-300/90 rounded-2xl p-5 sm:p-6 bg-white/85 backdrop-blur-xs relative shadow-inner">
-                {/* Inner Scalloped Gold Filigree Line */}
-                <div className="border border-dashed border-amber-400/70 rounded-xl p-5 text-center">
-                  {/* Auspicious Top Medallion */}
-                  <div className="flex items-center justify-center gap-2 mb-2">
-                    <span className="h-px w-10 bg-gradient-to-r from-transparent to-amber-400" />
-                    <div className="w-9 h-9 rounded-full bg-gradient-to-b from-amber-100 to-amber-200 border border-amber-400 flex items-center justify-center text-primary shadow-xs">
-                      <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-                        <path d="M12 2C12 2 15 6 15 9C15 10.66 13.66 12 12 12C10.34 12 9 10.66 9 9C9 6 12 2 12 2Z" />
-                        <path d="M6 14C6 17.3 8.7 20 12 20C15.3 20 18 17.3 18 14H6Z" opacity="0.8" />
-                      </svg>
-                    </div>
-                    <span className="h-px w-10 bg-gradient-to-l from-transparent to-amber-400" />
-                  </div>
-
-                  <span className="block text-[11px] font-bold tracking-[0.24em] text-primary uppercase">
-                    ॥ श्री गणेशाय नमः ॥
-                  </span>
-                  <span className="block text-[11px] font-semibold tracking-[0.18em] text-secondary uppercase mt-0.5">
-                    SHUBH VIVAHA • WEDDING CELEBRATION
-                  </span>
-
-                  {/* Couple Names */}
-                  <h2 className="text-3xl sm:text-4xl font-serif font-bold text-slate-900 mt-2 mb-1.5 tracking-tight">
-                    Aarav <span className="italic font-normal font-serif text-primary">&amp;</span> Ananya
-                  </h2>
-
-                  <p className="text-xs sm:text-sm italic text-slate-600 max-w-sm mx-auto leading-relaxed font-serif">
-                    Together with their families request the honour of your gracious presence &amp; blessings
-                  </p>
-
-                  {/* Event Schedule Pill Box */}
-                  <div className="my-4 py-3 px-3 rounded-xl bg-amber-50/80 border border-amber-200/90 flex items-center justify-around text-center">
-                    <div>
-                      <span className="block text-[9px] uppercase tracking-wider text-slate-500 font-semibold">
-                        Auspicious Date
-                      </span>
-                      <span className="text-xs sm:text-sm font-bold text-primary font-serif">
-                        Saturday, Nov 27, 2027
-                      </span>
-                    </div>
-                    <div className="h-7 w-px bg-amber-300" />
-                    <div>
-                      <span className="block text-[9px] uppercase tracking-wider text-slate-500 font-semibold">
-                        Grand Palace Venue
-                      </span>
-                      <span className="text-xs sm:text-sm font-bold text-slate-800">
-                        Umaid Bhawan, Jodhpur
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Micro Program Indicators */}
-                  <div className="flex flex-wrap items-center justify-center gap-2 mb-5 text-[11px] font-medium text-amber-900/90">
-                    <span className="px-2.5 py-0.5 rounded-full bg-amber-100/70 border border-amber-200">
-                      💛 Haldi &amp; Mehendi
-                    </span>
-                    <span className="px-2.5 py-0.5 rounded-full bg-red-100/70 border border-red-200">
-                      💃 Royal Sangeet
-                    </span>
-                    <span className="px-2.5 py-0.5 rounded-full bg-amber-100/70 border border-amber-200">
-                      🔥 Saat Pheras
-                    </span>
-                  </div>
-
-                  {/* Interactive Open & RSVP Button */}
+                {/* Golden Smartphone Frame */}
+                <div
+                  className="relative rounded-[38px] p-[9px] bg-gradient-to-b from-[#FFFDF9] to-[#F5E9D4] border-2 border-amber-300/90 shadow-card-royal"
+                  style={{ width: heroFrameWidth + 22 }}
+                >
+                  {/* Play / Pause Auto-Scroll Toggle */}
                   <button
                     type="button"
-                    onClick={handleHeroRsvp}
-                    className="w-full py-3.5 px-5 rounded-xl bg-gradient-to-r from-primary via-primary-container to-amber-700 text-white font-semibold text-xs tracking-wider uppercase shadow-gold-soft active:scale-[0.98] hover:brightness-105 flex items-center justify-center gap-2 border border-amber-300/40 transition-all cursor-pointer"
-                    id="btn-rsvp-hero"
+                    onClick={() => setHeroPreviewPaused((prev) => !prev)}
+                    aria-label={heroPreviewPaused ? 'Resume auto-scroll preview' : 'Pause auto-scroll preview'}
+                    title={heroPreviewPaused ? 'Resume auto-scroll' : 'Pause auto-scroll'}
+                    className="absolute top-3.5 right-3.5 z-30 w-8 h-8 rounded-full bg-[#1A1423]/80 hover:bg-[#1A1423] text-amber-200 border border-amber-300/60 shadow-md flex items-center justify-center backdrop-blur-sm cursor-pointer transition-transform active:scale-95"
                   >
-                    <Sparkles className="w-4 h-4 text-amber-300" />
-                    <span>Open Bespoke Invitation &amp; RSVP</span>
-                    <ChevronRight className="w-4 h-4 text-amber-200" />
+                    {heroPreviewPaused ? <Play className="w-3.5 h-3.5 fill-current ml-0.5" /> : <Pause className="w-3.5 h-3.5" />}
                   </button>
+
+                  {/* Phone Screen Viewport */}
+                  <div
+                    className="relative rounded-[29px] overflow-hidden bg-[#14111E] border border-amber-200/70"
+                    style={{ width: heroFrameWidth, height: heroFrameHeight }}
+                  >
+                    {/* Subtle Phone Notch */}
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-16 h-2.5 bg-[#FFFDF9] rounded-b-lg z-20 shadow-xs"
+                    />
+
+                    <TemplateThumbnail
+                      key={activeShowcase.slug}
+                      slug={activeShowcase.slug}
+                      name={activeShowcase.name}
+                      templateComponent={activeShowcase.templateComponent}
+                      category={activeShowcase.category}
+                      description={activeShowcase.tagline}
+                      variant="phone"
+                      hovered={!heroPreviewPaused}
+                      frameWidth={heroFrameWidth}
+                      frameHeight={heroFrameHeight}
+                    />
+
+                    {/* Subtle Gradient Overlay CTA at bottom edge */}
+                    <Link
+                      to={`/templates/${activeShowcase.slug}`}
+                      className="absolute inset-x-0 bottom-0 z-20 pt-8 pb-3 px-3 bg-gradient-to-t from-[#1A0D10]/85 via-[#1A0D10]/35 to-transparent flex items-center justify-center"
+                    >
+                      <span className="px-3.5 py-1.5 rounded-full bg-gradient-to-r from-primary via-primary-container to-amber-700 text-white text-[11px] font-semibold tracking-wide border border-amber-300/70 shadow-md flex items-center gap-1.5 hover:brightness-110 transition-all">
+                        <span>Preview Full Invitation</span>
+                        <ArrowRight className="w-3 h-3 text-amber-200" />
+                      </span>
+                    </Link>
+                  </div>
+                </div>
+
+                {/* Compact Showcase Switcher Pills (Desktop & Mobile) */}
+                <div className="mt-4 flex flex-wrap items-center justify-center gap-1.5">
+                  {HERO_SHOWCASE_TEMPLATES.map((tpl, idx) => {
+                    const active = idx === heroShowcaseIdx;
+                    return (
+                      <button
+                        key={tpl.slug}
+                        type="button"
+                        onClick={() => {
+                          setHeroShowcaseIdx(idx);
+                          setHeroPreviewPaused(false);
+                        }}
+                        className={`px-3 py-1 rounded-full text-[11px] font-semibold transition-all cursor-pointer border ${
+                          active
+                            ? 'bg-primary text-amber-50 border-amber-400 shadow-xs'
+                            : 'bg-white/90 text-slate-700 border-amber-200/80 hover:border-amber-400'
+                        }`}
+                      >
+                        {tpl.name}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             </div>
           </div>
-        </div>
-      </div>
-    </section>
+        </section>
 
         {/* ----------------------------------------------------
             CURATED OCCASIONS CAROUSEL / GRID SECTION
