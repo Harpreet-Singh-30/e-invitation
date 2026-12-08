@@ -95,6 +95,33 @@ export const CATALOG_TEMPLATES: CatalogTemplateSeed[] = [
     "isFeatured": true
   },
   {
+    "id": "9a4f3b26-1c8d-4e7a-9b52-8c6d1e0f4a16",
+    "slug": "gulab-mahal",
+    "name": "Gulab Mahal (Ivory Floral Romance)",
+    "componentKey": "GulabMahalTemplate",
+    "category": "wedding",
+    "description": "Ivory & deep crimson floral suite featuring petal entrance doors, arched portrait silhouette, milestone timeline, and split RSVP atelier",
+    "inrPriceMinor": 99900,
+    "usdPriceMinor": 2500,
+    "promoDiscountType": "NONE",
+    "promoDiscountValue": 0,
+    "isFeatured": true,
+    "availability": "AVAILABLE",
+    "designTokens": {
+      "primary": "#7b1727",
+      "secondary": "#b66d43",
+      "accent": "#d6a64f",
+      "background": "#fff7ef",
+      "surface": "#fffdf9",
+      "text": "#432d2b"
+    },
+    "typography": {
+      "heading": "Cormorant Garamond",
+      "body": "DM Sans",
+      "accent": "Great Vibes"
+    }
+  },
+  {
     "id": "6eafa011-98a1-4e43-b71b-c6880ff80fd1",
     "slug": "art-deco-noir",
     "name": "Art Deco Noir",

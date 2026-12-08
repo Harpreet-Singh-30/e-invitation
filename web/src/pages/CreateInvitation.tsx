@@ -21,6 +21,7 @@ const TEMPLATE_NAMES: Record<string, string> = {
   'temple-kanjeevaram': 'Kanchipuram Sanctuary (Temple Silk)',
   'mughal-charbagh': 'Noor-e-Charbagh (Moonlit Courtyard)',
   'kalamkari-atelier': 'Pichwai & Kalamkari Atelier',
+  'gulab-mahal': 'Gulab Mahal (Ivory Floral Romance)',
   'art-deco-noir': 'Art Deco Noir',
   'imperial-burgundy': 'Imperial Burgundy',
   'botanical-romance': 'Botanical Romance',

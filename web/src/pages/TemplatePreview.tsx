@@ -156,6 +156,100 @@ export const DEMO_DATA: Record<string, any> = {
     isPreview: true,
     previewWatermark: '',
   }),
+  'gulab-mahal': adaptInvitationToTemplateData({
+    title: 'Aarav & Riya — Gulab Mahal Wedding',
+    slug: 'gulab-mahal',
+    occasionType: 'wedding',
+    language: MASTER_WEDDING_CUSTOM_FIELDS.settings.language,
+    timezone: MASTER_WEDDING_CUSTOM_FIELDS.settings.timezone,
+    themePresetKey: 'maroon-gold',
+    rsvpDeadline: MASTER_WEDDING_CUSTOM_FIELDS.rsvp.rsvp_deadline,
+    groomName: 'Aarav',
+    brideName: 'Riya',
+    tagline: 'Two Hearts, One Beautiful Journey',
+    welcomeMessage: MASTER_WEDDING_CUSTOM_FIELDS.welcome.welcome_message,
+    storyContent: MASTER_WEDDING_CUSTOM_FIELDS.story.story_text,
+    familyInfo: MASTER_WEDDING_CUSTOM_FIELDS.family.request_line,
+    heroImageUrl: '/images/gulab-mahal/hero-couple.jpg',
+    customFieldsJson: {
+      ...MASTER_WEDDING_CUSTOM_FIELDS,
+      hero: {
+        ...MASTER_WEDDING_CUSTOM_FIELDS.hero,
+        partner1_name: 'Aarav',
+        partner2_name: 'Riya',
+        partner1_full_name: 'Aarav Sharma',
+        partner2_full_name: 'Riya Mehta',
+        tagline: 'Two Hearts... One Beautiful Journey...',
+        wedding_city: 'Jaipur, Rajasthan',
+        hashtag: '#AaravRiyaForever',
+        hero_photo: '/images/gulab-mahal/hero-couple.jpg',
+      },
+      welcome: {
+        ...MASTER_WEDDING_CUSTOM_FIELDS.welcome,
+        welcome_photo: '/images/gulab-mahal/welcome-venue.jpg',
+        closing_note: 'Lots of love, Aarav & Riya ♥',
+      },
+      story: {
+        ...MASTER_WEDDING_CUSTOM_FIELDS.story,
+        story_photo: '/images/gulab-mahal/story-couple.jpg',
+        milestones: (MASTER_WEDDING_CUSTOM_FIELDS.story.milestones || []).map((m, i) => ({
+          ...m,
+          photo: `/images/gulab-mahal/milestone-${(i % 3) + 1}.jpg`,
+        })),
+      },
+      family: {
+        ...MASTER_WEDDING_CUSTOM_FIELDS.family,
+        family_members: (MASTER_WEDDING_CUSTOM_FIELDS.family.family_members || []).map((fm, i) => ({
+          ...fm,
+          photo: `/images/gulab-mahal/member-${(i % 3) + 1}.jpg`,
+        })),
+      },
+      gallery: {
+        ...MASTER_WEDDING_CUSTOM_FIELDS.gallery,
+        albums: [
+          {
+            id: 'gm-alb-1',
+            album_name: 'Together',
+            caption: 'Our favourite moments together',
+            photos: [
+              { id: 'gm-p-1', image: '/images/gulab-mahal/milestone-1.jpg', caption: 'A moment just for us' },
+              { id: 'gm-p-2', image: '/images/gulab-mahal/hero-couple.jpg', caption: 'Under the golden afternoon' },
+              { id: 'gm-p-3', image: '/images/gulab-mahal/story-couple.jpg', caption: 'The start of forever' },
+            ],
+          },
+          {
+            id: 'gm-alb-2',
+            album_name: 'Celebrations',
+            caption: 'Festivities & family warmth',
+            photos: [
+              { id: 'gm-p-4', image: '/images/gulab-mahal/event-haldi.jpg', caption: 'Sunlit Haldi courtyard' },
+              { id: 'gm-p-5', image: '/images/gulab-mahal/mehendi-hands.jpg', caption: 'Little details, big memories' },
+              { id: 'gm-p-6', image: '/images/gulab-mahal/reception-decor.jpg', caption: 'Made golden by your presence' },
+            ],
+          },
+        ],
+      },
+      footer: {
+        ...MASTER_WEDDING_CUSTOM_FIELDS.footer,
+        footer_names: 'Aarav & Riya',
+      },
+    },
+    events: MASTER_WEDDING_EVENTS.map((e, idx) => ({
+      id: `gm-ev-${idx + 1}`,
+      ...e,
+      posterImageUrl:
+        idx === 0
+          ? '/images/gulab-mahal/event-haldi.jpg'
+          : idx === 1
+          ? '/images/gulab-mahal/mehendi-hands.jpg'
+          : idx === 2
+          ? '/images/gulab-mahal/gate-scene.jpg'
+          : '/images/gulab-mahal/reception-decor.jpg',
+    })),
+    guestbookWishes: [...MASTER_WEDDING_WISHES],
+    isPreview: true,
+    previewWatermark: '',
+  }),
   'art-deco-noir': {
     couple: {
       groom: 'Alistair Sterling',

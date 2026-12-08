@@ -60,6 +60,7 @@ const BhangraMela = React.lazy(() => import('./bhangra-mela/Template'));
 const TempleKanjeevaram = React.lazy(() => import('./temple-kanjeevaram/Template'));
 const MughalCharbagh = React.lazy(() => import('./mughal-charbagh/Template'));
 const KalamkariAtelier = React.lazy(() => import('./kalamkari-atelier/Template'));
+const GulabMahal = React.lazy(() => import('./gulab-mahal/Template'));
 const PhulkariCelebration = React.lazy(() => import('./phulkari-celebration/Template'));
 const CoastalPearl = React.lazy(() => import('./coastal-pearl/Template'));
 const GoldenMilestone = React.lazy(() => import('./golden-milestone/Template'));
@@ -162,6 +163,16 @@ export const TEMPLATE_DEFINITIONS: Record<string, TemplateDefinition> = {
     category: 'wedding',
     description: 'Artisanal Indian miniature & Pichwai painting keepsake with cotton rag parchment, lotus crests, and block-print broadsheets',
     component: KalamkariAtelier,
+  },
+  'gulab-mahal': {
+    id: 'gulab-mahal-01',
+    slug: 'gulab-mahal',
+    componentName: 'GulabMahalTemplate',
+    themeId: '9a4f3b26-1c8d-4e7a-9b52-8c6d1e0f4a16',
+    name: 'Gulab Mahal (Ivory Floral Romance)',
+    category: 'wedding',
+    description: 'Ivory & deep crimson floral suite featuring petal entrance doors, arched portrait silhouette, milestone timeline, and split RSVP atelier',
+    component: GulabMahal,
   },
   'botanical-romance': {
     id: 'botanical-romance-01',
@@ -970,6 +981,8 @@ export const TEMPLATE_COMPONENTS: Record<string, React.ComponentType<{ data: any
   'mughal-charbagh': MughalCharbagh,
   'KalamkariAtelierTemplate': KalamkariAtelier,
   'kalamkari-atelier': KalamkariAtelier,
+  'GulabMahalTemplate': GulabMahal,
+  'gulab-mahal': GulabMahal,
   'BotanicalRomanceTemplate': BotanicalRomance,
   'PhulkariCelebrationTemplate': PhulkariCelebration,
   'CoastalPearlTemplate': CoastalPearl,

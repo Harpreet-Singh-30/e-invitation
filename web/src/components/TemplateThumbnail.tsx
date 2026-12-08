@@ -598,7 +598,8 @@ const TemplateThumbnail = memo(({
         slug === 'bhangra-mela' ||
         slug === 'temple-kanjeevaram' ||
         slug === 'mughal-charbagh' ||
-        slug === 'kalamkari-atelier';
+        slug === 'kalamkari-atelier' ||
+        slug === 'gulab-mahal';
 
       const isCustomTheme = !richWeddingDemo && !THUMBNAIL_DATA[slug] && !DEMO_DATA[slug];
 
