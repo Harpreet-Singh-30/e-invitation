@@ -27,6 +27,8 @@ function lazyWithRetry<T extends React.ComponentType<any>>(
 }
 
 const Home = lazyWithRetry(() => import('./pages/Home'), 'Home');
+const About = lazyWithRetry(() => import('./pages/About'), 'About');
+const Contact = lazyWithRetry(() => import('./pages/Contact'), 'Contact');
 const TemplateGallery = lazyWithRetry(() => import('./pages/TemplateGallery'), 'TemplateGallery');
 const TemplatePreview = lazyWithRetry(() => import('./pages/TemplatePreview'), 'TemplatePreview');
 const Login = lazyWithRetry(() => import('./pages/Login'), 'Login');
@@ -116,6 +118,8 @@ function App() {
           <Suspense fallback={<RouteLoader />}>
             <Routes>
           <Route path="/" element={<Home />} />
+          <Route path="/about" element={<About />} />
+          <Route path="/contact" element={<Contact />} />
           <Route path="/templates" element={<TemplateGallery />} />
           <Route path="/templates/:slug" element={<TemplatePreview />} />
           <Route path="/templates/:slug/preview" element={<TemplatePreview />} />

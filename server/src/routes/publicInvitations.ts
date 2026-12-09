@@ -44,6 +44,8 @@ import {
   getBrandingPolicy,
   isInvitationExpired,
 } from '../modules/entitlements/quotaService';
+import { recordAuditLog } from '../modules/common/audit';
+import { isEmailDeliveryConfigured, sendContactInquiryEmail } from '../lib/mailer';
 
 const router = Router();
 
@@ -71,6 +73,29 @@ const submissionLimiter = rateLimit({
     error: 'RATE_LIMITED',
     message: 'Too many submissions from this connection. Please try again later.',
   },
+});
+
+const contactLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: (req) => (process.env.NODE_ENV === 'test' && req.header('x-test-enforce-ratelimit') !== '1' ? 200 : 15),
+  store: new PgRateLimitStore('contactip:'),
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => `contact:${req.ip || 'unknown'}`,
+  message: {
+    error: 'RATE_LIMITED',
+    message: 'Too many contact inquiries sent from this connection. Please reach us directly on WhatsApp or try again shortly.',
+  },
+});
+
+const contactInquirySchema = z.object({
+  name: z.string().trim().min(2, 'Please share your full name.').max(100, 'Name must be 100 characters or fewer.'),
+  email: z.string().trim().email('Please provide a valid email address.').max(160),
+  phone: z.string().trim().max(32, 'Phone number is too long.').optional().or(z.literal('')),
+  occasion: z.string().trim().min(2, 'Please choose an occasion or inquiry topic.').max(60),
+  eventDate: z.string().trim().max(40).optional().or(z.literal('')),
+  message: z.string().trim().min(10, 'Please tell us a little more about your celebration or question (at least 10 characters).').max(2000),
+  website: z.string().max(200).optional(),
 });
 
 const submissionGlobalSlugLimiter = rateLimit({
@@ -951,6 +976,105 @@ router.get('/site-config', async (_req: Request, res: Response, next: NextFuncti
     res.json({
       success: true,
       supportWhatsappNumber,
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * POST /api/public/contact
+ * Persists a validated public concierge contact inquiry to AuditLog and optionally
+ * sends an email alert to studio staff when SMTP credentials are configured.
+ */
+router.post('/contact', contactLimiter, async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const parsed = contactInquirySchema.safeParse(req.body || {});
+    if (!parsed.success) {
+      const firstIssue = parsed.error.issues[0];
+      return res.status(400).json({
+        error: 'VALIDATION_ERROR',
+        message: firstIssue?.message || 'Please check the contact form fields.',
+        fields: parsed.error.flatten().fieldErrors,
+      });
+    }
+
+    const whatsappSetting = await prisma.platformSetting.findUnique({
+      where: { key: SUPPORT_WHATSAPP_SETTING_KEY },
+      select: { valueJson: true },
+    });
+    const supportWhatsappNumber =
+      typeof whatsappSetting?.valueJson === 'string' && whatsappSetting.valueJson.trim()
+        ? whatsappSetting.valueJson.trim()
+        : DEFAULT_SUPPORT_WHATSAPP_NUMBER;
+
+    const referenceId = `TIS-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+
+    // Honeypot check: silently accept automated bot noise without persisting or emailing
+    if (parsed.data.website && parsed.data.website.trim().length > 0) {
+      return res.status(201).json({
+        success: true,
+        referenceId,
+        emailSent: false,
+        supportWhatsappNumber,
+        message: 'Thank you for contacting The Invite Studio. Our concierge team has received your inquiry.',
+      });
+    }
+
+    const cleanName = parsed.data.name;
+    const cleanEmail = parsed.data.email.toLowerCase();
+    const cleanPhone = parsed.data.phone?.trim() || undefined;
+    const cleanOccasion = parsed.data.occasion;
+    const cleanEventDate = parsed.data.eventDate?.trim() || undefined;
+    const cleanMessage = parsed.data.message;
+
+    await recordAuditLog(prisma, {
+      req,
+      actorEmailSnapshot: cleanEmail,
+      action: 'PUBLIC_CONTACT_INQUIRY',
+      resourceType: 'ContactInquiry',
+      reason: `${cleanOccasion}${cleanEventDate ? ` · ${cleanEventDate}` : ''}`,
+      afterJson: {
+        referenceId,
+        name: cleanName,
+        email: cleanEmail,
+        phone: cleanPhone || null,
+        occasion: cleanOccasion,
+        eventDate: cleanEventDate || null,
+        message: cleanMessage,
+      },
+    });
+
+    let emailSent = false;
+    const conciergeRecipient =
+      process.env.CONTACT_RECEIVER_EMAIL?.trim() ||
+      process.env.SMTP_USER?.trim() ||
+      '';
+
+    if (isEmailDeliveryConfigured() && conciergeRecipient) {
+      try {
+        const result = await sendContactInquiryEmail({
+          to: conciergeRecipient,
+          referenceId,
+          name: cleanName,
+          email: cleanEmail,
+          phone: cleanPhone,
+          occasion: cleanOccasion,
+          eventDate: cleanEventDate,
+          message: cleanMessage,
+        });
+        emailSent = result.delivered;
+      } catch (mailErr) {
+        console.warn('[Contact Inquiry] Concierge email delivery failed gracefully:', mailErr);
+      }
+    }
+
+    return res.status(201).json({
+      success: true,
+      referenceId,
+      emailSent,
+      supportWhatsappNumber,
+      message: 'Thank you for reaching out to The Invite Studio. Our studio concierge team has received your inquiry.',
     });
   } catch (error) {
     next(error);

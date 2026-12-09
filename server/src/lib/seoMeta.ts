@@ -389,6 +389,33 @@ export async function resolveRouteSeoMeta(
     };
   }
 
+  // 3b. About & Contact public marketing pages
+  if (/^\/about\/?$/i.test(cleanPath)) {
+    return {
+      title: `About Studio | ${brandName} — Crafted Digital Stationery`,
+      description:
+        'Discover The Invite Studio: bespoke digital invitations pairing watercolor floral artistry, champagne-gold stationery typography, instant WhatsApp sharing, and effortless RSVP management.',
+      url: `${origin}/about`,
+      imageUrl: sanitizeMetaImageUrl(null, origin),
+      ogType: 'website',
+      robots: 'index, follow',
+      siteName: brandName,
+    };
+  }
+
+  if (/^\/contact\/?$/i.test(cleanPath)) {
+    return {
+      title: `Contact Concierge | ${brandName} — Design & Celebration Support`,
+      description:
+        'Connect with The Invite Studio concierge team for custom wedding suites, birthday or corporate event invitations, live customization help, or instant WhatsApp support.',
+      url: `${origin}/contact`,
+      imageUrl: sanitizeMetaImageUrl(null, origin),
+      ogType: 'website',
+      robots: 'index, follow',
+      siteName: brandName,
+    };
+  }
+
   // 4. Private host / admin / auth pages -> noindex
   if (/^\/(?:login|signup|dashboard|invitations|admin)(?:\/|$)/i.test(cleanPath)) {
     return {
@@ -422,6 +449,8 @@ export function buildRobotsTxt(origin: string): string {
     'User-agent: *',
     'Allow: /',
     'Allow: /templates',
+    'Allow: /about',
+    'Allow: /contact',
     'Disallow: /api/',
     'Disallow: /admin/',
     'Disallow: /dashboard',
@@ -441,6 +470,8 @@ export async function buildSitemapXml(prisma: PrismaClient, origin: string): Pro
   const urls: Array<{ loc: string; priority: string; changefreq: string }> = [
     { loc: `${origin}/`, priority: '1.0', changefreq: 'weekly' },
     { loc: `${origin}/templates`, priority: '0.9', changefreq: 'daily' },
+    { loc: `${origin}/about`, priority: '0.8', changefreq: 'monthly' },
+    { loc: `${origin}/contact`, priority: '0.8', changefreq: 'monthly' },
   ];
 
   try {

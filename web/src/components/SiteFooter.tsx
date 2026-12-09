@@ -39,7 +39,8 @@ export default function SiteFooter({ bottomPad = 'pb-24 sm:pb-12' }: { bottomPad
             <ul className="space-y-2 text-xs text-[#FAF9F6]/75">
               <li><Link to="/" className="hover:text-[#F3E5AB] transition-colors">Home</Link></li>
               <li><Link to="/templates" className="hover:text-[#F3E5AB] transition-colors">Explore Themes</Link></li>
-              <li><Link to="/#about" className="hover:text-[#F3E5AB] transition-colors">About Studio</Link></li>
+              <li><Link to="/about" className="hover:text-[#F3E5AB] transition-colors">About Studio</Link></li>
+              <li><Link to="/contact" className="hover:text-[#F3E5AB] transition-colors">Contact Us</Link></li>
               <li><Link to="/dashboard" className="hover:text-[#F3E5AB] transition-colors">My Dashboard</Link></li>
               <li><Link to="/invitations/new" className="hover:text-[#F3E5AB] transition-colors">Create Invitation</Link></li>
             </ul>
@@ -70,6 +71,11 @@ export default function SiteFooter({ bottomPad = 'pb-24 sm:pb-12' }: { bottomPad
               <a href="mailto:hello@theinvitestudio.com" className="text-[#F3E5AB] hover:underline">
                 hello@theinvitestudio.com
               </a>
+            </p>
+            <p className="text-xs">
+              <Link to="/contact" className="text-[#F3E5AB] hover:underline font-medium">
+                Send an inquiry or chat on WhatsApp &rarr;
+              </Link>
             </p>
             <div className="flex items-center gap-2.5 pt-1">
               {[

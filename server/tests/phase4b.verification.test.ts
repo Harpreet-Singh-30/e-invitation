@@ -885,3 +885,74 @@ test('A4 HTTP: RSVP and Guestbook enforce server-signed _formToken, honeypot, an
     }
   );
 });
+
+test('Public contact endpoint validates inquiries, skips honeypot bots, and records AuditLog + support number', async () => {
+  const capturedAuditLogs: any[] = [];
+
+  await withPatchedPrisma(
+    {
+      platformSetting: {
+        findUnique: async () => ({ valueJson: '919988776655' }),
+      },
+      auditLog: {
+        create: async ({ data }: any) => {
+          capturedAuditLogs.push(data);
+          return { id: 'audit-contact-1', ...data };
+        },
+      },
+    },
+    async () => {
+      // 1. Invalid email or too-short message rejected cleanly with 400
+      const badRes = await fetch(`${baseUrl}/api/public/contact`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: 'A',
+          email: 'not-an-email',
+          occasion: 'Wedding Suite',
+          message: 'short',
+        }),
+      });
+      assert.equal(badRes.status, 400);
+      assert.equal(((await badRes.json()) as any).error, 'VALIDATION_ERROR');
+
+      // 2. Honeypot bot payload returns synthetic 201 without persisting AuditLog
+      const botRes = await fetch(`${baseUrl}/api/public/contact`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: 'Spam Bot',
+          email: 'bot@spam.example',
+          occasion: 'Wedding Suite',
+          message: 'Buy crypto coins cheap online today!!',
+          website: 'https://spam.example',
+        }),
+      });
+      assert.equal(botRes.status, 201);
+      assert.equal(capturedAuditLogs.length, 0);
+
+      // 3. Valid host inquiry persists to AuditLog and returns Admin WhatsApp support number
+      const okRes = await fetch(`${baseUrl}/api/public/contact`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: 'Ananya Sharma',
+          email: 'Ananya@Example.com',
+          phone: '+91 98765 43210',
+          occasion: 'Wedding Suite',
+          eventDate: 'Nov 2026',
+          message: 'Looking for custom blush & gold floral theme customization for our Udaipur wedding.',
+        }),
+      });
+      assert.equal(okRes.status, 201);
+      const okData = (await okRes.json()) as any;
+      assert.equal(okData.success, true);
+      assert.match(okData.referenceId, /^TIS-[0-9A-F]{6}$/);
+      assert.equal(okData.supportWhatsappNumber, '919988776655');
+      assert.equal(capturedAuditLogs.length, 1);
+      assert.equal(capturedAuditLogs[0].action, 'PUBLIC_CONTACT_INQUIRY');
+      assert.equal(capturedAuditLogs[0].actorEmailSnapshot, 'ananya@example.com');
+      assert.equal(capturedAuditLogs[0].afterJson.name, 'Ananya Sharma');
+    }
+  );
+});

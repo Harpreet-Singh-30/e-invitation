@@ -192,3 +192,58 @@ export async function sendPasswordResetEmail(params: {
   });
 }
 
+/** Notify studio concierge email when a visitor submits the public /contact inquiry form. */
+export async function sendContactInquiryEmail(params: {
+  to: string;
+  referenceId: string;
+  name: string;
+  email: string;
+  phone?: string;
+  occasion: string;
+  eventDate?: string;
+  message: string;
+}): Promise<SendMailResult> {
+  const safeName = escapeHtml(params.name);
+  const safeEmail = escapeHtml(params.email);
+  const safePhone = escapeHtml(params.phone || 'Not provided');
+  const safeOccasion = escapeHtml(params.occasion);
+  const safeDate = escapeHtml(params.eventDate || 'Flexible / TBD');
+  const safeMsg = escapeHtml(params.message).replace(/\n/g, '<br />');
+  const safeRef = escapeHtml(params.referenceId);
+
+  return sendEmail({
+    to: params.to,
+    subject: `[The Invite Studio] New ${params.occasion} Inquiry (${params.referenceId}) — ${params.name}`,
+    text: [
+      `New Studio Concierge Inquiry (${params.referenceId})`,
+      `Name: ${params.name}`,
+      `Email: ${params.email}`,
+      `Phone / WhatsApp: ${params.phone || 'Not provided'}`,
+      `Occasion: ${params.occasion}`,
+      `Event Date: ${params.eventDate || 'Flexible / TBD'}`,
+      '',
+      'Message:',
+      params.message,
+    ].join('\n'),
+    html: `
+      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 580px; margin: 0 auto; padding: 28px; background: #FAF9F6; border: 1px solid #D4AF37; border-radius: 18px; color: #0F2D56;">
+        <div style="text-align: center; border-bottom: 1px solid rgba(212,175,55,0.35); padding-bottom: 16px; margin-bottom: 20px;">
+          <div style="font-size: 11px; letter-spacing: 0.22em; text-transform: uppercase; color: #B58E24; font-weight: 700;">The Invite Studio • Concierge</div>
+          <h1 style="margin: 6px 0 0; font-size: 22px; color: #0F2D56;">New Contact Inquiry</h1>
+          <p style="margin: 6px 0 0; font-size: 12px; color: #4A5B78;">Reference ID: <strong>${safeRef}</strong></p>
+        </div>
+        <table style="width: 100%; border-collapse: collapse; font-size: 14px; margin-bottom: 18px;">
+          <tr><td style="padding: 6px 0; color: #4A5B78; width: 140px;">Host Name:</td><td style="padding: 6px 0; font-weight: 600;">${safeName}</td></tr>
+          <tr><td style="padding: 6px 0; color: #4A5B78;">Email:</td><td style="padding: 6px 0;"><a href="mailto:${safeEmail}" style="color: #0F2D56;">${safeEmail}</a></td></tr>
+          <tr><td style="padding: 6px 0; color: #4A5B78;">WhatsApp / Phone:</td><td style="padding: 6px 0;">${safePhone}</td></tr>
+          <tr><td style="padding: 6px 0; color: #4A5B78;">Celebration:</td><td style="padding: 6px 0; font-weight: 600; color: #B58E24;">${safeOccasion}</td></tr>
+          <tr><td style="padding: 6px 0; color: #4A5B78;">Target Date:</td><td style="padding: 6px 0;">${safeDate}</td></tr>
+        </table>
+        <div style="background: #FFFDF9; border: 1px solid rgba(212,175,55,0.4); border-radius: 12px; padding: 16px; font-size: 14px; line-height: 1.6; color: #1E3A5F;">
+          ${safeMsg}
+        </div>
+      </div>
+    `,
+  });
+}
+

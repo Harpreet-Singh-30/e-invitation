@@ -22,9 +22,9 @@ export default function SiteHeader({ activeNav }: SiteHeaderProps) {
     activeNav ||
     (pathname.startsWith('/templates')
       ? 'themes'
-      : hash === '#about'
+      : pathname === '/about' || hash === '#about'
       ? 'about'
-      : hash === '#contact'
+      : pathname === '/contact' || hash === '#contact'
       ? 'contact'
       : pathname === '/'
       ? 'home'
@@ -50,10 +50,10 @@ export default function SiteHeader({ activeNav }: SiteHeaderProps) {
           <Link to="/templates" className={navLinkClass(currentNav === 'themes')}>
             Themes
           </Link>
-          <Link to="/#about" className={navLinkClass(currentNav === 'about')}>
+          <Link to="/about" className={navLinkClass(currentNav === 'about')}>
             About
           </Link>
-          <Link to="/#contact" className={navLinkClass(currentNav === 'contact')}>
+          <Link to="/contact" className={navLinkClass(currentNav === 'contact')}>
             Contact
           </Link>
         </nav>
@@ -130,14 +130,14 @@ export default function SiteHeader({ activeNav }: SiteHeaderProps) {
             Themes Catalog
           </Link>
           <Link
-            to="/#about"
+            to="/about"
             onClick={() => setMobileMenuOpen(false)}
             className="block px-3.5 py-2.5 text-sm font-medium text-[#0F2D56] hover:bg-[#F7CBD3]/20 rounded-xl"
           >
             About The Invite Studio
           </Link>
           <Link
-            to="/#contact"
+            to="/contact"
             onClick={() => setMobileMenuOpen(false)}
             className="block px-3.5 py-2.5 text-sm font-medium text-[#0F2D56] hover:bg-[#F7CBD3]/20 rounded-xl"
           >

@@ -543,13 +543,20 @@ export default function Home() {
                   ))}
                 </div>
 
-                <div className="pt-2">
+                <div className="pt-2 flex flex-wrap items-center gap-3">
                   <Link
                     to="/templates"
                     className="inline-flex items-center gap-2 px-7 py-3 rounded-full bg-[#0F2D56] text-[#FAF9F6] font-semibold text-xs sm:text-sm tracking-wide hover:bg-[#1E4276] shadow-md transition-all"
                   >
                     <span>Explore Curated Designs</span>
                     <ArrowRight className="w-4 h-4 text-[#D4AF37]" />
+                  </Link>
+                  <Link
+                    to="/about"
+                    className="inline-flex items-center gap-1.5 px-5 py-3 rounded-full bg-[#FAF9F6] hover:bg-[#F7CBD3]/20 border border-[#D4AF37]/45 text-[#0F2D56] font-semibold text-xs sm:text-sm transition-all"
+                  >
+                    <span>Our Studio Story</span>
+                    <ArrowRight className="w-3.5 h-3.5 text-[#B58E24]" />
                   </Link>
                 </div>
               </div>

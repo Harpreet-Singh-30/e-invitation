@@ -185,13 +185,27 @@ test('resolveRouteSeoMeta respects indexing defaults for published invitations, 
   const dash = await resolveRouteSeoMeta(stubPrisma, '/dashboard', 'https://invitehub.example');
   assert.equal(dash.robots, 'noindex, nofollow');
 
+  const aboutMeta = await resolveRouteSeoMeta(stubPrisma, '/about', 'https://invitehub.example');
+  assert.equal(aboutMeta.robots, 'index, follow');
+  assert.equal(aboutMeta.url, 'https://invitehub.example/about');
+  assert.match(aboutMeta.title, /About Studio/);
+
+  const contactMeta = await resolveRouteSeoMeta(stubPrisma, '/contact', 'https://invitehub.example');
+  assert.equal(contactMeta.robots, 'index, follow');
+  assert.equal(contactMeta.url, 'https://invitehub.example/contact');
+  assert.match(contactMeta.title, /Contact Concierge/);
+
   const robots = buildRobotsTxt('https://invitehub.example');
   assert.match(robots, /Disallow: \/admin\//);
+  assert.match(robots, /Allow: \/about/);
+  assert.match(robots, /Allow: \/contact/);
   assert.match(robots, /Sitemap: https:\/\/invitehub\.example\/sitemap\.xml/);
 
   const sitemap = await buildSitemapXml(stubPrisma, 'https://invitehub.example');
   assert.match(sitemap, /https:\/\/invitehub\.example\/templates\/imperial-burgundy/);
   assert.match(sitemap, /https:\/\/invitehub\.example\/i\/indexed-gala/);
+  assert.match(sitemap, /https:\/\/invitehub\.example\/about/);
+  assert.match(sitemap, /https:\/\/invitehub\.example\/contact/);
   assert.doesNotMatch(sitemap, /private-wedding/);
 });
 
@@ -308,6 +322,16 @@ test('Express HTTP serves OG meta & X-Robots-Tag headers alongside robots.txt an
   assert.equal(marketHtmlRes.headers.get('x-robots-tag'), 'index, follow');
   const marketHtml = await marketHtmlRes.text();
   assert.match(marketHtml, /52\+ Luxury Digital Invitation Templates/);
+
+  const aboutHtmlRes = await fetch(`${baseUrl}/about`);
+  assert.equal(aboutHtmlRes.status, 200);
+  assert.equal(aboutHtmlRes.headers.get('x-robots-tag'), 'index, follow');
+  assert.match(await aboutHtmlRes.text(), /About Studio/);
+
+  const contactHtmlRes = await fetch(`${baseUrl}/contact`);
+  assert.equal(contactHtmlRes.status, 200);
+  assert.equal(contactHtmlRes.headers.get('x-robots-tag'), 'index, follow');
+  assert.match(await contactHtmlRes.text(), /Contact Concierge/);
 
   const robotsRes = await fetch(`${baseUrl}/robots.txt`);
   assert.equal(robotsRes.status, 200);
