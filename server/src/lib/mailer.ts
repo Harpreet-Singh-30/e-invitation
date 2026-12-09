@@ -192,7 +192,7 @@ export async function sendPasswordResetEmail(params: {
   });
 }
 
-/** Notify studio concierge email when a visitor submits the public /contact inquiry form. */
+/** Notify studio support email when a visitor submits the public /contact inquiry form. */
 export async function sendContactInquiryEmail(params: {
   to: string;
   referenceId: string;
@@ -215,7 +215,7 @@ export async function sendContactInquiryEmail(params: {
     to: params.to,
     subject: `[The Invite Studio] New ${params.occasion} Inquiry (${params.referenceId}) — ${params.name}`,
     text: [
-      `New Studio Concierge Inquiry (${params.referenceId})`,
+      `New Studio Support Inquiry (${params.referenceId})`,
       `Name: ${params.name}`,
       `Email: ${params.email}`,
       `Phone / WhatsApp: ${params.phone || 'Not provided'}`,
@@ -228,7 +228,7 @@ export async function sendContactInquiryEmail(params: {
     html: `
       <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 580px; margin: 0 auto; padding: 28px; background: #FAF9F6; border: 1px solid #D4AF37; border-radius: 18px; color: #0F2D56;">
         <div style="text-align: center; border-bottom: 1px solid rgba(212,175,55,0.35); padding-bottom: 16px; margin-bottom: 20px;">
-          <div style="font-size: 11px; letter-spacing: 0.22em; text-transform: uppercase; color: #B58E24; font-weight: 700;">The Invite Studio • Concierge</div>
+          <div style="font-size: 11px; letter-spacing: 0.22em; text-transform: uppercase; color: #B58E24; font-weight: 700;">The Invite Studio • Support Team</div>
           <h1 style="margin: 6px 0 0; font-size: 22px; color: #0F2D56;">New Contact Inquiry</h1>
           <p style="margin: 6px 0 0; font-size: 12px; color: #4A5B78;">Reference ID: <strong>${safeRef}</strong></p>
         </div>

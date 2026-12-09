@@ -1017,7 +1017,7 @@ router.post('/contact', contactLimiter, async (req: Request, res: Response, next
         referenceId,
         emailSent: false,
         supportWhatsappNumber,
-        message: 'Thank you for contacting The Invite Studio. Our concierge team has received your inquiry.',
+        message: 'Thank you for contacting The Invite Studio. Our support team has received your message.',
       });
     }
 
@@ -1074,7 +1074,7 @@ router.post('/contact', contactLimiter, async (req: Request, res: Response, next
       referenceId,
       emailSent,
       supportWhatsappNumber,
-      message: 'Thank you for reaching out to The Invite Studio. Our studio concierge team has received your inquiry.',
+      message: 'Thank you for reaching out to The Invite Studio. Our studio support team has received your message.',
     });
   } catch (error) {
     next(error);

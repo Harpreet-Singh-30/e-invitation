@@ -405,9 +405,9 @@ export async function resolveRouteSeoMeta(
 
   if (/^\/contact\/?$/i.test(cleanPath)) {
     return {
-      title: `Contact Concierge | ${brandName} — Design & Celebration Support`,
+      title: `Contact Us | ${brandName} — Studio Support & Celebration Help`,
       description:
-        'Connect with The Invite Studio concierge team for custom wedding suites, birthday or corporate event invitations, live customization help, or instant WhatsApp support.',
+        'Connect with The Invite Studio team for custom wedding suites, birthday or corporate event invitations, live customization help, or instant WhatsApp support.',
       url: `${origin}/contact`,
       imageUrl: sanitizeMetaImageUrl(null, origin),
       ogType: 'website',

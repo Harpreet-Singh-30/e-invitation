@@ -43,8 +43,8 @@ const DESIGN_PILLARS = [
   },
   {
     icon: HeartHandshake,
-    title: 'Human Concierge Support on Call',
-    body: 'Whether pairing a photo palette or structuring a multi-day itinerary across three timezones, our studio team is one WhatsApp message or email away.',
+    title: 'Dedicated Studio Support Team',
+    body: 'Whether pairing a photo palette or structuring a multi-day itinerary across three timezones, our team is one WhatsApp message or email away.',
     accent: 'bg-[#FAF9F6] text-[#0F2D56] border-[#D4AF37]/40',
   },
 ] as const;
@@ -103,7 +103,7 @@ const STUDIO_PROCESS = [
 
 /**
  * Dedicated About Us page presenting THE INVITE STUDIO brand story, design philosophy,
- * occasion worlds, craftsmanship workflow, and direct concierge pathways.
+ * occasion worlds, craftsmanship workflow, and direct support pathways.
  */
 export default function About() {
   useEffect(() => {
@@ -171,7 +171,7 @@ export default function About() {
                     to="/contact"
                     className="w-full sm:w-auto px-7 py-3.5 rounded-full bg-[#FFFDF9] hover:bg-white border border-[#0F2D56]/20 hover:border-[#D4AF37] text-[#0F2D56] font-semibold text-xs sm:text-sm transition-all flex items-center justify-center gap-2 shadow-2xs"
                   >
-                    <span>Speak With Concierge</span>
+                    <span>Talk to Our Team</span>
                   </Link>
                 </div>
               </div>
@@ -383,7 +383,7 @@ export default function About() {
                 {[
                   'Live real-time customization editor',
                   'Instant bilingual / English formatting',
-                  'Dedicated WhatsApp concierge assistance',
+                  'Dedicated WhatsApp design support',
                 ].map((point) => (
                   <li key={point} className="flex items-center gap-2">
                     <CheckCircle2 className="w-4 h-4 text-[#D4AF37] shrink-0" />
@@ -431,7 +431,7 @@ export default function About() {
                 Ready to invite your favorite people?
               </p>
               <p className="text-xs sm:text-base text-[#FAF9F6]/80 mb-7 leading-relaxed">
-                Start browsing handcrafted themes right away or message our concierge desk for personalized guidance on your celebration.
+                Start browsing handcrafted themes right away or reach out to our support team for personalized guidance on your celebration.
               </p>
               <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
                 <Link
@@ -444,7 +444,7 @@ export default function About() {
                   to="/contact"
                   className="w-full sm:w-auto px-8 py-3.5 rounded-full bg-white/10 hover:bg-white/20 border border-[#D4AF37]/60 text-[#FAF9F6] font-semibold text-xs sm:text-sm transition-all"
                 >
-                  Contact Concierge
+                  Contact Our Team
                 </Link>
               </div>
             </div>

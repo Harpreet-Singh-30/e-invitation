@@ -67,7 +67,7 @@ export default function SiteFooter({ bottomPad = 'pb-24 sm:pb-12' }: { bottomPad
               Connect With Us
             </span>
             <p className="text-xs text-[#FAF9F6]/75 leading-relaxed">
-              Studio Concierge:{' '}
+              Studio Support:{' '}
               <a href="mailto:hello@theinvitestudio.com" className="text-[#F3E5AB] hover:underline">
                 hello@theinvitestudio.com
               </a>

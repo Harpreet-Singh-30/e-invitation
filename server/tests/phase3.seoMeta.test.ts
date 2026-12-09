@@ -193,7 +193,7 @@ test('resolveRouteSeoMeta respects indexing defaults for published invitations, 
   const contactMeta = await resolveRouteSeoMeta(stubPrisma, '/contact', 'https://invitehub.example');
   assert.equal(contactMeta.robots, 'index, follow');
   assert.equal(contactMeta.url, 'https://invitehub.example/contact');
-  assert.match(contactMeta.title, /Contact Concierge/);
+  assert.match(contactMeta.title, /Contact Us/);
 
   const robots = buildRobotsTxt('https://invitehub.example');
   assert.match(robots, /Disallow: \/admin\//);
@@ -331,7 +331,7 @@ test('Express HTTP serves OG meta & X-Robots-Tag headers alongside robots.txt an
   const contactHtmlRes = await fetch(`${baseUrl}/contact`);
   assert.equal(contactHtmlRes.status, 200);
   assert.equal(contactHtmlRes.headers.get('x-robots-tag'), 'index, follow');
-  assert.match(await contactHtmlRes.text(), /Contact Concierge/);
+  assert.match(await contactHtmlRes.text(), /Studio Support/);
 
   const robotsRes = await fetch(`${baseUrl}/robots.txt`);
   assert.equal(robotsRes.status, 200);

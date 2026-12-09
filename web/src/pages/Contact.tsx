@@ -42,7 +42,7 @@ const STUDIO_FAQS = [
   },
   {
     q: 'Can you help tailor colors or suggest a template for our celebration?',
-    a: 'Yes! Share your celebration details using the inquiry form or message us on WhatsApp, and our studio concierge will recommend curated themes and color pairings.',
+    a: 'Yes! Share your celebration details using the inquiry form or message us on WhatsApp, and our design team will recommend curated themes and color pairings.',
   },
   {
     q: 'Can I update timings, venues, or photos after sending my link?',
@@ -75,7 +75,7 @@ function formatSupportNumberDisplay(raw: string): string {
 }
 
 /**
- * Dedicated Contact Us page pairing direct WhatsApp concierge chat, studio email copy tools,
+ * Dedicated Contact Us page pairing direct WhatsApp support chat, studio email copy tools,
  * a database-backed inquiry submission form (/api/public/contact), and interactive FAQs.
  */
 export default function Contact() {
@@ -189,13 +189,13 @@ export default function Contact() {
   const directWhatsappUrl = buildWhatsAppChatUrl({
     number: supportWhatsappNumber,
     message:
-      'Hi The Invite Studio concierge team! I would love assistance choosing and customizing an invitation.',
+      'Hi The Invite Studio team! I would love assistance choosing and customizing an invitation.',
   });
 
   const postSubmitWhatsappUrl = submitted
     ? buildWhatsAppChatUrl({
         number: supportWhatsappNumber,
-        message: `Hi The Invite Studio concierge! My name is ${submitted.name} (Ref: ${submitted.referenceId}) inquiring about "${submitted.occasion}": ${submitted.message}`,
+        message: `Hi The Invite Studio team! My name is ${submitted.name} (Ref: ${submitted.referenceId}) inquiring about "${submitted.occasion}": ${submitted.message}`,
       })
     : directWhatsappUrl;
 
@@ -207,7 +207,7 @@ export default function Contact() {
 
       <main className="flex-1">
         {/* ========================================================
-            1. CONCIERGE HEADER
+            1. STUDIO SUPPORT HEADER
         ======================================================== */}
         <section className="relative overflow-hidden border-b border-[#D4AF37]/25 bg-gradient-to-br from-[#FAF9F6] via-[#FFFDF9] to-[#A7A1D6]/15">
           <img
@@ -219,7 +219,7 @@ export default function Contact() {
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 relative z-10 text-center max-w-3xl">
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#FFFDF9]/95 border border-[#D4AF37]/50 text-[#0F2D56] text-[11px] font-semibold tracking-[0.2em] uppercase shadow-2xs mb-4">
               <Sparkles className="w-3.5 h-3.5 text-[#D4AF37]" />
-              <span>Studio Concierge &amp; Support</span>
+              <span>Studio Support</span>
             </div>
 
             <h1 className="font-serif text-3xl sm:text-5xl font-bold leading-tight text-[#0F2D56]">
@@ -228,19 +228,19 @@ export default function Contact() {
             </h1>
 
             <p className="text-sm sm:text-base text-[#354A6A] mt-3 leading-relaxed max-w-2xl mx-auto">
-              Need help matching a theme to your event colors, setting up multi-day wedding schedules, or planning custom bespoke invites? Message our concierge on WhatsApp for instant help or send a detailed note below.
+              Need help matching a theme to your event colors, setting up multi-day wedding schedules, or planning custom bespoke invites? Message our team on WhatsApp for instant help or send us a message below.
             </p>
           </div>
         </section>
 
         {/* ========================================================
-            2. DIRECT CHANNELS + CONCIERGE FORM
+            2. DIRECT CHANNELS + CONTACT FORM
         ======================================================== */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
             {/* Left Column: Direct Studio Support Cards */}
             <div className="lg:col-span-5 space-y-5">
-              {/* WhatsApp Concierge Card */}
+              {/* WhatsApp Support Card */}
               <div className="rounded-3xl bg-[#FFFDF9] p-6 sm:p-7 border border-[#D4AF37]/45 shadow-[0_14px_36px_rgba(15,45,86,0.07)] relative overflow-hidden">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#ECFDF3] border border-[#9BD8B5] text-[#0F7A3E] text-[10px] font-bold uppercase tracking-wider whitespace-nowrap">
@@ -251,7 +251,7 @@ export default function Contact() {
                 </div>
 
                 <h2 className="font-serif text-xl sm:text-2xl font-bold text-[#0F2D56] mt-4">
-                  Chat With Studio Concierge
+                  Chat With Our Team
                 </h2>
                 <p className="text-xs sm:text-sm text-[#4A5B78] mt-1.5 leading-relaxed">
                   Share a theme you love, ask about multi-event privacy settings, or request customization guidance directly on WhatsApp.
@@ -343,7 +343,7 @@ export default function Contact() {
               <div className="rounded-3xl bg-[#0F2D56] text-[#FAF9F6] p-6 border border-[#D4AF37]/45 shadow-md space-y-3">
                 <div className="flex items-center gap-2 text-[#F3E5AB] text-xs font-bold uppercase tracking-wider">
                   <Clock className="w-4 h-4" />
-                  <span>Concierge Hours</span>
+                  <span>Studio Support Hours</span>
                 </div>
                 <p className="text-sm font-serif font-semibold">
                   Monday – Sunday · 9:00 AM – 9:00 PM IST
@@ -377,7 +377,7 @@ export default function Contact() {
                         Thank You, {submitted.name}!
                       </h2>
                       <p className="text-xs sm:text-sm text-[#354A6A] max-w-md mx-auto leading-relaxed">
-                        Your <strong>{submitted.occasion}</strong> inquiry has been logged for our studio concierge team. Want immediate feedback right now? Continue this message directly on WhatsApp below.
+                        Your <strong>{submitted.occasion}</strong> message has been received by our studio support team. Want immediate feedback right now? Continue this conversation directly on WhatsApp below.
                       </p>
                     </div>
 
@@ -404,10 +404,10 @@ export default function Contact() {
                   <form onSubmit={handleSubmit} noValidate className="space-y-5">
                     <div>
                       <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#B58E24]">
-                        Concierge Brief
+                        Get in Touch
                       </span>
                       <h2 className="font-serif text-2xl sm:text-3xl font-bold text-[#0F2D56] mt-1">
-                        Send Us a Note
+                        We&apos;d Love to Hear From You
                       </h2>
                       <p className="text-xs sm:text-sm text-[#4A5B78] mt-1">
                         Tell us what you are celebrating and any theme, music, or customization help you need.
@@ -565,7 +565,7 @@ export default function Contact() {
                         className="w-full sm:w-auto px-7 py-3.5 rounded-full bg-gradient-to-r from-[#DFBA52] via-[#D4AF37] to-[#B58E24] hover:brightness-105 disabled:opacity-60 font-bold text-xs sm:text-sm tracking-wide text-[#0F2D56] shadow-gold-soft active:scale-95 transition-all border border-[#F3E5AB] inline-flex items-center justify-center gap-2 cursor-pointer"
                       >
                         <Send className="w-4 h-4" />
-                        <span>{submitting ? 'Sending Inquiry...' : 'Send Concierge Inquiry'}</span>
+                        <span>{submitting ? 'Sending Message...' : 'Send Your Message'}</span>
                       </button>
                     </div>
                   </form>
