@@ -7,6 +7,7 @@ import {
   Pause,
   Play,
   Sparkles,
+  Star,
   Volume2,
   VolumeX,
   X,
@@ -358,14 +359,14 @@ export default function UgcStoriesSection() {
     <section
       id="stories"
       aria-labelledby="ugc-stories-heading"
-      className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 pb-4 sm:pt-16 sm:pb-6"
+      className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16"
     >
-      {/* Header Row */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+      {/* Unified Header Row: Real Host Walkthroughs + Verified Rating Summary */}
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 mb-8">
         <div>
           <div className="inline-flex items-center gap-2 text-[11px] font-bold tracking-[0.2em] uppercase text-[#B58E24] mb-2">
             <Sparkles className="w-3.5 h-3.5 text-[#D4AF37]" />
-            <span>Real Hosts &amp; Live Templates</span>
+            <span>Real Hosts &amp; Verified Reviews</span>
           </div>
           <h2
             id="ugc-stories-heading"
@@ -374,17 +375,31 @@ export default function UgcStoriesSection() {
             See The Invite Studio In Action
           </h2>
           <p className="text-sm sm:text-base text-[#4A5B78] mt-1.5 max-w-2xl">
-            Watch real hosts walk through how their guests open animated invitations, check event maps, and RSVP in seconds — tap any reel for sound.
+            Watch real hosts walk through how guests open animated invitations, explore event maps, and RSVP effortlessly across timezones — tap any reel for sound.
           </p>
         </div>
 
-        <Link
-          to="/templates"
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0F2D56] hover:text-[#B58E24] transition-colors whitespace-nowrap"
-        >
-          <span>Try a Template Yourself</span>
-          <ArrowRight className="w-4 h-4 text-[#D4AF37]" />
-        </Link>
+        <div className="flex flex-col sm:flex-row lg:flex-col items-start sm:items-center lg:items-end justify-between gap-2.5 shrink-0">
+          <div className="inline-flex flex-wrap items-center gap-2.5 px-4 py-2 rounded-2xl bg-[#FFFDF9] border border-[#D4AF37]/40 shadow-[0_6px_18px_rgba(15,45,86,0.05)]">
+            <div className="flex items-center gap-0.5 text-[#D4AF37]" aria-label="4.96 out of 5 stars">
+              {[0, 1, 2, 3, 4].map((i) => (
+                <Star key={i} className="w-3.5 h-3.5 fill-[#D4AF37] text-[#D4AF37]" />
+              ))}
+            </div>
+            <span className="text-xs font-serif font-bold text-[#0F2D56]">4.96 / 5</span>
+            <span className="text-[11px] text-[#4A5B78] font-medium">
+              from 18,000+ Celebrations
+            </span>
+          </div>
+
+          <Link
+            to="/templates"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0F2D56] hover:text-[#B58E24] transition-colors whitespace-nowrap"
+          >
+            <span>Try a Template Yourself</span>
+            <ArrowRight className="w-4 h-4 text-[#D4AF37]" />
+          </Link>
+        </div>
       </div>
 
       {/* Adaptive Responsive Reel Grid (2-col editorial showcase, auto-scales to 3-col if 3+ added) */}

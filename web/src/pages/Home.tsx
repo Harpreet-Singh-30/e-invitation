@@ -17,7 +17,6 @@ import {
   Pause,
   Play,
   Sparkles,
-  Star,
   UserCheck,
 } from 'lucide-react';
 
@@ -559,40 +558,12 @@ export default function Home() {
         </section>
 
         {/* ========================================================
-            4. REAL HOST UGC VIDEO STORIES
+            4. REAL HOST UGC STORIES & VERIFIED REVIEWS
         ======================================================== */}
         <UgcStoriesSection />
 
         {/* ========================================================
-            5. HOST TESTIMONIAL & SOCIAL PROOF
-        ======================================================== */}
-        <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-14">
-          <div className="rounded-3xl bg-[#FFFDF9] p-8 sm:p-11 border border-[#D4AF37]/35 shadow-[0_14px_34px_rgba(15,45,86,0.06)] text-center relative overflow-hidden">
-            <img
-              src="/assets/decorations/gold-divider.svg"
-              alt=""
-              aria-hidden="true"
-              className="w-56 mx-auto mb-4 opacity-90"
-            />
-            <div className="flex items-center justify-center gap-1.5 text-[#D4AF37] mb-3">
-              {[0, 1, 2, 3, 4].map((i) => (
-                <Star key={i} className="w-5 h-5 fill-[#D4AF37] text-[#D4AF37]" />
-              ))}
-            </div>
-            <div className="font-serif text-xl sm:text-2xl font-bold text-[#0F2D56]">
-              4.96 / 5 from 18,000+ Memorable Celebrations
-            </div>
-            <p className="text-sm sm:text-base text-[#354A6A] mt-3 italic leading-relaxed font-serif max-w-2xl mx-auto">
-              &ldquo;We used The Invite Studio for both our wedding weekend and my daughter&apos;s first birthday — completely different moods, zero template repetition, and effortless WhatsApp RSVPs for guests across three timezones.&rdquo;
-            </p>
-            <div className="mt-4 text-xs sm:text-sm font-semibold text-[#0F2D56]">
-              — Ananya &amp; Siddharth, <span className="text-[#B58E24] font-normal">Mumbai &amp; London</span>
-            </div>
-          </div>
-        </section>
-
-        {/* ========================================================
-            6. BOTTOM MIDNIGHT NAVY CTA BANNER
+            5. BOTTOM MIDNIGHT NAVY CTA BANNER
         ======================================================== */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
           <div className="p-8 sm:p-12 lg:p-16 rounded-3xl bg-gradient-to-br from-[#0F2D56] via-[#133666] to-[#0A1E3B] text-white text-center shadow-xl relative overflow-hidden border border-[#D4AF37]/45">
