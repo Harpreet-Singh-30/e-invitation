@@ -15,8 +15,8 @@ interface InfluencerSummaryDto {
   totalInfluencers: number;
   activeInfluencers: number;
   totalSalesMinor: number;
-  totalCommissionEarnedMinor: number;
-  pendingPayoutRequestsCount: number;
+  totalCommissionsMinor: number;
+  pendingWithdrawalsCount: number;
   totalPaidOutMinor: number;
 }
 
@@ -219,6 +219,14 @@ export default function AdminInfluencersPanel({ onNotify }: AdminInfluencersPane
     void loadAll();
   }, [loadAll]);
 
+  const handleSelectSubTab = (tab: SubTab) => {
+    setSubTab(tab);
+    if (tab === 'directory') void fetchDirectory();
+    else if (tab === 'sales') void fetchSales();
+    else if (tab === 'withdrawals') void fetchWithdrawals();
+    else if (tab === 'notifications') void fetchNotifications();
+  };
+
   const openCreateModal = () => {
     setEditingRow(null);
     setPromoManuallyEdited(false);
@@ -417,7 +425,7 @@ export default function AdminInfluencersPanel({ onNotify }: AdminInfluencersPane
               Total Commission
             </p>
             <p className="text-xl font-black text-amber-400 mt-1">
-              {fmt(summary.totalCommissionEarnedMinor)}
+              {fmt(summary.totalCommissionsMinor ?? 0)}
             </p>
           </div>
           <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4">
@@ -425,7 +433,7 @@ export default function AdminInfluencersPanel({ onNotify }: AdminInfluencersPane
               Payout Queue
             </p>
             <p className="text-2xl font-black text-sky-400 mt-1">
-              {summary.pendingPayoutRequestsCount}
+              {summary.pendingWithdrawalsCount ?? 0}
             </p>
             <p className="text-[11px] text-slate-400">Pending / Approved</p>
           </div>
@@ -434,7 +442,7 @@ export default function AdminInfluencersPanel({ onNotify }: AdminInfluencersPane
               Total Paid Out via Manual GPay / UPI
             </p>
             <p className="text-2xl font-black text-emerald-400 mt-1">
-              {fmt(summary.totalPaidOutMinor)}
+              {fmt(summary.totalPaidOutMinor ?? 0)}
             </p>
           </div>
         </div>
@@ -459,7 +467,7 @@ export default function AdminInfluencersPanel({ onNotify }: AdminInfluencersPane
             <button
               key={t.id}
               type="button"
-              onClick={() => setSubTab(t.id)}
+              onClick={() => handleSelectSubTab(t.id)}
               className={`px-3.5 py-2 rounded-xl text-xs font-bold transition ${
                 subTab === t.id
                   ? 'bg-amber-500 text-slate-950'

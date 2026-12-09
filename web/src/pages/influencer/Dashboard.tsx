@@ -466,7 +466,7 @@ export default function InfluencerDashboard() {
                     <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#F3E5AB]/85">
                       Available Wallet Balance
                     </p>
-                    <p className="font-serif text-3xl sm:text-4xl font-bold text-white mt-1.5">
+                    <p className="font-sans tabular-nums text-3xl sm:text-4xl font-extrabold tracking-tight text-white mt-1.5">
                       {fmt(metrics.availableBalanceMinor)}
                     </p>
                   </div>
@@ -839,7 +839,7 @@ export default function InfluencerDashboard() {
                               <span className="font-mono text-xs font-bold text-[#0F2D56]">
                                 {w.requestNumber}
                               </span>
-                              <p className="font-serif text-xl font-bold text-[#0F2D56]">
+                              <p className="font-sans tabular-nums text-xl font-extrabold text-[#0F2D56]">
                                 {fmt(w.amountMinor)}
                               </p>
                               <p className="text-[11px] text-[#4A5B78]">
@@ -1099,7 +1099,7 @@ function MetricCard({
           {icon}
         </span>
       </div>
-      <div className="font-serif text-lg sm:text-xl font-bold text-[#0F2D56]">{value}</div>
+      <div className="font-sans tabular-nums text-lg sm:text-xl font-extrabold text-[#0F2D56]">{value}</div>
     </div>
   );
 }

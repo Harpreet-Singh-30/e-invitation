@@ -196,6 +196,7 @@ router.get(
         totalSalesMinor: influencers.reduce((s, i) => s + i.totalSalesMinor, 0),
         totalCommissionsMinor: influencers.reduce((s, i) => s + i.totalEarnedMinor, 0),
         pendingWithdrawalsCount: withdrawalPendingCount,
+        totalPaidOutMinor: influencers.reduce((s, i) => s + i.walletPaidOutMinor, 0),
       };
 
       res.json({ influencers, summary });
