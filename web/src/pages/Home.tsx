@@ -387,34 +387,6 @@ export default function Home() {
               </div>
             </div>
           </div>
-
-          {/* Bottom Strip of Reference Signature Icons directly integrated into the Hero Base */}
-          <div className="relative z-10 bg-[#FFFDF9]/90 backdrop-blur-sm border-t border-[#D4AF37]/25">
-            <div className="max-w-6xl mx-auto px-4 py-4 grid grid-cols-2 sm:grid-cols-5 gap-3 sm:gap-4">
-              {[
-                { key: 'wedding', label: 'Weddings', bg: 'bg-[#F7CBD3]/30', to: '/templates?category=wedding' },
-                { key: 'birthday', label: 'Birthdays', bg: 'bg-[#F3E5AB]/35', to: '/templates?category=birthday' },
-                { key: 'baby_shower', label: 'Baby Showers', bg: 'bg-[#A7A1D6]/20', to: '/templates?category=baby_shower' },
-                { key: 'anniversary', label: 'Anniversaries', bg: 'bg-[#F7CBD3]/25', to: '/templates?category=anniversary' },
-                { key: 'corporate', label: 'Corporate', bg: 'bg-[#0F2D56]/10', to: '/templates?category=other' },
-              ].map((item) => (
-                <Link
-                  key={item.key}
-                  to={item.to}
-                  className="group flex items-center justify-center sm:justify-start gap-3 px-3 py-2 rounded-2xl hover:bg-[#FAF9F6] border border-transparent hover:border-[#D4AF37]/35 transition-all"
-                >
-                  <span
-                    className={`w-10 h-10 rounded-full ${item.bg} border border-[#D4AF37]/45 text-[#B58E24] flex items-center justify-center group-hover:scale-105 transition-transform shrink-0`}
-                  >
-                    <CategoryLineIcon category={item.key} className="w-5 h-5" />
-                  </span>
-                  <span className="font-serif text-sm font-semibold text-[#0F2D56] group-hover:text-[#B58E24] transition-colors">
-                    {item.label}
-                  </span>
-                </Link>
-              ))}
-            </div>
-          </div>
         </section>
 
         {/* ========================================================
