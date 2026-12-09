@@ -36,6 +36,7 @@ import {
   refineAdminPrompt,
 } from '../services/geminiTemplateService';
 import adminOpsRouter from './adminOps';
+import adminInfluencersRouter from './adminInfluencers';
 
 const router = Router();
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -303,6 +304,7 @@ async function upsertThemeFromManifest(
 // Strict Admin Authentication Gate across every /api/admin/* route
 router.use(requireAuth, requireRole([...ADMIN_ROLE_SLUGS]));
 router.use(adminOpsRouter);
+router.use('/influencers', adminInfluencersRouter);
 
 // ============================================================================
 // ADMIN PROFILE & OVERVIEW STATS
@@ -576,6 +578,12 @@ router.post('/users', requirePermission('users.manage'), async (req: Request, re
         : rawRole.toLowerCase() === 'admin'
           ? 'SUPER_ADMIN'
           : rawRole.toUpperCase();
+    if (normalizedRoleKey === 'INFLUENCER') {
+      return res.status(400).json({
+        error: 'USE_INFLUENCER_PROVISIONING',
+        message: 'Create Influencer accounts from Admin > Influencers & Payouts so a unique promo code and wallet are initialized.',
+      });
+    }
     const cleanPhone = body.phone && body.phone.length > 0 ? body.phone : null;
     const passwordHash = await bcrypt.hash(body.password, 12);
 
@@ -736,6 +744,14 @@ router.put('/users/:id', requirePermission('users.manage'), async (req: Request,
 
       let targetRole: { id: string; key: string; name: string } | null = null;
       if (normalizedRoleKey) {
+        if (normalizedRoleKey === 'INFLUENCER') {
+          const existingProfile = await (tx as any).influencerProfile?.findUnique?.({
+            where: { userId: id },
+          });
+          if (!existingProfile) {
+            throw new Error('USE_INFLUENCER_PROVISIONING');
+          }
+        }
         targetRole = await tx.role.findUnique({ where: { key: normalizedRoleKey } });
         if (!targetRole) {
           throw new Error(`UNKNOWN_ROLE:${normalizedRoleKey}`);
@@ -758,6 +774,21 @@ router.put('/users/:id', requirePermission('users.manage'), async (req: Request,
         },
         include: { userRoles: { include: { role: true } } },
       });
+
+      if (body.status && (tx as any).influencerProfile) {
+        const infProfile = await (tx as any).influencerProfile.findUnique({ where: { userId: id } });
+        if (infProfile) {
+          const nextInfStatus = body.status === UserStatus.SUSPENDED ? 'SUSPENDED' : 'ACTIVE';
+          await (tx as any).influencerProfile.update({
+            where: { id: infProfile.id },
+            data: { status: nextInfStatus },
+          });
+          await tx.couponCode.update({
+            where: { id: infProfile.couponCodeId },
+            data: { isActive: nextInfStatus === 'ACTIVE' },
+          });
+        }
+      }
 
       await recordAuditLog(tx, {
         req,

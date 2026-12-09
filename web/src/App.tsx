@@ -1,8 +1,10 @@
 import { Component, ErrorInfo, ReactNode, Suspense, lazy, useEffect } from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { AdminProtectedRoute } from './components/AdminProtectedRoute';
+import { InfluencerProtectedRoute } from './components/InfluencerProtectedRoute';
+import { captureReferralPromoFromSearch } from './utils/referralPromo';
 
 /** Retry lazy chunk import once by forcing a fresh HTML reload if a deployment invalidated old hashed bundles. */
 function lazyWithRetry<T extends React.ComponentType<any>>(
@@ -42,7 +44,20 @@ const InvitationManagement = lazyWithRetry(() => import('./pages/InvitationManag
 const AdminLogin = lazyWithRetry(() => import('./pages/admin/Login'), 'AdminLogin');
 const AdminDashboard = lazyWithRetry(() => import('./pages/admin/Dashboard'), 'AdminDashboard');
 const TemplateStudio = lazyWithRetry(() => import('./pages/admin/TemplateStudio'), 'TemplateStudio');
+const InfluencerLogin = lazyWithRetry(() => import('./pages/influencer/Login'), 'InfluencerLogin');
+const InfluencerDashboard = lazyWithRetry(
+  () => import('./pages/influencer/Dashboard'),
+  'InfluencerDashboard'
+);
 const PublicInvitationView = lazyWithRetry(() => import('./pages/PublicInvitationView'), 'PublicInvitationView');
+
+function PromoCaptureListener() {
+  const { search } = useLocation();
+  useEffect(() => {
+    captureReferralPromoFromSearch(search);
+  }, [search]);
+  return null;
+}
 
 class RouteErrorBoundary extends Component<
   { children: ReactNode },
@@ -114,6 +129,7 @@ function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
+        <PromoCaptureListener />
         <RouteErrorBoundary>
           <Suspense fallback={<RouteLoader />}>
             <Routes>
@@ -171,6 +187,16 @@ function App() {
           <Route path="/i/new" element={<Navigate to="/invitations/new" replace />} />
           <Route path="/i/:slug" element={<PublicInvitationView />} />
           <Route path="/invites/:slug" element={<PublicInvitationView />} />
+          <Route path="/influencer/login" element={<InfluencerLogin />} />
+          <Route
+            path="/influencer/dashboard"
+            element={
+              <InfluencerProtectedRoute>
+                <InfluencerDashboard />
+              </InfluencerProtectedRoute>
+            }
+          />
+          <Route path="/influencer" element={<Navigate to="/influencer/dashboard" replace />} />
           <Route path="/admin/login" element={<AdminLogin />} />
           <Route
             path="/admin/studio"

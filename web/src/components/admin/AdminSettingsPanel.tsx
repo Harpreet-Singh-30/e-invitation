@@ -59,7 +59,8 @@ export default function AdminSettingsPanel({ onNotify }: Props) {
         key === 'credits.post_allowance_switch_fee_minor' ||
         key === 'checkout.reservation_ttl_minutes' ||
         key === 'rsvp.public_max_guests_per_party' ||
-        key === 'media.max_video_bytes'
+        key === 'media.max_video_bytes' ||
+        key === 'influencer.min_withdrawal_minor'
       ) {
         val = Number(val);
       } else if (key === SUPPORT_WHATSAPP_SETTING_KEY) {

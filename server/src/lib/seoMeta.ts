@@ -416,8 +416,8 @@ export async function resolveRouteSeoMeta(
     };
   }
 
-  // 4. Private host / admin / auth pages -> noindex
-  if (/^\/(?:login|signup|dashboard|invitations|admin)(?:\/|$)/i.test(cleanPath)) {
+  // 4. Private host / influencer / admin / auth pages -> noindex
+  if (/^\/(?:login|signup|dashboard|invitations|admin|influencer)(?:\/|$)/i.test(cleanPath)) {
     return {
       title: defaultCopy.title,
       description: defaultCopy.description,
@@ -453,6 +453,7 @@ export function buildRobotsTxt(origin: string): string {
     'Allow: /contact',
     'Disallow: /api/',
     'Disallow: /admin/',
+    'Disallow: /influencer/',
     'Disallow: /dashboard',
     'Disallow: /invitations/',
     'Disallow: /login',

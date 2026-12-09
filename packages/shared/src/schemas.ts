@@ -86,3 +86,41 @@ export const mediaUploadMetaSchema = z.object({
   altText: z.string().max(300).optional(),
 });
 
+/** Validates standard Indian UPI VPA handles (e.g. `ansh20@okicici`, `name.paytm@ybl`). */
+export const UPI_ID_REGEX = /^[a-zA-Z0-9._-]{2,256}@[a-zA-Z][a-zA-Z0-9.-]{1,63}$/;
+
+export function isValidUpiId(raw: string | null | undefined): boolean {
+  if (!raw || typeof raw !== 'string') return false;
+  return UPI_ID_REGEX.test(raw.trim());
+}
+
+export const upiIdSchema = z
+  .string()
+  .trim()
+  .transform((v) => v.toLowerCase())
+  .refine((v) => UPI_ID_REGEX.test(v), 'Enter a valid UPI ID (e.g. name@okicici or mobile@ybl)');
+
+export const promoCodeSchema = z
+  .string()
+  .trim()
+  .min(3, 'Promo code must be at least 3 characters')
+  .max(48, 'Promo code must be 48 characters or fewer')
+  .transform((v) => v.toUpperCase())
+  .refine(
+    (v) => /^[A-Z0-9][A-Z0-9_-]*$/.test(v),
+    'Promo code can only contain letters, numbers, hyphens, and underscores'
+  );
+
+/** Generate a default promo code suggestion from an influencer's first name and discount % (e.g. Ansh -> ANSH20). */
+export function suggestInfluencerPromoCode(name: string, discountPercent = 20): string {
+  const firstToken = String(name || 'STUDIO')
+    .trim()
+    .split(/\s+/)[0]
+    .replace(/[^a-zA-Z0-9]/g, '')
+    .toUpperCase()
+    .slice(0, 12);
+  const base = firstToken || 'INVITE';
+  const pct = Math.max(1, Math.min(90, Math.round(discountPercent)));
+  return `${base}${pct}`;
+}
+

@@ -20,6 +20,7 @@ import {
 import { releaseCreditReservation } from '../credits/creditLedger';
 import { releasePromoAndCouponReservations } from '../checkout/reservationCleanup';
 import { reEvaluateAccountEntitlements } from '../entitlements/entitlementService';
+import { reverseCreditedCommissionOnRefund } from '../influencers/influencerService';
 
 async function cancelOpenReservationsOnAccount(tx: Prisma.TransactionClient, creditAccountId: string) {
   const activeReservations = await tx.creditReservation.findMany({
@@ -281,6 +282,16 @@ export async function settleRefundWebhook(
         status: nextOrderStatus,
       },
     });
+
+    if (nextOrderStatus === OrderStatus.REFUNDED) {
+      await reverseCreditedCommissionOnRefund(tx, {
+        orderId: order.id,
+        orderNumber: order.orderNumber || order.id,
+        nextOrderStatus: 'REFUNDED',
+        reason: refund.reason,
+        now,
+      });
+    }
 
     if (refund.netCreditDebitMinor > 0) {
       const sourceLot = await tx.purchaseCreditLot.findUnique({

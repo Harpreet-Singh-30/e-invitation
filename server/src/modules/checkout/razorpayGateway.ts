@@ -6,6 +6,7 @@ import { recordAuditLog } from '../common/audit';
 import { captureAndSettleOrder } from './checkoutService';
 import { settleRefundWebhook } from '../refunds/refundService';
 import { reEvaluateAccountEntitlements } from '../entitlements/entitlementService';
+import { reverseCreditedCommissionOnRefund } from '../influencers/influencerService';
 
 /**
  * Constant-time HMAC-SHA256 comparison helper.
@@ -239,6 +240,16 @@ export async function processRazorpayWebhookEvent(
                     },
                   });
                 }
+              }
+
+              if (eventType === 'payment.dispute.lost') {
+                await reverseCreditedCommissionOnRefund(tx, {
+                  orderId: paymentRow.order.id,
+                  orderNumber: paymentRow.order.id,
+                  nextOrderStatus: 'DISPUTE_LOST',
+                  reason: `Gateway dispute event: ${eventType}`,
+                  now: new Date(),
+                });
               }
 
               await tx.invitation.update({

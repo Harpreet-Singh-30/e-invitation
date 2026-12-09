@@ -123,6 +123,41 @@ export function isAdminRole(role: string | null | undefined): boolean {
   return (ADMIN_ROLE_SLUGS as readonly string[]).includes(role);
 }
 
+/** Dedicated role key for social media influencer / referral partners (isolated from Admin and Host routes). */
+export const INFLUENCER_ROLE_KEY = 'INFLUENCER';
+
+export function isInfluencerRole(role: string | null | undefined): boolean {
+  if (!role) return false;
+  return role.trim().toUpperCase() === INFLUENCER_ROLE_KEY;
+}
+
+export function isHostRole(role: string | null | undefined): boolean {
+  return !isAdminRole(role) && !isInfluencerRole(role);
+}
+
+export const INFLUENCER_STATUSES = ['ACTIVE', 'PAUSED', 'SUSPENDED'] as const;
+export type InfluencerStatus = (typeof INFLUENCER_STATUSES)[number];
+
+export const COMMISSION_STATUSES = ['PENDING', 'CREDITED', 'REVERSED'] as const;
+export type CommissionStatus = (typeof COMMISSION_STATUSES)[number];
+
+export const WITHDRAWAL_STATUSES = ['PENDING', 'APPROVED', 'PAID', 'REJECTED'] as const;
+export type WithdrawalStatus = (typeof WITHDRAWAL_STATUSES)[number];
+
+export const WALLET_LEDGER_TYPES = [
+  'COMMISSION_CREDIT',
+  'COMMISSION_REVERSAL',
+  'WITHDRAWAL_RESERVE',
+  'WITHDRAWAL_RELEASE_REJECTED',
+  'WITHDRAWAL_PAID_DEBIT',
+  'ADMIN_ADJUSTMENT',
+] as const;
+export type WalletLedgerType = (typeof WALLET_LEDGER_TYPES)[number];
+
+export const DEFAULT_INFLUENCER_DISCOUNT_BPS = 2000;
+export const DEFAULT_INFLUENCER_COMMISSION_BPS = 4000;
+export const DEFAULT_MIN_WITHDRAWAL_MINOR = 10000;
+
 /** Strict upload MIME allowlist. SVG (`image/svg+xml`) and active markup formats are banned. */
 export const ALLOWED_IMAGE_MIME_TYPES = [
   'image/jpeg',

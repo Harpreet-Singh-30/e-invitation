@@ -64,7 +64,16 @@ api.interceptors.response.use(
         localStorage.removeItem('user');
         if (window.location.pathname.startsWith('/admin') && window.location.pathname !== '/admin/login') {
           window.location.href = '/admin/login';
-        } else if (!window.location.pathname.startsWith('/admin') && window.location.pathname !== '/login') {
+        } else if (
+          window.location.pathname.startsWith('/influencer') &&
+          window.location.pathname !== '/influencer/login'
+        ) {
+          window.location.href = '/influencer/login';
+        } else if (
+          !window.location.pathname.startsWith('/admin') &&
+          !window.location.pathname.startsWith('/influencer') &&
+          window.location.pathname !== '/login'
+        ) {
           window.location.href = '/login';
         }
         return Promise.reject(refreshError);

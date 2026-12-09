@@ -219,6 +219,45 @@ enum GuestbookStatus {
   REJECTED
 }
 
+enum InfluencerStatus {
+  ACTIVE
+  PAUSED
+  SUSPENDED
+}
+
+enum CommissionStatus {
+  PENDING
+  CREDITED
+  REVERSED
+}
+
+enum WithdrawalStatus {
+  PENDING
+  APPROVED
+  PAID
+  REJECTED
+}
+
+enum WalletLedgerType {
+  COMMISSION_CREDIT
+  COMMISSION_REVERSAL
+  WITHDRAWAL_RESERVE
+  WITHDRAWAL_RELEASE_REJECTED
+  WITHDRAWAL_PAID_DEBIT
+  ADMIN_ADJUSTMENT
+}
+
+enum AdminAlertChannel {
+  EMAIL
+  WHATSAPP
+}
+
+enum AdminAlertStatus {
+  SENT
+  FAILED
+  SKIPPED_NOT_CONFIGURED
+}
+
 // ============================================================================
 // PLATFORM SETTINGS
 // ============================================================================
@@ -278,6 +317,10 @@ model User {
   createdInvitationRevisions InvitationRevision[]     @relation("InvitationRevisionCreator")
   initiatedRefunds           Refund[]                 @relation("RefundInitiator")
   auditLogs                  AuditLog[]               @relation("AuditActor")
+  influencerProfile          InfluencerProfile?       @relation("InfluencerOwner")
+  createdInfluencers         InfluencerProfile[]      @relation("InfluencerCreator")
+  referralCustomerOrders     InfluencerCommission[]   @relation("CommissionCustomer")
+  processedWithdrawals       WithdrawalRequest[]      @relation("WithdrawalAdminProcessor")
 
   @@index([email])
   @@index([status])
@@ -654,6 +697,7 @@ model Theme {
   couponTargets        CouponTarget[]
   orderItems           OrderItem[]
   entitlements         InvitationEntitlement[]
+  referralCommissions  InfluencerCommission[]
 
   @@index([availability, isFeatured])
   @@index([primaryContentTypeId, availability])
@@ -855,9 +899,10 @@ model CouponCode {
 
   campaign    PromotionCampaign? @relation(fields: [campaignId], references: [id], onDelete: Restrict)
   createdBy   User?              @relation("CouponCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
-  targets     CouponTarget[]
-  redemptions CouponRedemption[]
-  orders      Order[]
+  targets           CouponTarget[]
+  redemptions       CouponRedemption[]
+  orders            Order[]
+  influencerProfile InfluencerProfile?
 
   @@unique([id, scopeType])
   @@unique([id, currency])
@@ -1383,6 +1428,7 @@ model Order {
   creditReservation    CreditReservation?
   mintedCreditLots     PurchaseCreditLot[]     @relation("LotSourceOrder")
   creditTransactions   CreditTransaction[]     @relation("TxOrder")
+  influencerCommission InfluencerCommission?
 
   @@unique([id, userId, currency])
   @@unique([id, invitationId, currency])
@@ -1650,4 +1696,144 @@ model RateLimitEntry {
 
   @@index([resetAt])
   @@map("rate_limit_entries")
+}
+
+// ============================================================================
+// INFLUENCER MARKETING, REFERRAL COMMISSIONS, WALLET LEDGER & PAYOUTS
+// ============================================================================
+
+model InfluencerProfile {
+  id                        String           @id @default(uuid()) @db.Uuid
+  userId                    String           @unique @map("user_id") @db.Uuid
+  promoCode                 String           @unique @map("promo_code") @db.VarChar(48)
+  couponCodeId              String           @unique @map("coupon_code_id") @db.Uuid
+  discountBps               Int              @default(2000) @map("discount_bps")
+  commissionBps             Int              @default(4000) @map("commission_bps")
+  status                    InfluencerStatus @default(ACTIVE)
+  upiId                     String?          @map("upi_id") @db.VarChar(120)
+  socialHandle              String?          @map("social_handle") @db.VarChar(160)
+  notes                     String?
+  walletAvailableMinor      Int              @default(0) @map("wallet_available_minor")
+  walletPendingReserveMinor Int              @default(0) @map("wallet_pending_reserve_minor")
+  walletPaidOutMinor        Int              @default(0) @map("wallet_paid_out_minor")
+  totalEarnedMinor          Int              @default(0) @map("total_earned_minor")
+  createdByAdminId          String?          @map("created_by_admin_id") @db.Uuid
+  createdAt                 DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                 DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user               User                     @relation("InfluencerOwner", fields: [userId], references: [id], onDelete: Restrict)
+  createdByAdmin     User?                    @relation("InfluencerCreator", fields: [createdByAdminId], references: [id], onDelete: SetNull)
+  couponCode         CouponCode               @relation(fields: [couponCodeId], references: [id], onDelete: Restrict)
+  commissions        InfluencerCommission[]
+  withdrawalRequests WithdrawalRequest[]
+  walletLedger       InfluencerWalletLedger[]
+
+  @@index([status])
+  @@index([promoCode])
+  @@map("influencer_profiles")
+}
+
+model InfluencerCommission {
+  id                    String           @id @default(uuid()) @db.Uuid
+  influencerId          String           @map("influencer_id") @db.Uuid
+  orderId               String           @unique @map("order_id") @db.Uuid
+  promoCodeSnapshot     String           @map("promo_code_snapshot") @db.VarChar(48)
+  customerUserId        String           @map("customer_user_id") @db.Uuid
+  customerNameSnapshot  String           @map("customer_name_snapshot") @db.VarChar(160)
+  customerEmailSnapshot String           @map("customer_email_snapshot") @db.VarChar(255)
+  customerPhoneSnapshot String?          @map("customer_phone_snapshot") @db.VarChar(32)
+  templateId            String           @map("template_id") @db.Uuid
+  templateNameSnapshot  String           @map("template_name_snapshot") @db.VarChar(140)
+  currency              String           @default("INR") @db.VarChar(3)
+  originalAmountMinor   Int              @map("original_amount_minor")
+  discountBpsSnapshot   Int              @map("discount_bps_snapshot")
+  discountAmountMinor   Int              @map("discount_amount_minor")
+  finalPaidMinor        Int              @map("final_paid_minor")
+  commissionBpsSnapshot Int              @map("commission_bps_snapshot")
+  commissionAmountMinor Int              @map("commission_amount_minor")
+  status                CommissionStatus @default(PENDING)
+  orderStatusSnapshot   String           @map("order_status_snapshot") @db.VarChar(40)
+  creditedAt            DateTime?        @map("credited_at") @db.Timestamptz(6)
+  reversedAt            DateTime?        @map("reversed_at") @db.Timestamptz(6)
+  adminNotifiedAt       DateTime?        @map("admin_notified_at") @db.Timestamptz(6)
+  createdAt             DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  influencer   InfluencerProfile        @relation(fields: [influencerId], references: [id], onDelete: Restrict)
+  order        Order                    @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  customerUser User                     @relation("CommissionCustomer", fields: [customerUserId], references: [id], onDelete: Restrict)
+  template     Theme                    @relation(fields: [templateId], references: [id], onDelete: Restrict)
+  ledgerRows   InfluencerWalletLedger[]
+
+  @@index([influencerId, status, createdAt])
+  @@index([promoCodeSnapshot])
+  @@map("influencer_commissions")
+}
+
+model WithdrawalRequest {
+  id                 String           @id @default(uuid()) @db.Uuid
+  requestNumber      String           @unique @map("request_number") @db.VarChar(40)
+  influencerId       String           @map("influencer_id") @db.Uuid
+  amountMinor        Int              @map("amount_minor")
+  currency           String           @default("INR") @db.VarChar(3)
+  upiId              String           @map("upi_id") @db.VarChar(120)
+  status             WithdrawalStatus @default(PENDING)
+  utrReference       String?          @map("utr_reference") @db.VarChar(120)
+  paymentNotes       String?          @map("payment_notes")
+  rejectionReason    String?          @map("rejection_reason")
+  processedByAdminId String?          @map("processed_by_admin_id") @db.Uuid
+  approvedAt         DateTime?        @map("approved_at") @db.Timestamptz(6)
+  paidAt             DateTime?        @map("paid_at") @db.Timestamptz(6)
+  rejectedAt         DateTime?        @map("rejected_at") @db.Timestamptz(6)
+  createdAt          DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  influencer       InfluencerProfile        @relation(fields: [influencerId], references: [id], onDelete: Restrict)
+  processedByAdmin User?                    @relation("WithdrawalAdminProcessor", fields: [processedByAdminId], references: [id], onDelete: SetNull)
+  ledgerRows       InfluencerWalletLedger[]
+
+  @@index([influencerId, status, createdAt])
+  @@index([status, createdAt])
+  @@map("withdrawal_requests")
+}
+
+model InfluencerWalletLedger {
+  id                String           @id @default(uuid()) @db.Uuid
+  influencerId      String           @map("influencer_id") @db.Uuid
+  entryType         WalletLedgerType @map("entry_type")
+  amountMinor       Int              @map("amount_minor")
+  balanceAfterMinor Int              @map("balance_after_minor")
+  currency          String           @default("INR") @db.VarChar(3)
+  commissionId      String?          @map("commission_id") @db.Uuid
+  withdrawalId      String?          @map("withdrawal_id") @db.Uuid
+  referenceLabel    String           @map("reference_label") @db.VarChar(120)
+  description       String
+  createdAt         DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  influencer InfluencerProfile     @relation(fields: [influencerId], references: [id], onDelete: Restrict)
+  commission InfluencerCommission? @relation(fields: [commissionId], references: [id], onDelete: SetNull)
+  withdrawal WithdrawalRequest?    @relation(fields: [withdrawalId], references: [id], onDelete: SetNull)
+
+  @@index([influencerId, createdAt])
+  @@index([commissionId])
+  @@index([withdrawalId])
+  @@map("influencer_wallet_ledger")
+}
+
+model AdminNotificationLog {
+  id              String            @id @default(uuid()) @db.Uuid
+  eventType       String            @map("event_type") @db.VarChar(60)
+  channel         AdminAlertChannel
+  status          AdminAlertStatus
+  recipient       String            @db.VarChar(255)
+  subject         String?           @db.VarChar(255)
+  messagePreview  String            @map("message_preview")
+  deepLinkUrl     String?           @map("deep_link_url")
+  errorMessage    String?           @map("error_message")
+  relatedEntityId String?           @map("related_entity_id") @db.Uuid
+  createdAt       DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([eventType, createdAt])
+  @@index([relatedEntityId])
+  @@map("admin_notification_logs")
 }

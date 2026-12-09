@@ -247,3 +247,133 @@ export async function sendContactInquiryEmail(params: {
   });
 }
 
+/** Notify Admin email when a customer completes a purchase using an influencer promo code. */
+export async function sendInfluencerSaleEmail(params: {
+  to: string;
+  influencerName: string;
+  promoCode: string;
+  customerName: string;
+  customerEmail: string;
+  customerPhone?: string | null;
+  templateName: string;
+  orderNumber: string;
+  originalFormatted: string;
+  discountFormatted: string;
+  finalPaidFormatted: string;
+  commissionFormatted: string;
+  commissionPercentLabel: string;
+  orderDateLabel: string;
+  transactionStatus: string;
+}): Promise<SendMailResult> {
+  return sendEmail({
+    to: params.to,
+    subject: `[The Invite Studio] Influencer Sale ${params.promoCode}: ${params.finalPaidFormatted} (${params.orderNumber})`,
+    text: [
+      `New Influencer Referral Sale`,
+      `Influencer: ${params.influencerName} (${params.promoCode})`,
+      `Order: ${params.orderNumber} (${params.transactionStatus})`,
+      `Date: ${params.orderDateLabel}`,
+      `Customer: ${params.customerName} <${params.customerEmail}>${params.customerPhone ? ` | ${params.customerPhone}` : ''}`,
+      `Template: ${params.templateName}`,
+      `Original Price: ${params.originalFormatted}`,
+      `Discount: -${params.discountFormatted}`,
+      `Final Paid: ${params.finalPaidFormatted}`,
+      `Commission (${params.commissionPercentLabel}): ${params.commissionFormatted}`,
+    ].join('\n'),
+    html: `
+      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; padding: 26px; background: #FAF9F6; border: 1px solid #D4AF37; border-radius: 18px; color: #0F2D56;">
+        <div style="text-align: center; border-bottom: 1px solid rgba(212,175,55,0.35); padding-bottom: 14px; margin-bottom: 18px;">
+          <div style="font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; color: #B58E24; font-weight: 700;">The Invite Studio • Influencer Program</div>
+          <h1 style="margin: 6px 0 0; font-size: 21px; color: #0F2D56;">New Referred Sale Completed</h1>
+          <p style="margin: 6px 0 0; font-size: 12px; color: #4A5B78;">Order <strong>${escapeHtml(params.orderNumber)}</strong> • ${escapeHtml(params.orderDateLabel)}</p>
+        </div>
+        <table style="width: 100%; border-collapse: collapse; font-size: 14px;">
+          <tr><td style="padding: 6px 0; color: #4A5B78; width: 165px;">Influencer:</td><td style="padding: 6px 0; font-weight: 700;">${escapeHtml(params.influencerName)}</td></tr>
+          <tr><td style="padding: 6px 0; color: #4A5B78;">Promo Code:</td><td style="padding: 6px 0; font-family: monospace; font-weight: 700; color: #B58E24;">${escapeHtml(params.promoCode)}</td></tr>
+          <tr><td style="padding: 6px 0; color: #4A5B78;">Customer:</td><td style="padding: 6px 0;">${escapeHtml(params.customerName)} (${escapeHtml(params.customerEmail)})${params.customerPhone ? `<br/>Phone: ${escapeHtml(params.customerPhone)}` : ''}</td></tr>
+          <tr><td style="padding: 6px 0; color: #4A5B78;">Template Purchased:</td><td style="padding: 6px 0; font-weight: 600;">${escapeHtml(params.templateName)}</td></tr>
+          <tr><td style="padding: 6px 0; color: #4A5B78;">Original Price:</td><td style="padding: 6px 0;">${escapeHtml(params.originalFormatted)}</td></tr>
+          <tr><td style="padding: 6px 0; color: #4A5B78;">Discount Applied:</td><td style="padding: 6px 0; color: #059669;">-${escapeHtml(params.discountFormatted)}</td></tr>
+          <tr><td style="padding: 6px 0; color: #4A5B78;">Final Amount Paid:</td><td style="padding: 6px 0; font-weight: 700;">${escapeHtml(params.finalPaidFormatted)}</td></tr>
+          <tr><td style="padding: 6px 0; color: #4A5B78;">Influencer Commission (${escapeHtml(params.commissionPercentLabel)}):</td><td style="padding: 6px 0; font-weight: 700; color: #0F2D56;">${escapeHtml(params.commissionFormatted)}</td></tr>
+          <tr><td style="padding: 6px 0; color: #4A5B78;">Status:</td><td style="padding: 6px 0; font-weight: 700;">${escapeHtml(params.transactionStatus)}</td></tr>
+        </table>
+      </div>
+    `,
+  });
+}
+
+/** Notify Admin email when an influencer requests a manual UPI payout withdrawal. */
+export async function sendWithdrawalRequestEmail(params: {
+  to: string;
+  requestNumber: string;
+  influencerName: string;
+  influencerEmail: string;
+  promoCode: string;
+  upiId: string;
+  amountFormatted: string;
+  requestDateLabel: string;
+}): Promise<SendMailResult> {
+  return sendEmail({
+    to: params.to,
+    subject: `[The Invite Studio] Payout Request ${params.requestNumber}: ${params.amountFormatted} (${params.influencerName})`,
+    text: [
+      `New Influencer Withdrawal Request`,
+      `Request Ref: ${params.requestNumber}`,
+      `Influencer: ${params.influencerName} <${params.influencerEmail}>`,
+      `Promo Code: ${params.promoCode}`,
+      `UPI ID: ${params.upiId}`,
+      `Requested Amount: ${params.amountFormatted}`,
+      `Requested Date: ${params.requestDateLabel}`,
+      `Status: PENDING — Process manually via GPay and mark Paid in Admin Dashboard.`,
+    ].join('\n'),
+    html: `
+      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 580px; margin: 0 auto; padding: 26px; background: #FAF9F6; border: 1px solid #D4AF37; border-radius: 18px; color: #0F2D56;">
+        <div style="text-align: center; border-bottom: 1px solid rgba(212,175,55,0.35); padding-bottom: 14px; margin-bottom: 18px;">
+          <div style="font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; color: #B58E24; font-weight: 700;">The Invite Studio • Payout Request</div>
+          <h1 style="margin: 6px 0 0; font-size: 21px; color: #0F2D56;">Withdrawal Request Pending Review</h1>
+          <p style="margin: 6px 0 0; font-size: 12px; color: #4A5B78;">Ref <strong>${escapeHtml(params.requestNumber)}</strong> • ${escapeHtml(params.requestDateLabel)}</p>
+        </div>
+        <table style="width: 100%; border-collapse: collapse; font-size: 14px;">
+          <tr><td style="padding: 6px 0; color: #4A5B78; width: 155px;">Influencer:</td><td style="padding: 6px 0; font-weight: 700;">${escapeHtml(params.influencerName)}</td></tr>
+          <tr><td style="padding: 6px 0; color: #4A5B78;">Email:</td><td style="padding: 6px 0;">${escapeHtml(params.influencerEmail)}</td></tr>
+          <tr><td style="padding: 6px 0; color: #4A5B78;">Promo Code:</td><td style="padding: 6px 0; font-family: monospace;">${escapeHtml(params.promoCode)}</td></tr>
+          <tr><td style="padding: 6px 0; color: #4A5B78;">UPI ID (GPay):</td><td style="padding: 6px 0; font-family: monospace; font-weight: 700;">${escapeHtml(params.upiId)}</td></tr>
+          <tr><td style="padding: 6px 0; color: #4A5B78;">Requested Amount:</td><td style="padding: 6px 0; font-size: 16px; font-weight: 700; color: #059669;">${escapeHtml(params.amountFormatted)}</td></tr>
+        </table>
+      </div>
+    `,
+  });
+}
+
+/** Notify Influencer email once Admin completes manual GPay transfer and marks payout Paid. */
+export async function sendInfluencerPayoutPaidEmail(params: {
+  to: string;
+  influencerName: string;
+  requestNumber: string;
+  amountFormatted: string;
+  upiId: string;
+  utrReference: string;
+  paymentNotes?: string | null;
+}): Promise<SendMailResult> {
+  return sendEmail({
+    to: params.to,
+    subject: `[The Invite Studio] Payout Sent! ${params.amountFormatted} transferred to ${params.upiId}`,
+    text: [
+      `Hi ${params.influencerName},`,
+      '',
+      `Your withdrawal request ${params.requestNumber} for ${params.amountFormatted} has been paid via UPI to ${params.upiId}.`,
+      `Transaction Reference / UTR: ${params.utrReference}`,
+      ...(params.paymentNotes ? [`Notes: ${params.paymentNotes}`] : []),
+    ].join('\n'),
+    html: `
+      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 560px; margin: 0 auto; padding: 26px; background: #FAF9F6; border: 1px solid #D4AF37; border-radius: 18px; color: #0F2D56;">
+        <h1 style="margin: 0 0 10px; font-size: 20px; color: #0F2D56;">Payout Completed!</h1>
+        <p style="font-size: 14px; color: #354A6A;">Hi ${escapeHtml(params.influencerName)}, your withdrawal <strong>${escapeHtml(params.requestNumber)}</strong> for <strong>${escapeHtml(params.amountFormatted)}</strong> has been paid to <span style="font-family: monospace;">${escapeHtml(params.upiId)}</span>.</p>
+        <p style="font-size: 13px; color: #0F2D56;"><strong>UTR / Reference:</strong> ${escapeHtml(params.utrReference)}</p>
+        ${params.paymentNotes ? `<p style="font-size: 13px; color: #4A5B78;"><strong>Note:</strong> ${escapeHtml(params.paymentNotes)}</p>` : ''}
+      </div>
+    `,
+  });
+}
+

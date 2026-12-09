@@ -77,6 +77,11 @@ const rawEnvSchema = z
     SMTP_USER: z.string().trim().optional(),
     SMTP_PASS: z.string().trim().optional(),
     EMAIL_FROM: z.string().trim().optional(),
+    ADMIN_EMAIL: z.string().trim().optional(),
+    CONTACT_RECEIVER_EMAIL: z.string().trim().optional(),
+    WHATSAPP_CLOUD_ACCESS_TOKEN: z.string().trim().optional(),
+    WHATSAPP_CLOUD_PHONE_NUMBER_ID: z.string().trim().optional(),
+    WHATSAPP_WEBHOOK_URL: z.string().trim().optional(),
     GOOGLE_CLIENT_ID: z.string().trim().optional(),
     APP_URL: z
       .string()
@@ -169,6 +174,11 @@ export interface EnvConfig {
   SMTP_USER?: string;
   SMTP_PASS?: string;
   EMAIL_FROM?: string;
+  ADMIN_EMAIL?: string;
+  CONTACT_RECEIVER_EMAIL?: string;
+  WHATSAPP_CLOUD_ACCESS_TOKEN?: string;
+  WHATSAPP_CLOUD_PHONE_NUMBER_ID?: string;
+  WHATSAPP_WEBHOOK_URL?: string;
   GOOGLE_CLIENT_ID?: string;
   APP_URL?: string;
 }
@@ -242,6 +252,11 @@ export function loadEnvConfig(rawSource: NodeJS.ProcessEnv = process.env): EnvCo
     SMTP_USER: d.SMTP_USER || undefined,
     SMTP_PASS: d.SMTP_PASS || undefined,
     EMAIL_FROM: d.EMAIL_FROM || undefined,
+    ADMIN_EMAIL: d.ADMIN_EMAIL || undefined,
+    CONTACT_RECEIVER_EMAIL: d.CONTACT_RECEIVER_EMAIL || undefined,
+    WHATSAPP_CLOUD_ACCESS_TOKEN: d.WHATSAPP_CLOUD_ACCESS_TOKEN || undefined,
+    WHATSAPP_CLOUD_PHONE_NUMBER_ID: d.WHATSAPP_CLOUD_PHONE_NUMBER_ID || undefined,
+    WHATSAPP_WEBHOOK_URL: d.WHATSAPP_WEBHOOK_URL || undefined,
     GOOGLE_CLIENT_ID: d.GOOGLE_CLIENT_ID || undefined,
     APP_URL: d.APP_URL ? new URL(d.APP_URL).origin : undefined,
   };

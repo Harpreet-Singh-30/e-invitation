@@ -1,6 +1,7 @@
 import { useState, useEffect, FormEvent } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { useAuth } from '../contexts/AuthContext';
+import { isAdminRole, isInfluencerRole } from '@invitehub/shared';
+import { useAuth, type User } from '../contexts/AuthContext';
 import GoogleSignInButton from '../components/GoogleSignInButton';
 import AuthLayout from '../components/AuthLayout';
 
@@ -18,11 +19,19 @@ export default function Login() {
   const [devOtp, setDevOtp] = useState('');
   const [resendCooldown, setResendCooldown] = useState(0);
 
-  const { login, verifySignupOtp, resendSignupOtp } = useAuth();
+  const { user, isAuthenticated, login, verifySignupOtp, resendSignupOtp } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
   const from = (location.state as any)?.from?.pathname || '/dashboard';
+
+  useEffect(() => {
+    if (isAuthenticated && user) {
+      if (isInfluencerRole(user.role)) {
+        navigate('/influencer/dashboard', { replace: true });
+      }
+    }
+  }, [isAuthenticated, user, navigate]);
 
   useEffect(() => {
     if (resendCooldown <= 0) return;
@@ -32,7 +41,15 @@ export default function Login() {
     return () => window.clearInterval(timer);
   }, [resendCooldown]);
 
-  const navigateAfterAuth = () => {
+  const navigateAfterAuth = (loggedInUser?: User | null) => {
+    if (loggedInUser && isInfluencerRole(loggedInUser.role)) {
+      navigate('/influencer/dashboard', { replace: true });
+      return;
+    }
+    if (loggedInUser && isAdminRole(loggedInUser.role) && from.startsWith('/admin')) {
+      navigate(from, { replace: true });
+      return;
+    }
     const hasPreselectedTemplate = sessionStorage.getItem('selectedTemplate');
     const target = from === '/' && hasPreselectedTemplate ? '/invitations/new' : from;
     navigate(target, { replace: true });
@@ -54,8 +71,8 @@ export default function Login() {
 
     setLoading(true);
     try {
-      await login(email, password);
-      navigateAfterAuth();
+      const signedInUser = await login(email, password);
+      navigateAfterAuth(signedInUser);
     } catch (err: any) {
       console.error('Login error:', err);
       const data = err.response?.data;
@@ -83,8 +100,8 @@ export default function Login() {
 
     setLoading(true);
     try {
-      await verifySignupOtp(email.trim().toLowerCase(), cleanedOtp);
-      navigateAfterAuth();
+      const verifiedUser = await verifySignupOtp(email.trim().toLowerCase(), cleanedOtp);
+      navigateAfterAuth(verifiedUser);
     } catch (err: any) {
       setError(err.response?.data?.message || 'OTP verification failed.');
     } finally {
@@ -206,7 +223,7 @@ export default function Login() {
             mode="signin_with"
             dividerLabel="or sign in with email"
             disabled={loading}
-            onSuccess={() => navigateAfterAuth()}
+            onSuccess={(googleUser) => navigateAfterAuth(googleUser)}
             onError={(msg) => setError(msg)}
           />
 
@@ -270,11 +287,17 @@ export default function Login() {
         </div>
       )}
 
-      <div className="mt-6 pt-5 border-t border-[#D4AF37]/20 text-center">
+      <div className="mt-6 pt-5 border-t border-[#D4AF37]/20 text-center space-y-2">
         <p className="text-sm text-[#4A5B78]">
           Don&apos;t have an account?{' '}
           <Link to="/signup" className="text-[#B58E24] hover:text-[#0F2D56] font-semibold">
             Sign up
+          </Link>
+        </p>
+        <p className="text-xs text-[#64748B]">
+          Creator / Influencer Partner?{' '}
+          <Link to="/influencer/login" className="text-[#0F2D56] hover:text-[#B58E24] font-semibold underline underline-offset-2">
+            Sign in to Influencer Portal
           </Link>
         </p>
       </div>

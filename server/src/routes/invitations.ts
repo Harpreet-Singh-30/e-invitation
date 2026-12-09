@@ -22,7 +22,7 @@ import {
   TEMPLATE_VISIBILITY_MODES,
 } from '@invitehub/shared';
 import { prisma } from '../lib/prisma';
-import { requireAuth } from '../middleware/auth';
+import { requireHostAccess } from '../middleware/auth';
 import { generatePreviewToken } from '../lib/jwt';
 import {
   uploadMedia,
@@ -148,7 +148,7 @@ function formatInvitationSummary(inv: any) {
 // CREATE & LIST HOST INVITATIONS
 // ============================================================================
 
-router.post('/', requireAuth, async (req: Request, res: Response, next: NextFunction) => {
+router.post('/', requireHostAccess, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { title, occasionType, themeId } = validateRequest(createInvitationSchema, req.body);
     const userId = req.user!.userId;
@@ -292,7 +292,7 @@ router.post('/', requireAuth, async (req: Request, res: Response, next: NextFunc
   }
 });
 
-router.get('/', requireAuth, async (req: Request, res: Response, next: NextFunction) => {
+router.get('/', requireHostAccess, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const userId = req.user!.userId;
     const invitations = await prisma.invitation.findMany({
@@ -322,7 +322,7 @@ router.get('/', requireAuth, async (req: Request, res: Response, next: NextFunct
   }
 });
 
-router.get('/:id', requireAuth, async (req: Request, res: Response, next: NextFunction) => {
+router.get('/:id', requireHostAccess, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { id } = req.params;
     const userId = req.user!.userId;
@@ -554,7 +554,7 @@ function parseEventTime(dateStr: string, timeStr?: string | null): Date | null {
   return isNaN(d.getTime()) ? null : d;
 }
 
-router.put('/:id', requireAuth, async (req: Request, res: Response, next: NextFunction) => {
+router.put('/:id', requireHostAccess, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { id } = req.params;
     const userId = req.user!.userId;
@@ -812,7 +812,7 @@ const quoteOrCheckoutSchema = z.object({
   couponCode: z.string().max(48).optional().nullable(),
 });
 
-router.post('/:id/quote', requireAuth, async (req: Request, res: Response, next: NextFunction) => {
+router.post('/:id/quote', requireHostAccess, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const body = validateRequest(quoteOrCheckoutSchema, req.body);
     const quote = await computePricingQuote(prisma, {
@@ -834,7 +834,7 @@ router.post('/:id/quote', requireAuth, async (req: Request, res: Response, next:
   }
 });
 
-router.post('/:id/switch-theme', requireAuth, async (req: Request, res: Response, next: NextFunction) => {
+router.post('/:id/switch-theme', requireHostAccess, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const body = validateRequest(quoteOrCheckoutSchema, req.body);
     const result = await executeFreeSwitchOrClaim(prisma, {
@@ -850,7 +850,7 @@ router.post('/:id/switch-theme', requireAuth, async (req: Request, res: Response
   }
 });
 
-router.post('/:id/checkout', requireAuth, async (req: Request, res: Response, next: NextFunction) => {
+router.post('/:id/checkout', requireHostAccess, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const schema = quoteOrCheckoutSchema.extend({
       idempotencyKey: z.string().min(8).max(100),
@@ -885,7 +885,7 @@ const captureCheckoutSchema = z.object({
   method: z.string().max(40).optional().nullable(),
 });
 
-router.post('/:id/checkout/capture', requireAuth, async (req: Request, res: Response, next: NextFunction) => {
+router.post('/:id/checkout/capture', requireHostAccess, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const body = validateRequest(captureCheckoutSchema, req.body);
     const env = getEnvConfig();
@@ -951,7 +951,7 @@ router.post('/:id/checkout/capture', requireAuth, async (req: Request, res: Resp
   }
 });
 
-router.post('/:id/publish', requireAuth, async (req: Request, res: Response, next: NextFunction) => {
+router.post('/:id/publish', requireHostAccess, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { id } = req.params;
     const userId = req.user!.userId;
@@ -1013,7 +1013,7 @@ router.post('/:id/publish', requireAuth, async (req: Request, res: Response, nex
 });
 
 /** POST /api/host/invitations/:id/unpublish — Pause a live invitation. */
-router.post('/:id/unpublish', requireAuth, async (req: Request, res: Response, next: NextFunction) => {
+router.post('/:id/unpublish', requireHostAccess, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const ownerCheck = await prisma.invitation.findFirst({
       where: { id: req.params.id, userId: req.user!.userId, deletedAt: null },
@@ -1038,7 +1038,7 @@ router.post('/:id/unpublish', requireAuth, async (req: Request, res: Response, n
 });
 
 /** GET /api/host/invitations/:id/preview — Owner private watermarked draft preview payload. */
-router.get('/:id/preview', requireAuth, async (req: Request, res: Response, next: NextFunction) => {
+router.get('/:id/preview', requireHostAccess, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const invitation = await prisma.invitation.findFirst({
       where: {
@@ -1071,7 +1071,7 @@ router.get('/:id/preview', requireAuth, async (req: Request, res: Response, next
 });
 
 /** POST /api/host/invitations/:id/preview-link — Optional signed expiring shareable preview URL for family before payment. */
-router.post('/:id/preview-link', requireAuth, async (req: Request, res: Response, next: NextFunction) => {
+router.post('/:id/preview-link', requireHostAccess, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { ttlHours } = z
       .object({ ttlHours: z.number().int().min(1).max(336).default(72) })
@@ -1098,7 +1098,7 @@ router.post('/:id/preview-link', requireAuth, async (req: Request, res: Response
   }
 });
 
-router.get('/:id/payment-status', requireAuth, async (req: Request, res: Response, next: NextFunction) => {
+router.get('/:id/payment-status', requireHostAccess, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { id } = req.params;
     const userId = req.user!.userId;
@@ -1150,7 +1150,7 @@ router.get('/:id/payment-status', requireAuth, async (req: Request, res: Respons
 });
 
 // Disabled legacy simulated checkout endpoint — always route through /checkout + verified gateway settlement
-router.post('/:id/pay', requireAuth, (_req: Request, res: Response) => {
+router.post('/:id/pay', requireHostAccess, (_req: Request, res: Response) => {
   res.status(410).json({
     error: 'LEGACY_CHECKOUT_REMOVED',
     message: 'Simulated client-amount payments are disabled. Use /api/host/invitations/:id/checkout.',
@@ -1196,7 +1196,7 @@ async function assertMediaUploadQuota(invitationId: string, kind: 'photo' | 'vid
   }
 }
 
-router.post('/:id/media', requireAuth, upload.single('file'), async (req: Request, res: Response, next: NextFunction) => {
+router.post('/:id/media', requireHostAccess, upload.single('file'), async (req: Request, res: Response, next: NextFunction) => {
   try {
     const userId = req.user!.userId;
     const { id } = req.params;
@@ -1416,7 +1416,7 @@ router.post('/:id/media', requireAuth, upload.single('file'), async (req: Reques
 });
 
 /** Step 1 of direct video upload: request signed upload target, enforcing 50 MB max size & maxVideos quota. */
-router.post('/:id/media/signed-upload', requireAuth, async (req: Request, res: Response, next: NextFunction) => {
+router.post('/:id/media/signed-upload', requireHostAccess, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const userId = req.user!.userId;
     const { id } = req.params;
@@ -1645,7 +1645,7 @@ router.put(
 );
 
 /** Step 3 (direct-to-Supabase mode): finalize pending MediaAsset after browser PUTs binary directly to signed Supabase URL. */
-router.post('/:id/media/signed-upload/complete', requireAuth, async (req: Request, res: Response, next: NextFunction) => {
+router.post('/:id/media/signed-upload/complete', requireHostAccess, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const userId = req.user!.userId;
     const { id } = req.params;
@@ -1694,7 +1694,7 @@ router.post('/:id/media/signed-upload/complete', requireAuth, async (req: Reques
 });
 
 /** Polling endpoint for editor to check async GIF/Video transcode & probe status (`processing` | `ready` | `failed`). */
-router.get('/:id/media/:assetId/status', requireAuth, async (req: Request, res: Response, next: NextFunction) => {
+router.get('/:id/media/:assetId/status', requireHostAccess, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const userId = req.user!.userId;
     const { id, assetId } = req.params;
@@ -1734,7 +1734,7 @@ router.get('/:id/media/:assetId/status', requireAuth, async (req: Request, res: 
   }
 });
 
-router.get('/:id/media', requireAuth, async (req: Request, res: Response, next: NextFunction) => {
+router.get('/:id/media', requireHostAccess, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const userId = req.user!.userId;
     const { id } = req.params;
@@ -1779,7 +1779,7 @@ router.get('/:id/media', requireAuth, async (req: Request, res: Response, next: 
   }
 });
 
-router.delete('/:id/media/:mediaId', requireAuth, async (req: Request, res: Response, next: NextFunction) => {
+router.delete('/:id/media/:mediaId', requireHostAccess, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const userId = req.user!.userId;
     const { id, mediaId } = req.params;

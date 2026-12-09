@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { isInfluencerRole } from '@invitehub/shared';
 import { useAuth } from '../contexts/AuthContext';
 import SiteHeader from '../components/SiteHeader';
 import SiteFooter from '../components/SiteFooter';
@@ -135,7 +136,8 @@ const STUDIO_CATEGORIES = [
 ] as const;
 
 export default function Home() {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
+  const isInfluencer = isInfluencerRole(user?.role);
   const navigate = useNavigate();
   const [heroShowcaseIdx, setHeroShowcaseIdx] = useState(0);
   const [heroPreviewPaused, setHeroPreviewPaused] = useState(false);
@@ -259,7 +261,7 @@ export default function Home() {
                   </Link>
 
                   <Link
-                    to={isAuthenticated ? '/invitations/new' : '/templates'}
+                    to={isAuthenticated && !isInfluencer ? '/invitations/new' : '/templates'}
                     className="w-full sm:w-auto px-8 py-3.5 rounded-full bg-[#FFFDF9]/95 border border-[#0F2D56]/25 text-[#0F2D56] font-semibold text-sm hover:border-[#D4AF37] hover:bg-[#FAF9F6] active:scale-[0.98] transition-all shadow-xs flex items-center justify-center"
                   >
                     Create Your Invitation
@@ -592,7 +594,10 @@ export default function Home() {
                 type="button"
                 onClick={(e) => {
                   triggerConfetti(e);
-                  setTimeout(() => navigate(isAuthenticated ? '/invitations/new' : '/templates'), 420);
+                  setTimeout(
+                    () => navigate(isAuthenticated && !isInfluencer ? '/invitations/new' : '/templates'),
+                    420
+                  );
                 }}
                 className="w-full sm:w-auto px-9 py-4 rounded-full bg-gradient-to-r from-[#DFBA52] via-[#D4AF37] to-[#B58E24] hover:brightness-105 font-bold text-xs sm:text-sm tracking-wider uppercase text-[#0F2D56] shadow-gold-soft active:scale-95 transition-all border border-[#F3E5AB] cursor-pointer"
               >

@@ -26,6 +26,13 @@ import {
   DEFAULT_SUPPORT_WHATSAPP_NUMBER,
   normalizeWhatsAppDigits,
   validateWhatsAppNumberInput,
+  INFLUENCER_ROLE_KEY,
+  isInfluencerRole,
+  isHostRole,
+  isValidUpiId,
+  upiIdSchema,
+  promoCodeSchema,
+  suggestInfluencerPromoCode,
 } from '../dist/cjs/index.js';
 
 test('@invitehub/shared currency & GST integer arithmetic', () => {
@@ -289,4 +296,27 @@ test('WhatsApp helpers normalize default 10-digit & international numbers cleanl
   });
   assert.ok(url.startsWith('https://wa.me/916284716328?text='));
   assert.ok(decodeURIComponent(url).includes('Royal Jaipur'));
+});
+
+test('@invitehub/shared influencer role isolation & UPI/promo helpers', () => {
+  assert.equal(isInfluencerRole(INFLUENCER_ROLE_KEY), true);
+  assert.equal(isInfluencerRole('influencer'), true);
+  assert.equal(isInfluencerRole('HOST'), false);
+  assert.equal(isInfluencerRole('ADMIN'), false);
+
+  assert.equal(isHostRole('HOST'), true);
+  assert.equal(isHostRole('INFLUENCER'), false);
+  assert.equal(isHostRole('SUPER_ADMIN'), false);
+  assert.equal(isHostRole('admin'), false);
+
+  assert.equal(isValidUpiId('ansh.verma@okaxis'), true);
+  assert.equal(isValidUpiId('9876543210@ybl'), true);
+  assert.equal(isValidUpiId('not-a-upi'), false);
+  assert.equal(upiIdSchema.safeParse('ansh@okicici').success, true);
+  assert.equal(upiIdSchema.safeParse('bad upi').success, false);
+
+  assert.equal(promoCodeSchema.safeParse('ANSH20').success, true);
+  assert.equal(promoCodeSchema.safeParse('an').success, false);
+  assert.equal(suggestInfluencerPromoCode('Ansh Verma', 20), 'ANSH20');
+  assert.equal(suggestInfluencerPromoCode('Priya Sharma', 15), 'PRIYA15');
 });

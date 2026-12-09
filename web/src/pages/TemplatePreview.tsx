@@ -9,9 +9,11 @@ import {
   MASTER_WEDDING_EVENTS,
   MASTER_WEDDING_WISHES,
 } from '@invitehub/shared';
+import { isInfluencerRole } from '@invitehub/shared';
 import { useAuth } from '../contexts/AuthContext';
 import MobilePhoneMockup from '../components/MobilePhoneMockup';
 import FloatingWhatsAppButton from '../components/FloatingWhatsAppButton';
+import { captureReferralPromoFromSearch } from '../utils/referralPromo';
 import api from '../lib/api';
 
 export const DEMO_DATA: Record<string, any> = {
@@ -2163,10 +2165,15 @@ const TEMPLATE_INFO: Record<string, any> = {
 export default function TemplatePreview() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   const [viewMode, setViewMode] = useState<'desktop' | 'mobile'>('desktop');
   const [dbTheme, setDbTheme] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+
+  // Capture any ?promo= or ?ref= query parameter in the link
+  useEffect(() => {
+    captureReferralPromoFromSearch(window.location.search);
+  }, [slug]);
 
   // Fetch dynamic theme details from API if available
   useEffect(() => {
@@ -2227,6 +2234,10 @@ export default function TemplatePreview() {
   };
 
   const handleUseTemplate = () => {
+    if (isInfluencerRole(user?.role)) {
+      navigate('/influencer/dashboard');
+      return;
+    }
     // Store selected template in sessionStorage for use after auth / on create
     sessionStorage.setItem('selectedTemplate', slug || templateDef?.slug || '');
     sessionStorage.setItem('selectedOccasion', templateInfo.category);

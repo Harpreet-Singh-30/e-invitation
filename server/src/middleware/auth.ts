@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
-import { isAdminRole } from '@invitehub/shared';
+import { isAdminRole, isInfluencerRole } from '@invitehub/shared';
 import { verifyAccessToken, JWTPayload } from '../lib/jwt';
 import { prisma } from '../lib/prisma';
 
@@ -201,7 +201,67 @@ export function requirePermission(permissionKey: string) {
  * Usage:
  *   router.post('/premium-feature', requireAuth, requireSubscription(['pro', 'business']), handler);
  */
-export function requireSubscription(allowedTiers: string[]) {
+export function requireHostAccess(req: Request, res: Response, next: NextFunction) {
+  requireAuth(req, res, () => {
+    if (isInfluencerRole(req.user?.role)) {
+      return res.status(403).json({
+        error: 'FORBIDDEN_ROLE',
+        message: 'Influencer partner accounts cannot access customer invitation routes.',
+      });
+    }
+    return next();
+  });
+}
+
+/**
+ * Middleware: Restrict route strictly to authenticated `INFLUENCER` accounts
+ * with non-suspended User and InfluencerProfile status. Rejects Customers & Admins with 403.
+ */
+export function requireInfluencerRole(req: Request, res: Response, next: NextFunction) {
+  requireAuth(req, res, async () => {
+    try {
+      if (!req.user || !isInfluencerRole(req.user.role)) {
+        return res.status(403).json({
+          error: 'FORBIDDEN_ROLE',
+          message: 'Access denied. Dedicated Influencer account required.',
+        });
+      }
+
+      const user = await prisma.user.findUnique({
+        where: { id: req.user.userId },
+        select: {
+          id: true,
+          status: true,
+          deletedAt: true,
+          influencerProfile: { select: { id: true, status: true } },
+        },
+      });
+
+      if (!user || user.deletedAt || user.status !== 'ACTIVE' || !user.influencerProfile) {
+        return res.status(403).json({
+          error: 'INFLUENCER_ACCOUNT_UNAVAILABLE',
+          message: 'Your influencer account is unavailable or suspended.',
+        });
+      }
+
+      if (user.influencerProfile.status === 'SUSPENDED') {
+        return res.status(403).json({
+          error: 'INFLUENCER_SUSPENDED',
+          message: 'Your influencer partner account is currently suspended.',
+        });
+      }
+
+      return next();
+    } catch (error) {
+      return next(error);
+    }
+  });
+}
+
+/**
+ * Middleware: Require active subscription tier for gated features
+ */
+export function requireSubscription(...allowedTiers: string[]) {
   return (req: Request, res: Response, next: NextFunction) => {
     if (!req.user) {
       return res.status(401).json({

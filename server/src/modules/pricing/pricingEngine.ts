@@ -52,7 +52,15 @@ export interface PricingQuote {
   maxLateralSwapsAllowed: number;
   lateralSwapsRemaining: number;
   appliedCampaigns: AppliedCampaignLine[];
-  appliedCoupon: { id: string; code: string; discountAmountMinor: number } | null;
+  appliedCoupon: {
+    id: string;
+    code: string;
+    discountAmountMinor: number;
+    isInfluencerPromo?: boolean;
+    influencerId?: string;
+    influencerName?: string;
+    discountBps?: number;
+  } | null;
   targetEntitlementId: string | null;
   explanationSummary: string;
 }
@@ -363,19 +371,40 @@ export async function computePricingQuote(
 
   // Evaluate explicit coupon if provided
   let couponDiscountMinor = 0;
-  let appliedCoupon: { id: string; code: string; discountAmountMinor: number } | null = null;
+  let appliedCoupon: PricingQuote['appliedCoupon'] = null;
 
   if (input.couponCode && input.couponCode.trim()) {
     const cleanCode = input.couponCode.trim().toUpperCase();
     const coupon = await db.couponCode.findUnique({
       where: { code: cleanCode },
-      include: { targets: true },
+      include: {
+        targets: true,
+        influencerProfile: {
+          select: {
+            id: true,
+            userId: true,
+            promoCode: true,
+            discountBps: true,
+            commissionBps: true,
+            status: true,
+            user: { select: { name: true } },
+          },
+        },
+      },
     });
     if (!coupon || !coupon.isActive || coupon.currency !== currency || coupon.startsAt > now || coupon.endsAt < now) {
-      throw new DomainError(400, 'INVALID_COUPON', `Coupon code "${cleanCode}" is invalid or expired`);
+      throw new DomainError(400, 'INVALID_COUPON', `Promo or coupon code "${cleanCode}" is invalid or expired`);
+    }
+    if (coupon.influencerProfile) {
+      if (coupon.influencerProfile.status !== 'ACTIVE') {
+        throw new DomainError(400, 'INVALID_COUPON', `Promo code "${cleanCode}" is currently inactive`);
+      }
+      if (coupon.influencerProfile.userId === input.userId) {
+        throw new DomainError(403, 'SELF_REFERRAL_FORBIDDEN', 'Influencers cannot apply their own promotional code');
+      }
     }
     if (!pricing.isCouponEligible) {
-      throw new DomainError(400, 'COUPON_INELIGIBLE', `Template "${theme.name}" is excluded from coupon discounts`);
+      throw new DomainError(400, 'COUPON_INELIGIBLE', `Template "${theme.name}" is excluded from promo code discounts`);
     }
     if (campaignDiscountMinor > 0 && (!coupon.isCombinableWithCampaign || !allowCouponWithCampaign)) {
       throw new DomainError(400, 'COUPON_NOT_COMBINABLE', 'Coupon cannot be stacked with active campaign discount');
@@ -409,6 +438,17 @@ export async function computePricingQuote(
         id: coupon.id,
         code: coupon.code,
         discountAmountMinor: couponDiscountMinor,
+        ...(coupon.influencerProfile
+          ? {
+              isInfluencerPromo: true,
+              influencerId: coupon.influencerProfile.id,
+              influencerName: coupon.influencerProfile.user?.name || 'Partner Creator',
+              discountBps:
+                coupon.discountType === DiscountType.PERCENTAGE
+                  ? coupon.discountValue
+                  : coupon.influencerProfile.discountBps,
+            }
+          : {}),
       };
     }
   }

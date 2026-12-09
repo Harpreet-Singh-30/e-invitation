@@ -1,6 +1,11 @@
 import { useEffect, useState, useCallback } from 'react';
 import { formatMinorCurrency, type SupportedCurrency } from '@invitehub/shared';
 import api from '../lib/api';
+import {
+  clearSavedReferralPromo,
+  getSavedReferralPromo,
+  saveReferralPromo,
+} from '../utils/referralPromo';
 
 interface PricingQuote {
   invitationId: string;
@@ -36,7 +41,15 @@ interface PricingQuote {
   lateralSwapsUsed: number;
   maxLateralSwapsAllowed: number;
   lateralSwapsRemaining: number;
-  appliedCoupon: { id: string; code: string; discountAmountMinor: number } | null;
+  appliedCoupon: {
+    id: string;
+    code: string;
+    discountAmountMinor: number;
+    isInfluencerPromo?: boolean;
+    influencerId?: string;
+    influencerName?: string;
+    discountBps?: number;
+  } | null;
   explanationSummary: string;
 }
 
@@ -94,8 +107,8 @@ export default function PaymentModal({
   const [upiId, setUpiId] = useState('');
 
   const fetchAuthoritativeQuote = useCallback(
-    async (couponToTry: string | null) => {
-      if (!invitationId) return;
+    async (couponToTry: string | null, fallbackOnInvalid = false): Promise<boolean> => {
+      if (!invitationId) return false;
       setLoadingQuote(true);
       setError('');
       setCouponError('');
@@ -122,18 +135,48 @@ export default function PaymentModal({
           couponCode: couponToTry || undefined,
         });
 
-        setQuote(quoteRes.data.quote);
+        const nextQuote: PricingQuote = quoteRes.data.quote;
+        setQuote(nextQuote);
+        if (nextQuote.appliedCoupon?.code) {
+          setActiveCouponCode(nextQuote.appliedCoupon.code);
+          setCouponInput(nextQuote.appliedCoupon.code);
+        } else {
+          setActiveCouponCode(null);
+        }
         if (quoteRes.data.checkoutMode) {
           setCheckoutMode(quoteRes.data.checkoutMode);
         }
         setIdempotencyKey(createIdempotencyKey());
+        return true;
       } catch (err: any) {
         const msg = err.response?.data?.message || err.message || 'Unable to load pricing quote.';
         if (couponToTry) {
-          setCouponError(msg);
+          if (fallbackOnInvalid) {
+            clearSavedReferralPromo();
+            setActiveCouponCode(null);
+            setCouponInput('');
+            setCouponError(msg);
+            // Fall back cleanly to base quote so modal remains usable even if saved referral promo is ineligible
+            try {
+              const fallbackRes = await api.post(`/api/host/invitations/${invitationId}/quote`, {
+                themeId: propThemeId || resolvedThemeId,
+                currency: 'INR',
+              });
+              setQuote(fallbackRes.data.quote);
+              if (fallbackRes.data.checkoutMode) {
+                setCheckoutMode(fallbackRes.data.checkoutMode);
+              }
+              setIdempotencyKey(createIdempotencyKey());
+            } catch {
+              // Ignore secondary quote error; primary error is shown
+            }
+          } else {
+            setCouponError(msg);
+          }
         } else {
           setError(msg);
         }
+        return false;
       } finally {
         setLoadingQuote(false);
       }
@@ -146,10 +189,17 @@ export default function PaymentModal({
     setPaymentSuccess(null);
     setError('');
     setCouponError('');
-    setActiveCouponCode(null);
-    setCouponInput('');
     setResolvedThemeId(propThemeId || '');
-    void fetchAuthoritativeQuote(null);
+    const savedPromo = getSavedReferralPromo();
+    if (savedPromo) {
+      setCouponInput(savedPromo);
+      setActiveCouponCode(savedPromo);
+      void fetchAuthoritativeQuote(savedPromo, true);
+    } else {
+      setActiveCouponCode(null);
+      setCouponInput('');
+      void fetchAuthoritativeQuote(null);
+    }
   }, [isOpen, invitationId, propThemeId]);
 
   if (!isOpen) return null;
@@ -163,8 +213,11 @@ export default function PaymentModal({
     if (!cleaned || loadingQuote) return;
     setCouponBusyAction('apply');
     try {
-      await fetchAuthoritativeQuote(cleaned);
-      setActiveCouponCode(cleaned);
+      const ok = await fetchAuthoritativeQuote(cleaned);
+      if (ok) {
+        setActiveCouponCode(cleaned);
+        saveReferralPromo(cleaned);
+      }
     } finally {
       setCouponBusyAction(null);
     }
@@ -175,6 +228,7 @@ export default function PaymentModal({
     setCouponBusyAction('remove');
     setCouponInput('');
     setActiveCouponCode(null);
+    clearSavedReferralPromo();
     try {
       await fetchAuthoritativeQuote(null);
     } finally {
@@ -489,7 +543,7 @@ export default function PaymentModal({
                 <div className="border-t border-slate-800/80 pt-2.5 space-y-1.5 text-xs">
                   {quote.subtotalMinor > 0 && (
                     <div className="flex justify-between text-slate-400">
-                      <span>Base Template Price</span>
+                      <span>Original Price</span>
                       <span>{fmt(quote.subtotalMinor)}</span>
                     </div>
                   )}
@@ -506,8 +560,16 @@ export default function PaymentModal({
                     </div>
                   )}
                   {quote.couponDiscountMinor > 0 && (
-                    <div className="flex justify-between text-emerald-400">
-                      <span>Coupon ({quote.appliedCoupon?.code})</span>
+                    <div className="flex justify-between text-emerald-400 font-medium">
+                      <span>
+                        {quote.appliedCoupon?.isInfluencerPromo
+                          ? `Promo Discount (${quote.appliedCoupon.code}${
+                              quote.appliedCoupon.discountBps
+                                ? ` · ${Math.round(quote.appliedCoupon.discountBps / 100)}% OFF`
+                                : ''
+                            })`
+                          : `Coupon (${quote.appliedCoupon?.code})`}
+                      </span>
                       <span>-{fmt(quote.couponDiscountMinor)}</span>
                     </div>
                   )}
@@ -532,6 +594,10 @@ export default function PaymentModal({
                       <span>{fmt(quote.taxInvoiceMinor)}</span>
                     </div>
                   )}
+                  <div className="border-t border-slate-800 pt-2 mt-1 flex justify-between text-sm font-bold text-white">
+                    <span>Final Payable Amount</span>
+                    <span className="text-amber-300">{fmt(quote.totalPayableMinor)}</span>
+                  </div>
                 </div>
 
                 <p className="text-[11px] text-slate-300 bg-slate-900/90 border border-slate-800 rounded-xl px-3 py-2">

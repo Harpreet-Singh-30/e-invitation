@@ -127,6 +127,22 @@ export function validatePlatformSettingValue(key: string, value: unknown): { ok:
     }
     case SUPPORT_WHATSAPP_SETTING_KEY:
       return validateWhatsAppNumberInput(value);
+    case 'influencer.min_withdrawal_minor': {
+      if (typeof value !== 'number' || !Number.isInteger(value) || value < 100 || value > 10000000) {
+        return { ok: false, message: 'influencer.min_withdrawal_minor must be an integer between 100 paise (INR 1) and 10000000 paise.' };
+      }
+      return { ok: true, value };
+    }
+    case 'admin.notification_email': {
+      if (typeof value !== 'string') {
+        return { ok: false, message: 'admin.notification_email must be an email string or empty string.' };
+      }
+      const trimmed = value.trim();
+      if (trimmed && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+        return { ok: false, message: 'admin.notification_email must be a valid email address.' };
+      }
+      return { ok: true, value: trimmed.toLowerCase() };
+    }
     default:
       return { ok: true, value };
   }

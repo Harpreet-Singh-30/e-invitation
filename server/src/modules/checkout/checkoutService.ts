@@ -28,6 +28,14 @@ import { releaseCreditReservation, reserveCreditForOrder, settleCreditOnAppliedP
 import { grantEntitlementFromSettledOrder } from '../entitlements/entitlementService';
 import { releasePromoAndCouponReservations } from './reservationCleanup';
 import { recordAuditLog } from '../common/audit';
+import {
+  creditCommissionOnSettledOrder,
+  recordPendingCommissionForOrder,
+} from '../influencers/influencerService';
+import {
+  notifyAdminOfInfluencerSale,
+  type InfluencerSaleNotificationInput,
+} from '../../lib/adminNotifications';
 
 /**
  * Create an idempotent checkout Order + OrderItem + unapplied CREATED Payment attempt,
@@ -256,6 +264,18 @@ export async function createCheckoutOrder(
           expiresAt,
         },
       });
+      await recordPendingCommissionForOrder(tx, {
+        orderId: order.id,
+        orderStatus: order.status,
+        couponId: lockedQuote.appliedCoupon.id,
+        customerUserId: input.userId,
+        templateId: lockedQuote.themeId,
+        templateName: lockedQuote.themeName,
+        currency,
+        originalAmountMinor: lockedQuote.subtotalMinor,
+        discountAmountMinor: lockedQuote.appliedCoupon.discountAmountMinor,
+        finalPaidMinor: lockedQuote.totalPayableMinor,
+      });
     }
 
     if (lockedQuote.totalPayableMinor === 0 && lockedQuote.subtotalMinor > 0) {
@@ -337,6 +357,11 @@ export async function createCheckoutOrder(
         where: { id: order.id },
         data: { status: OrderStatus.PAID, paidAt: now },
       });
+      await creditCommissionOnSettledOrder(tx, {
+        orderId: order.id,
+        orderNumber: order.orderNumber,
+        now,
+      });
       await grantEntitlementFromSettledOrder(tx, {
         invitationId: order.invitationId,
         userId: order.userId,
@@ -385,7 +410,7 @@ export async function captureAndSettleOrder(
     throw new DomainError(404, 'PAYMENT_NOT_FOUND', 'Payment record not found');
   }
 
-  return prisma.$transaction(async (tx) => {
+  const txResult = await prisma.$transaction(async (tx) => {
     const now = input.now ?? new Date();
     const orderMeta = await tx.order.findUniqueOrThrow({
       where: { id: lookup.orderId },
@@ -578,6 +603,13 @@ export async function captureAndSettleOrder(
       },
     });
 
+    const saleNotification: InfluencerSaleNotificationInput | null =
+      await creditCommissionOnSettledOrder(tx, {
+        orderId: order.id,
+        orderNumber: order.orderNumber,
+        now,
+      });
+
     const ctxSnap = (order.pricingContextSnapshotJson || {}) as Record<string, any>;
     const targetEnt = await grantEntitlementFromSettledOrder(tx, {
       invitationId: order.invitationId,
@@ -603,8 +635,21 @@ export async function captureAndSettleOrder(
       orderId: order.id,
       paymentId: payment.id,
       entitlementId: targetEnt.id,
+      saleNotification,
     };
   }, DEFAULT_TX_OPTIONS);
+
+  if (txResult.outcome === 'SETTLED' && txResult.saleNotification) {
+    try {
+      await notifyAdminOfInfluencerSale(prisma, txResult.saleNotification);
+    } catch (notifErr) {
+      console.warn('[Influencer Sale Notification] Alert failed gracefully:', notifErr);
+    }
+    const { saleNotification: _ignored, ...cleanOutcome } = txResult;
+    return cleanOutcome;
+  }
+
+  return txResult;
 }
 
 /**

@@ -4,6 +4,7 @@ import { Search, X } from 'lucide-react';
 import {
   buildWhatsAppChatUrl,
   DEFAULT_SUPPORT_WHATSAPP_NUMBER,
+  isInfluencerRole,
 } from '@invitehub/shared';
 import TemplateThumbnail from '../components/TemplateThumbnail';
 import FloatingWhatsAppButton, { WhatsAppIcon } from '../components/FloatingWhatsAppButton';
@@ -12,6 +13,7 @@ import SiteFooter from '../components/SiteFooter';
 import CategoryLineIcon from '../components/CategoryLineIcon';
 import { useAuth } from '../contexts/AuthContext';
 import { registerThemeInCatalog } from '../templates/registry';
+import { captureReferralPromoFromSearch, getSavedReferralPromo } from '../utils/referralPromo';
 import api from '../lib/api';
 
 interface Template {
@@ -886,7 +888,7 @@ const AVAILABLE_TEMPLATES: Template[] = [
 export default function TemplateGallery() {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   const [selectedCategory, setSelectedCategory] = useState(searchParams.get('category') || 'all');
   const [searchQuery, setSearchQuery] = useState(searchParams.get('search') || '');
   const [dbTemplates, setDbTemplates] = useState<Template[]>([]);
@@ -957,6 +959,7 @@ export default function TemplateGallery() {
     if (q !== null) {
       setSearchQuery(q);
     }
+    captureReferralPromoFromSearch(searchParams.toString());
   }, [searchParams]);
 
   // Authoritatively show DB-published themes once loaded so unpublished/hidden templates never appear or flash;
@@ -976,6 +979,10 @@ export default function TemplateGallery() {
   })();
 
   const handleUseTemplate = (template: Template) => {
+    if (isInfluencerRole(user?.role)) {
+      navigate('/influencer/dashboard');
+      return;
+    }
     sessionStorage.setItem('selectedTemplate', template.slug);
     sessionStorage.setItem('selectedOccasion', template.category);
     if (template.themeId) {
@@ -987,6 +994,7 @@ export default function TemplateGallery() {
       navigate('/signup');
     }
   };
+  const savedPromoCode = getSavedReferralPromo();
 
   const normalizedQuery = searchQuery.trim().toLowerCase();
   const categoryFiltered =
@@ -1022,6 +1030,17 @@ export default function TemplateGallery() {
   return (
     <div className="min-h-screen tis-ivory-bg text-[#0F2D56] font-sans antialiased selection:bg-[#D4AF37]/30 selection:text-[#0F2D56] flex flex-col justify-between">
       <SiteHeader activeNav="themes" />
+
+      {savedPromoCode && (
+        <div className="bg-[#0F2D56] text-[#FAF9F6] border-b border-[#D4AF37]/40 py-2.5 px-4">
+          <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-center sm:justify-between gap-2 text-xs">
+            <span className="inline-flex items-center gap-2 font-medium">
+              <span className="w-2 h-2 rounded-full bg-[#D4AF37]" />
+              Creator Promo Code <strong className="font-mono text-[#F3E5AB]">{savedPromoCode}</strong> is active — your discount will apply automatically at checkout!
+            </span>
+          </div>
+        </div>
+      )}
 
       {/* Creation Step 2 Context Banner */}
       {selectedCategory !== 'all' && (

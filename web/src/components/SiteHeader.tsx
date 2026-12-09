@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Plus, Search } from 'lucide-react';
+import { isAdminRole, isInfluencerRole } from '@invitehub/shared';
 import { useAuth } from '../contexts/AuthContext';
 import BrandLogo from './BrandLogo';
 
@@ -14,7 +15,15 @@ interface SiteHeaderProps {
  * platform header matching THE INVITE STUDIO brand manual.
  */
 export default function SiteHeader({ activeNav }: SiteHeaderProps) {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
+  const isInfluencer = isInfluencerRole(user?.role);
+  const isAdmin = isAdminRole(user?.role);
+  const dashboardPath = isInfluencer
+    ? '/influencer/dashboard'
+    : isAdmin
+    ? '/admin/dashboard'
+    : '/dashboard';
+  const dashboardLabel = isInfluencer ? 'Partner Portal' : isAdmin ? 'Admin Console' : 'Dashboard';
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { pathname, hash } = useLocation();
 
@@ -70,10 +79,10 @@ export default function SiteHeader({ activeNav }: SiteHeaderProps) {
 
           {isAuthenticated ? (
             <Link
-              to="/dashboard"
+              to={dashboardPath}
               className="hidden sm:inline-flex items-center px-3.5 py-2 rounded-full border border-[#0F2D56]/20 bg-white text-[#0F2D56] hover:border-[#D4AF37] font-semibold text-xs transition-all"
             >
-              Dashboard
+              {dashboardLabel}
             </Link>
           ) : (
             <Link
@@ -84,15 +93,17 @@ export default function SiteHeader({ activeNav }: SiteHeaderProps) {
             </Link>
           )}
 
-          <Link
-            to={isAuthenticated ? '/invitations/new' : '/templates'}
-            className="inline-flex items-center gap-1 sm:gap-1.5 px-3 sm:px-5 py-1.5 sm:py-2.5 rounded-full bg-gradient-to-r from-[#DFBA52] via-[#D4AF37] to-[#B58E24] text-[#0F2D56] font-bold text-[11px] sm:text-xs tracking-wide shadow-[0_8px_22px_-6px_rgba(212,175,55,0.45)] hover:brightness-105 active:scale-95 transition-all whitespace-nowrap border border-[#F3E5AB]"
-          >
-            <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-            <span>
-              Create <span className="hidden sm:inline">Invitation</span>
-            </span>
-          </Link>
+          {!isInfluencer && (
+            <Link
+              to={isAuthenticated ? '/invitations/new' : '/templates'}
+              className="inline-flex items-center gap-1 sm:gap-1.5 px-3 sm:px-5 py-1.5 sm:py-2.5 rounded-full bg-gradient-to-r from-[#DFBA52] via-[#D4AF37] to-[#B58E24] text-[#0F2D56] font-bold text-[11px] sm:text-xs tracking-wide shadow-[0_8px_22px_-6px_rgba(212,175,55,0.45)] hover:brightness-105 active:scale-95 transition-all whitespace-nowrap border border-[#F3E5AB]"
+            >
+              <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+              <span>
+                Create <span className="hidden sm:inline">Invitation</span>
+              </span>
+            </Link>
+          )}
 
           <button
             type="button"
@@ -145,11 +156,11 @@ export default function SiteHeader({ activeNav }: SiteHeaderProps) {
           </Link>
           {isAuthenticated ? (
             <Link
-              to="/dashboard"
+              to={dashboardPath}
               onClick={() => setMobileMenuOpen(false)}
               className="block px-3.5 py-2.5 text-sm font-semibold text-[#0F2D56] bg-[#F7CBD3]/20 rounded-xl"
             >
-              My Dashboard
+              {isInfluencer ? 'Partner Dashboard' : isAdmin ? 'Admin Console' : 'My Dashboard'}
             </Link>
           ) : (
             <Link

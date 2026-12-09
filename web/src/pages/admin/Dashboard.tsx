@@ -8,6 +8,7 @@ import ConfirmModal from '../../components/ConfirmModal';
 
 const AdminFinancePanel = lazy(() => import('../../components/admin/AdminFinancePanel'));
 const AdminCampaignsPanel = lazy(() => import('../../components/admin/AdminCampaignsPanel'));
+const AdminInfluencersPanel = lazy(() => import('../../components/admin/AdminInfluencersPanel'));
 const AdminCmsPanel = lazy(() => import('../../components/admin/AdminCmsPanel'));
 const AdminSettingsPanel = lazy(() => import('../../components/admin/AdminSettingsPanel'));
 const AdminCategoryDetailPanel = lazy(() => import('../../components/admin/AdminCategoryDetailPanel'));
@@ -22,7 +23,16 @@ export default function AdminDashboard() {
     initialCatMatch ? decodeURIComponent(initialCatMatch[1]) : null
   );
   const [activeTab, setActiveTab] = useState<
-    'overview' | 'users' | 'invitations' | 'themes' | 'finance' | 'campaigns' | 'cms' | 'settings' | 'category'
+    | 'overview'
+    | 'users'
+    | 'invitations'
+    | 'themes'
+    | 'finance'
+    | 'campaigns'
+    | 'influencers'
+    | 'cms'
+    | 'settings'
+    | 'category'
   >(initialCatMatch ? 'category' : 'overview');
   const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState<any>(null);
@@ -103,7 +113,16 @@ export default function AdminDashboard() {
   };
 
   const selectTab = (
-    tab: 'overview' | 'users' | 'invitations' | 'themes' | 'finance' | 'campaigns' | 'cms' | 'settings'
+    tab:
+      | 'overview'
+      | 'users'
+      | 'invitations'
+      | 'themes'
+      | 'finance'
+      | 'campaigns'
+      | 'influencers'
+      | 'cms'
+      | 'settings'
   ) => {
     setSelectedCategorySlug(null);
     setActiveTab(tab);
@@ -365,11 +384,10 @@ export default function AdminDashboard() {
           <nav className="space-y-1.5">
             <button
               onClick={() => selectTab('overview')}
-              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition ${
-                activeTab === 'overview'
-                  ? 'bg-amber-500/10 text-amber-400 border border-amber-500/30'
-                  : 'text-slate-400 hover:bg-slate-800 hover:text-white'
-              }`}
+              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition ${activeTab === 'overview'
+                ? 'bg-amber-500/10 text-amber-400 border border-amber-500/30'
+                : 'text-slate-400 hover:bg-slate-800 hover:text-white'
+                }`}
             >
               <span>📊</span>
               <span>Overview &amp; Stats</span>
@@ -377,11 +395,10 @@ export default function AdminDashboard() {
 
             <button
               onClick={() => selectTab('users')}
-              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition ${
-                activeTab === 'users'
-                  ? 'bg-amber-500/10 text-amber-400 border border-amber-500/30'
-                  : 'text-slate-400 hover:bg-slate-800 hover:text-white'
-              }`}
+              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition ${activeTab === 'users'
+                ? 'bg-amber-500/10 text-amber-400 border border-amber-500/30'
+                : 'text-slate-400 hover:bg-slate-800 hover:text-white'
+                }`}
             >
               <span>👥</span>
               <span>Users Management</span>
@@ -389,11 +406,10 @@ export default function AdminDashboard() {
 
             <button
               onClick={() => selectTab('invitations')}
-              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition ${
-                activeTab === 'invitations'
-                  ? 'bg-amber-500/10 text-amber-400 border border-amber-500/30'
-                  : 'text-slate-400 hover:bg-slate-800 hover:text-white'
-              }`}
+              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition ${activeTab === 'invitations'
+                ? 'bg-amber-500/10 text-amber-400 border border-amber-500/30'
+                : 'text-slate-400 hover:bg-slate-800 hover:text-white'
+                }`}
             >
               <span>💌</span>
               <span>Invitations &amp; Sites</span>
@@ -401,11 +417,10 @@ export default function AdminDashboard() {
 
             <button
               onClick={() => selectTab('themes')}
-              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition ${
-                activeTab === 'themes'
-                  ? 'bg-amber-500/10 text-amber-400 border border-amber-500/30'
-                  : 'text-slate-400 hover:bg-slate-800 hover:text-white'
-              }`}
+              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition ${activeTab === 'themes'
+                ? 'bg-amber-500/10 text-amber-400 border border-amber-500/30'
+                : 'text-slate-400 hover:bg-slate-800 hover:text-white'
+                }`}
             >
               <span>🎨</span>
               <span>Themes &amp; Catalog</span>
@@ -413,11 +428,10 @@ export default function AdminDashboard() {
 
             <button
               onClick={() => selectTab('finance')}
-              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition ${
-                activeTab === 'finance'
-                  ? 'bg-amber-500/10 text-amber-400 border border-amber-500/30'
-                  : 'text-slate-400 hover:bg-slate-800 hover:text-white'
-              }`}
+              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition ${activeTab === 'finance'
+                ? 'bg-amber-500/10 text-amber-400 border border-amber-500/30'
+                : 'text-slate-400 hover:bg-slate-800 hover:text-white'
+                }`}
             >
               <span>💰</span>
               <span>Finance &amp; Audit</span>
@@ -425,23 +439,32 @@ export default function AdminDashboard() {
 
             <button
               onClick={() => selectTab('campaigns')}
-              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition ${
-                activeTab === 'campaigns'
-                  ? 'bg-amber-500/10 text-amber-400 border border-amber-500/30'
-                  : 'text-slate-400 hover:bg-slate-800 hover:text-white'
-              }`}
+              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition ${activeTab === 'campaigns'
+                ? 'bg-amber-500/10 text-amber-400 border border-amber-500/30'
+                : 'text-slate-400 hover:bg-slate-800 hover:text-white'
+                }`}
             >
               <span>🏷️</span>
               <span>Campaigns &amp; Coupons</span>
             </button>
 
             <button
+              onClick={() => selectTab('influencers')}
+              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition ${activeTab === 'influencers'
+                ? 'bg-amber-500/10 text-amber-400 border border-amber-500/30'
+                : 'text-slate-400 hover:bg-slate-800 hover:text-white'
+                }`}
+            >
+              <span>🤝</span>
+              <span>Influencers &amp; Payouts</span>
+            </button>
+
+            <button
               onClick={() => selectTab('cms')}
-              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition ${
-                activeTab === 'cms'
-                  ? 'bg-amber-500/10 text-amber-400 border border-amber-500/30'
-                  : 'text-slate-400 hover:bg-slate-800 hover:text-white'
-              }`}
+              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition ${activeTab === 'cms'
+                ? 'bg-amber-500/10 text-amber-400 border border-amber-500/30'
+                : 'text-slate-400 hover:bg-slate-800 hover:text-white'
+                }`}
             >
               <span>🧩</span>
               <span>CMS &amp; Taxonomies</span>
@@ -449,11 +472,10 @@ export default function AdminDashboard() {
 
             <button
               onClick={() => selectTab('settings')}
-              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition ${
-                activeTab === 'settings'
-                  ? 'bg-amber-500/10 text-amber-400 border border-amber-500/30'
-                  : 'text-slate-400 hover:bg-slate-800 hover:text-white'
-              }`}
+              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition ${activeTab === 'settings'
+                ? 'bg-amber-500/10 text-amber-400 border border-amber-500/30'
+                : 'text-slate-400 hover:bg-slate-800 hover:text-white'
+                }`}
             >
               <span>⚙️</span>
               <span>Platform Settings</span>
@@ -502,6 +524,7 @@ export default function AdminDashboard() {
               {activeTab === 'themes' && 'Theme Catalog & Template Library'}
               {activeTab === 'finance' && 'Finance Ledger, Refunds & Audit Logs'}
               {activeTab === 'campaigns' && 'Promotional Campaigns & Coupon Codes'}
+              {activeTab === 'influencers' && 'Influencer Partners, Referrals & GPay Payouts'}
               {activeTab === 'cms' && 'CMS Content Types & Taxonomies'}
               {activeTab === 'settings' && 'Platform Commercial & Safety Settings'}
               {activeTab === 'category' && `Category Workspace — ${(selectedCategorySlug || '').replace('_', ' ')}`}
@@ -687,9 +710,8 @@ export default function AdminDashboard() {
                             <p className="text-slate-400 text-[11px]">{inv.user?.name || inv.ownerName} • <span className="text-amber-400 capitalize">{(inv.eventType || inv.category || 'other').replace('_', ' ')}</span></p>
                           </div>
                           <div className="text-right">
-                            <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                              inv.isPublished ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-400'
-                            }`}>
+                            <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${inv.isPublished ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-400'
+                              }`}>
                               {inv.isPublished ? 'PUBLISHED' : 'DRAFT'}
                             </span>
                             <p className="text-[10px] text-slate-500 mt-1">{new Date(inv.createdAt).toLocaleDateString()}</p>
@@ -812,22 +834,21 @@ export default function AdminDashboard() {
                                 value={u.role || 'HOST'}
                                 onChange={(e) => handleChangeUserRole(u, e.target.value)}
                                 disabled={u.id === user?.id}
-                                className={`px-2.5 py-1 rounded-lg text-xs font-semibold border focus:outline-none disabled:opacity-60 ${
-                                  isAdminRole(u.role)
-                                    ? 'bg-purple-500/20 text-purple-200 border-purple-500/40'
-                                    : 'bg-slate-950 border-slate-700 text-slate-200'
-                                }`}
+                                className={`px-2.5 py-1 rounded-lg text-xs font-semibold border focus:outline-none disabled:opacity-60 ${isAdminRole(u.role)
+                                  ? 'bg-purple-500/20 text-purple-200 border-purple-500/40'
+                                  : 'bg-slate-950 border-slate-700 text-slate-200'
+                                  }`}
                               >
                                 {(rolesList.length > 0
                                   ? rolesList
                                   : [
-                                      { key: 'HOST', name: 'Event Host' },
-                                      { key: 'SUPER_ADMIN', name: 'Super Admin' },
-                                      { key: 'CATALOG_ADMIN', name: 'Catalog Admin' },
-                                      { key: 'FINANCE_OPS', name: 'Finance Ops' },
-                                      { key: 'SUPPORT_OPS', name: 'Support Ops' },
-                                      { key: 'CMS_EDITOR', name: 'CMS Editor' },
-                                    ]
+                                    { key: 'HOST', name: 'Event Host' },
+                                    { key: 'SUPER_ADMIN', name: 'Super Admin' },
+                                    { key: 'CATALOG_ADMIN', name: 'Catalog Admin' },
+                                    { key: 'FINANCE_OPS', name: 'Finance Ops' },
+                                    { key: 'SUPPORT_OPS', name: 'Support Ops' },
+                                    { key: 'CMS_EDITOR', name: 'CMS Editor' },
+                                  ]
                                 ).map((r) => (
                                   <option key={r.key} value={r.key} className="bg-slate-950 text-slate-200">
                                     {r.key}
@@ -837,11 +858,10 @@ export default function AdminDashboard() {
                             </td>
                             <td className="py-3.5 px-4">
                               <span
-                                className={`px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider ${
-                                  u.status === 'ACTIVE'
-                                    ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                                    : 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
-                                }`}
+                                className={`px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider ${u.status === 'ACTIVE'
+                                  ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                                  : 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
+                                  }`}
                               >
                                 {u.status || 'ACTIVE'}
                               </span>
@@ -961,9 +981,8 @@ export default function AdminDashboard() {
                             </td>
                             <td className="py-3.5 px-4">
                               <div className="flex items-center gap-1.5">
-                                <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                                  inv.isPublished ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-400'
-                                }`}>
+                                <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${inv.isPublished ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-400'
+                                  }`}>
                                   {inv.isPublished ? 'PUBLISHED' : 'DRAFT'}
                                 </span>
                                 {inv.isLive && (
@@ -1052,11 +1071,10 @@ export default function AdminDashboard() {
                           setThemeCategoryFilter(cat);
                           fetchThemes(cat);
                         }}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-bold capitalize whitespace-nowrap transition ${
-                          themeCategoryFilter === cat
-                            ? 'bg-amber-500 text-slate-950 shadow-md'
-                            : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-800'
-                        }`}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-bold capitalize whitespace-nowrap transition ${themeCategoryFilter === cat
+                          ? 'bg-amber-500 text-slate-950 shadow-md'
+                          : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-800'
+                          }`}
                       >
                         {cat.replace('_', ' ')}
                       </button>
@@ -1073,9 +1091,8 @@ export default function AdminDashboard() {
                           <span className="text-[10px] font-bold uppercase tracking-wider text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20">
                             {t.category.replace('_', ' ')}
                           </span>
-                          <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded ${
-                            t.isActive ? 'bg-emerald-500/20 text-emerald-300' : 'bg-red-500/20 text-red-300'
-                          }`}>
+                          <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded ${t.isActive ? 'bg-emerald-500/20 text-emerald-300' : 'bg-red-500/20 text-red-300'
+                            }`}>
                             {t.isActive ? 'ACTIVE' : 'DISABLED'}
                           </span>
                         </div>
@@ -1133,11 +1150,10 @@ export default function AdminDashboard() {
                           </Link>
                           <button
                             onClick={() => handleToggleThemeActive(t.id, t.isActive)}
-                            className={`px-2.5 py-1 text-xs font-bold rounded-lg transition cursor-pointer ${
-                              t.isActive
-                                ? 'bg-amber-500/20 text-amber-300 hover:bg-amber-500/30'
-                                : 'bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30'
-                            }`}
+                            className={`px-2.5 py-1 text-xs font-bold rounded-lg transition cursor-pointer ${t.isActive
+                              ? 'bg-amber-500/20 text-amber-300 hover:bg-amber-500/30'
+                              : 'bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30'
+                              }`}
                           >
                             {t.isActive ? 'Disable' : 'Enable'}
                           </button>
@@ -1177,6 +1193,7 @@ export default function AdminDashboard() {
               )}
               {activeTab === 'finance' && <AdminFinancePanel onNotify={showToast} />}
               {activeTab === 'campaigns' && <AdminCampaignsPanel onNotify={showToast} />}
+              {activeTab === 'influencers' && <AdminInfluencersPanel onNotify={showToast} />}
               {activeTab === 'cms' && <AdminCmsPanel onNotify={showToast} />}
               {activeTab === 'settings' && <AdminSettingsPanel onNotify={showToast} />}
             </Suspense>
@@ -1368,13 +1385,13 @@ export default function AdminDashboard() {
                   {(rolesList.length > 0
                     ? rolesList
                     : [
-                        { key: 'HOST', name: 'Event Host' },
-                        { key: 'SUPER_ADMIN', name: 'Super Administrator' },
-                        { key: 'CATALOG_ADMIN', name: 'Catalog & Template Admin' },
-                        { key: 'FINANCE_OPS', name: 'Finance & Refunds Ops' },
-                        { key: 'SUPPORT_OPS', name: 'Customer Support Ops' },
-                        { key: 'CMS_EDITOR', name: 'CMS Schema Editor' },
-                      ]
+                      { key: 'HOST', name: 'Event Host' },
+                      { key: 'SUPER_ADMIN', name: 'Super Administrator' },
+                      { key: 'CATALOG_ADMIN', name: 'Catalog & Template Admin' },
+                      { key: 'FINANCE_OPS', name: 'Finance & Refunds Ops' },
+                      { key: 'SUPPORT_OPS', name: 'Customer Support Ops' },
+                      { key: 'CMS_EDITOR', name: 'CMS Schema Editor' },
+                    ]
                   ).map((r) => (
                     <option key={r.key} value={r.key}>
                       {r.name} ({r.key})

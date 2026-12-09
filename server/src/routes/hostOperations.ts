@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 import { z } from 'zod';
 import { CollaboratorRole, GuestbookStatus } from '@prisma/client';
 import { prisma } from '../lib/prisma';
-import { requireAuth } from '../middleware/auth';
+import { requireHostAccess } from '../middleware/auth';
 import {
   decryptHouseholdCode,
   encryptHouseholdCode,
@@ -82,7 +82,7 @@ const guestPartyInputSchema = z.object({
 });
 
 /** GET /api/host/invitations/:id/guests — List guest households with RSVP status. */
-router.get('/:id/guests', requireAuth, async (req: Request, res: Response, next: NextFunction) => {
+router.get('/:id/guests', requireHostAccess, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const invitation = await assertHostAccess(req.params.id, req.user!.userId, false);
     const parties = await prisma.guestParty.findMany({
@@ -116,7 +116,7 @@ router.get('/:id/guests', requireAuth, async (req: Request, res: Response, next:
 });
 
 /** POST /api/host/invitations/:id/guests — Add a household with code & magic link token. */
-router.post('/:id/guests', requireAuth, async (req: Request, res: Response, next: NextFunction) => {
+router.post('/:id/guests', requireHostAccess, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const invitation = await assertHostAccess(req.params.id, req.user!.userId, true);
     const quotas = await getQuotas(prisma, invitation);
@@ -186,7 +186,7 @@ router.post('/:id/guests', requireAuth, async (req: Request, res: Response, next
 });
 
 /** DELETE /api/host/invitations/:id/guests/:guestId — Remove a household party. */
-router.delete('/:id/guests/:guestId', requireAuth, async (req: Request, res: Response, next: NextFunction) => {
+router.delete('/:id/guests/:guestId', requireHostAccess, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const invitation = await assertHostAccess(req.params.id, req.user!.userId, true);
     const deleted = await prisma.guestParty.deleteMany({
@@ -202,7 +202,7 @@ router.delete('/:id/guests/:guestId', requireAuth, async (req: Request, res: Res
 });
 
 /** GET /api/host/invitations/:id/rsvps — Owner RSVP dashboard analytics & responses. */
-router.get('/:id/rsvps', requireAuth, async (req: Request, res: Response, next: NextFunction) => {
+router.get('/:id/rsvps', requireHostAccess, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const invitation = await assertHostAccess(req.params.id, req.user!.userId, false);
     const [parties, responses] = await Promise.all([
@@ -241,7 +241,7 @@ router.get('/:id/rsvps', requireAuth, async (req: Request, res: Response, next: 
 });
 
 /** GET /api/host/invitations/:id/rsvps/export — Safe UTF-8 CSV download of responses. */
-router.get('/:id/rsvps/export', requireAuth, async (req: Request, res: Response, next: NextFunction) => {
+router.get('/:id/rsvps/export', requireHostAccess, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const invitation = await assertHostAccess(req.params.id, req.user!.userId, false);
     const parties = await prisma.guestParty.findMany({
@@ -303,7 +303,7 @@ router.get('/:id/rsvps/export', requireAuth, async (req: Request, res: Response,
 });
 
 /** GET /api/host/invitations/:id/guestbook — Moderation queue for wishes. */
-router.get('/:id/guestbook', requireAuth, async (req: Request, res: Response, next: NextFunction) => {
+router.get('/:id/guestbook', requireHostAccess, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const invitation = await assertHostAccess(req.params.id, req.user!.userId, false);
     const wishes = await prisma.guestbookWish.findMany({
@@ -317,7 +317,7 @@ router.get('/:id/guestbook', requireAuth, async (req: Request, res: Response, ne
 });
 
 /** PATCH /api/host/invitations/:id/guestbook/:wishId — Approve or reject a wish. */
-router.patch('/:id/guestbook/:wishId', requireAuth, async (req: Request, res: Response, next: NextFunction) => {
+router.patch('/:id/guestbook/:wishId', requireHostAccess, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const invitation = await assertHostAccess(req.params.id, req.user!.userId, true);
     const { status } = z.object({ status: z.nativeEnum(GuestbookStatus) }).parse(req.body);
@@ -342,7 +342,7 @@ router.patch('/:id/guestbook/:wishId', requireAuth, async (req: Request, res: Re
 });
 
 /** DELETE /api/host/invitations/:id/guestbook/:wishId — Delete a wish. */
-router.delete('/:id/guestbook/:wishId', requireAuth, async (req: Request, res: Response, next: NextFunction) => {
+router.delete('/:id/guestbook/:wishId', requireHostAccess, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const invitation = await assertHostAccess(req.params.id, req.user!.userId, true);
     const deleted = await prisma.guestbookWish.deleteMany({
