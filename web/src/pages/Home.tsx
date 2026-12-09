@@ -7,6 +7,7 @@ import BrandLogo from '../components/BrandLogo';
 import CategoryLineIcon from '../components/CategoryLineIcon';
 import TemplateThumbnail from '../components/TemplateThumbnail';
 import FloatingWhatsAppButton from '../components/FloatingWhatsAppButton';
+import UgcStoriesSection from '../components/UgcStoriesSection';
 import {
   ArrowRight,
   CheckCircle2,
@@ -30,7 +31,7 @@ const HERO_SHOWCASE_TEMPLATES = [
   },
   {
     slug: 'fairy-petal-baby-girl',
-    name: 'Fairy Petal',
+    name: 'Butterfly Conservatory',
     tagline: '1st Birthday Tea Party',
     category: 'birthday',
     templateComponent: 'FairyPetalBabyGirlTemplate',
@@ -221,38 +222,38 @@ export default function Home() {
             className="pointer-events-none absolute top-16 left-1/3 w-80 h-80 rounded-full bg-[#A7A1D6]/15 blur-3xl z-0"
           />
 
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-12 lg:pt-14 pb-10 sm:pb-12 lg:pb-16 relative z-10">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-10 items-center">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-12 lg:pt-14 pb-12 lg:pb-16 relative z-10">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-9 lg:gap-10 items-center">
               {/* Left Column (7 cols): Brand Messaging & CTAs */}
-              <div className="lg:col-span-7 flex flex-col items-center lg:items-start text-center lg:text-left bg-[#FAF9F6]/70 sm:bg-transparent rounded-3xl p-3 sm:p-0 backdrop-blur-[2px] sm:backdrop-blur-none">
+              <div className="lg:col-span-7 flex flex-col items-center lg:items-start text-center lg:text-left bg-[#FAF9F6]/70 sm:bg-transparent rounded-3xl p-4 sm:p-0 backdrop-blur-[2px] sm:backdrop-blur-none">
                 {/* Decorative Gold Tagline Pill */}
-                <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#FFFDF9]/95 border border-[#D4AF37]/50 text-[#0F2D56] text-xs font-medium shadow-xs mb-3 sm:mb-4">
+                <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#FFFDF9]/95 border border-[#D4AF37]/50 text-[#0F2D56] text-xs font-medium shadow-xs mb-4">
                   <Sparkles className="w-3.5 h-3.5 text-[#D4AF37]" />
                   <span className="font-script text-lg sm:text-xl leading-none text-[#0F2D56]">
                     Your Moments, Beautifully Invited.
                   </span>
                 </div>
 
-                <h1 className="font-serif text-[2rem] sm:text-5xl lg:text-[3.5rem] font-bold text-[#0F2D56] leading-[1.08] tracking-tight">
+                <h1 className="font-serif text-4xl sm:text-5xl lg:text-[3.5rem] font-bold text-[#0F2D56] leading-[1.1] tracking-tight">
                   Celebrate Life&apos;s <br />
                   <span className="italic font-semibold text-[#B58E24]">
                     Special Moments
                   </span>
                 </h1>
 
-                <p className="mt-3 sm:mt-4 text-base sm:text-lg font-serif italic text-[#0F2D56]/90">
+                <p className="mt-4 text-base sm:text-lg font-serif italic text-[#0F2D56]/90">
                   Beautiful Invitations for Every Occasion
                 </p>
 
-                <p className="mt-2 sm:mt-2.5 text-sm sm:text-base text-[#354A6A] leading-relaxed max-w-xl">
+                <p className="mt-2.5 text-sm sm:text-base text-[#354A6A] leading-relaxed max-w-xl">
                   From romantic floral weddings and cheerful kids&apos; birthdays to dreamy pastel baby showers and refined executive galas — craft and share personalized digital stationery with instant RSVP tracking.
                 </p>
 
                 {/* Primary & Secondary CTAs */}
-                <div className="mt-5 sm:mt-7 flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
+                <div className="mt-7 flex flex-col sm:flex-row items-center gap-3.5 w-full sm:w-auto">
                   <Link
                     to="/templates"
-                    className="w-full sm:w-auto px-8 py-3 sm:py-3.5 rounded-full bg-gradient-to-r from-[#DFBA52] via-[#D4AF37] to-[#B58E24] text-[#0F2D56] font-bold text-sm shadow-[0_12px_28px_-6px_rgba(212,175,55,0.45)] hover:brightness-105 active:scale-[0.98] transition-all flex items-center justify-center gap-2 border border-[#F3E5AB]"
+                    className="w-full sm:w-auto px-8 py-3.5 rounded-full bg-gradient-to-r from-[#DFBA52] via-[#D4AF37] to-[#B58E24] text-[#0F2D56] font-bold text-sm shadow-[0_12px_28px_-6px_rgba(212,175,55,0.45)] hover:brightness-105 active:scale-[0.98] transition-all flex items-center justify-center gap-2 border border-[#F3E5AB]"
                   >
                     <span>Explore Themes</span>
                     <ArrowRight className="w-4 h-4 stroke-[2.25]" />
@@ -260,14 +261,14 @@ export default function Home() {
 
                   <Link
                     to={isAuthenticated ? '/invitations/new' : '/templates'}
-                    className="w-full sm:w-auto px-8 py-3 sm:py-3.5 rounded-full bg-[#FFFDF9]/95 border border-[#0F2D56]/25 text-[#0F2D56] font-semibold text-sm hover:border-[#D4AF37] hover:bg-[#FAF9F6] active:scale-[0.98] transition-all shadow-xs flex items-center justify-center"
+                    className="w-full sm:w-auto px-8 py-3.5 rounded-full bg-[#FFFDF9]/95 border border-[#0F2D56]/25 text-[#0F2D56] font-semibold text-sm hover:border-[#D4AF37] hover:bg-[#FAF9F6] active:scale-[0.98] transition-all shadow-xs flex items-center justify-center"
                   >
                     Create Your Invitation
                   </Link>
                 </div>
 
                 {/* Highlight Row */}
-                <div className="mt-4 sm:mt-6 flex flex-wrap items-center justify-center lg:justify-start gap-3 sm:gap-6 text-xs font-medium text-[#354A6A]">
+                <div className="mt-6 flex flex-wrap items-center justify-center lg:justify-start gap-4 sm:gap-6 text-xs font-medium text-[#354A6A]">
                   <span className="inline-flex items-center gap-1.5">
                     <CheckCircle2 className="w-4 h-4 text-[#D4AF37]" />
                     Instant Link &amp; WhatsApp Share
@@ -283,7 +284,7 @@ export default function Home() {
                 </div>
 
                 {/* Trust Stats */}
-                <div className="mt-5 sm:mt-7 pt-4 sm:pt-5 pb-4 sm:pb-0 border-t border-[#D4AF37]/30 grid grid-cols-3 gap-3 sm:gap-4 w-full max-w-md text-center lg:text-left">
+                <div className="mt-7 pt-5 border-t border-[#D4AF37]/30 grid grid-cols-3 gap-4 w-full max-w-md text-center lg:text-left">
                   <div>
                     <div className="font-serif text-xl sm:text-2xl font-bold text-[#0F2D56]">18,000+</div>
                     <div className="text-[11px] text-[#4A5B78] font-medium">Events Celebrated</div>
@@ -361,7 +362,7 @@ export default function Home() {
                   </div>
 
                   {/* Multi-Occasion Live Preview Switcher */}
-                  <div className="mt-4 flex flex-wrap items-center justify-center gap-1.5 max-w-xs sm:max-w-md">
+                  <div className="mt-4 flex flex-wrap items-center justify-center gap-1.5 max-w-xs sm:max-w-sm">
                     {HERO_SHOWCASE_TEMPLATES.map((tpl, idx) => {
                       const active = idx === heroShowcaseIdx;
                       return (
@@ -372,11 +373,10 @@ export default function Home() {
                             setHeroShowcaseIdx(idx);
                             setHeroPreviewPaused(false);
                           }}
-                          className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-all cursor-pointer border whitespace-nowrap ${
-                            active
-                              ? 'bg-[#0F2D56] text-[#F3E5AB] border-[#D4AF37] shadow-xs'
-                              : 'bg-[#FFFDF9]/95 text-[#0F2D56]/80 border-[#D4AF37]/35 hover:border-[#D4AF37]'
-                          }`}
+                          className={`px-3 py-1 rounded-full text-[11px] font-semibold transition-all cursor-pointer border ${active
+                            ? 'bg-[#0F2D56] text-[#F3E5AB] border-[#D4AF37] shadow-xs'
+                            : 'bg-[#FFFDF9]/95 text-[#0F2D56]/80 border-[#D4AF37]/35 hover:border-[#D4AF37]'
+                            }`}
                         >
                           {tpl.name}
                         </button>
@@ -390,7 +390,7 @@ export default function Home() {
 
           {/* Bottom Strip of Reference Signature Icons directly integrated into the Hero Base */}
           <div className="relative z-10 bg-[#FFFDF9]/90 backdrop-blur-sm border-t border-[#D4AF37]/25">
-            <div className="max-w-5xl mx-auto px-4 py-4 grid grid-cols-2 sm:grid-cols-5 gap-3 sm:gap-4 sm:pr-12">
+            <div className="max-w-6xl mx-auto px-4 py-4 grid grid-cols-2 sm:grid-cols-5 gap-3 sm:gap-4">
               {[
                 { key: 'wedding', label: 'Weddings', bg: 'bg-[#F7CBD3]/30', to: '/templates?category=wedding' },
                 { key: 'birthday', label: 'Birthdays', bg: 'bg-[#F3E5AB]/35', to: '/templates?category=birthday' },
@@ -587,9 +587,14 @@ export default function Home() {
         </section>
 
         {/* ========================================================
-            4. HOST TESTIMONIAL & SOCIAL PROOF
+            4. REAL HOST UGC VIDEO STORIES
         ======================================================== */}
-        <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+        <UgcStoriesSection />
+
+        {/* ========================================================
+            5. HOST TESTIMONIAL & SOCIAL PROOF
+        ======================================================== */}
+        <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-14">
           <div className="rounded-3xl bg-[#FFFDF9] p-8 sm:p-11 border border-[#D4AF37]/35 shadow-[0_14px_34px_rgba(15,45,86,0.06)] text-center relative overflow-hidden">
             <img
               src="/assets/decorations/gold-divider.svg"
@@ -615,7 +620,7 @@ export default function Home() {
         </section>
 
         {/* ========================================================
-            5. BOTTOM MIDNIGHT NAVY CTA BANNER
+            6. BOTTOM MIDNIGHT NAVY CTA BANNER
         ======================================================== */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
           <div className="p-8 sm:p-12 lg:p-16 rounded-3xl bg-gradient-to-br from-[#0F2D56] via-[#133666] to-[#0A1E3B] text-white text-center shadow-xl relative overflow-hidden border border-[#D4AF37]/45">
