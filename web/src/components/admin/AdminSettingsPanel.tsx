@@ -86,7 +86,11 @@ export default function AdminSettingsPanel({ onNotify }: Props) {
   };
 
   if (loading) {
-    return <div className="py-12 text-center text-xs text-slate-400">Loading platform settings...</div>;
+    return (
+      <div className="py-12 text-center text-xs text-[#4A5B78] bg-[#FFFDF9] border border-[#D4AF37]/30 rounded-2xl">
+        Loading platform settings...
+      </div>
+    );
   }
 
   const whatsappValue = String(drafts[SUPPORT_WHATSAPP_SETTING_KEY] ?? DEFAULT_SUPPORT_WHATSAPP_NUMBER);
@@ -94,29 +98,29 @@ export default function AdminSettingsPanel({ onNotify }: Props) {
   const otherSettings = settings.filter((s) => s.key !== SUPPORT_WHATSAPP_SETTING_KEY);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       {errorMsg && (
-        <div className="p-4 bg-rose-500/10 border border-rose-500/30 rounded-2xl text-xs text-rose-300">
+        <div className="p-4 bg-rose-50 border border-rose-200 rounded-2xl text-xs text-rose-700 font-medium">
           {errorMsg}
         </div>
       )}
 
       {/* Highlighted Support & Sales WhatsApp Configuration Card */}
-      <div className="bg-emerald-950/30 border border-emerald-500/30 rounded-2xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="bg-gradient-to-br from-emerald-50/90 via-[#FFFDF9] to-[#FAF9F6] border border-emerald-500/35 rounded-2xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-[0_12px_32px_-12px_rgba(15,45,86,0.08)]">
         <div className="max-w-xl">
-          <div className="flex items-center gap-2">
-            <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-emerald-500/20 text-emerald-300">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-emerald-500/15 text-emerald-700 border border-emerald-500/20">
               <MessageCircle className="w-4 h-4" />
             </span>
-            <p className="font-bold text-emerald-200 text-sm">Support &amp; Lead WhatsApp Number</p>
-            <span className="font-mono text-[10px] px-2 py-0.5 rounded bg-slate-950/70 text-emerald-300 border border-emerald-500/20">
+            <p className="font-serif font-bold text-[#0F2D56] text-base">Support &amp; Lead WhatsApp Number</p>
+            <span className="font-mono text-[10px] px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
               {SUPPORT_WHATSAPP_SETTING_KEY}
             </span>
           </div>
-          <p className="text-xs text-slate-300 mt-1.5 leading-relaxed">
-            Controls every &ldquo;Chat with us on WhatsApp&rdquo; button on the Templates Catalog and the floating bottom-right WhatsApp button. Enter a 10-digit Indian number (default <span className="font-mono text-emerald-300">6284716328</span>) or full international digits.
+          <p className="text-xs text-[#4A5B78] mt-2 leading-relaxed">
+            Controls every &ldquo;Chat with us on WhatsApp&rdquo; button on the Templates Catalog and the floating bottom-right WhatsApp button. Enter a 10-digit Indian number (default <span className="font-mono font-semibold text-emerald-700">6284716328</span>) or full international digits.
           </p>
-          <p className="text-[11px] text-emerald-300/90 mt-1.5 font-mono break-all">
+          <p className="text-[11px] text-emerald-700 mt-1.5 font-mono break-all">
             Active link target: https://wa.me/{normalizeWhatsAppDigits(whatsappValue)}
           </p>
         </div>
@@ -129,14 +133,14 @@ export default function AdminSettingsPanel({ onNotify }: Props) {
             value={whatsappValue}
             onChange={(e) => setDrafts({ ...drafts, [SUPPORT_WHATSAPP_SETTING_KEY]: e.target.value })}
             placeholder={DEFAULT_SUPPORT_WHATSAPP_NUMBER}
-            className="w-48 px-3 py-2 bg-slate-950 border border-emerald-500/40 rounded-lg text-xs text-white font-mono focus:outline-none focus:border-emerald-400"
+            className="w-48 px-3.5 py-2 bg-white border border-emerald-500/35 rounded-xl text-xs text-[#0F2D56] font-mono focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/15"
           />
           <button
             type="button"
             data-testid="admin-whatsapp-save-btn"
             disabled={savingKey === SUPPORT_WHATSAPP_SETTING_KEY}
             onClick={() => handleSave(SUPPORT_WHATSAPP_SETTING_KEY)}
-            className="px-4 py-2 bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-slate-950 font-bold rounded-lg text-xs cursor-pointer"
+            className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold rounded-full text-xs cursor-pointer transition-colors shadow-sm"
           >
             {savingKey === SUPPORT_WHATSAPP_SETTING_KEY ? 'Saving...' : 'Save Number'}
           </button>
@@ -144,26 +148,26 @@ export default function AdminSettingsPanel({ onNotify }: Props) {
             href={whatsappPreviewUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="px-3 py-2 rounded-lg border border-emerald-500/30 bg-slate-950/60 hover:bg-slate-900 text-emerald-200 text-xs font-semibold"
+            className="px-3.5 py-2 rounded-full border border-emerald-500/35 bg-white hover:bg-emerald-50 text-emerald-700 text-xs font-semibold transition-colors"
           >
             Test Link
           </a>
         </div>
       </div>
 
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl divide-y divide-slate-800 overflow-hidden">
+      <div className="bg-[#FFFDF9] border border-[#D4AF37]/35 rounded-2xl divide-y divide-[#D4AF37]/20 overflow-hidden shadow-[0_12px_32px_-12px_rgba(15,45,86,0.08)]">
         {otherSettings.map((s) => {
           const val = drafts[s.key];
           const isBool = typeof s.valueJson === 'boolean';
           const isTaxMode = s.key === 'tax.default_mode';
           const isNum = typeof s.valueJson === 'number';
           return (
-            <div key={s.key} className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div key={s.key} className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-[#FAF9F6]/70 transition-colors">
               <div className="max-w-xl">
-                <p className="font-mono font-bold text-amber-300 text-xs">{s.key}</p>
-                <p className="text-xs text-slate-400 mt-1">{s.description || 'Platform runtime setting'}</p>
+                <p className="font-mono font-bold text-[#0F2D56] text-xs">{s.key}</p>
+                <p className="text-xs text-[#4A5B78] mt-1">{s.description || 'Platform runtime setting'}</p>
                 {s.key === 'credits.post_allowance_switch_fee_minor' && Number.isFinite(Number(val)) && (
-                  <p className="text-[11px] text-emerald-400 mt-0.5">
+                  <p className="text-[11px] text-emerald-700 font-semibold mt-0.5">
                     Formatted INR value: {formatMinorCurrency(Number(val), 'INR')}
                   </p>
                 )}
@@ -174,7 +178,7 @@ export default function AdminSettingsPanel({ onNotify }: Props) {
                   <select
                     value={String(Boolean(val))}
                     onChange={(e) => setDrafts({ ...drafts, [s.key]: e.target.value === 'true' })}
-                    className="px-3 py-1.5 bg-slate-950 border border-slate-700 rounded-lg text-xs text-white"
+                    className="px-3 py-2 bg-[#FAF9F6] border border-[#D4AF37]/40 rounded-xl text-xs text-[#0F2D56] focus:outline-none focus:border-[#B58E24]"
                   >
                     <option value="true">true (Enabled)</option>
                     <option value="false">false (Disabled)</option>
@@ -183,7 +187,7 @@ export default function AdminSettingsPanel({ onNotify }: Props) {
                   <select
                     value={String(val || 'TAX_INCLUSIVE')}
                     onChange={(e) => setDrafts({ ...drafts, [s.key]: e.target.value })}
-                    className="px-3 py-1.5 bg-slate-950 border border-slate-700 rounded-lg text-xs text-white"
+                    className="px-3 py-2 bg-[#FAF9F6] border border-[#D4AF37]/40 rounded-xl text-xs text-[#0F2D56] focus:outline-none focus:border-[#B58E24]"
                   >
                     <option value="TAX_INCLUSIVE">TAX_INCLUSIVE</option>
                     <option value="TAX_EXCLUSIVE">TAX_EXCLUSIVE</option>
@@ -193,12 +197,12 @@ export default function AdminSettingsPanel({ onNotify }: Props) {
                     type={isNum ? 'number' : 'text'}
                     value={val ?? ''}
                     onChange={(e) => setDrafts({ ...drafts, [s.key]: e.target.value })}
-                    className="w-40 px-3 py-1.5 bg-slate-950 border border-slate-700 rounded-lg text-xs text-white font-mono"
+                    className="w-40 px-3 py-2 bg-[#FAF9F6] border border-[#D4AF37]/40 rounded-xl text-xs text-[#0F2D56] font-mono focus:outline-none focus:border-[#B58E24]"
                   />
                 )}
                 <button
                   onClick={() => handleSave(s.key)}
-                  className="px-3.5 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-lg text-xs cursor-pointer"
+                  className="px-4 py-2 bg-gradient-to-r from-[#DFBA52] via-[#D4AF37] to-[#B58E24] hover:brightness-105 text-[#0F2D56] font-bold rounded-full text-xs cursor-pointer border border-[#F3E5AB] shadow-sm transition-all"
                 >
                   Save
                 </button>

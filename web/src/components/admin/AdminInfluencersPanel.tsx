@@ -112,18 +112,18 @@ const fmt = (minor: number, currency: SupportedCurrency = 'INR') =>
   formatMinorCurrency(minor, currency);
 
 const badgeClasses: Record<string, string> = {
-  ACTIVE: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30',
-  PAUSED: 'bg-amber-500/10 text-amber-300 border-amber-500/30',
-  SUSPENDED: 'bg-rose-500/10 text-rose-400 border-rose-500/30',
-  CREDITED: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30',
-  PENDING: 'bg-amber-500/10 text-amber-300 border-amber-500/30',
-  REVERSED: 'bg-rose-500/10 text-rose-400 border-rose-500/30',
-  APPROVED: 'bg-sky-500/10 text-sky-300 border-sky-500/30',
-  PAID: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30',
-  REJECTED: 'bg-rose-500/10 text-rose-400 border-rose-500/30',
-  SENT: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30',
-  FAILED: 'bg-rose-500/10 text-rose-400 border-rose-500/30',
-  SKIPPED_NOT_CONFIGURED: 'bg-slate-700/60 text-slate-300 border-slate-600',
+  ACTIVE: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+  PAUSED: 'bg-[#F3E5AB]/55 text-[#8A6410] border-[#D4AF37]/45',
+  SUSPENDED: 'bg-rose-50 text-rose-700 border-rose-200',
+  CREDITED: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+  PENDING: 'bg-[#F3E5AB]/55 text-[#8A6410] border-[#D4AF37]/45',
+  REVERSED: 'bg-rose-50 text-rose-700 border-rose-200',
+  APPROVED: 'bg-sky-50 text-sky-700 border-sky-200',
+  PAID: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+  REJECTED: 'bg-rose-50 text-rose-700 border-rose-200',
+  SENT: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+  FAILED: 'bg-rose-50 text-rose-700 border-rose-200',
+  SKIPPED_NOT_CONFIGURED: 'bg-[#FAF9F6] text-[#4A5B78] border-[#D4AF37]/30',
 };
 
 export default function AdminInfluencersPanel({ onNotify }: AdminInfluencersPanelProps) {
@@ -453,42 +453,46 @@ export default function AdminInfluencersPanel({ onNotify }: AdminInfluencersPane
     <div className="space-y-6">
       {/* KPI Overview */}
       {summary && (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5">
+          <div className="bg-[#FFFDF9] border border-[#D4AF37]/35 rounded-2xl p-4 shadow-[0_12px_32px_-12px_rgba(15,45,86,0.08)]">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-[#4A5B78]">
               Total Influencers
             </p>
-            <p className="text-2xl font-black text-white mt-1">{summary.totalInfluencers}</p>
-            <p className="text-[11px] text-emerald-400">{summary.activeInfluencers} active</p>
+            <p className="text-2xl font-serif font-bold text-[#0F2D56] mt-1 tabular-nums">
+              {summary.totalInfluencers}
+            </p>
+            <p className="text-[11px] font-semibold text-emerald-700">{summary.activeInfluencers} active</p>
           </div>
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+          <div className="bg-[#FFFDF9] border border-[#D4AF37]/35 rounded-2xl p-4 shadow-[0_12px_32px_-12px_rgba(15,45,86,0.08)]">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-[#4A5B78]">
               Referral Sales
             </p>
-            <p className="text-xl font-black text-white mt-1">{fmt(summary.totalSalesMinor)}</p>
+            <p className="text-xl font-serif font-bold text-[#0F2D56] mt-1 tabular-nums">
+              {fmt(summary.totalSalesMinor)}
+            </p>
           </div>
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+          <div className="bg-[#FFFDF9] border border-[#D4AF37]/35 rounded-2xl p-4 shadow-[0_12px_32px_-12px_rgba(15,45,86,0.08)]">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-[#4A5B78]">
               Total Commission
             </p>
-            <p className="text-xl font-black text-amber-400 mt-1">
+            <p className="text-xl font-serif font-bold text-[#8A6410] mt-1 tabular-nums">
               {fmt(summary.totalCommissionsMinor ?? 0)}
             </p>
           </div>
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+          <div className="bg-[#FFFDF9] border border-[#D4AF37]/35 rounded-2xl p-4 shadow-[0_12px_32px_-12px_rgba(15,45,86,0.08)]">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-[#4A5B78]">
               Payout Queue
             </p>
-            <p className="text-2xl font-black text-sky-400 mt-1">
+            <p className="text-2xl font-serif font-bold text-sky-700 mt-1 tabular-nums">
               {summary.pendingWithdrawalsCount ?? 0}
             </p>
-            <p className="text-[11px] text-slate-400">Pending / Approved</p>
+            <p className="text-[11px] text-[#4A5B78]">Pending / Approved</p>
           </div>
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 col-span-2">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+          <div className="bg-[#FFFDF9] border border-[#D4AF37]/35 rounded-2xl p-4 col-span-2 shadow-[0_12px_32px_-12px_rgba(15,45,86,0.08)]">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-[#4A5B78]">
               Total Paid Out via Manual GPay / UPI
             </p>
-            <p className="text-2xl font-black text-emerald-400 mt-1">
+            <p className="text-2xl font-serif font-bold text-emerald-700 mt-1 tabular-nums">
               {fmt(summary.totalPaidOutMinor ?? 0)}
             </p>
           </div>
@@ -496,7 +500,7 @@ export default function AdminInfluencersPanel({ onNotify }: AdminInfluencersPane
       )}
 
       {/* Sub-Tabs & Actions Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-900 border border-slate-800 rounded-2xl p-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#FFFDF9] border border-[#D4AF37]/35 rounded-2xl p-3.5 shadow-[0_12px_32px_-12px_rgba(15,45,86,0.08)]">
         <div className="flex flex-wrap gap-2">
           {(
             [
@@ -515,10 +519,10 @@ export default function AdminInfluencersPanel({ onNotify }: AdminInfluencersPane
               key={t.id}
               type="button"
               onClick={() => handleSelectSubTab(t.id)}
-              className={`px-3.5 py-2 rounded-xl text-xs font-bold transition ${
+              className={`px-4 py-2 rounded-full text-xs font-bold transition cursor-pointer ${
                 subTab === t.id
-                  ? 'bg-amber-500 text-slate-950'
-                  : 'bg-slate-950 text-slate-300 hover:bg-slate-800 border border-slate-800'
+                  ? 'bg-gradient-to-r from-[#DFBA52] via-[#D4AF37] to-[#B58E24] text-[#0F2D56] border border-[#F3E5AB] shadow-sm'
+                  : 'bg-[#FAF9F6] text-[#4A5B78] hover:text-[#0F2D56] border border-[#D4AF37]/30 hover:border-[#D4AF37]'
               }`}
             >
               {t.label}
@@ -531,14 +535,14 @@ export default function AdminInfluencersPanel({ onNotify }: AdminInfluencersPane
             type="button"
             onClick={() => void loadAll()}
             disabled={loading}
-            className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-50 text-slate-200 text-xs font-semibold transition"
+            className="px-3.5 py-2 rounded-full bg-white hover:bg-[#FAF9F6] disabled:opacity-50 text-[#0F2D56] border border-[#D4AF37]/40 text-xs font-semibold transition cursor-pointer"
           >
             🔄 Refresh
           </button>
           <button
             type="button"
             onClick={openCreateModal}
-            className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition"
+            className="px-4 py-2 rounded-full bg-gradient-to-r from-[#DFBA52] via-[#D4AF37] to-[#B58E24] hover:brightness-105 text-[#0F2D56] border border-[#F3E5AB] shadow-sm text-xs font-bold transition cursor-pointer"
           >
             + Create Influencer Account
           </button>
@@ -546,12 +550,12 @@ export default function AdminInfluencersPanel({ onNotify }: AdminInfluencersPane
       </div>
 
       {loadError && !loading && (
-        <div className="bg-rose-500/10 border border-rose-500/30 rounded-2xl p-4 flex items-center justify-between gap-3 text-xs text-rose-300">
+        <div className="bg-rose-50 border border-rose-200 rounded-2xl p-4 flex items-center justify-between gap-3 text-xs text-rose-700 font-medium">
           <span>{loadError}</span>
           <button
             type="button"
             onClick={() => void loadAll()}
-            className="px-3 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 font-semibold shrink-0"
+            className="px-3.5 py-1.5 rounded-full bg-rose-100 hover:bg-rose-200 text-rose-800 font-semibold shrink-0 cursor-pointer"
           >
             Retry
           </button>
@@ -559,26 +563,26 @@ export default function AdminInfluencersPanel({ onNotify }: AdminInfluencersPane
       )}
 
       {loading ? (
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-10 text-center text-xs text-slate-400">
+        <div className="bg-[#FFFDF9] border border-[#D4AF37]/30 rounded-2xl p-10 text-center text-xs text-[#4A5B78]">
           Loading influencer workspace…
         </div>
       ) : (
         <>
           {/* SUB-TAB 1: DIRECTORY */}
           {subTab === 'directory' && (
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+            <div className="bg-[#FFFDF9] border border-[#D4AF37]/35 rounded-2xl p-5 space-y-4 shadow-[0_12px_32px_-12px_rgba(15,45,86,0.08)]">
               <div className="flex flex-wrap gap-3 items-center justify-between">
                 <input
                   type="text"
                   value={dirSearch}
                   onChange={(e) => setDirSearch(e.target.value)}
                   placeholder="Search by name, email, promo code, handle…"
-                  className="flex-1 min-w-[220px] px-3.5 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white focus:outline-none focus:border-amber-500"
+                  className="flex-1 min-w-[220px] px-3.5 py-2 bg-[#FAF9F6] border border-[#D4AF37]/40 rounded-xl text-xs text-[#0F2D56] focus:outline-none focus:border-[#B58E24]"
                 />
                 <select
                   value={dirStatus}
                   onChange={(e) => setDirStatus(e.target.value)}
-                  className="px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white focus:outline-none focus:border-amber-500"
+                  className="px-3.5 py-2 bg-[#FAF9F6] border border-[#D4AF37]/40 rounded-xl text-xs text-[#0F2D56] focus:outline-none focus:border-[#B58E24]"
                 >
                   <option value="ALL">All Statuses</option>
                   <option value="ACTIVE">Active</option>
@@ -588,80 +592,80 @@ export default function AdminInfluencersPanel({ onNotify }: AdminInfluencersPane
               </div>
 
               {influencers.length === 0 ? (
-                <div className="py-10 text-center text-xs text-slate-400 border border-dashed border-slate-800 rounded-xl">
+                <div className="py-10 text-center text-xs text-[#4A5B78] border border-dashed border-[#D4AF37]/40 bg-[#FAF9F6]/60 rounded-xl">
                   No influencer accounts found. Click &ldquo;+ Create Influencer Account&rdquo; above to add your first creator partner.
                 </div>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
-                    <thead className="border-b border-slate-800 text-[10px] uppercase tracking-wider text-slate-400">
+                    <thead className="border-b border-[#D4AF37]/25 bg-[#FAF9F6] text-[10px] uppercase tracking-wider text-[#4A5B78]">
                       <tr>
-                        <th className="py-3 pr-4">Influencer</th>
-                        <th className="py-3 pr-4">Promo &amp; Rates</th>
-                        <th className="py-3 pr-4 text-right">Sales / Orders</th>
-                        <th className="py-3 pr-4 text-right">Wallet (Avail / Paid)</th>
-                        <th className="py-3 pr-4">UPI ID</th>
-                        <th className="py-3 pr-4">Status</th>
-                        <th className="py-3 text-right">Actions</th>
+                        <th className="py-3.5 px-3">Influencer</th>
+                        <th className="py-3.5 px-3">Promo &amp; Rates</th>
+                        <th className="py-3.5 px-3 text-right">Sales / Orders</th>
+                        <th className="py-3.5 px-3 text-right">Wallet (Avail / Paid)</th>
+                        <th className="py-3.5 px-3">UPI ID</th>
+                        <th className="py-3.5 px-3">Status</th>
+                        <th className="py-3.5 px-3 text-right">Actions</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-800/80">
+                    <tbody className="divide-y divide-[#D4AF37]/15">
                       {influencers.map((row) => (
-                        <tr key={row.id} className="hover:bg-slate-800/40">
-                          <td className="py-3.5 pr-4">
-                            <div className="font-bold text-white">{row.name}</div>
-                            <div className="text-[11px] text-slate-400">{row.email}</div>
+                        <tr key={row.id} className="hover:bg-[#FAF9F6]/80 transition-colors">
+                          <td className="py-3.5 px-3">
+                            <div className="font-bold text-[#0F2D56]">{row.name}</div>
+                            <div className="text-[11px] text-[#4A5B78]">{row.email}</div>
                             {row.socialHandle && (
-                              <div className="text-[10px] text-amber-300">{row.socialHandle}</div>
+                              <div className="text-[10px] font-medium text-[#8A6410]">{row.socialHandle}</div>
                             )}
                           </td>
-                          <td className="py-3.5 pr-4">
-                            <span className="font-mono font-bold text-amber-400 bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 rounded">
+                          <td className="py-3.5 px-3">
+                            <span className="font-mono font-bold text-[#8A6410] bg-[#F3E5AB]/55 border border-[#D4AF37]/40 px-2 py-0.5 rounded-lg">
                               {row.promoCode}
                             </span>
-                            <div className="text-[11px] text-slate-400 mt-1">
+                            <div className="text-[11px] text-[#4A5B78] mt-1">
                               {Number((row.discountBps / 100).toFixed(2))}% off ·{' '}
-                              <span className="text-emerald-400">
+                              <span className="text-emerald-700 font-semibold">
                                 {Number((row.commissionBps / 100).toFixed(2))}% comm
                               </span>
                             </div>
                           </td>
-                          <td className="py-3.5 pr-4 text-right">
-                            <div className="font-semibold text-white">
+                          <td className="py-3.5 px-3 text-right">
+                            <div className="font-semibold text-[#0F2D56]">
                               {fmt(row.totalSalesMinor)}
                             </div>
-                            <div className="text-[11px] text-slate-400">
+                            <div className="text-[11px] text-[#4A5B78]">
                               {row.totalOrders} orders
                             </div>
                           </td>
-                          <td className="py-3.5 pr-4 text-right">
-                            <div className="font-bold text-emerald-400">
+                          <td className="py-3.5 px-3 text-right">
+                            <div className="font-bold text-emerald-700">
                               {fmt(row.walletAvailableMinor)} avail
                             </div>
-                            <div className="text-[11px] text-slate-400">
+                            <div className="text-[11px] text-[#4A5B78]">
                               {fmt(row.walletPaidOutMinor)} paid
                               {row.walletPendingReserveMinor > 0
                                 ? ` · ${fmt(row.walletPendingReserveMinor)} reserved`
                                 : ''}
                             </div>
                           </td>
-                          <td className="py-3.5 pr-4 font-mono text-[11px] text-slate-300">
-                            {row.upiId || <span className="text-slate-500">Not set</span>}
+                          <td className="py-3.5 px-3 font-mono text-[11px] text-[#0F2D56]">
+                            {row.upiId || <span className="text-[#4A5B78]/70">Not set</span>}
                           </td>
-                          <td className="py-3.5 pr-4">
+                          <td className="py-3.5 px-3">
                             <span
-                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase border ${
-                                badgeClasses[row.status] || 'bg-slate-800 text-slate-300'
+                              className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase border ${
+                                badgeClasses[row.status] || 'bg-[#FAF9F6] text-[#4A5B78] border-[#D4AF37]/30'
                               }`}
                             >
                               {row.status}
                             </span>
                           </td>
-                          <td className="py-3.5 text-right">
+                          <td className="py-3.5 px-3 text-right">
                             <button
                               type="button"
                               onClick={() => openEditModal(row)}
-                              className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-semibold"
+                              className="px-3.5 py-1 rounded-full bg-white hover:bg-[#FAF9F6] border border-[#D4AF37]/40 text-[#0F2D56] text-[11px] font-semibold cursor-pointer"
                             >
                               Edit
                             </button>
@@ -677,19 +681,19 @@ export default function AdminInfluencersPanel({ onNotify }: AdminInfluencersPane
 
           {/* SUB-TAB 2: REFERRAL SALES */}
           {subTab === 'sales' && (
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+            <div className="bg-[#FFFDF9] border border-[#D4AF37]/35 rounded-2xl p-5 space-y-4 shadow-[0_12px_32px_-12px_rgba(15,45,86,0.08)]">
               <div className="flex flex-wrap gap-3 items-center justify-between">
                 <input
                   type="text"
                   value={salesSearch}
                   onChange={(e) => setSalesSearch(e.target.value)}
                   placeholder="Search order #, promo code, customer, template, influencer…"
-                  className="flex-1 min-w-[220px] px-3.5 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white focus:outline-none focus:border-amber-500"
+                  className="flex-1 min-w-[220px] px-3.5 py-2 bg-[#FAF9F6] border border-[#D4AF37]/40 rounded-xl text-xs text-[#0F2D56] focus:outline-none focus:border-[#B58E24]"
                 />
                 <select
                   value={salesStatus}
                   onChange={(e) => setSalesStatus(e.target.value)}
-                  className="px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white focus:outline-none focus:border-amber-500"
+                  className="px-3.5 py-2 bg-[#FAF9F6] border border-[#D4AF37]/40 rounded-xl text-xs text-[#0F2D56] focus:outline-none focus:border-[#B58E24]"
                 >
                   <option value="ALL">All Statuses</option>
                   <option value="CREDITED">Credited</option>
@@ -699,64 +703,64 @@ export default function AdminInfluencersPanel({ onNotify }: AdminInfluencersPane
               </div>
 
               {sales.length === 0 ? (
-                <div className="py-10 text-center text-xs text-slate-400 border border-dashed border-slate-800 rounded-xl">
+                <div className="py-10 text-center text-xs text-[#4A5B78] border border-dashed border-[#D4AF37]/40 bg-[#FAF9F6]/60 rounded-xl">
                   No promo-attributed referral sales recorded yet.
                 </div>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
-                    <thead className="border-b border-slate-800 text-[10px] uppercase tracking-wider text-slate-400">
+                    <thead className="border-b border-[#D4AF37]/25 bg-[#FAF9F6] text-[10px] uppercase tracking-wider text-[#4A5B78]">
                       <tr>
-                        <th className="py-3 pr-4">Order &amp; Date</th>
-                        <th className="py-3 pr-4">Influencer / Code</th>
-                        <th className="py-3 pr-4">Customer Details</th>
-                        <th className="py-3 pr-4">Template</th>
-                        <th className="py-3 pr-4 text-right">Original</th>
-                        <th className="py-3 pr-4 text-right">Discount</th>
-                        <th className="py-3 pr-4 text-right">Final Paid</th>
-                        <th className="py-3 pr-4 text-right">Commission</th>
-                        <th className="py-3 text-right">Status</th>
+                        <th className="py-3.5 px-3">Order &amp; Date</th>
+                        <th className="py-3.5 px-3">Influencer / Code</th>
+                        <th className="py-3.5 px-3">Customer Details</th>
+                        <th className="py-3.5 px-3">Template</th>
+                        <th className="py-3.5 px-3 text-right">Original</th>
+                        <th className="py-3.5 px-3 text-right">Discount</th>
+                        <th className="py-3.5 px-3 text-right">Final Paid</th>
+                        <th className="py-3.5 px-3 text-right">Commission</th>
+                        <th className="py-3.5 px-3 text-right">Status</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-800/80">
+                    <tbody className="divide-y divide-[#D4AF37]/15">
                       {sales.map((s) => (
-                        <tr key={s.id} className="hover:bg-slate-800/40">
-                          <td className="py-3 pr-4">
-                            <div className="font-mono font-bold text-white">{s.orderNumber}</div>
-                            <div className="text-[11px] text-slate-400">
+                        <tr key={s.id} className="hover:bg-[#FAF9F6]/80 transition-colors">
+                          <td className="py-3.5 px-3">
+                            <div className="font-mono font-bold text-[#0F2D56]">{s.orderNumber}</div>
+                            <div className="text-[11px] text-[#4A5B78]">
                               {new Date(s.orderDate).toLocaleString()}
                             </div>
                           </td>
-                          <td className="py-3 pr-4">
-                            <div className="font-semibold text-white">{s.influencerName}</div>
-                            <span className="font-mono text-[10px] text-amber-400">
+                          <td className="py-3.5 px-3">
+                            <div className="font-semibold text-[#0F2D56]">{s.influencerName}</div>
+                            <span className="font-mono text-[10px] font-bold text-[#8A6410]">
                               {s.promoCode}
                             </span>
                           </td>
-                          <td className="py-3 pr-4">
-                            <div className="text-white font-medium">{s.customerName}</div>
-                            <div className="text-[11px] text-slate-400">{s.customerEmail}</div>
+                          <td className="py-3.5 px-3">
+                            <div className="text-[#0F2D56] font-medium">{s.customerName}</div>
+                            <div className="text-[11px] text-[#4A5B78]">{s.customerEmail}</div>
                             {s.customerPhone && (
-                              <div className="text-[10px] text-slate-500">{s.customerPhone}</div>
+                              <div className="text-[10px] text-[#4A5B78]/80">{s.customerPhone}</div>
                             )}
                           </td>
-                          <td className="py-3 pr-4 text-slate-200">{s.templateName}</td>
-                          <td className="py-3 pr-4 text-right text-slate-400">
+                          <td className="py-3.5 px-3 text-[#0F2D56] font-medium">{s.templateName}</td>
+                          <td className="py-3.5 px-3 text-right text-[#4A5B78]">
                             {fmt(s.originalAmountMinor, s.currency)}
                           </td>
-                          <td className="py-3 pr-4 text-right text-amber-300">
+                          <td className="py-3.5 px-3 text-right text-[#8A6410] font-medium">
                             -{fmt(s.discountAmountMinor, s.currency)}
                           </td>
-                          <td className="py-3 pr-4 text-right font-semibold text-white">
+                          <td className="py-3.5 px-3 text-right font-semibold text-[#0F2D56]">
                             {fmt(s.finalPaidMinor, s.currency)}
                           </td>
-                          <td className="py-3 pr-4 text-right font-bold text-emerald-400">
+                          <td className="py-3.5 px-3 text-right font-bold text-emerald-700">
                             {fmt(s.commissionAmountMinor, s.currency)}
                           </td>
-                          <td className="py-3 text-right">
+                          <td className="py-3.5 px-3 text-right">
                             <span
-                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase border ${
-                                badgeClasses[s.commissionStatus] || 'bg-slate-800 text-slate-300'
+                              className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase border ${
+                                badgeClasses[s.commissionStatus] || 'bg-[#FAF9F6] text-[#4A5B78] border-[#D4AF37]/30'
                               }`}
                             >
                               {s.commissionStatus}
@@ -773,20 +777,20 @@ export default function AdminInfluencersPanel({ onNotify }: AdminInfluencersPane
 
           {/* SUB-TAB 3: MANUAL PAYOUT REQUESTS */}
           {subTab === 'withdrawals' && (
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+            <div className="bg-[#FFFDF9] border border-[#D4AF37]/35 rounded-2xl p-5 space-y-4 shadow-[0_12px_32px_-12px_rgba(15,45,86,0.08)]">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h3 className="text-sm font-bold text-white">
+                  <h3 className="text-base font-serif font-bold text-[#0F2D56]">
                     Manual GPay / UPI Withdrawal Queue &amp; Payout History
                   </h3>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-[#4A5B78]">
                     Transfer manually via Google Pay using the registered UPI ID, then record the UTR reference below.
                   </p>
                 </div>
                 <select
                   value={wdStatus}
                   onChange={(e) => setWdStatus(e.target.value)}
-                  className="px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white focus:outline-none focus:border-amber-500"
+                  className="px-3.5 py-2 bg-[#FAF9F6] border border-[#D4AF37]/40 rounded-xl text-xs text-[#0F2D56] focus:outline-none focus:border-[#B58E24]"
                 >
                   <option value="ALL">All Requests</option>
                   <option value="PENDING">Pending Approval</option>
@@ -797,7 +801,7 @@ export default function AdminInfluencersPanel({ onNotify }: AdminInfluencersPane
               </div>
 
               {withdrawals.length === 0 ? (
-                <div className="py-10 text-center text-xs text-slate-400 border border-dashed border-slate-800 rounded-xl">
+                <div className="py-10 text-center text-xs text-[#4A5B78] border border-dashed border-[#D4AF37]/40 bg-[#FAF9F6]/60 rounded-xl">
                   No withdrawal requests matching this filter.
                 </div>
               ) : (
@@ -805,53 +809,53 @@ export default function AdminInfluencersPanel({ onNotify }: AdminInfluencersPane
                   {withdrawals.map((w) => (
                     <div
                       key={w.id}
-                      className="rounded-2xl border border-slate-800 bg-slate-950/70 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+                      className="rounded-2xl border border-[#D4AF37]/30 bg-[#FAF9F6]/80 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4 hover:border-[#D4AF37]/60 transition-colors"
                     >
                       <div className="space-y-1.5">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-mono text-xs font-bold text-amber-400">
+                          <span className="font-mono text-xs font-bold text-[#8A6410]">
                             {w.requestNumber}
                           </span>
                           <span
-                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase border ${
-                              badgeClasses[w.status] || 'bg-slate-800 text-slate-300'
+                            className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase border ${
+                              badgeClasses[w.status] || 'bg-[#FAF9F6] text-[#4A5B78] border-[#D4AF37]/30'
                             }`}
                           >
                             {w.status}
                           </span>
-                          <span className="text-[11px] text-slate-400">
+                          <span className="text-[11px] text-[#4A5B78]">
                             Requested {new Date(w.createdAt).toLocaleString()}
                           </span>
                         </div>
 
                         <div className="flex flex-wrap items-baseline gap-3">
-                          <span className="text-xl font-black text-white">
+                          <span className="text-xl font-serif font-bold text-[#0F2D56] tabular-nums">
                             {fmt(w.amountMinor, w.currency)}
                           </span>
-                          <span className="text-xs font-semibold text-slate-200">
+                          <span className="text-xs font-semibold text-[#0F2D56]">
                             {w.influencer.user.name} ({w.influencer.promoCode})
                           </span>
-                          <span className="text-[11px] text-slate-400">
+                          <span className="text-[11px] text-[#4A5B78]">
                             {w.influencer.user.email}
                           </span>
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2 text-xs">
-                          <span className="text-slate-400">UPI ID:</span>
-                          <span className="font-mono font-bold text-emerald-300 bg-slate-900 border border-slate-700 px-2 py-0.5 rounded">
+                          <span className="text-[#4A5B78]">UPI ID:</span>
+                          <span className="font-mono font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-lg">
                             {w.upiId}
                           </span>
                           <button
                             type="button"
                             onClick={() => void handleCopyUpi(w.id, w.upiId)}
-                            className="text-[11px] text-amber-400 hover:underline font-semibold"
+                            className="text-[11px] text-[#8A6410] hover:underline font-semibold cursor-pointer"
                           >
                             {copiedUpiId === w.id ? 'Copied!' : 'Copy UPI'}
                           </button>
                         </div>
 
                         {w.utrReference && (
-                          <p className="text-xs text-emerald-300">
+                          <p className="text-xs text-emerald-700">
                             UTR: <strong className="font-mono">{w.utrReference}</strong>
                             {w.paymentNotes ? ` · ${w.paymentNotes}` : ''}
                             {w.processedByAdmin
@@ -860,7 +864,7 @@ export default function AdminInfluencersPanel({ onNotify }: AdminInfluencersPane
                           </p>
                         )}
                         {w.rejectionReason && (
-                          <p className="text-xs text-rose-400">
+                          <p className="text-xs text-rose-700 font-medium">
                             Rejected: {w.rejectionReason}
                           </p>
                         )}
@@ -872,7 +876,7 @@ export default function AdminInfluencersPanel({ onNotify }: AdminInfluencersPane
                             type="button"
                             disabled={actionBusyId === w.id}
                             onClick={() => void handleApproveWithdrawal(w)}
-                            className="px-3.5 py-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/30 text-xs font-bold"
+                            className="px-4 py-2 rounded-full bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-bold cursor-pointer"
                           >
                             Approve
                           </button>
@@ -888,7 +892,7 @@ export default function AdminInfluencersPanel({ onNotify }: AdminInfluencersPane
                                 setPaymentNotesInput('');
                                 setMarkPaidTarget(w);
                               }}
-                              className="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold"
+                              className="px-4 py-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm cursor-pointer"
                             >
                               Mark Paid (UTR)
                             </button>
@@ -900,7 +904,7 @@ export default function AdminInfluencersPanel({ onNotify }: AdminInfluencersPane
                                 setRejectReasonInput('');
                                 setRejectTarget(w);
                               }}
-                              className="px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 text-xs font-bold"
+                              className="px-4 py-2 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold cursor-pointer"
                             >
                               Reject
                             </button>
@@ -916,27 +920,27 @@ export default function AdminInfluencersPanel({ onNotify }: AdminInfluencersPane
 
           {/* SUB-TAB 4: ADMIN NOTIFICATIONS LOG */}
           {subTab === 'notifications' && (
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+            <div className="bg-[#FFFDF9] border border-[#D4AF37]/35 rounded-2xl p-5 space-y-4 shadow-[0_12px_32px_-12px_rgba(15,45,86,0.08)]">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h3 className="text-sm font-bold text-white">
+                  <h3 className="text-base font-serif font-bold text-[#0F2D56]">
                     Email &amp; WhatsApp Admin Alerts History
                   </h3>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-[#4A5B78]">
                     Audit log of automated Email and WhatsApp dispatches triggered on promo code sales and withdrawal requests.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => void fetchNotifications()}
-                  className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold"
+                  className="px-3.5 py-1.5 rounded-full bg-white hover:bg-[#FAF9F6] border border-[#D4AF37]/40 text-[#0F2D56] text-xs font-semibold cursor-pointer"
                 >
                   Refresh
                 </button>
               </div>
 
               {notifications.length === 0 ? (
-                <div className="py-10 text-center text-xs text-slate-400 border border-dashed border-slate-800 rounded-xl">
+                <div className="py-10 text-center text-xs text-[#4A5B78] border border-dashed border-[#D4AF37]/40 bg-[#FAF9F6]/60 rounded-xl">
                   No admin notifications logged yet.
                 </div>
               ) : (
@@ -944,24 +948,24 @@ export default function AdminInfluencersPanel({ onNotify }: AdminInfluencersPane
                   {notifications.map((n) => (
                     <div
                       key={n.id}
-                      className="rounded-xl border border-slate-800 bg-slate-950/70 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                      className="rounded-xl border border-[#D4AF37]/30 bg-[#FAF9F6]/80 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                     >
                       <div className="space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="px-2 py-0.5 rounded bg-slate-800 text-amber-300 font-mono text-[10px] font-bold">
+                          <span className="px-2.5 py-0.5 rounded-full bg-[#F3E5AB]/55 text-[#8A6410] border border-[#D4AF37]/40 font-mono text-[10px] font-bold">
                             {n.channel}
                           </span>
-                          <span className="text-xs font-bold text-white">{n.subject}</span>
+                          <span className="text-xs font-bold text-[#0F2D56]">{n.subject}</span>
                           <span
-                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
-                              badgeClasses[n.status] || 'bg-slate-800 text-slate-300'
+                            className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
+                              badgeClasses[n.status] || 'bg-[#FAF9F6] text-[#4A5B78] border-[#D4AF37]/30'
                             }`}
                           >
                             {n.status}
                           </span>
                         </div>
-                        <p className="text-xs text-slate-300">{n.messagePreview}</p>
-                        <p className="text-[11px] text-slate-500">
+                        <p className="text-xs text-[#4A5B78]">{n.messagePreview}</p>
+                        <p className="text-[11px] text-[#4A5B78]/85">
                           To: {n.recipient} · {new Date(n.createdAt).toLocaleString()}
                           {n.errorMessage ? ` · ${n.errorMessage}` : ''}
                         </p>
@@ -972,7 +976,7 @@ export default function AdminInfluencersPanel({ onNotify }: AdminInfluencersPane
                           href={n.deepLinkUrl}
                           target="_blank"
                           rel="noreferrer"
-                          className="shrink-0 px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/30 text-emerald-300 text-xs font-bold"
+                          className="shrink-0 px-3.5 py-1.5 rounded-full bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 text-xs font-bold"
                         >
                           Open WhatsApp Link
                         </a>
@@ -988,38 +992,38 @@ export default function AdminInfluencersPanel({ onNotify }: AdminInfluencersPane
 
       {/* Create / Edit Influencer Modal */}
       {formOpen && (
-        <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4 overflow-y-auto">
+        <div className="fixed inset-0 z-50 bg-[#0F2D56]/45 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
           <form
             onSubmit={handleSaveInfluencer}
-            className="bg-slate-900 border border-slate-700 rounded-2xl p-6 w-full max-w-lg space-y-4 shadow-2xl my-auto"
+            className="bg-[#FFFDF9] border border-[#D4AF37]/45 rounded-2xl p-6 w-full max-w-lg space-y-4 shadow-[0_24px_60px_-15px_rgba(15,45,86,0.28)] my-auto"
           >
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+            <div className="flex items-center justify-between border-b border-[#D4AF37]/25 pb-3">
               <div>
-                <h3 className="text-base font-bold text-white">
+                <h3 className="text-lg font-serif font-bold text-[#0F2D56]">
                   {editingRow ? `Edit Partner: ${editingRow.name}` : 'Create Influencer Account'}
                 </h3>
-                <p className="text-[11px] text-slate-400">
+                <p className="text-[11px] text-[#4A5B78]">
                   Assign login credentials, unique promo code, discount %, and commission %.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setFormOpen(false)}
-                className="text-slate-400 hover:text-white text-sm px-2 py-1"
+                className="text-[#4A5B78] hover:text-[#0F2D56] text-sm px-2 py-1 cursor-pointer"
               >
                 ✕
               </button>
             </div>
 
             {formError && (
-              <div className="p-3 bg-rose-500/10 border border-rose-500/30 rounded-xl text-xs text-rose-300">
+              <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-700 font-medium">
                 {formError}
               </div>
             )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] text-slate-400 mb-1">Influencer Name *</label>
+                <label className="block text-[11px] font-semibold text-[#4A5B78] mb-1">Influencer Name *</label>
                 <input
                   type="text"
                   required
@@ -1039,12 +1043,12 @@ export default function AdminInfluencersPanel({ onNotify }: AdminInfluencersPane
                     }));
                   }}
                   placeholder="Ansh Verma"
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-xs text-white focus:outline-none focus:border-amber-500"
+                  className="w-full px-3.5 py-2 bg-[#FAF9F6] border border-[#D4AF37]/40 rounded-xl text-xs text-[#0F2D56] focus:outline-none focus:border-[#B58E24]"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] text-slate-400 mb-1">Promo Code *</label>
+                <label className="block text-[11px] font-semibold text-[#4A5B78] mb-1">Promo Code *</label>
                 <input
                   type="text"
                   required
@@ -1054,14 +1058,14 @@ export default function AdminInfluencersPanel({ onNotify }: AdminInfluencersPane
                     setFormState({ ...formState, promoCode: e.target.value.toUpperCase() });
                   }}
                   placeholder="ANSH20"
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-xs text-amber-300 font-mono font-bold focus:outline-none focus:border-amber-500"
+                  className="w-full px-3.5 py-2 bg-[#FAF9F6] border border-[#D4AF37]/40 rounded-xl text-xs text-[#8A6410] font-mono font-bold focus:outline-none focus:border-[#B58E24]"
                 />
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] text-slate-400 mb-1">Partner Email *</label>
+                <label className="block text-[11px] font-semibold text-[#4A5B78] mb-1">Partner Email *</label>
                 <input
                   type="email"
                   required
@@ -1069,12 +1073,12 @@ export default function AdminInfluencersPanel({ onNotify }: AdminInfluencersPane
                   value={formState.email}
                   onChange={(e) => setFormState({ ...formState, email: e.target.value })}
                   placeholder="ansh@creator.in"
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-xs text-white disabled:opacity-60 focus:outline-none focus:border-amber-500"
+                  className="w-full px-3.5 py-2 bg-[#FAF9F6] border border-[#D4AF37]/40 rounded-xl text-xs text-[#0F2D56] disabled:opacity-60 focus:outline-none focus:border-[#B58E24]"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] text-slate-400 mb-1">
+                <label className="block text-[11px] font-semibold text-[#4A5B78] mb-1">
                   {editingRow ? 'Reset Password (optional)' : 'Initial Password *'}
                 </label>
                 <input
@@ -1083,14 +1087,14 @@ export default function AdminInfluencersPanel({ onNotify }: AdminInfluencersPane
                   value={formState.password}
                   onChange={(e) => setFormState({ ...formState, password: e.target.value })}
                   placeholder={editingRow ? 'Leave blank to keep unchanged' : 'Min 8 chars (Aa1...)'}
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-xs text-white focus:outline-none focus:border-amber-500"
+                  className="w-full px-3.5 py-2 bg-[#FAF9F6] border border-[#D4AF37]/40 rounded-xl text-xs text-[#0F2D56] focus:outline-none focus:border-[#B58E24]"
                 />
               </div>
             </div>
 
             <div className="grid grid-cols-3 gap-3">
               <div>
-                <label className="block text-[11px] text-slate-400 mb-1">Customer Disc %</label>
+                <label className="block text-[11px] font-semibold text-[#4A5B78] mb-1">Customer Disc %</label>
                 <input
                   type="number"
                   min={1}
@@ -1098,11 +1102,11 @@ export default function AdminInfluencersPanel({ onNotify }: AdminInfluencersPane
                   step="0.5"
                   value={formState.discountPercent}
                   onChange={(e) => setFormState({ ...formState, discountPercent: e.target.value })}
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-xs text-white focus:outline-none focus:border-amber-500"
+                  className="w-full px-3.5 py-2 bg-[#FAF9F6] border border-[#D4AF37]/40 rounded-xl text-xs text-[#0F2D56] focus:outline-none focus:border-[#B58E24]"
                 />
               </div>
               <div>
-                <label className="block text-[11px] text-slate-400 mb-1">Commission %</label>
+                <label className="block text-[11px] font-semibold text-[#4A5B78] mb-1">Commission %</label>
                 <input
                   type="number"
                   min={1}
@@ -1112,11 +1116,11 @@ export default function AdminInfluencersPanel({ onNotify }: AdminInfluencersPane
                   onChange={(e) =>
                     setFormState({ ...formState, commissionPercent: e.target.value })
                   }
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-xs text-white focus:outline-none focus:border-amber-500"
+                  className="w-full px-3.5 py-2 bg-[#FAF9F6] border border-[#D4AF37]/40 rounded-xl text-xs text-[#0F2D56] focus:outline-none focus:border-[#B58E24]"
                 />
               </div>
               <div>
-                <label className="block text-[11px] text-slate-400 mb-1">Account Status</label>
+                <label className="block text-[11px] font-semibold text-[#4A5B78] mb-1">Account Status</label>
                 <select
                   value={formState.status}
                   onChange={(e) =>
@@ -1125,7 +1129,7 @@ export default function AdminInfluencersPanel({ onNotify }: AdminInfluencersPane
                       status: e.target.value as 'ACTIVE' | 'PAUSED' | 'SUSPENDED',
                     })
                   }
-                  className="w-full px-2.5 py-2 bg-slate-950 border border-slate-700 rounded-lg text-xs text-white focus:outline-none focus:border-amber-500"
+                  className="w-full px-3 py-2 bg-[#FAF9F6] border border-[#D4AF37]/40 rounded-xl text-xs text-[#0F2D56] focus:outline-none focus:border-[#B58E24]"
                 >
                   <option value="ACTIVE">ACTIVE</option>
                   <option value="PAUSED">PAUSED</option>
@@ -1136,46 +1140,46 @@ export default function AdminInfluencersPanel({ onNotify }: AdminInfluencersPane
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] text-slate-400 mb-1">Social Handle</label>
+                <label className="block text-[11px] font-semibold text-[#4A5B78] mb-1">Social Handle</label>
                 <input
                   type="text"
                   value={formState.socialHandle}
                   onChange={(e) => setFormState({ ...formState, socialHandle: e.target.value })}
                   placeholder="@anshcreates"
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-xs text-white focus:outline-none focus:border-amber-500"
+                  className="w-full px-3.5 py-2 bg-[#FAF9F6] border border-[#D4AF37]/40 rounded-xl text-xs text-[#0F2D56] focus:outline-none focus:border-[#B58E24]"
                 />
               </div>
               <div>
-                <label className="block text-[11px] text-slate-400 mb-1">UPI ID (optional)</label>
+                <label className="block text-[11px] font-semibold text-[#4A5B78] mb-1">UPI ID (optional)</label>
                 <input
                   type="text"
                   value={formState.upiId}
                   onChange={(e) => setFormState({ ...formState, upiId: e.target.value })}
                   placeholder="ansh@okaxis"
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-xs text-white font-mono focus:outline-none focus:border-amber-500"
+                  className="w-full px-3.5 py-2 bg-[#FAF9F6] border border-[#D4AF37]/40 rounded-xl text-xs text-[#0F2D56] font-mono focus:outline-none focus:border-[#B58E24]"
                 />
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] text-slate-400 mb-1">Phone Number</label>
+                <label className="block text-[11px] font-semibold text-[#4A5B78] mb-1">Phone Number</label>
                 <input
                   type="text"
                   value={formState.phone}
                   onChange={(e) => setFormState({ ...formState, phone: e.target.value })}
                   placeholder="+91 98765 43210"
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-xs text-white focus:outline-none focus:border-amber-500"
+                  className="w-full px-3.5 py-2 bg-[#FAF9F6] border border-[#D4AF37]/40 rounded-xl text-xs text-[#0F2D56] focus:outline-none focus:border-[#B58E24]"
                 />
               </div>
               <div>
-                <label className="block text-[11px] text-slate-400 mb-1">Internal Notes</label>
+                <label className="block text-[11px] font-semibold text-[#4A5B78] mb-1">Internal Notes</label>
                 <input
                   type="text"
                   value={formState.notes}
                   onChange={(e) => setFormState({ ...formState, notes: e.target.value })}
                   placeholder="Instagram Reel Q4 Campaign"
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-xs text-white focus:outline-none focus:border-amber-500"
+                  className="w-full px-3.5 py-2 bg-[#FAF9F6] border border-[#D4AF37]/40 rounded-xl text-xs text-[#0F2D56] focus:outline-none focus:border-[#B58E24]"
                 />
               </div>
             </div>
@@ -1184,14 +1188,14 @@ export default function AdminInfluencersPanel({ onNotify }: AdminInfluencersPane
               <button
                 type="button"
                 onClick={() => setFormOpen(false)}
-                className="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200"
+                className="flex-1 py-2.5 rounded-full bg-white hover:bg-[#FAF9F6] border border-[#D4AF37]/40 text-xs font-bold text-[#0F2D56] cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={formSaving}
-                className="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold disabled:opacity-50"
+                className="flex-1 py-2.5 rounded-full bg-gradient-to-r from-[#DFBA52] via-[#D4AF37] to-[#B58E24] hover:brightness-105 text-[#0F2D56] border border-[#F3E5AB] shadow-sm text-xs font-bold disabled:opacity-50 cursor-pointer"
               >
                 {formSaving
                   ? 'Saving…'
@@ -1206,41 +1210,41 @@ export default function AdminInfluencersPanel({ onNotify }: AdminInfluencersPane
 
       {/* Mark Paid Modal (GPay UTR & Notes) */}
       {markPaidTarget && (
-        <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-[#0F2D56]/45 backdrop-blur-sm flex items-center justify-center p-4">
           <form
             onSubmit={handleConfirmMarkPaid}
-            className="bg-slate-900 border border-slate-700 rounded-2xl p-6 w-full max-w-md space-y-4 shadow-2xl"
+            className="bg-[#FFFDF9] border border-[#D4AF37]/45 rounded-2xl p-6 w-full max-w-md space-y-4 shadow-[0_24px_60px_-15px_rgba(15,45,86,0.28)]"
           >
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+            <div className="flex items-center justify-between border-b border-[#D4AF37]/25 pb-3">
               <div>
-                <h3 className="text-base font-bold text-white">
+                <h3 className="text-base font-serif font-bold text-[#0F2D56]">
                   Confirm Manual GPay / UPI Payout
                 </h3>
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-[#4A5B78]">
                   {markPaidTarget.requestNumber} ·{' '}
-                  <strong className="text-emerald-400">
+                  <strong className="text-emerald-700">
                     {fmt(markPaidTarget.amountMinor, markPaidTarget.currency)}
                   </strong>{' '}
-                  to <span className="font-mono text-white">{markPaidTarget.upiId}</span>
+                  to <span className="font-mono font-semibold text-[#0F2D56]">{markPaidTarget.upiId}</span>
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setMarkPaidTarget(null)}
-                className="text-slate-400 hover:text-white text-sm px-2"
+                className="text-[#4A5B78] hover:text-[#0F2D56] text-sm px-2 cursor-pointer"
               >
                 ✕
               </button>
             </div>
 
             {modalError && (
-              <div className="p-2.5 bg-rose-500/10 border border-rose-500/30 rounded-xl text-xs text-rose-300">
+              <div className="p-2.5 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-700 font-medium">
                 {modalError}
               </div>
             )}
 
             <div>
-              <label className="block text-[11px] text-slate-400 mb-1">
+              <label className="block text-[11px] font-semibold text-[#4A5B78] mb-1">
                 GPay / UPI UTR / Transaction Reference *
               </label>
               <input
@@ -1249,12 +1253,12 @@ export default function AdminInfluencersPanel({ onNotify }: AdminInfluencersPane
                 value={utrInput}
                 onChange={(e) => setUtrInput(e.target.value)}
                 placeholder="e.g. 432918273645"
-                className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-xs text-white font-mono focus:outline-none focus:border-emerald-500"
+                className="w-full px-3.5 py-2 bg-[#FAF9F6] border border-[#D4AF37]/40 rounded-xl text-xs text-[#0F2D56] font-mono focus:outline-none focus:border-emerald-600"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] text-slate-400 mb-1">
+              <label className="block text-[11px] font-semibold text-[#4A5B78] mb-1">
                 Payment Notes (optional)
               </label>
               <textarea
@@ -1262,7 +1266,7 @@ export default function AdminInfluencersPanel({ onNotify }: AdminInfluencersPane
                 value={paymentNotesInput}
                 onChange={(e) => setPaymentNotesInput(e.target.value)}
                 placeholder="Transferred via GPay"
-                className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-xs text-white focus:outline-none focus:border-emerald-500"
+                className="w-full px-3.5 py-2 bg-[#FAF9F6] border border-[#D4AF37]/40 rounded-xl text-xs text-[#0F2D56] focus:outline-none focus:border-emerald-600"
               />
             </div>
 
@@ -1270,14 +1274,14 @@ export default function AdminInfluencersPanel({ onNotify }: AdminInfluencersPane
               <button
                 type="button"
                 onClick={() => setMarkPaidTarget(null)}
-                className="flex-1 py-2.5 rounded-xl bg-slate-800 text-xs font-bold text-slate-300"
+                className="flex-1 py-2.5 rounded-full bg-white hover:bg-[#FAF9F6] border border-[#D4AF37]/40 text-xs font-bold text-[#0F2D56] cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={actionBusyId === markPaidTarget.id}
-                className="flex-1 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold disabled:opacity-50"
+                className="flex-1 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold disabled:opacity-50 shadow-sm cursor-pointer"
               >
                 {actionBusyId === markPaidTarget.id ? 'Recording…' : 'Mark as Paid'}
               </button>
@@ -1288,15 +1292,15 @@ export default function AdminInfluencersPanel({ onNotify }: AdminInfluencersPane
 
       {/* Reject Withdrawal Modal */}
       {rejectTarget && (
-        <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-[#0F2D56]/45 backdrop-blur-sm flex items-center justify-center p-4">
           <form
             onSubmit={handleConfirmReject}
-            className="bg-slate-900 border border-slate-700 rounded-2xl p-6 w-full max-w-md space-y-4 shadow-2xl"
+            className="bg-[#FFFDF9] border border-[#D4AF37]/45 rounded-2xl p-6 w-full max-w-md space-y-4 shadow-[0_24px_60px_-15px_rgba(15,45,86,0.28)]"
           >
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+            <div className="flex items-center justify-between border-b border-[#D4AF37]/25 pb-3">
               <div>
-                <h3 className="text-base font-bold text-white">Reject Withdrawal Request</h3>
-                <p className="text-xs text-slate-400">
+                <h3 className="text-base font-serif font-bold text-[#0F2D56]">Reject Withdrawal Request</h3>
+                <p className="text-xs text-[#4A5B78]">
                   {rejectTarget.requestNumber} ·{' '}
                   {fmt(rejectTarget.amountMinor, rejectTarget.currency)} (releases reserved balance back to wallet)
                 </p>
@@ -1304,20 +1308,20 @@ export default function AdminInfluencersPanel({ onNotify }: AdminInfluencersPane
               <button
                 type="button"
                 onClick={() => setRejectTarget(null)}
-                className="text-slate-400 hover:text-white text-sm px-2"
+                className="text-[#4A5B78] hover:text-[#0F2D56] text-sm px-2 cursor-pointer"
               >
                 ✕
               </button>
             </div>
 
             {modalError && (
-              <div className="p-2.5 bg-rose-500/10 border border-rose-500/30 rounded-xl text-xs text-rose-300">
+              <div className="p-2.5 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-700 font-medium">
                 {modalError}
               </div>
             )}
 
             <div>
-              <label className="block text-[11px] text-slate-400 mb-1">
+              <label className="block text-[11px] font-semibold text-[#4A5B78] mb-1">
                 Rejection Reason *
               </label>
               <textarea
@@ -1326,7 +1330,7 @@ export default function AdminInfluencersPanel({ onNotify }: AdminInfluencersPane
                 value={rejectReasonInput}
                 onChange={(e) => setRejectReasonInput(e.target.value)}
                 placeholder="e.g. UPI ID verification failed / Invalid VPA"
-                className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-xs text-white focus:outline-none focus:border-rose-500"
+                className="w-full px-3.5 py-2 bg-[#FAF9F6] border border-[#D4AF37]/40 rounded-xl text-xs text-[#0F2D56] focus:outline-none focus:border-rose-500"
               />
             </div>
 
@@ -1334,14 +1338,14 @@ export default function AdminInfluencersPanel({ onNotify }: AdminInfluencersPane
               <button
                 type="button"
                 onClick={() => setRejectTarget(null)}
-                className="flex-1 py-2.5 rounded-xl bg-slate-800 text-xs font-bold text-slate-300"
+                className="flex-1 py-2.5 rounded-full bg-white hover:bg-[#FAF9F6] border border-[#D4AF37]/40 text-xs font-bold text-[#0F2D56] cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={actionBusyId === rejectTarget.id}
-                className="flex-1 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-bold disabled:opacity-50"
+                className="flex-1 py-2.5 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold disabled:opacity-50 shadow-sm cursor-pointer"
               >
                 {actionBusyId === rejectTarget.id ? 'Rejecting…' : 'Confirm Reject'}
               </button>

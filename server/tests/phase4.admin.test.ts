@@ -4,7 +4,7 @@ import type { Server } from 'node:http';
 import { resetEnvCacheForTests } from '../src/config/env';
 import { evaluateStaffPermissions, requirePermission } from '../src/middleware/auth';
 import { recordAuditLog } from '../src/modules/common/audit';
-import { createUserSchema } from '../src/routes/admin';
+import { createUserSchema, buildAdminEarningsAnalytics } from '../src/routes/admin';
 import { validatePlatformSettingValue } from '../src/routes/adminOps';
 import { formatPublicInvitationView } from '../src/modules/common/adminFormatters';
 import { buildSafeDatabaseUrl, isTransientDbError, withDbRetry } from '../src/lib/prisma';
@@ -421,4 +421,71 @@ test('validatePlatformSettingValue enforces support.whatsapp_number validation a
 
   const tooShort = validatePlatformSettingValue('support.whatsapp_number', '12345');
   assert.equal(tooShort.ok, false);
+});
+
+test('GET /api/admin/stats enforces RBAC and buildAdminEarningsAnalytics computes daily/monthly/total earnings', async () => {
+  const unauthRes = await fetch(`${baseUrl}/api/admin/stats`);
+  assert.equal(unauthRes.status, 401);
+
+  const hostToken = generateAccessToken({
+    userId: '99999999-9999-4999-8999-999999999999',
+    email: 'host4@example.com',
+    role: 'HOST',
+  });
+  const hostRes = await fetch(`${baseUrl}/api/admin/stats`, {
+    headers: { Authorization: `Bearer ${hostToken}` },
+  });
+  assert.equal(hostRes.status, 403);
+
+  const now = new Date('2026-12-10T10:00:00.000Z');
+  const { earnings, categoryRevenue } = buildAdminEarningsAnalytics(
+    [
+      {
+        totalPayableMinor: 59900,
+        refundedTotalMinor: 0,
+        paidAt: new Date('2026-12-10T08:00:00.000Z'),
+        createdAt: new Date('2026-12-10T07:55:00.000Z'),
+        invitation: { contentType: { slug: 'wedding' } },
+      },
+      {
+        totalPayableMinor: 49900,
+        refundedTotalMinor: 10000,
+        paidAt: new Date('2026-12-09T09:00:00.000Z'),
+        createdAt: new Date('2026-12-09T08:55:00.000Z'),
+        invitation: { contentType: { slug: 'wedding' } },
+      },
+      {
+        totalPayableMinor: 39900,
+        refundedTotalMinor: 0,
+        paidAt: new Date('2026-11-15T10:00:00.000Z'),
+        createdAt: new Date('2026-11-15T09:55:00.000Z'),
+        invitation: { contentType: { slug: 'birthday' } },
+      },
+    ],
+    15000,
+    now
+  );
+
+  assert.equal(earnings.totalGrossRevenueMinor, 149700);
+  assert.equal(earnings.totalRefundedMinor, 10000);
+  assert.equal(earnings.totalEarningsMinor, 139700);
+  assert.equal(earnings.totalCommissionMinor, 15000);
+  assert.equal(earnings.netAfterCommissionsMinor, 124700);
+  assert.equal(earnings.todayEarningsMinor, 59900);
+  assert.equal(earnings.yesterdayEarningsMinor, 39900);
+  assert.equal(earnings.thisWeekEarningsMinor, 99800);
+  assert.equal(earnings.thisMonthEarningsMinor, 99800);
+  assert.equal(earnings.lastMonthEarningsMinor, 39900);
+  assert.equal(earnings.todayOrdersCount, 1);
+  assert.equal(earnings.thisMonthOrdersCount, 2);
+  assert.equal(earnings.paidCashOrdersCount, 3);
+  assert.equal(earnings.averageOrderValueMinor, Math.round(139700 / 3));
+  assert.equal(earnings.dailySeries.length, 14);
+  assert.equal(earnings.dailySeries[earnings.dailySeries.length - 1]?.date, '2026-12-10');
+  assert.equal(earnings.dailySeries[earnings.dailySeries.length - 1]?.netMinor, 59900);
+  assert.equal(earnings.monthlySeries.length, 6);
+  assert.equal(earnings.monthlySeries[earnings.monthlySeries.length - 1]?.month, '2026-12');
+  assert.equal(earnings.monthlySeries[earnings.monthlySeries.length - 1]?.netMinor, 99800);
+  assert.deepEqual(categoryRevenue.get('wedding'), { revenueMinor: 99800, ordersCount: 2 });
+  assert.deepEqual(categoryRevenue.get('birthday'), { revenueMinor: 39900, ordersCount: 1 });
 });

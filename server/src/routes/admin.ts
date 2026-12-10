@@ -5,6 +5,7 @@ import {
   AdjustmentType,
   DiscountType,
   InvitationStatus,
+  OrderStatus,
   PaymentStatus,
   Prisma,
   RefundScope,
@@ -12,7 +13,7 @@ import {
   UserStatus,
 } from '@prisma/client';
 import { ADMIN_ROLE_SLUGS, isAdminRole, normalizeSlug, passwordSchema } from '@invitehub/shared';
-import { prisma } from '../lib/prisma';
+import { prisma, withDbRetry } from '../lib/prisma';
 import {
   evaluateStaffPermissions,
   requireAuth,
@@ -350,7 +351,183 @@ router.get('/me', async (req: Request, res: Response, next: NextFunction) => {
   }
 });
 
-/** GET /api/admin/stats — Overview metrics and recent activity for the admin console. */
+const IST_DATE_FMT = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Kolkata',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+const IST_SHORT_DAY_FMT = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'Asia/Kolkata',
+  month: 'short',
+  day: '2-digit',
+});
+
+const IST_SHORT_MONTH_FMT = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'Asia/Kolkata',
+  month: 'short',
+  year: '2-digit',
+});
+
+export function buildAdminEarningsAnalytics(
+  settledOrders: Array<{
+    totalPayableMinor: number;
+    refundedTotalMinor: number;
+    paidAt: Date | null;
+    createdAt: Date;
+    invitation?: { contentType?: { slug: string } | null } | null;
+  }>,
+  totalCommissionMinor: number,
+  now = new Date()
+) {
+  const dailyBuckets = new Map<
+    string,
+    { date: string; label: string; grossMinor: number; netMinor: number; ordersCount: number }
+  >();
+  const dailyKeys: string[] = [];
+
+  for (let offset = 13; offset >= 0; offset--) {
+    const d = new Date(now.getTime() - offset * 86_400_000);
+    const key = IST_DATE_FMT.format(d);
+    dailyKeys.push(key);
+    dailyBuckets.set(key, {
+      date: key,
+      label: IST_SHORT_DAY_FMT.format(d),
+      grossMinor: 0,
+      netMinor: 0,
+      ordersCount: 0,
+    });
+  }
+
+  const todayKey = dailyKeys[dailyKeys.length - 1];
+  const yesterdayKey = dailyKeys[dailyKeys.length - 2];
+  const weekKeySet = new Set(dailyKeys.slice(-7));
+
+  // Build 6 calendar months in IST ending with current month
+  const [curYearStr, curMonthStr] = todayKey.split('-');
+  const curYear = Number(curYearStr);
+  const curMonthIdx = Number(curMonthStr) - 1;
+  const monthlyBuckets = new Map<
+    string,
+    { month: string; label: string; grossMinor: number; netMinor: number; ordersCount: number }
+  >();
+  const monthlyKeys: string[] = [];
+
+  for (let offset = 5; offset >= 0; offset--) {
+    const refUtc = new Date(Date.UTC(curYear, curMonthIdx - offset, 15, 6, 30, 0));
+    const key = IST_DATE_FMT.format(refUtc).slice(0, 7);
+    monthlyKeys.push(key);
+    monthlyBuckets.set(key, {
+      month: key,
+      label: IST_SHORT_MONTH_FMT.format(refUtc),
+      grossMinor: 0,
+      netMinor: 0,
+      ordersCount: 0,
+    });
+  }
+
+  const thisMonthKey = monthlyKeys[monthlyKeys.length - 1];
+  const lastMonthKey = monthlyKeys[monthlyKeys.length - 2];
+
+  let totalGrossRevenueMinor = 0;
+  let totalRefundedMinor = 0;
+  let todayEarningsMinor = 0;
+  let yesterdayEarningsMinor = 0;
+  let thisWeekEarningsMinor = 0;
+  let thisMonthEarningsMinor = 0;
+  let lastMonthEarningsMinor = 0;
+  let todayOrdersCount = 0;
+  let thisMonthOrdersCount = 0;
+  let paidCashOrdersCount = 0;
+  let paidCashNetSumMinor = 0;
+
+  const categoryRevenue = new Map<string, { revenueMinor: number; ordersCount: number }>();
+
+  for (const ord of settledOrders) {
+    const gross = Math.max(0, ord.totalPayableMinor || 0);
+    const refunded = Math.max(0, ord.refundedTotalMinor || 0);
+    const net = Math.max(0, gross - refunded);
+    const ts = ord.paidAt || ord.createdAt;
+    const dayKey = IST_DATE_FMT.format(ts);
+    const monthKey = dayKey.slice(0, 7);
+
+    totalGrossRevenueMinor += gross;
+    totalRefundedMinor += refunded;
+
+    if (gross > 0) {
+      paidCashOrdersCount += 1;
+      paidCashNetSumMinor += net;
+    }
+
+    if (dayKey === todayKey) {
+      todayEarningsMinor += net;
+      todayOrdersCount += 1;
+    } else if (dayKey === yesterdayKey) {
+      yesterdayEarningsMinor += net;
+    }
+    if (weekKeySet.has(dayKey)) {
+      thisWeekEarningsMinor += net;
+    }
+    if (monthKey === thisMonthKey) {
+      thisMonthEarningsMinor += net;
+      thisMonthOrdersCount += 1;
+    } else if (monthKey === lastMonthKey) {
+      lastMonthEarningsMinor += net;
+    }
+
+    const dBucket = dailyBuckets.get(dayKey);
+    if (dBucket) {
+      dBucket.grossMinor += gross;
+      dBucket.netMinor += net;
+      dBucket.ordersCount += 1;
+    }
+
+    const mBucket = monthlyBuckets.get(monthKey);
+    if (mBucket) {
+      mBucket.grossMinor += gross;
+      mBucket.netMinor += net;
+      mBucket.ordersCount += 1;
+    }
+
+    const catSlug = ord.invitation?.contentType?.slug;
+    if (catSlug) {
+      const prev = categoryRevenue.get(catSlug) || { revenueMinor: 0, ordersCount: 0 };
+      prev.revenueMinor += net;
+      prev.ordersCount += 1;
+      categoryRevenue.set(catSlug, prev);
+    }
+  }
+
+  const totalEarningsMinor = Math.max(0, totalGrossRevenueMinor - totalRefundedMinor);
+  const netAfterCommissionsMinor = Math.max(0, totalEarningsMinor - totalCommissionMinor);
+  const averageOrderValueMinor =
+    paidCashOrdersCount > 0 ? Math.round(paidCashNetSumMinor / paidCashOrdersCount) : 0;
+
+  return {
+    earnings: {
+      totalEarningsMinor,
+      totalGrossRevenueMinor,
+      totalRefundedMinor,
+      totalCommissionMinor,
+      netAfterCommissionsMinor,
+      todayEarningsMinor,
+      yesterdayEarningsMinor,
+      thisWeekEarningsMinor,
+      thisMonthEarningsMinor,
+      lastMonthEarningsMinor,
+      todayOrdersCount,
+      thisMonthOrdersCount,
+      paidCashOrdersCount,
+      averageOrderValueMinor,
+      dailySeries: dailyKeys.map((k) => dailyBuckets.get(k)!),
+      monthlySeries: monthlyKeys.map((k) => monthlyBuckets.get(k)!),
+    },
+    categoryRevenue,
+  };
+}
+
+/** GET /api/admin/stats — Overview metrics, earnings telemetry, and recent activity for the admin console. */
 router.get('/stats', async (_req: Request, res: Response, next: NextFunction) => {
   try {
     const [
@@ -361,61 +538,89 @@ router.get('/stats', async (_req: Request, res: Response, next: NextFunction) =>
       paidOrders,
       totalThemes,
       quarantinedPayments,
-      revenueAgg,
+      settledOrders,
+      commissionAgg,
       categoryRows,
       recentUsersRaw,
       recentInvitationsRaw,
-    ] = await Promise.all([
-      prisma.user.count({ where: { deletedAt: null } }),
-      prisma.user.count({ where: { deletedAt: null, status: UserStatus.ACTIVE } }),
-      prisma.invitation.count({ where: { deletedAt: null } }),
-      prisma.invitation.count({ where: { deletedAt: null, status: InvitationStatus.PUBLISHED } }),
-      prisma.order.count({ where: { status: 'PAID' } }),
-      prisma.theme.count({ where: { deletedAt: null } }),
-      prisma.payment.count({
-        where: { status: PaymentStatus.CAPTURED, wasAppliedToOrder: false },
-      }),
-      prisma.order.aggregate({
-        where: { status: 'PAID' },
-        _sum: { totalPayableMinor: true },
-      }),
-      prisma.contentType.findMany({
-        orderBy: { sortOrder: 'asc' },
-        select: {
-          slug: true,
-          name: true,
-          _count: { select: { invitations: { where: { deletedAt: null } } } },
-        },
-      }),
-      prisma.user.findMany({
-        where: { deletedAt: null },
-        take: 6,
-        orderBy: { createdAt: 'desc' },
-        select: {
-          id: true,
-          name: true,
-          email: true,
-          status: true,
-          createdAt: true,
-          userRoles: { include: { role: { select: { key: true, isStaffRole: true } } } },
-        },
-      }),
-      prisma.invitation.findMany({
-        where: { deletedAt: null },
-        take: 6,
-        orderBy: { createdAt: 'desc' },
-        select: {
-          id: true,
-          title: true,
-          slug: true,
-          status: true,
-          createdAt: true,
-          contentType: { select: { slug: true, name: true } },
-          owner: { select: { name: true, email: true } },
-          draftTheme: { select: { name: true } },
-        },
-      }),
-    ]);
+    ] = await withDbRetry(() =>
+      Promise.all([
+        prisma.user.count({ where: { deletedAt: null } }),
+        prisma.user.count({ where: { deletedAt: null, status: UserStatus.ACTIVE } }),
+        prisma.invitation.count({ where: { deletedAt: null } }),
+        prisma.invitation.count({ where: { deletedAt: null, status: InvitationStatus.PUBLISHED } }),
+        prisma.order.count({
+          where: { status: { in: [OrderStatus.PAID, OrderStatus.PARTIALLY_REFUNDED] } },
+        }),
+        prisma.theme.count({ where: { deletedAt: null } }),
+        prisma.payment.count({
+          where: { status: PaymentStatus.CAPTURED, wasAppliedToOrder: false },
+        }),
+        prisma.order.findMany({
+          where: {
+            status: {
+              in: [OrderStatus.PAID, OrderStatus.PARTIALLY_REFUNDED, OrderStatus.REFUNDED],
+            },
+          },
+          select: {
+            totalPayableMinor: true,
+            refundedTotalMinor: true,
+            paidAt: true,
+            createdAt: true,
+            invitation: {
+              select: {
+                contentType: { select: { slug: true } },
+              },
+            },
+          },
+        }),
+        prisma.influencerCommission.aggregate({
+          where: { status: 'CREDITED' },
+          _sum: { commissionAmountMinor: true },
+        }),
+        prisma.contentType.findMany({
+          orderBy: { sortOrder: 'asc' },
+          select: {
+            slug: true,
+            name: true,
+            _count: { select: { invitations: { where: { deletedAt: null } } } },
+          },
+        }),
+        prisma.user.findMany({
+          where: { deletedAt: null },
+          take: 6,
+          orderBy: { createdAt: 'desc' },
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            status: true,
+            createdAt: true,
+            userRoles: { include: { role: { select: { key: true, isStaffRole: true } } } },
+          },
+        }),
+        prisma.invitation.findMany({
+          where: { deletedAt: null },
+          take: 6,
+          orderBy: { createdAt: 'desc' },
+          select: {
+            id: true,
+            title: true,
+            slug: true,
+            status: true,
+            createdAt: true,
+            contentType: { select: { slug: true, name: true } },
+            owner: { select: { name: true, email: true } },
+            draftTheme: { select: { name: true } },
+          },
+        }),
+      ])
+    );
+
+    const { earnings, categoryRevenue } = buildAdminEarningsAnalytics(
+      settledOrders,
+      commissionAgg._sum.commissionAmountMinor ?? 0
+    );
 
     res.json({
       stats: {
@@ -427,12 +632,18 @@ router.get('/stats', async (_req: Request, res: Response, next: NextFunction) =>
         paidOrders,
         totalThemes,
         quarantinedPayments,
-        totalRevenueMinor: revenueAgg._sum.totalPayableMinor ?? 0,
-        categoryDistribution: categoryRows.map((c) => ({
-          category: c.slug,
-          name: c.name,
-          count: c._count.invitations,
-        })),
+        totalRevenueMinor: earnings.totalEarningsMinor,
+        earnings,
+        categoryDistribution: categoryRows.map((c) => {
+          const rev = categoryRevenue.get(c.slug);
+          return {
+            category: c.slug,
+            name: c.name,
+            count: c._count.invitations,
+            revenueMinor: rev?.revenueMinor ?? 0,
+            ordersCount: rev?.ordersCount ?? 0,
+          };
+        }),
         recentUsers: recentUsersRaw.map((u) => ({
           id: u.id,
           name: u.name,

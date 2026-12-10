@@ -327,46 +327,46 @@ export default function TemplateImportModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
-      <div className="relative w-full max-w-3xl bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl text-slate-100 overflow-hidden animate-scaleIn">
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-[#0F2D56]/45 backdrop-blur-sm flex items-center justify-center p-4">
+      <div className="relative w-full max-w-3xl bg-[#FFFDF9] border border-[#D4AF37]/45 rounded-3xl shadow-[0_24px_60px_-15px_rgba(15,45,86,0.28)] text-[#0F2D56] overflow-hidden animate-scaleIn">
         
         {/* Glow ambient header */}
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-96 h-28 bg-gradient-to-b from-amber-500/20 via-rose-500/10 to-transparent blur-2xl pointer-events-none" />
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-96 h-28 bg-gradient-to-b from-[#D4AF37]/15 via-[#F7CBD3]/15 to-transparent blur-2xl pointer-events-none" />
 
         {/* Modal Header */}
-        <div className="px-6 pt-6 pb-4 border-b border-slate-800 flex justify-between items-center relative z-10">
+        <div className="px-6 pt-6 pb-4 border-b border-[#D4AF37]/25 flex justify-between items-center relative z-10 bg-[#FAF9F6]/60">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-500 to-rose-600 flex items-center justify-center text-lg shadow-lg">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#DFBA52] to-[#B58E24] text-[#0F2D56] border border-[#F3E5AB] flex items-center justify-center text-lg shadow-sm">
               ✨
             </div>
             <div>
-              <h2 className="text-base font-bold text-white flex items-center gap-2">
+              <h2 className="text-base font-serif font-bold text-[#0F2D56] flex flex-wrap items-center gap-2">
                 <span>Template Creation &amp; Import Studio</span>
-                <span className="px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/30 text-amber-300 text-[10px] uppercase font-bold tracking-wider">
+                <span className="px-2.5 py-0.5 rounded-full bg-[#F3E5AB]/55 border border-[#D4AF37]/40 text-[#8A6410] text-[10px] uppercase font-bold tracking-wider">
                   Gemini AI Powered
                 </span>
               </h2>
-              <p className="text-xs text-slate-400">Generate, refine, review, and import designs into the platform catalog</p>
+              <p className="text-xs text-[#4A5B78]">Generate, refine, review, and import designs into the platform catalog</p>
             </div>
           </div>
 
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center text-sm transition"
+            className="w-8 h-8 rounded-full bg-white hover:bg-[#FAF9F6] border border-[#D4AF37]/40 text-[#4A5B78] hover:text-[#0F2D56] flex items-center justify-center text-sm transition cursor-pointer"
           >
             ✕
           </button>
         </div>
 
         {/* Mode Selector Tabs */}
-        <div className="px-6 pt-4 pb-0 flex gap-2 border-b border-slate-800/80 bg-slate-950/40">
+        <div className="px-6 pt-4 pb-0 flex gap-2 border-b border-[#D4AF37]/25 bg-[#FAF9F6]">
           <button
             type="button"
             onClick={() => setActiveMode('ai')}
-            className={`pb-3 px-4 text-xs font-bold border-b-2 transition flex items-center gap-1.5 ${
+            className={`pb-3 px-4 text-xs font-bold border-b-2 transition flex items-center gap-1.5 cursor-pointer ${
               activeMode === 'ai'
-                ? 'border-amber-400 text-amber-400'
-                : 'border-transparent text-slate-400 hover:text-white'
+                ? 'border-[#B58E24] text-[#0F2D56]'
+                : 'border-transparent text-[#4A5B78] hover:text-[#0F2D56]'
             }`}
           >
             <span>✨</span>
@@ -375,10 +375,10 @@ export default function TemplateImportModal({
           <button
             type="button"
             onClick={() => setActiveMode('json')}
-            className={`pb-3 px-4 text-xs font-bold border-b-2 transition flex items-center gap-1.5 ${
+            className={`pb-3 px-4 text-xs font-bold border-b-2 transition flex items-center gap-1.5 cursor-pointer ${
               activeMode === 'json'
-                ? 'border-amber-400 text-amber-400'
-                : 'border-transparent text-slate-400 hover:text-white'
+                ? 'border-[#B58E24] text-[#0F2D56]'
+                : 'border-transparent text-[#4A5B78] hover:text-[#0F2D56]'
             }`}
           >
             <span>📄</span>
@@ -387,10 +387,10 @@ export default function TemplateImportModal({
           <button
             type="button"
             onClick={() => setActiveMode('form')}
-            className={`pb-3 px-4 text-xs font-bold border-b-2 transition flex items-center gap-1.5 ${
+            className={`pb-3 px-4 text-xs font-bold border-b-2 transition flex items-center gap-1.5 cursor-pointer ${
               activeMode === 'form'
-                ? 'border-amber-400 text-amber-400'
-                : 'border-transparent text-slate-400 hover:text-white'
+                ? 'border-[#B58E24] text-[#0F2D56]'
+                : 'border-transparent text-[#4A5B78] hover:text-[#0F2D56]'
             }`}
           >
             <span>✏️</span>
@@ -401,13 +401,13 @@ export default function TemplateImportModal({
         {/* Modal Body */}
         <div className="p-6 relative z-10 max-h-[72vh] overflow-y-auto">
           {error && (
-            <div className="mb-4 p-3 bg-red-500/10 border border-red-500/30 text-red-300 rounded-xl text-xs space-y-1">
+            <div className="mb-4 p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs space-y-1">
               <div className="flex items-center gap-2 font-bold">
                 <span>⚠️</span>
                 <span>{error}</span>
               </div>
               {validationErrors.length > 0 && (
-                <ul className="list-disc list-inside mt-2 text-[11px] text-red-400">
+                <ul className="list-disc list-inside mt-2 text-[11px] text-rose-700">
                   {validationErrors.map((v, i) => (
                     <li key={i}>{typeof v === 'string' ? v : v.message || JSON.stringify(v)}</li>
                   ))}
@@ -424,15 +424,15 @@ export default function TemplateImportModal({
               {!generatedTemplate ? (
                 /* Step 1: Input Prompt */
                 <div className="space-y-5">
-                  <div className="bg-gradient-to-r from-amber-500/10 via-rose-500/5 to-purple-500/10 border border-amber-500/20 rounded-2xl p-4 text-xs text-slate-300 leading-relaxed">
-                    <span className="font-bold text-amber-300">How Gemini AI Import Works: </span>
+                  <div className="bg-gradient-to-r from-[#F3E5AB]/45 via-[#F7CBD3]/25 to-[#FAF9F6] border border-[#D4AF37]/35 rounded-2xl p-4 text-xs text-[#4A5B78] leading-relaxed">
+                    <span className="font-bold text-[#8A6410]">How Gemini AI Import Works: </span>
                     Provide any idea or celebration theme in plain words. In the background, Gemini first
-                    <strong className="text-white"> refines your prompt</strong> into an architectural art brief, selects harmonious colors &amp; typography, and builds the full template contract. You can review it, chat with AI to adjust it, and publish it with 1 click!
+                    <strong className="text-[#0F2D56]"> refines your prompt</strong> into an architectural art brief, selects harmonious colors &amp; typography, and builds the full template contract. You can review it, chat with AI to adjust it, and publish it with 1 click!
                   </div>
 
                   {/* Quick Starter Inspiration */}
                   <div>
-                    <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
+                    <label className="block text-xs font-semibold text-[#4A5B78] uppercase tracking-wider mb-2">
                       💡 1-Click Starter Inspirations:
                     </label>
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -441,9 +441,9 @@ export default function TemplateImportModal({
                           key={idx}
                           type="button"
                           onClick={() => handleApplySuggestion(s)}
-                          className="p-2.5 bg-slate-950/70 hover:bg-slate-800 border border-slate-800 hover:border-amber-500/40 rounded-xl text-left text-xs transition group"
+                          className="p-2.5 bg-[#FAF9F6] hover:bg-[#F3E5AB]/45 border border-[#D4AF37]/30 hover:border-[#D4AF37] rounded-xl text-left text-xs transition group cursor-pointer"
                         >
-                          <div className="font-semibold text-slate-200 group-hover:text-amber-300 transition">
+                          <div className="font-semibold text-[#0F2D56] group-hover:text-[#8A6410] transition">
                             {s.title}
                           </div>
                         </button>
@@ -453,13 +453,13 @@ export default function TemplateImportModal({
 
                   {/* Category Selector */}
                   <div>
-                    <label className="block text-xs font-semibold text-slate-300 mb-1.5 uppercase tracking-wider">
+                    <label className="block text-xs font-semibold text-[#0F2D56] mb-1.5 uppercase tracking-wider">
                       Target Occasion Category
                     </label>
                     <select
                       value={aiCategory}
                       onChange={(e) => setAiCategory(e.target.value)}
-                      className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:ring-1 focus:ring-amber-500"
+                      className="w-full px-3.5 py-2.5 bg-[#FAF9F6] border border-[#D4AF37]/40 rounded-xl text-xs text-[#0F2D56] focus:outline-none focus:border-[#B58E24] focus:ring-2 focus:ring-[#D4AF37]/20"
                     >
                       {CATEGORIES.map((c) => (
                         <option key={c.id} value={c.id}>
@@ -471,7 +471,7 @@ export default function TemplateImportModal({
 
                   {/* Main Prompt Textarea */}
                   <div>
-                    <label className="block text-xs font-semibold text-slate-300 mb-1.5 uppercase tracking-wider">
+                    <label className="block text-xs font-semibold text-[#0F2D56] mb-1.5 uppercase tracking-wider">
                       Describe Your Theme / Visual Concept
                     </label>
                     <textarea
@@ -479,7 +479,7 @@ export default function TemplateImportModal({
                       value={aiPrompt}
                       onChange={(e) => setAiPrompt(e.target.value)}
                       placeholder="e.g. Royal Jaipur palace celebration with jharokha arches, pastel rose gold and peacock blue accents, live countdown, and starlight sangeet..."
-                      className="w-full px-4 py-3 bg-slate-950 border border-slate-700 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500 transition leading-relaxed"
+                      className="w-full px-4 py-3 bg-[#FAF9F6] border border-[#D4AF37]/40 rounded-xl text-sm text-[#0F2D56] placeholder-[#4A5B78]/60 focus:outline-none focus:border-[#B58E24] focus:ring-2 focus:ring-[#D4AF37]/20 transition leading-relaxed"
                     />
                   </div>
 
@@ -488,11 +488,11 @@ export default function TemplateImportModal({
                     type="button"
                     onClick={handleGenerateWithAi}
                     disabled={loading || !aiPrompt.trim()}
-                    className="w-full py-3.5 px-4 bg-gradient-to-r from-amber-500 via-amber-600 to-rose-600 hover:from-amber-400 hover:to-rose-500 text-slate-950 font-extrabold rounded-xl text-sm transition shadow-[0_0_25px_rgba(245,158,11,0.3)] disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
+                    className="w-full py-3.5 px-4 bg-gradient-to-r from-[#DFBA52] via-[#D4AF37] to-[#B58E24] hover:brightness-105 text-[#0F2D56] font-extrabold rounded-full text-sm border border-[#F3E5AB] shadow-sm transition disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
                   >
                     {loading ? (
                       <>
-                        <div className="animate-spin rounded-full h-4 w-4 border-2 border-slate-950 border-t-transparent" />
+                        <div className="animate-spin rounded-full h-4 w-4 border-2 border-[#0F2D56] border-t-transparent" />
                         <span>{loadingStep || 'Designing Template with Gemini...'}</span>
                       </>
                     ) : (
@@ -507,16 +507,16 @@ export default function TemplateImportModal({
                 /* Step 2: Review & Adjustment Studio */
                 <div className="space-y-5 animate-fadeIn">
                   {/* Generated Header Banner */}
-                  <div className="p-4 bg-gradient-to-r from-amber-500/15 via-rose-500/10 to-transparent border border-amber-500/30 rounded-2xl flex flex-wrap justify-between items-center gap-3">
+                  <div className="p-4 bg-gradient-to-r from-[#F3E5AB]/45 via-[#F7CBD3]/25 to-[#FAF9F6] border border-[#D4AF37]/40 rounded-2xl flex flex-wrap justify-between items-center gap-3">
                     <div>
                       <div className="flex items-center gap-2">
                         <span className="text-xl">✨</span>
-                        <h3 className="text-base font-bold text-white">{generatedTemplate.name}</h3>
-                        <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-bold uppercase">
+                        <h3 className="text-base font-serif font-bold text-[#0F2D56]">{generatedTemplate.name}</h3>
+                        <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-bold uppercase">
                           AI Generated
                         </span>
                       </div>
-                      <p className="text-xs text-slate-400 mt-1 line-clamp-2">
+                      <p className="text-xs text-[#4A5B78] mt-1 line-clamp-2">
                         {generatedTemplate.description}
                       </p>
                     </div>
@@ -525,7 +525,7 @@ export default function TemplateImportModal({
                       <button
                         type="button"
                         onClick={() => setGeneratedTemplate(null)}
-                        className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg text-xs transition"
+                        className="px-3.5 py-1.5 bg-white hover:bg-[#FAF9F6] border border-[#D4AF37]/40 text-[#0F2D56] rounded-full text-xs font-semibold transition cursor-pointer"
                       >
                         ← Start Over
                       </button>
@@ -533,7 +533,7 @@ export default function TemplateImportModal({
                         type="button"
                         onClick={handleApproveAndSaveAiTemplate}
                         disabled={loading}
-                        className="px-4 py-1.5 bg-gradient-to-r from-amber-500 to-rose-600 hover:from-amber-400 hover:to-rose-500 text-slate-950 font-bold rounded-lg text-xs transition shadow-md flex items-center gap-1.5 cursor-pointer"
+                        className="px-4 py-1.5 bg-gradient-to-r from-[#DFBA52] via-[#D4AF37] to-[#B58E24] hover:brightness-105 text-[#0F2D56] font-bold rounded-full text-xs border border-[#F3E5AB] transition shadow-sm flex items-center gap-1.5 cursor-pointer"
                       >
                         {loading ? 'Adding...' : '✅ Approve & Add to Catalog'}
                       </button>
@@ -541,12 +541,14 @@ export default function TemplateImportModal({
                   </div>
 
                   {/* Studio Sub-Tabs */}
-                  <div className="flex gap-2 border-b border-slate-800 pb-2 text-xs font-semibold">
+                  <div className="flex gap-2 border-b border-[#D4AF37]/25 pb-2 text-xs font-semibold">
                     <button
                       type="button"
                       onClick={() => setActiveAiTab('design')}
-                      className={`px-3 py-1 rounded-lg transition ${
-                        activeAiTab === 'design' ? 'bg-amber-500/20 text-amber-300' : 'text-slate-400 hover:text-white'
+                      className={`px-3.5 py-1.5 rounded-full transition cursor-pointer ${
+                        activeAiTab === 'design'
+                          ? 'bg-[#F3E5AB]/65 text-[#8A6410] border border-[#D4AF37]/40'
+                          : 'text-[#4A5B78] hover:text-[#0F2D56]'
                       }`}
                     >
                       🎨 Design &amp; Palette
@@ -554,8 +556,10 @@ export default function TemplateImportModal({
                     <button
                       type="button"
                       onClick={() => setActiveAiTab('content')}
-                      className={`px-3 py-1 rounded-lg transition ${
-                        activeAiTab === 'content' ? 'bg-amber-500/20 text-amber-300' : 'text-slate-400 hover:text-white'
+                      className={`px-3.5 py-1.5 rounded-full transition cursor-pointer ${
+                        activeAiTab === 'content'
+                          ? 'bg-[#F3E5AB]/65 text-[#8A6410] border border-[#D4AF37]/40'
+                          : 'text-[#4A5B78] hover:text-[#0F2D56]'
                       }`}
                     >
                       📅 Sample Itinerary
@@ -563,8 +567,10 @@ export default function TemplateImportModal({
                     <button
                       type="button"
                       onClick={() => setActiveAiTab('json')}
-                      className={`px-3 py-1 rounded-lg transition ${
-                        activeAiTab === 'json' ? 'bg-amber-500/20 text-amber-300' : 'text-slate-400 hover:text-white'
+                      className={`px-3.5 py-1.5 rounded-full transition cursor-pointer ${
+                        activeAiTab === 'json'
+                          ? 'bg-[#F3E5AB]/65 text-[#8A6410] border border-[#D4AF37]/40'
+                          : 'text-[#4A5B78] hover:text-[#0F2D56]'
                       }`}
                     >
                       💻 JSON Manifest
@@ -576,14 +582,14 @@ export default function TemplateImportModal({
                     <div className="space-y-4">
                       {/* Refined AI Brief Explanation */}
                       {refinedPrompt && (
-                        <div className="p-3 bg-slate-950 border border-slate-800 rounded-xl text-xs text-slate-300 space-y-1">
-                          <span className="font-bold text-amber-400 text-[11px] uppercase tracking-wider block">
+                        <div className="p-3.5 bg-[#FAF9F6] border border-[#D4AF37]/30 rounded-xl text-xs text-[#4A5B78] space-y-1">
+                          <span className="font-bold text-[#8A6410] text-[11px] uppercase tracking-wider block">
                             🧠 Gemini Architectural Refinement:
                           </span>
-                          <p className="line-clamp-4 leading-relaxed">{refinedPrompt}</p>
+                          <p className="line-clamp-4 leading-relaxed text-[#0F2D56]">{refinedPrompt}</p>
                           {creativeDirection?.mood && (
-                            <div className="pt-2 border-t border-slate-800 text-[11px] text-amber-300">
-                              ✨ <strong>Creative Direction:</strong> <span className="text-slate-300">{creativeDirection.mood}</span>
+                            <div className="pt-2 border-t border-[#D4AF37]/20 text-[11px] text-[#8A6410]">
+                              ✨ <strong>Creative Direction:</strong> <span className="text-[#4A5B78]">{creativeDirection.mood}</span>
                             </div>
                           )}
                         </div>
@@ -591,20 +597,20 @@ export default function TemplateImportModal({
 
                       {/* Color Palette Swatches */}
                       <div>
-                        <span className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
+                        <span className="block text-xs font-semibold text-[#4A5B78] uppercase tracking-wider mb-2">
                           Harmonized Color Palette
                         </span>
                         <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
                           {Object.entries(generatedTemplate.defaultColors || {}).map(([key, val]: any) => (
-                            <div key={key} className="p-2 bg-slate-950 border border-slate-800 rounded-xl text-center">
+                            <div key={key} className="p-2 bg-[#FAF9F6] border border-[#D4AF37]/30 rounded-xl text-center">
                               <div
-                                className="w-full h-8 rounded-lg mb-1.5 shadow-inner border border-white/10"
+                                className="w-full h-8 rounded-lg mb-1.5 shadow-inner border border-[#D4AF37]/25"
                                 style={{ backgroundColor: val }}
                               />
-                              <span className="block text-[10px] font-bold text-slate-300 uppercase truncate">
+                              <span className="block text-[10px] font-bold text-[#0F2D56] uppercase truncate">
                                 {key}
                               </span>
-                              <span className="block text-[9px] text-slate-500 font-mono">
+                              <span className="block text-[9px] text-[#4A5B78] font-mono">
                                 {val}
                               </span>
                             </div>
@@ -614,27 +620,27 @@ export default function TemplateImportModal({
 
                       {/* Meta Information Cards */}
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-                        <div className="p-3 bg-slate-950 border border-slate-800 rounded-xl">
-                          <span className="text-[10px] text-slate-500 block uppercase">Slug</span>
-                          <span className="font-mono text-slate-300 text-[11px] truncate block">
+                        <div className="p-3 bg-[#FAF9F6] border border-[#D4AF37]/30 rounded-xl">
+                          <span className="text-[10px] text-[#4A5B78] block uppercase">Slug</span>
+                          <span className="font-mono text-[#0F2D56] text-[11px] truncate block">
                             {generatedTemplate.slug}
                           </span>
                         </div>
-                        <div className="p-3 bg-slate-950 border border-slate-800 rounded-xl">
-                          <span className="text-[10px] text-slate-500 block uppercase">Archetype</span>
-                          <span className="font-semibold text-slate-300 text-[11px] truncate block">
+                        <div className="p-3 bg-[#FAF9F6] border border-[#D4AF37]/30 rounded-xl">
+                          <span className="text-[10px] text-[#4A5B78] block uppercase">Archetype</span>
+                          <span className="font-semibold text-[#0F2D56] text-[11px] truncate block">
                             {generatedTemplate.templateComponent}
                           </span>
                         </div>
-                        <div className="p-3 bg-slate-950 border border-slate-800 rounded-xl">
-                          <span className="text-[10px] text-slate-500 block uppercase">Price</span>
-                          <span className="font-bold text-emerald-400 text-xs">
+                        <div className="p-3 bg-[#FAF9F6] border border-[#D4AF37]/30 rounded-xl">
+                          <span className="text-[10px] text-[#4A5B78] block uppercase">Price</span>
+                          <span className="font-bold text-emerald-700 text-xs">
                             ₹{(generatedTemplate.priceAmount / 100).toLocaleString()}
                           </span>
                         </div>
-                        <div className="p-3 bg-slate-950 border border-slate-800 rounded-xl">
-                          <span className="text-[10px] text-slate-500 block uppercase">Category</span>
-                          <span className="font-semibold text-amber-300 capitalize text-xs">
+                        <div className="p-3 bg-[#FAF9F6] border border-[#D4AF37]/30 rounded-xl">
+                          <span className="text-[10px] text-[#4A5B78] block uppercase">Category</span>
+                          <span className="font-semibold text-[#8A6410] capitalize text-xs">
                             {generatedTemplate.category}
                           </span>
                         </div>
@@ -642,26 +648,26 @@ export default function TemplateImportModal({
 
                       {/* Fonts & Features */}
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                        <div className="p-3 bg-slate-950 border border-slate-800 rounded-xl space-y-1">
-                          <span className="text-[10px] text-slate-500 uppercase tracking-wider block font-bold">
+                        <div className="p-3 bg-[#FAF9F6] border border-[#D4AF37]/30 rounded-xl space-y-1">
+                          <span className="text-[10px] text-[#4A5B78] uppercase tracking-wider block font-bold">
                             Typography Pairings
                           </span>
-                          <div className="flex gap-2 text-slate-300">
+                          <div className="flex gap-2 text-[#0F2D56]">
                             <span>Heading: <strong>{generatedTemplate.defaultFonts?.heading}</strong></span>
                             <span>•</span>
                             <span>Body: <strong>{generatedTemplate.defaultFonts?.body}</strong></span>
                           </div>
                         </div>
 
-                        <div className="p-3 bg-slate-950 border border-slate-800 rounded-xl space-y-1">
-                          <span className="text-[10px] text-slate-500 uppercase tracking-wider block font-bold">
+                        <div className="p-3 bg-[#FAF9F6] border border-[#D4AF37]/30 rounded-xl space-y-1">
+                          <span className="text-[10px] text-[#4A5B78] uppercase tracking-wider block font-bold">
                             Active Features
                           </span>
                           <div className="flex flex-wrap gap-1">
                             {(generatedTemplate.features || []).map((f: string, i: number) => (
                               <span
                                 key={i}
-                                className="px-2 py-0.5 bg-slate-900 border border-slate-800 text-slate-400 rounded-md text-[10px]"
+                                className="px-2 py-0.5 bg-white border border-[#D4AF37]/30 text-[#4A5B78] rounded-md text-[10px]"
                               >
                                 {f}
                               </span>
@@ -675,41 +681,41 @@ export default function TemplateImportModal({
                   {/* TAB 2: SAMPLE CONTENT */}
                   {activeAiTab === 'content' && (
                     <div className="space-y-4 text-xs">
-                      <div className="p-3 bg-slate-950 border border-slate-800 rounded-xl space-y-2">
+                      <div className="p-3.5 bg-[#FAF9F6] border border-[#D4AF37]/30 rounded-xl space-y-2">
                         <div className="flex justify-between items-center">
-                          <span className="font-bold text-slate-300">
+                          <span className="font-bold text-[#0F2D56]">
                             {generatedTemplate.sampleData?.couple?.groom} &amp; {generatedTemplate.sampleData?.couple?.bride}
                           </span>
-                          <span className="text-slate-500 text-[11px] italic">
+                          <span className="text-[#4A5B78] text-[11px] italic">
                             {generatedTemplate.sampleData?.couple?.tagline}
                           </span>
                         </div>
-                        <p className="text-slate-400 leading-relaxed">
+                        <p className="text-[#4A5B78] leading-relaxed">
                           {generatedTemplate.sampleData?.welcomeMessage}
                         </p>
                       </div>
 
                       {/* Events list */}
                       <div className="space-y-2">
-                        <span className="font-bold text-slate-400 uppercase tracking-wider text-[10px] block">
+                        <span className="font-bold text-[#4A5B78] uppercase tracking-wider text-[10px] block">
                           Generated Itinerary Events:
                         </span>
                         {(generatedTemplate.sampleData?.events || []).map((evt: any, i: number) => (
-                          <div key={i} className="p-3 bg-slate-950 border border-slate-800 rounded-xl flex justify-between items-start">
+                          <div key={i} className="p-3 bg-[#FAF9F6] border border-[#D4AF37]/30 rounded-xl flex justify-between items-start">
                             <div>
-                              <span className="font-bold text-amber-300 block">{evt.name}</span>
-                              <span className="text-[11px] text-slate-400 block mt-0.5">
+                              <span className="font-bold text-[#0F2D56] block">{evt.name}</span>
+                              <span className="text-[11px] text-[#4A5B78] block mt-0.5">
                                 📍 {evt.venueName} — {evt.venueAddress}
                               </span>
                               {evt.dressCode && (
-                                <span className="text-[10px] text-slate-500 block mt-0.5">
+                                <span className="text-[10px] text-[#8A6410] block mt-0.5">
                                   👔 Dress Code: {evt.dressCode}
                                 </span>
                               )}
                             </div>
-                            <div className="text-right text-[11px] text-slate-300 font-mono">
+                            <div className="text-right text-[11px] text-[#0F2D56] font-mono">
                               <div>{evt.date}</div>
-                              <div className="text-slate-500">{evt.time}</div>
+                              <div className="text-[#4A5B78]">{evt.time}</div>
                             </div>
                           </div>
                         ))}
@@ -724,14 +730,14 @@ export default function TemplateImportModal({
                         readOnly
                         rows={12}
                         value={JSON.stringify(generatedTemplate, null, 2)}
-                        className="w-full p-4 bg-slate-950 border border-slate-800 rounded-xl font-mono text-xs text-amber-200/90 focus:outline-none"
+                        className="w-full p-4 bg-[#FAF9F6] border border-[#D4AF37]/40 rounded-xl font-mono text-xs text-[#0F2D56] focus:outline-none"
                       />
                     </div>
                   )}
 
                   {/* AI Adjustment Chat Box */}
-                  <div className="p-4 bg-slate-950 border border-amber-500/20 rounded-2xl space-y-2">
-                    <label className="block text-xs font-semibold text-amber-300 flex items-center gap-1.5">
+                  <div className="p-4 bg-[#FAF9F6] border border-[#D4AF37]/40 rounded-2xl space-y-2">
+                    <label className="block text-xs font-semibold text-[#8A6410] flex items-center gap-1.5">
                       <span>💬</span>
                       <span>Ask Gemini AI for Adjustments:</span>
                     </label>
@@ -741,14 +747,14 @@ export default function TemplateImportModal({
                         value={adjustmentFeedback}
                         onChange={(e) => setAdjustmentFeedback(e.target.value)}
                         onKeyDown={(e) => e.key === 'Enter' && handleAdjustWithAi()}
-                        placeholder="e.g. 'Make the background darker #050811', 'Rename to Royal Lakeview', 'Change price to ₹699'..."
-                        className="flex-1 px-3.5 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-amber-500"
+                        placeholder="e.g. 'Make the background warm ivory #FAF9F6', 'Rename to Royal Lakeview', 'Change price to ₹699'..."
+                        className="flex-1 px-3.5 py-2.5 bg-white border border-[#D4AF37]/40 rounded-xl text-xs text-[#0F2D56] placeholder-[#4A5B78]/60 focus:outline-none focus:border-[#B58E24] focus:ring-2 focus:ring-[#D4AF37]/20"
                       />
                       <button
                         type="button"
                         onClick={handleAdjustWithAi}
                         disabled={adjusting || !adjustmentFeedback.trim()}
-                        className="px-4 py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl text-xs transition disabled:opacity-50 flex items-center gap-1 cursor-pointer"
+                        className="px-4 py-2.5 bg-gradient-to-r from-[#DFBA52] via-[#D4AF37] to-[#B58E24] hover:brightness-105 text-[#0F2D56] font-bold rounded-full text-xs border border-[#F3E5AB] transition disabled:opacity-50 flex items-center gap-1 cursor-pointer"
                       >
                         {adjusting ? 'Adjusting...' : 'Apply ✨'}
                       </button>
@@ -765,8 +771,8 @@ export default function TemplateImportModal({
           {activeMode === 'json' && (
             <div className="space-y-4">
               <div className="flex justify-between items-center text-xs">
-                <span className="text-slate-400">Paste JSON or upload specification file:</span>
-                <label className="text-amber-400 hover:underline cursor-pointer">
+                <span className="text-[#4A5B78]">Paste JSON or upload specification file:</span>
+                <label className="text-[#8A6410] font-semibold hover:underline cursor-pointer">
                   📁 Upload .json
                   <input
                     type="file"
@@ -781,7 +787,7 @@ export default function TemplateImportModal({
                 rows={12}
                 value={jsonContent}
                 onChange={(e) => setJsonContent(e.target.value)}
-                className="w-full p-4 bg-slate-950 border border-slate-700 rounded-2xl font-mono text-xs text-amber-200/90 focus:outline-none focus:ring-2 focus:ring-amber-500 transition leading-relaxed"
+                className="w-full p-4 bg-[#FAF9F6] border border-[#D4AF37]/40 rounded-2xl font-mono text-xs text-[#0F2D56] focus:outline-none focus:border-[#B58E24] focus:ring-2 focus:ring-[#D4AF37]/20 transition leading-relaxed"
                 placeholder="Paste valid template JSON manifest..."
               />
 
@@ -789,7 +795,7 @@ export default function TemplateImportModal({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs transition"
+                  className="px-4 py-2 bg-white hover:bg-[#FAF9F6] border border-[#D4AF37]/40 text-[#0F2D56] font-semibold rounded-full text-xs transition cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -797,7 +803,7 @@ export default function TemplateImportModal({
                   type="button"
                   onClick={handleImportJson}
                   disabled={loading}
-                  className="px-5 py-2 bg-gradient-to-r from-amber-500 to-rose-600 hover:from-amber-400 hover:to-rose-500 text-slate-950 font-bold rounded-xl text-xs transition shadow-lg disabled:opacity-50"
+                  className="px-5 py-2 bg-gradient-to-r from-[#DFBA52] via-[#D4AF37] to-[#B58E24] hover:brightness-105 text-[#0F2D56] font-bold rounded-full text-xs border border-[#F3E5AB] transition shadow-sm disabled:opacity-50 cursor-pointer"
                 >
                   {loading ? 'Validating...' : 'Validate & Import'}
                 </button>
@@ -812,36 +818,36 @@ export default function TemplateImportModal({
             <form onSubmit={handleCreateFromForm} className="space-y-4 text-xs">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-slate-300 mb-1 font-semibold">Template Name *</label>
+                  <label className="block text-[#0F2D56] mb-1 font-semibold">Template Name *</label>
                   <input
                     type="text"
                     required
                     value={formName}
                     onChange={(e) => handleNameChange(e.target.value)}
                     placeholder="e.g. Royal Tuscan Vineyard"
-                    className="w-full px-3.5 py-2 bg-slate-950 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-1 focus:ring-amber-500"
+                    className="w-full px-3.5 py-2 bg-[#FAF9F6] border border-[#D4AF37]/40 rounded-xl text-[#0F2D56] focus:outline-none focus:border-[#B58E24]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-slate-300 mb-1 font-semibold">Slug Identifier *</label>
+                  <label className="block text-[#0F2D56] mb-1 font-semibold">Slug Identifier *</label>
                   <input
                     type="text"
                     required
                     value={formSlug}
                     onChange={(e) => setFormSlug(e.target.value)}
-                    className="w-full px-3.5 py-2 bg-slate-950 border border-slate-700 rounded-xl text-white font-mono focus:outline-none focus:ring-1 focus:ring-amber-500"
+                    className="w-full px-3.5 py-2 bg-[#FAF9F6] border border-[#D4AF37]/40 rounded-xl text-[#0F2D56] font-mono focus:outline-none focus:border-[#B58E24]"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-slate-300 mb-1 font-semibold">Category *</label>
+                  <label className="block text-[#0F2D56] mb-1 font-semibold">Category *</label>
                   <select
                     value={formCategory}
                     onChange={(e) => setFormCategory(e.target.value)}
-                    className="w-full px-3.5 py-2 bg-slate-950 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-1 focus:ring-amber-500"
+                    className="w-full px-3.5 py-2 bg-[#FAF9F6] border border-[#D4AF37]/40 rounded-xl text-[#0F2D56] focus:outline-none focus:border-[#B58E24]"
                   >
                     {CATEGORIES.map((c) => (
                       <option key={c.id} value={c.id}>
@@ -852,11 +858,11 @@ export default function TemplateImportModal({
                 </div>
 
                 <div>
-                  <label className="block text-slate-300 mb-1 font-semibold">Base Archetype *</label>
+                  <label className="block text-[#0F2D56] mb-1 font-semibold">Base Archetype *</label>
                   <select
                     value={formArchetype}
                     onChange={(e) => setFormArchetype(e.target.value)}
-                    className="w-full px-3.5 py-2 bg-slate-950 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-1 focus:ring-amber-500"
+                    className="w-full px-3.5 py-2 bg-[#FAF9F6] border border-[#D4AF37]/40 rounded-xl text-[#0F2D56] focus:outline-none focus:border-[#B58E24]"
                   >
                     {ARCHETYPES.map((a) => (
                       <option key={a.id} value={a.id}>
@@ -868,19 +874,19 @@ export default function TemplateImportModal({
               </div>
 
               <div>
-                <label className="block text-slate-300 mb-1 font-semibold">Description</label>
+                <label className="block text-[#0F2D56] mb-1 font-semibold">Description</label>
                 <textarea
                   rows={2}
                   value={formDescription}
                   onChange={(e) => setFormDescription(e.target.value)}
                   placeholder="Short description highlighting theme aesthetics..."
-                  className="w-full px-3.5 py-2 bg-slate-950 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-1 focus:ring-amber-500"
+                  className="w-full px-3.5 py-2 bg-[#FAF9F6] border border-[#D4AF37]/40 rounded-xl text-[#0F2D56] focus:outline-none focus:border-[#B58E24]"
                 />
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div>
-                  <label className="block text-slate-400 text-[11px] mb-1">Primary Color</label>
+                  <label className="block text-[#4A5B78] text-[11px] font-semibold mb-1">Primary Color</label>
                   <div className="flex items-center gap-2">
                     <input
                       type="color"
@@ -888,12 +894,12 @@ export default function TemplateImportModal({
                       onChange={(e) => setFormPrimaryColor(e.target.value)}
                       className="w-8 h-8 rounded-lg bg-transparent border-0 cursor-pointer"
                     />
-                    <span className="font-mono text-slate-300">{formPrimaryColor}</span>
+                    <span className="font-mono text-[#0F2D56]">{formPrimaryColor}</span>
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-slate-400 text-[11px] mb-1">Background Color</label>
+                  <label className="block text-[#4A5B78] text-[11px] font-semibold mb-1">Background Color</label>
                   <div className="flex items-center gap-2">
                     <input
                       type="color"
@@ -901,16 +907,16 @@ export default function TemplateImportModal({
                       onChange={(e) => setFormBgColor(e.target.value)}
                       className="w-8 h-8 rounded-lg bg-transparent border-0 cursor-pointer"
                     />
-                    <span className="font-mono text-slate-300">{formBgColor}</span>
+                    <span className="font-mono text-[#0F2D56]">{formBgColor}</span>
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-slate-400 text-[11px] mb-1">Price Tier</label>
+                  <label className="block text-[#4A5B78] text-[11px] font-semibold mb-1">Price Tier</label>
                   <select
                     value={formPriceTier}
                     onChange={(e) => setFormPriceTier(e.target.value)}
-                    className="w-full px-2.5 py-1.5 bg-slate-950 border border-slate-700 rounded-lg text-white"
+                    className="w-full px-2.5 py-1.5 bg-[#FAF9F6] border border-[#D4AF37]/40 rounded-lg text-[#0F2D56]"
                   >
                     <option value="free">Free</option>
                     <option value="standard">Standard</option>
@@ -919,23 +925,23 @@ export default function TemplateImportModal({
                 </div>
 
                 <div>
-                  <label className="block text-slate-400 text-[11px] mb-1">Price (₹)</label>
+                  <label className="block text-[#4A5B78] text-[11px] font-semibold mb-1">Price (₹)</label>
                   <input
                     type="number"
                     value={formPriceAmount}
                     onChange={(e) => setFormPriceAmount(e.target.value)}
-                    className="w-full px-2.5 py-1.5 bg-slate-950 border border-slate-700 rounded-lg text-white"
+                    className="w-full px-2.5 py-1.5 bg-[#FAF9F6] border border-[#D4AF37]/40 rounded-lg text-[#0F2D56]"
                   />
                 </div>
               </div>
 
-              <div className="pt-2 flex justify-between items-center border-t border-slate-800">
-                <label className="flex items-center gap-2 text-slate-300 cursor-pointer">
+              <div className="pt-3 flex justify-between items-center border-t border-[#D4AF37]/25">
+                <label className="flex items-center gap-2 text-[#0F2D56] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={formIsFeatured}
                     onChange={(e) => setFormIsFeatured(e.target.checked)}
-                    className="rounded bg-slate-950 border-slate-700 text-amber-500 focus:ring-0"
+                    className="rounded border-[#D4AF37]/50 text-[#B58E24] focus:ring-0"
                   />
                   <span>Mark as Featured in Host Gallery</span>
                 </label>
@@ -944,14 +950,14 @@ export default function TemplateImportModal({
                   <button
                     type="button"
                     onClick={onClose}
-                    className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl transition"
+                    className="px-4 py-2 bg-white hover:bg-[#FAF9F6] border border-[#D4AF37]/40 text-[#0F2D56] font-semibold rounded-full transition cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={loading}
-                    className="px-5 py-2 bg-gradient-to-r from-amber-500 to-rose-600 hover:from-amber-400 hover:to-rose-500 text-slate-950 font-bold rounded-xl transition shadow-lg disabled:opacity-50"
+                    className="px-5 py-2 bg-gradient-to-r from-[#DFBA52] via-[#D4AF37] to-[#B58E24] hover:brightness-105 text-[#0F2D56] font-bold rounded-full border border-[#F3E5AB] transition shadow-sm disabled:opacity-50 cursor-pointer"
                   >
                     {loading ? 'Creating...' : 'Create Template'}
                   </button>
