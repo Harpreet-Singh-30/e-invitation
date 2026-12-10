@@ -543,12 +543,33 @@ test('Prototype HTTP Basic Auth protects routes while exempting Razorpay webhook
       assert.equal(unauthRes.status, 401);
       assert.match(unauthRes.headers.get('www-authenticate') || '', /^Basic /);
 
-      // Protected route with valid Basic Auth (including ':' in password) -> passes Basic Auth (404 not found)
+      // Protected route with valid Basic Auth (including ':' in password) -> passes Basic Auth & sets ih_proto_auth cookie
       const validCreds = Buffer.from('proto_user:proto:pass123').toString('base64');
       const authedRes = await fetch(`${urlBase}/api/not-a-real-route`, {
         headers: { Authorization: `Basic ${validCreds}` },
       });
       assert.equal(authedRes.status, 404);
+      const setCookie = authedRes.headers.get('set-cookie') || '';
+      const cookiePair = setCookie.split(';')[0] || '';
+      assert.match(cookiePair, /^ih_proto_auth=[a-f0-9]{64}$/);
+
+      // Subsequent API request carrying Authorization: Bearer <jwt> + ih_proto_auth cookie must NOT pop Basic Auth 401
+      const bearerWithCookieRes = await fetch(`${urlBase}/api/not-a-real-route`, {
+        headers: {
+          Authorization: 'Bearer fake.jwt.token',
+          Cookie: cookiePair,
+        },
+      });
+      assert.equal(bearerWithCookieRes.status, 404);
+
+      // Tampered cookie with Bearer token must still be challenged
+      const tamperedCookieRes = await fetch(`${urlBase}/api/not-a-real-route`, {
+        headers: {
+          Authorization: 'Bearer fake.jwt.token',
+          Cookie: 'ih_proto_auth=tampered',
+        },
+      });
+      assert.equal(tamperedCookieRes.status, 401);
 
       // Webhook route bypasses Basic Auth so Razorpay servers can deliver signed events (hits sig check -> 400)
       const webhookRes = await fetch(`${urlBase}/api/webhooks/razorpay`, {

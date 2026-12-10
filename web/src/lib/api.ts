@@ -7,6 +7,7 @@ const API_BASE_URL =
 // Create axios instance
 export const api = axios.create({
   baseURL: API_BASE_URL,
+  withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -47,9 +48,11 @@ api.interceptors.response.use(
           throw new Error('No refresh token');
         }
 
-        const response = await axios.post(`${API_BASE_URL}/api/auth/refresh`, {
-          refreshToken,
-        });
+        const response = await axios.post(
+          `${API_BASE_URL}/api/auth/refresh`,
+          { refreshToken },
+          { withCredentials: true }
+        );
 
         const { accessToken: newAccessToken } = response.data;
         localStorage.setItem('accessToken', newAccessToken);

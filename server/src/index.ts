@@ -43,6 +43,25 @@ async function testDatabaseConnection() {
   }
 }
 
+function readCookieFromHeader(cookieHeader: string | undefined, name: string): string | undefined {
+  if (!cookieHeader) return undefined;
+  const parts = cookieHeader.split(';');
+  for (const part of parts) {
+    const eqIdx = part.indexOf('=');
+    if (eqIdx === -1) continue;
+    const key = part.slice(0, eqIdx).trim();
+    if (key === name) {
+      const rawVal = part.slice(eqIdx + 1).trim();
+      try {
+        return decodeURIComponent(rawVal);
+      } catch {
+        return rawVal;
+      }
+    }
+  }
+  return undefined;
+}
+
 /** Construct and configure the hardened InviteHub Express application. */
 export function createApp(
   env: EnvConfig = getEnvConfig(),
@@ -119,9 +138,19 @@ export function createApp(
   // OPTIONAL PROTOTYPE BASIC AUTH (EXEMPTS WEBHOOKS & HEALTH CHECKS)
   // ============================================================================
 
-  if (env.NODE_ENV !== 'test' && env.BASIC_AUTH_USER && env.BASIC_AUTH_PASS) {
+  const basicAuthActive = Boolean(
+    env.NODE_ENV !== 'test' && env.BASIC_AUTH_USER && env.BASIC_AUTH_PASS
+  );
+
+  if (basicAuthActive && env.BASIC_AUTH_USER && env.BASIC_AUTH_PASS) {
     const expectedUserHash = crypto.createHash('sha256').update(env.BASIC_AUTH_USER).digest();
     const expectedPassHash = crypto.createHash('sha256').update(env.BASIC_AUTH_PASS).digest();
+    const protoCookieName = 'ih_proto_auth';
+    const protoCookieToken = crypto
+      .createHmac('sha256', env.JWT_SECRET)
+      .update(`proto:${env.BASIC_AUTH_USER}:${env.BASIC_AUTH_PASS}`)
+      .digest('hex');
+    const protoCookieTokenBuf = Buffer.from(protoCookieToken, 'utf8');
 
     app.use((req: Request, res: Response, next: NextFunction) => {
       if (
@@ -132,6 +161,19 @@ export function createApp(
         req.path.startsWith('/api/webhooks/')
       ) {
         return next();
+      }
+
+      // Allow authenticated API requests that already passed Basic Auth via signed HttpOnly cookie,
+      // preventing Authorization: Bearer <jwt> from clobbering Authorization: Basic <creds>.
+      const cookieVal = readCookieFromHeader(req.headers.cookie, protoCookieName);
+      if (cookieVal) {
+        const cookieBuf = Buffer.from(cookieVal, 'utf8');
+        if (
+          cookieBuf.length === protoCookieTokenBuf.length &&
+          crypto.timingSafeEqual(cookieBuf, protoCookieTokenBuf)
+        ) {
+          return next();
+        }
       }
 
       const authHeader = req.headers.authorization;
@@ -148,6 +190,13 @@ export function createApp(
               crypto.timingSafeEqual(userHash, expectedUserHash) &&
               crypto.timingSafeEqual(passHash, expectedPassHash)
             ) {
+              res.cookie(protoCookieName, protoCookieToken, {
+                httpOnly: true,
+                sameSite: 'lax',
+                secure: env.NODE_ENV === 'production',
+                path: '/',
+                maxAge: 7 * 24 * 60 * 60 * 1000,
+              });
               return next();
             }
           }
@@ -462,7 +511,9 @@ export function createApp(
         preloadedInvitation: res.locals.preloadedInvitation,
       });
       res.setHeader('X-Robots-Tag', meta.robots);
-      if (!isPreview && res.locals.isPublicOpenInvitation && !req.query.guest) {
+      if (basicAuthActive) {
+        res.setHeader('Cache-Control', 'private, no-store');
+      } else if (!isPreview && res.locals.isPublicOpenInvitation && !req.query.guest) {
         res.removeHeader('Vary');
         res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=300, stale-while-revalidate=86400');
       } else {
@@ -497,7 +548,9 @@ export function createApp(
           ]);
           if (htmlText) {
             res.setHeader('X-Robots-Tag', meta.robots);
-            if (!isPreview && res.locals.isPublicOpenInvitation && !req.query.guest) {
+            if (basicAuthActive) {
+              res.setHeader('Cache-Control', 'private, no-store');
+            } else if (!isPreview && res.locals.isPublicOpenInvitation && !req.query.guest) {
               res.removeHeader('Vary');
               res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=300, stale-while-revalidate=86400');
             } else {
