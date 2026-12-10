@@ -14,6 +14,7 @@ import { resetEnvCacheForTests } from '../src/config/env';
 import { generateAccessToken } from '../src/lib/jwt';
 import { computePricingQuote } from '../src/modules/pricing/pricingEngine';
 import {
+  createRazorpayOrder,
   processRazorpayWebhookEvent,
   verifyRazorpayPaymentSignature,
   verifyRazorpayWebhookSignature,
@@ -446,4 +447,127 @@ test('HTTP checkout/webhook security: deprecated /pay returns 410, bad webhook s
     resetEnvCacheForTests();
   }
 });
+
+test('createRazorpayOrder calls Razorpay Orders API with Basic auth and handles error responses', async () => {
+  let capturedUrl = '';
+  let capturedAuth = '';
+  let capturedBody: any = null;
+
+  const created = await createRazorpayOrder({
+    keyId: 'rzp_test_123456',
+    keySecret: 'secret_abc',
+    amountMinor: 149900,
+    currency: 'inr',
+    receipt: 'ORD-1234567890123456789012345678901234567890-EXTRA',
+    notes: { orderId: 'ord-1', paymentId: 'pay-1' },
+    fetchImpl: (async (url: any, init: any) => {
+      capturedUrl = String(url);
+      capturedAuth = init?.headers?.Authorization || '';
+      capturedBody = JSON.parse(String(init?.body || '{}'));
+      return new Response(
+        JSON.stringify({
+          id: 'order_rzp_test_001',
+          entity: 'order',
+          amount: 149900,
+          amount_paid: 0,
+          amount_due: 149900,
+          currency: 'INR',
+          receipt: capturedBody.receipt,
+          status: 'created',
+          attempts: 0,
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+    }) as typeof fetch,
+  });
+
+  assert.equal(capturedUrl, 'https://api.razorpay.com/v1/orders');
+  assert.equal(
+    capturedAuth,
+    `Basic ${Buffer.from('rzp_test_123456:secret_abc').toString('base64')}`
+  );
+  assert.equal(capturedBody.amount, 149900);
+  assert.equal(capturedBody.currency, 'INR');
+  assert.equal(capturedBody.receipt.length, 40);
+  assert.equal(created.id, 'order_rzp_test_001');
+
+  await assert.rejects(
+    () =>
+      createRazorpayOrder({
+        keyId: 'rzp_test_123456',
+        keySecret: 'secret_abc',
+        amountMinor: 149900,
+        currency: 'INR',
+        receipt: 'ORD-FAIL',
+        fetchImpl: (async () =>
+          new Response(
+            JSON.stringify({ error: { description: 'Authentication failed' } }),
+            { status: 401, headers: { 'Content-Type': 'application/json' } }
+          )) as typeof fetch,
+      }),
+    /Authentication failed/
+  );
+});
+
+test('Prototype HTTP Basic Auth protects routes while exempting Razorpay webhooks and health checks', async () => {
+  const prevSkipRls = process.env.SKIP_RLS_CHECK;
+  try {
+    process.env.SKIP_RLS_CHECK = '1';
+    const { loadEnvConfig } = await import('../src/config/env');
+    const { createApp } = await import('../src/index');
+
+    const gatedEnv = loadEnvConfig({
+      NODE_ENV: 'test',
+      JWT_SECRET: STRONG_ACCESS,
+      JWT_REFRESH_SECRET: STRONG_REFRESH,
+      CORS_ORIGIN: 'https://e-invitation-rosy.vercel.app',
+      BASIC_AUTH_USER: 'proto_user',
+      BASIC_AUTH_PASS: 'proto:pass123',
+      RAZORPAY_WEBHOOK_SECRET: TEST_WEBHOOK_SECRET,
+    });
+
+    const gatedApp = createApp(gatedEnv);
+    const gatedServer = await new Promise<Server>((resolve) => {
+      const s = gatedApp.listen(0, '127.0.0.1', () => resolve(s));
+    });
+
+    try {
+      const addr = gatedServer.address();
+      if (!addr || typeof addr === 'string') throw new Error('Failed to bind gated test server');
+      const urlBase = `http://127.0.0.1:${addr.port}`;
+
+      // Protected route without Basic Auth -> 401 challenge
+      const unauthRes = await fetch(`${urlBase}/api/not-a-real-route`);
+      assert.equal(unauthRes.status, 401);
+      assert.match(unauthRes.headers.get('www-authenticate') || '', /^Basic /);
+
+      // Protected route with valid Basic Auth (including ':' in password) -> passes Basic Auth (404 not found)
+      const validCreds = Buffer.from('proto_user:proto:pass123').toString('base64');
+      const authedRes = await fetch(`${urlBase}/api/not-a-real-route`, {
+        headers: { Authorization: `Basic ${validCreds}` },
+      });
+      assert.equal(authedRes.status, 404);
+
+      // Webhook route bypasses Basic Auth so Razorpay servers can deliver signed events (hits sig check -> 400)
+      const webhookRes = await fetch(`${urlBase}/api/webhooks/razorpay`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-razorpay-signature': '0000000000000000000000000000000000000000000000000000000000000000',
+        },
+        body: JSON.stringify({ event: 'payment.captured' }),
+      });
+      assert.equal(webhookRes.status, 400);
+    } finally {
+      await new Promise<void>((resolve) => gatedServer.close(() => resolve()));
+    }
+  } finally {
+    if (prevSkipRls === undefined) {
+      delete process.env.SKIP_RLS_CHECK;
+    } else {
+      process.env.SKIP_RLS_CHECK = prevSkipRls;
+    }
+  }
+});
+
 

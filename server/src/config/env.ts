@@ -64,6 +64,8 @@ const rawEnvSchema = z
     RAZORPAY_KEY_SECRET: z.string().trim().optional(),
     RAZORPAY_WEBHOOK_SECRET: z.string().trim().optional(),
     ENABLE_SIMULATED_CHECKOUT: z.string().trim().optional(),
+    BASIC_AUTH_USER: z.string().trim().optional(),
+    BASIC_AUTH_PASS: z.string().trim().optional(),
     HOUSEHOLD_CODE_PEPPER: z.string().trim().min(16).optional(),
     HOUSEHOLD_CODE_PEPPER_PREV: z.string().trim().min(16).optional(),
     HOUSEHOLD_CODE_ENCRYPTION_KEY: z.string().trim().min(32).optional(),
@@ -161,6 +163,8 @@ export interface EnvConfig {
   RAZORPAY_KEY_SECRET?: string;
   RAZORPAY_WEBHOOK_SECRET?: string;
   ENABLE_SIMULATED_CHECKOUT: boolean;
+  BASIC_AUTH_USER?: string;
+  BASIC_AUTH_PASS?: string;
   HOUSEHOLD_CODE_PEPPER?: string;
   HOUSEHOLD_CODE_PEPPER_PREV?: string;
   HOUSEHOLD_CODE_ENCRYPTION_KEY?: string;
@@ -236,6 +240,8 @@ export function loadEnvConfig(rawSource: NodeJS.ProcessEnv = process.env): EnvCo
     RAZORPAY_WEBHOOK_SECRET: d.RAZORPAY_WEBHOOK_SECRET || undefined,
     ENABLE_SIMULATED_CHECKOUT:
       d.NODE_ENV !== 'production' && d.ENABLE_SIMULATED_CHECKOUT !== 'false',
+    BASIC_AUTH_USER: d.BASIC_AUTH_USER || undefined,
+    BASIC_AUTH_PASS: d.BASIC_AUTH_PASS || undefined,
     HOUSEHOLD_CODE_PEPPER: d.HOUSEHOLD_CODE_PEPPER || undefined,
     HOUSEHOLD_CODE_PEPPER_PREV: d.HOUSEHOLD_CODE_PEPPER_PREV || undefined,
     HOUSEHOLD_CODE_ENCRYPTION_KEY: d.HOUSEHOLD_CODE_ENCRYPTION_KEY || undefined,

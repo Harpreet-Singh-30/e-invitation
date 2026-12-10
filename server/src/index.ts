@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import express, { Express, Request, Response, NextFunction } from 'express';
 import path from 'path';
 import fs from 'fs';
@@ -88,6 +89,7 @@ export function createApp(
                   'https://www.youtube.com',
                   'https://www.youtube-nocookie.com',
                   'https://checkout.razorpay.com',
+                  'https://api.razorpay.com',
                   'https://js.stripe.com',
                   'https://maps.google.com',
                   'https://www.google.com',
@@ -104,6 +106,53 @@ export function createApp(
   const corsOptions = createCorsOptions(env);
   app.use(cors(corsOptions));
   app.options('*', cors(corsOptions));
+
+  // ============================================================================
+  // OPTIONAL PROTOTYPE BASIC AUTH (EXEMPTS WEBHOOKS & HEALTH CHECKS)
+  // ============================================================================
+
+  if (env.BASIC_AUTH_USER && env.BASIC_AUTH_PASS) {
+    const expectedUserHash = crypto.createHash('sha256').update(env.BASIC_AUTH_USER).digest();
+    const expectedPassHash = crypto.createHash('sha256').update(env.BASIC_AUTH_PASS).digest();
+
+    app.use((req: Request, res: Response, next: NextFunction) => {
+      if (
+        req.method === 'OPTIONS' ||
+        req.path === '/healthz' ||
+        req.path === '/api/healthz' ||
+        req.path === '/api/webhooks/razorpay' ||
+        req.path.startsWith('/api/webhooks/')
+      ) {
+        return next();
+      }
+
+      const authHeader = req.headers.authorization;
+      if (authHeader && authHeader.startsWith('Basic ')) {
+        try {
+          const decoded = Buffer.from(authHeader.slice(6).trim(), 'base64').toString('utf8');
+          const sepIdx = decoded.indexOf(':');
+          if (sepIdx !== -1) {
+            const suppliedUser = decoded.slice(0, sepIdx);
+            const suppliedPass = decoded.slice(sepIdx + 1);
+            const userHash = crypto.createHash('sha256').update(suppliedUser).digest();
+            const passHash = crypto.createHash('sha256').update(suppliedPass).digest();
+            if (
+              crypto.timingSafeEqual(userHash, expectedUserHash) &&
+              crypto.timingSafeEqual(passHash, expectedPassHash)
+            ) {
+              return next();
+            }
+          }
+        } catch {
+          // Fall through to 401 challenge
+        }
+      }
+
+      res.setHeader('WWW-Authenticate', 'Basic realm="InviteHub Prototype", charset="UTF-8"');
+      res.setHeader('Cache-Control', 'private, no-store');
+      return res.status(401).send('Authentication required');
+    });
+  }
 
   // ============================================================================
   // GATEWAY WEBHOOKS (RAW BODY REQUIRED BEFORE JSON PARSER)
@@ -423,7 +472,11 @@ export function createApp(
           const [htmlText, meta] = await Promise.all([
             cachedRemoteHtml
               ? Promise.resolve(cachedRemoteHtml)
-              : fetch(`${origin}/index.html`).then(async (upstream) => {
+              : fetch(`${origin}/index.html`, {
+                  headers: process.env.VERCEL_AUTOMATION_BYPASS_SECRET
+                    ? { 'x-vercel-protection-bypass': process.env.VERCEL_AUTOMATION_BYPASS_SECRET }
+                    : undefined,
+                }).then(async (upstream) => {
                   if (!upstream.ok) return null;
                   const body = await upstream.text();
                   cachedRemoteHtml = body;

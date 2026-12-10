@@ -61,6 +61,89 @@ export function verifyRazorpayPaymentSignature(
   return timingSafeEqualHex(expectedHex, signature);
 }
 
+export interface RazorpayCreatedOrder {
+  id: string;
+  entity: string;
+  amount: number;
+  amount_paid: number;
+  amount_due: number;
+  currency: string;
+  receipt: string | null;
+  status: string;
+  attempts: number;
+  notes?: Record<string, string>;
+  created_at?: number;
+}
+
+/**
+ * Create a Razorpay Order via Razorpay Orders REST API (`POST /v1/orders`).
+ * Works identically for Test Mode (`rzp_test_...`) and Live Mode (`rzp_live_...`).
+ */
+export async function createRazorpayOrder(input: {
+  keyId: string;
+  keySecret: string;
+  amountMinor: number;
+  currency: string;
+  receipt: string;
+  notes?: Record<string, string>;
+  fetchImpl?: typeof fetch;
+}): Promise<RazorpayCreatedOrder> {
+  if (!input.keyId || !input.keySecret) {
+    throw new DomainError(503, 'GATEWAY_NOT_CONFIGURED', 'Razorpay API key and secret are required');
+  }
+  if (!Number.isInteger(input.amountMinor) || input.amountMinor <= 0) {
+    throw new DomainError(400, 'INVALID_ORDER_AMOUNT', 'Razorpay order amount must be a positive integer in minor units');
+  }
+
+  const fetchFn = input.fetchImpl ?? globalThis.fetch;
+  const basicAuth = Buffer.from(`${input.keyId}:${input.keySecret}`).toString('base64');
+
+  let response: globalThis.Response;
+  try {
+    response = await fetchFn('https://api.razorpay.com/v1/orders', {
+      method: 'POST',
+      headers: {
+        Authorization: `Basic ${basicAuth}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        amount: input.amountMinor,
+        currency: input.currency.toUpperCase(),
+        receipt: input.receipt.slice(0, 40),
+        notes: input.notes ?? {},
+      }),
+    });
+  } catch (err: any) {
+    throw new DomainError(
+      502,
+      'RAZORPAY_UNREACHABLE',
+      `Could not reach Razorpay Orders API: ${err?.message || 'network error'}`
+    );
+  }
+
+  let data: any = null;
+  try {
+    data = await response.json();
+  } catch {
+    data = null;
+  }
+
+  if (!response.ok) {
+    const gatewayMsg =
+      data?.error?.description ||
+      data?.error?.reason ||
+      response.statusText ||
+      'Razorpay order creation failed';
+    throw new DomainError(502, 'RAZORPAY_ORDER_FAILED', `Razorpay order creation failed: ${gatewayMsg}`);
+  }
+
+  if (!data || typeof data.id !== 'string' || !data.id.trim()) {
+    throw new DomainError(502, 'RAZORPAY_ORDER_FAILED', 'Razorpay returned an invalid order response');
+  }
+
+  return data as RazorpayCreatedOrder;
+}
+
 export interface RazorpayWebhookProcessResult {
   status: 'PROCESSED' | 'DUPLICATE_IGNORED' | 'UNMATCHED_IGNORED';
   eventId: string;

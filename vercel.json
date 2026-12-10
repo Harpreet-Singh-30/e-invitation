@@ -58,7 +58,7 @@
     },
     {
       "src": "/(.*)",
-      "dest": "web/index.html"
+      "dest": "server/src/index.ts"
     }
   ]
 }

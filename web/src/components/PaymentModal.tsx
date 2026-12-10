@@ -1,11 +1,99 @@
 import { useEffect, useState, useCallback } from 'react';
 import { formatMinorCurrency, type SupportedCurrency } from '@invitehub/shared';
 import api from '../lib/api';
+import { useAuth } from '../contexts/AuthContext';
 import {
   clearSavedReferralPromo,
   getSavedReferralPromo,
   saveReferralPromo,
 } from '../utils/referralPromo';
+
+const RAZORPAY_SCRIPT_SRC = 'https://checkout.razorpay.com/v1/checkout.js';
+
+interface RazorpayHandlerResponse {
+  razorpay_order_id: string;
+  razorpay_payment_id: string;
+  razorpay_signature: string;
+}
+
+function loadRazorpayCheckoutScript(): Promise<void> {
+  if (typeof window === 'undefined') {
+    return Promise.reject(new Error('Razorpay Checkout requires a browser environment.'));
+  }
+  if ((window as any).Razorpay) {
+    return Promise.resolve();
+  }
+
+  return new Promise((resolve, reject) => {
+    const existing = document.querySelector<HTMLScriptElement>(
+      `script[src="${RAZORPAY_SCRIPT_SRC}"]`
+    );
+    if (existing) {
+      if ((window as any).Razorpay) {
+        resolve();
+        return;
+      }
+      existing.addEventListener('load', () => resolve(), { once: true });
+      existing.addEventListener(
+        'error',
+        () => reject(new Error('Failed to load Razorpay Checkout script.')),
+        { once: true }
+      );
+      return;
+    }
+
+    const script = document.createElement('script');
+    script.src = RAZORPAY_SCRIPT_SRC;
+    script.async = true;
+    script.onload = () => resolve();
+    script.onerror = () =>
+      reject(new Error('Failed to load Razorpay Checkout script. Check network/ad-blocker settings.'));
+    document.body.appendChild(script);
+  });
+}
+
+function openRazorpayPopup(options: Record<string, unknown>): Promise<RazorpayHandlerResponse> {
+  return new Promise((resolve, reject) => {
+    const RazorpayCtor = (window as any).Razorpay;
+    if (!RazorpayCtor) {
+      reject(new Error('Razorpay Checkout SDK is not available.'));
+      return;
+    }
+
+    let settled = false;
+    let lastFailureMessage = '';
+
+    const rzp = new RazorpayCtor({
+      ...options,
+      handler: (response: RazorpayHandlerResponse) => {
+        settled = true;
+        resolve(response);
+      },
+      modal: {
+        ondismiss: () => {
+          if (!settled) {
+            settled = true;
+            reject(
+              new Error(
+                lastFailureMessage ||
+                  'Payment cancelled. You can retry before your 15-minute reservation expires.'
+              )
+            );
+          }
+        },
+      },
+    });
+
+    rzp.on('payment.failed', (resp: any) => {
+      const desc = resp?.error?.description || resp?.error?.reason;
+      if (typeof desc === 'string' && desc.trim()) {
+        lastFailureMessage = `Payment failed: ${desc}`;
+      }
+    });
+
+    rzp.open();
+  });
+}
 
 interface PricingQuote {
   invitationId: string;
@@ -81,9 +169,11 @@ export default function PaymentModal({
   themeId: propThemeId,
   onPaymentSuccess,
 }: PaymentModalProps) {
+  const { user } = useAuth();
   const [resolvedThemeId, setResolvedThemeId] = useState<string>(propThemeId || '');
   const [quote, setQuote] = useState<PricingQuote | null>(null);
   const [checkoutMode, setCheckoutMode] = useState<'razorpay' | 'simulated' | 'disabled'>('simulated');
+  const [razorpayTestMode, setRazorpayTestMode] = useState(false);
   const [loadingQuote, setLoadingQuote] = useState(false);
 
   const [couponInput, setCouponInput] = useState('');
@@ -146,6 +236,7 @@ export default function PaymentModal({
         if (quoteRes.data.checkoutMode) {
           setCheckoutMode(quoteRes.data.checkoutMode);
         }
+        setRazorpayTestMode(Boolean(quoteRes.data.razorpayTestMode));
         setIdempotencyKey(createIdempotencyKey());
         return true;
       } catch (err: any) {
@@ -166,6 +257,7 @@ export default function PaymentModal({
               if (fallbackRes.data.checkoutMode) {
                 setCheckoutMode(fallbackRes.data.checkoutMode);
               }
+              setRazorpayTestMode(Boolean(fallbackRes.data.razorpayTestMode));
               setIdempotencyKey(createIdempotencyKey());
             } catch {
               // Ignore secondary quote error; primary error is shown
@@ -292,7 +384,7 @@ export default function PaymentModal({
       });
 
       const order = checkoutRes.data?.order;
-      const checkoutMode: string = checkoutRes.data?.checkoutMode || 'disabled';
+      const serverCheckoutMode: string = checkoutRes.data?.checkoutMode || 'disabled';
       const firstPayment = order?.payments?.[0];
 
       if (!firstPayment?.id) {
@@ -319,24 +411,66 @@ export default function PaymentModal({
         return;
       }
 
-      if (checkoutMode === 'disabled') {
+      if (serverCheckoutMode === 'disabled') {
         throw new Error(
-          `Order ${order.orderNumber} created, but live Razorpay gateway keys are not configured on this server yet.`
+          `Order ${order.orderNumber} created, but Razorpay gateway keys are not configured on this server yet.`
         );
       }
 
-      if (checkoutMode === 'razorpay') {
-        throw new Error(
-          `Order ${order.orderNumber} reserved for 15 minutes. Live Razorpay client SDK signature flow requires gatewayOrderId binding before capture.`
-        );
+      let capturePayload: Record<string, unknown>;
+
+      if (serverCheckoutMode === 'razorpay') {
+        const razorpayKeyId = checkoutRes.data?.razorpayKeyId as string | null | undefined;
+        const gatewayOrderId =
+          (checkoutRes.data?.gatewayOrderId as string | null | undefined) ||
+          firstPayment.gatewayOrderId;
+
+        if (!razorpayKeyId || !gatewayOrderId) {
+          throw new Error(
+            `Order ${order.orderNumber} reserved, but Razorpay order initialization did not return a gatewayOrderId.`
+          );
+        }
+
+        setProcessingStep('Opening Razorpay secure checkout...');
+        await loadRazorpayCheckoutScript();
+        const rzpResponse = await openRazorpayPopup({
+          key: razorpayKeyId,
+          amount: firstPayment.amountMinor,
+          currency: quote.currency,
+          order_id: gatewayOrderId,
+          name: 'The Invite Studio',
+          description: `${quote.themeName} — ${invitationTitle}`,
+          prefill: {
+            name: user?.name || undefined,
+            email: user?.email || undefined,
+          },
+          notes: {
+            orderNumber: order.orderNumber,
+            invitationId,
+          },
+          theme: {
+            color: '#f59e0b',
+          },
+        });
+
+        setProcessingStep('Verifying Razorpay payment signature & settling order...');
+        capturePayload = {
+          paymentId: firstPayment.id,
+          mode: 'razorpay',
+          gatewayOrderId: rzpResponse.razorpay_order_id,
+          gatewayPaymentId: rzpResponse.razorpay_payment_id,
+          gatewaySignature: rzpResponse.razorpay_signature,
+        };
+      } else {
+        setProcessingStep(`Verifying ${paymentMethod.toUpperCase()} settlement (${fmt(quote.totalPayableMinor)})...`);
+        capturePayload = {
+          paymentId: firstPayment.id,
+          mode: 'simulated',
+          method: paymentMethod,
+        };
       }
 
-      setProcessingStep(`Verifying ${paymentMethod.toUpperCase()} settlement (${fmt(quote.totalPayableMinor)})...`);
-      const captureRes = await api.post(`/api/host/invitations/${invitationId}/checkout/capture`, {
-        paymentId: firstPayment.id,
-        mode: 'simulated',
-        method: paymentMethod,
-      });
+      const captureRes = await api.post(`/api/host/invitations/${invitationId}/checkout/capture`, capturePayload);
 
       if (captureRes.data?.outcome === 'LATE_CAPTURE_QUARANTINED') {
         setIdempotencyKey(createIdempotencyKey());
@@ -659,7 +793,32 @@ export default function PaymentModal({
                 </div>
               )}
 
-              {quote.requiresOrderPayment && quote.totalPayableMinor > 0 && checkoutMode !== 'disabled' && (
+              {quote.requiresOrderPayment && quote.totalPayableMinor > 0 && checkoutMode === 'razorpay' && (
+                <div className="p-4 bg-slate-950/80 border border-slate-800 rounded-2xl space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-white flex items-center gap-2">
+                      <span>🔐</span>
+                      <span>Razorpay Secure Checkout</span>
+                    </span>
+                    {razorpayTestMode && (
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                        Test Mode Sandbox
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-slate-400 leading-relaxed">
+                    Clicking below opens Razorpay’s secure popup supporting <strong>UPI / QR</strong>, <strong>Credit &amp; Debit Cards</strong>, <strong>Net Banking</strong>, and <strong>Wallets</strong>.
+                  </p>
+                  {razorpayTestMode && (
+                    <div className="text-[11px] text-amber-200/90 bg-amber-500/10 border border-amber-500/25 rounded-xl px-3 py-2 space-y-0.5">
+                      <div><strong>Sandbox UPI:</strong> <code>success@razorpay</code> (or <code>failure@razorpay</code>)</div>
+                      <div><strong>Sandbox Card:</strong> <code>4100 2800 0000 1007</code> · any future expiry/CVV · 4–10 digit OTP</div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {quote.requiresOrderPayment && quote.totalPayableMinor > 0 && checkoutMode === 'simulated' && (
                 <>
                   <div>
                     <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">

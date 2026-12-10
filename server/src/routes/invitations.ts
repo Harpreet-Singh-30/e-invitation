@@ -5,7 +5,7 @@ import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import multer from 'multer';
 import { nanoid } from 'nanoid';
-import { InvitationStatus, PaymentStatus, Prisma, TemplateAvailability } from '@prisma/client';
+import { InvitationStatus, OrderStatus, PaymentStatus, Prisma, TemplateAvailability } from '@prisma/client';
 import {
   ALLOWED_VIDEO_MIME_TYPES,
   buildInvitationContentSchema,
@@ -55,7 +55,7 @@ import {
 import { DEFAULT_TX_OPTIONS, lockInvitationForUpdate } from '../modules/common/locks';
 import { formatPublicInvitationView, PUBLIC_INVITATION_VIEW_INCLUDE } from '../modules/common/adminFormatters';
 import { captureAndSettleOrder, createCheckoutOrder } from '../modules/checkout/checkoutService';
-import { verifyRazorpayPaymentSignature } from '../modules/checkout/razorpayGateway';
+import { createRazorpayOrder, verifyRazorpayPaymentSignature } from '../modules/checkout/razorpayGateway';
 import { DomainError } from '../modules/common/errors';
 import hostOperationsRouter from './hostOperations';
 
@@ -828,7 +828,12 @@ router.post('/:id/quote', requireHostAccess, async (req: Request, res: Response,
       : env.ENABLE_SIMULATED_CHECKOUT
       ? 'simulated'
       : 'disabled';
-    res.json({ success: true, quote, checkoutMode });
+    res.json({
+      success: true,
+      quote,
+      checkoutMode,
+      razorpayTestMode: Boolean(env.RAZORPAY_KEY_ID?.startsWith('rzp_test_')),
+    });
   } catch (error) {
     next(error);
   }
@@ -856,6 +861,17 @@ router.post('/:id/checkout', requireHostAccess, async (req: Request, res: Respon
       idempotencyKey: z.string().min(8).max(100),
     });
     const body = validateRequest(schema, req.body);
+    const env = getEnvConfig();
+    const checkoutMode = env.RAZORPAY_KEY_ID
+      ? 'razorpay'
+      : env.ENABLE_SIMULATED_CHECKOUT
+      ? 'simulated'
+      : 'disabled';
+
+    if (checkoutMode === 'razorpay' && !env.RAZORPAY_KEY_SECRET) {
+      throw new DomainError(503, 'GATEWAY_NOT_CONFIGURED', 'Razorpay key secret is not configured');
+    }
+
     const result = await createCheckoutOrder(prisma, {
       userId: req.user!.userId,
       invitationId: req.params.id,
@@ -864,12 +880,47 @@ router.post('/:id/checkout', requireHostAccess, async (req: Request, res: Respon
       couponCode: body.couponCode,
       idempotencyKey: body.idempotencyKey,
     });
-    const env = getEnvConfig();
+
+    const firstPayment = result.order.payments?.[0];
+    if (
+      checkoutMode === 'razorpay' &&
+      result.order.status !== OrderStatus.PAID &&
+      firstPayment &&
+      firstPayment.status === PaymentStatus.CREATED &&
+      firstPayment.amountMinor > 0 &&
+      !firstPayment.gatewayOrderId
+    ) {
+      const rzpOrder = await createRazorpayOrder({
+        keyId: env.RAZORPAY_KEY_ID!,
+        keySecret: env.RAZORPAY_KEY_SECRET!,
+        amountMinor: firstPayment.amountMinor,
+        currency: result.order.currency,
+        receipt: result.order.orderNumber,
+        notes: {
+          orderId: result.order.id,
+          orderNumber: result.order.orderNumber,
+          paymentId: firstPayment.id,
+          invitationId: result.order.invitationId,
+        },
+      });
+
+      await prisma.payment.update({
+        where: { id: firstPayment.id },
+        data: {
+          gatewayOrderId: rzpOrder.id,
+          rawGatewayMetaJson: { razorpayOrder: rzpOrder } as unknown as Prisma.InputJsonValue,
+        },
+      });
+      firstPayment.gatewayOrderId = rzpOrder.id;
+    }
+
     res.status(result.idempotentReplay ? 200 : 201).json({
       success: true,
       ...result,
-      checkoutMode: env.RAZORPAY_KEY_ID ? 'razorpay' : env.ENABLE_SIMULATED_CHECKOUT ? 'simulated' : 'disabled',
+      checkoutMode,
       razorpayKeyId: env.RAZORPAY_KEY_ID ?? null,
+      razorpayTestMode: Boolean(env.RAZORPAY_KEY_ID?.startsWith('rzp_test_')),
+      gatewayOrderId: firstPayment?.gatewayOrderId ?? null,
     });
   } catch (error) {
     next(error);
@@ -924,7 +975,10 @@ router.post('/:id/checkout/capture', requireHostAccess, async (req: Request, res
       if (!env.RAZORPAY_KEY_SECRET) {
         throw new DomainError(503, 'GATEWAY_NOT_CONFIGURED', 'Razorpay secret is not configured');
       }
-      const orderRef = body.gatewayOrderId || payment.gatewayOrderId || '';
+      if (payment.gatewayOrderId && body.gatewayOrderId && body.gatewayOrderId !== payment.gatewayOrderId) {
+        throw new DomainError(400, 'ORDER_ID_MISMATCH', 'Razorpay order ID does not match this checkout payment');
+      }
+      const orderRef = payment.gatewayOrderId || body.gatewayOrderId || '';
       if (!orderRef || !gatewayPaymentId || !body.gatewaySignature) {
         throw new DomainError(400, 'MISSING_GATEWAY_PROOF', 'Razorpay order ID, payment ID, and signature are required');
       }
