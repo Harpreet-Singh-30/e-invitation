@@ -20,7 +20,7 @@ import {
   SUPPORT_WHATSAPP_SETTING_KEY,
   VISIBILITY_TO_TEMPLATE_MAP,
 } from '@invitehub/shared';
-import { prisma } from '../lib/prisma';
+import { prisma, withDbRetry } from '../lib/prisma';
 import {
   generateFormChallengeToken,
   generateGateCookieToken,
@@ -883,21 +883,23 @@ router.get('/themes', async (req: Request, res: Response, next: NextFunction) =>
       where.primaryContentType = { slug: String(category) };
     }
 
-    const [themes, whatsappSetting] = await Promise.all([
-      prisma.theme.findMany({
-        where,
-        orderBy: [{ isFeatured: 'desc' }, { createdAt: 'desc' }],
-        include: {
-          archetype: { select: { componentKey: true, tokenSchemaJson: true } },
-          primaryContentType: { select: { slug: true, name: true } },
-          pricing: { where: { currency: cur, isActive: true } },
-        },
-      }),
-      prisma.platformSetting.findUnique({
-        where: { key: SUPPORT_WHATSAPP_SETTING_KEY },
-        select: { valueJson: true },
-      }),
-    ]);
+    const [themes, whatsappSetting] = await withDbRetry(() =>
+      Promise.all([
+        prisma.theme.findMany({
+          where,
+          orderBy: [{ isFeatured: 'desc' }, { createdAt: 'desc' }],
+          include: {
+            archetype: { select: { componentKey: true, tokenSchemaJson: true } },
+            primaryContentType: { select: { slug: true, name: true } },
+            pricing: { where: { currency: cur, isActive: true } },
+          },
+        }),
+        prisma.platformSetting.findUnique({
+          where: { key: SUPPORT_WHATSAPP_SETTING_KEY },
+          select: { valueJson: true },
+        }),
+      ])
+    );
 
     const rawWhatsapp =
       typeof whatsappSetting?.valueJson === 'string' && whatsappSetting.valueJson.trim()
@@ -963,10 +965,12 @@ router.get('/themes', async (req: Request, res: Response, next: NextFunction) =>
  */
 router.get('/site-config', async (_req: Request, res: Response, next: NextFunction) => {
   try {
-    const whatsappSetting = await prisma.platformSetting.findUnique({
-      where: { key: SUPPORT_WHATSAPP_SETTING_KEY },
-      select: { valueJson: true },
-    });
+    const whatsappSetting = await withDbRetry(() =>
+      prisma.platformSetting.findUnique({
+        where: { key: SUPPORT_WHATSAPP_SETTING_KEY },
+        select: { valueJson: true },
+      })
+    );
     const supportWhatsappNumber =
       typeof whatsappSetting?.valueJson === 'string' && whatsappSetting.valueJson.trim()
         ? whatsappSetting.valueJson.trim()
@@ -999,10 +1003,12 @@ router.post('/contact', contactLimiter, async (req: Request, res: Response, next
       });
     }
 
-    const whatsappSetting = await prisma.platformSetting.findUnique({
-      where: { key: SUPPORT_WHATSAPP_SETTING_KEY },
-      select: { valueJson: true },
-    });
+    const whatsappSetting = await withDbRetry(() =>
+      prisma.platformSetting.findUnique({
+        where: { key: SUPPORT_WHATSAPP_SETTING_KEY },
+        select: { valueJson: true },
+      })
+    );
     const supportWhatsappNumber =
       typeof whatsappSetting?.valueJson === 'string' && whatsappSetting.valueJson.trim()
         ? whatsappSetting.valueJson.trim()

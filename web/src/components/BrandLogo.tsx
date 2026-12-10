@@ -39,7 +39,7 @@ export default function BrandLogo({
           : variant === 'symbol'
           ? 'w-11 h-11 shrink-0'
           : variant === 'compact'
-          ? 'w-12 h-9 shrink-0'
+          ? 'w-11 h-auto shrink-0'
           : 'w-11 sm:w-16 h-auto shrink-0'
       }
     >
@@ -155,18 +155,28 @@ export default function BrandLogo({
         )}
       </div>
     ) : (
-      <div className={`inline-flex items-center gap-1.5 sm:gap-2.5 select-none min-w-0 ${className}`}>
+      <div
+        className={`inline-flex items-center ${
+          variant === 'compact' ? 'gap-2' : 'gap-1.5 sm:gap-2.5'
+        } select-none min-w-0 max-w-full ${className}`}
+      >
         {crestSvg}
         <div className="flex flex-col min-w-0">
-          <div className="flex items-baseline gap-1 leading-none">
+          <div className="flex items-baseline gap-1 leading-none min-w-0">
             <span
-              className="text-[7px] sm:text-[9px] font-serif font-bold tracking-[0.22em] sm:tracking-[0.26em] uppercase"
+              className={`font-serif font-bold uppercase shrink-0 ${
+                variant === 'compact'
+                  ? 'text-[7px] tracking-[0.2em]'
+                  : 'text-[7px] sm:text-[9px] tracking-[0.22em] sm:tracking-[0.26em]'
+              }`}
               style={{ color: accentColor }}
             >
               THE
             </span>
             <span
-              className="font-serif text-[13.5px] sm:text-xl font-bold tracking-[0.02em] truncate"
+              className={`font-serif font-bold tracking-[0.02em] truncate ${
+                variant === 'compact' ? 'text-[14px]' : 'text-[13.5px] sm:text-xl'
+              }`}
               style={{ color: titleColor }}
             >
               INVITE STUDIO
@@ -190,7 +200,7 @@ export default function BrandLogo({
         to={to}
         onClick={onClick}
         aria-label="The Invite Studio — Home"
-        className="inline-flex items-center group focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37] rounded-xl"
+        className="inline-flex items-center max-w-full min-w-0 group focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37] rounded-xl"
       >
         {inner}
       </Link>

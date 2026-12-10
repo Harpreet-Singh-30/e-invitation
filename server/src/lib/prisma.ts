@@ -15,21 +15,33 @@ export function isTransientDbError(error: unknown): boolean {
     msg.includes("Can't reach database server") ||
     msg.includes('Server has closed the connection') ||
     msg.includes('Connection pool') ||
+    msg.includes('MaxClientsInSessionMode') ||
+    msg.includes('max clients reached') ||
+    msg.includes('remaining connection slots') ||
+    msg.includes('too many clients') ||
     msg.includes('ECONNRESET') ||
     msg.includes('ETIMEDOUT')
   );
 }
 
 /** Add conservative connection_limit and connect_timeout params for remote poolers when unset. */
-export function buildSafeDatabaseUrl(rawUrl: string | undefined): string | undefined {
+export function buildSafeDatabaseUrl(
+  rawUrl: string | undefined,
+  defaultPoolerConnectionLimit = 5
+): string | undefined {
   if (!rawUrl || !rawUrl.trim()) return undefined;
   try {
     const parsed = new URL(rawUrl);
     if (!parsed.searchParams.has('connect_timeout')) {
       parsed.searchParams.set('connect_timeout', '15');
     }
-    if (parsed.hostname.includes('pooler.supabase.com') && !parsed.searchParams.has('connection_limit')) {
-      parsed.searchParams.set('connection_limit', '5');
+    if (parsed.hostname.includes('pooler.supabase.com')) {
+      if (!parsed.searchParams.has('connection_limit')) {
+        parsed.searchParams.set('connection_limit', String(defaultPoolerConnectionLimit));
+      }
+      if (parsed.port === '6543' && !parsed.searchParams.has('pgbouncer')) {
+        parsed.searchParams.set('pgbouncer', 'true');
+      }
     }
     return parsed.toString();
   } catch {
@@ -37,7 +49,8 @@ export function buildSafeDatabaseUrl(rawUrl: string | undefined): string | undef
   }
 }
 
-const safeDbUrl = buildSafeDatabaseUrl(process.env.DATABASE_URL);
+const runtimePoolerLimit = process.env.VERCEL || process.env.NODE_ENV === 'test' ? 1 : 5;
+const safeDbUrl = buildSafeDatabaseUrl(process.env.DATABASE_URL, runtimePoolerLimit);
 
 export const prisma =
   globalForPrisma.prisma ||

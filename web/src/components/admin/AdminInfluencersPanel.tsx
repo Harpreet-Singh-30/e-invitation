@@ -1,4 +1,4 @@
-import { FormEvent, useCallback, useEffect, useState } from 'react';
+import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import {
   formatMinorCurrency,
   isValidUpiId,
@@ -129,6 +129,12 @@ const badgeClasses: Record<string, string> = {
 export default function AdminInfluencersPanel({ onNotify }: AdminInfluencersPanelProps) {
   const [subTab, setSubTab] = useState<SubTab>('directory');
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const onNotifyRef = useRef(onNotify);
+  onNotifyRef.current = onNotify;
+  const didMountDirRef = useRef(false);
+  const didMountSalesRef = useRef(false);
+  const didMountWdRef = useRef(false);
 
   const [summary, setSummary] = useState<InfluencerSummaryDto | null>(null);
   const [influencers, setInfluencers] = useState<InfluencerDirectoryRow[]>([]);
@@ -172,24 +178,24 @@ export default function AdminInfluencersPanel({ onNotify }: AdminInfluencersPane
   const [actionBusyId, setActionBusyId] = useState<string | null>(null);
   const [modalError, setModalError] = useState('');
 
-  const fetchDirectory = useCallback(async () => {
+  const fetchDirectory = useCallback(async (search = dirSearch, status = dirStatus) => {
     const res = await api.get('/api/admin/influencers', {
-      params: { search: dirSearch || undefined, status: dirStatus },
+      params: { search: search || undefined, status },
     });
     setInfluencers(res.data.influencers || []);
     setSummary(res.data.summary || null);
   }, [dirSearch, dirStatus]);
 
-  const fetchSales = useCallback(async () => {
+  const fetchSales = useCallback(async (search = salesSearch, status = salesStatus) => {
     const res = await api.get('/api/admin/influencers/sales', {
-      params: { search: salesSearch || undefined, status: salesStatus },
+      params: { search: search || undefined, status },
     });
     setSales(res.data.sales || []);
   }, [salesSearch, salesStatus]);
 
-  const fetchWithdrawals = useCallback(async () => {
+  const fetchWithdrawals = useCallback(async (status = wdStatus) => {
     const res = await api.get('/api/admin/influencers/withdrawals', {
-      params: { status: wdStatus },
+      params: { status },
     });
     setWithdrawals(res.data.withdrawals || []);
   }, [wdStatus]);
@@ -201,30 +207,71 @@ export default function AdminInfluencersPanel({ onNotify }: AdminInfluencersPane
 
   const loadAll = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
     try {
-      await Promise.all([
-        fetchDirectory(),
-        fetchSales(),
-        fetchWithdrawals(),
-        fetchNotifications(),
+      const [dirRes, salesRes, wdRes, notifRes] = await Promise.all([
+        api.get('/api/admin/influencers', { params: { status: 'ALL' } }),
+        api.get('/api/admin/influencers/sales', { params: { status: 'ALL' } }),
+        api.get('/api/admin/influencers/withdrawals', { params: { status: 'ALL' } }),
+        api.get('/api/admin/influencers/notifications'),
       ]);
+      setInfluencers(dirRes.data.influencers || []);
+      setSummary(dirRes.data.summary || null);
+      setSales(salesRes.data.sales || []);
+      setWithdrawals(wdRes.data.withdrawals || []);
+      setNotifications(notifRes.data.notifications || []);
     } catch (err: any) {
-      onNotify(err.response?.data?.message || 'Failed to load influencer program data');
+      const msg = err.response?.data?.message || err.response?.data?.error || 'Failed to load influencer program data';
+      setLoadError(msg);
+      onNotifyRef.current(msg);
     } finally {
       setLoading(false);
     }
-  }, [fetchDirectory, fetchSales, fetchWithdrawals, fetchNotifications, onNotify]);
+  }, []);
 
   useEffect(() => {
     void loadAll();
   }, [loadAll]);
 
+  // Debounced per-tab filter reloads (never re-trigger all 4 tabs or depend on onNotify)
+  useEffect(() => {
+    if (!didMountDirRef.current) {
+      didMountDirRef.current = true;
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      void fetchDirectory(dirSearch, dirStatus).catch((err: any) => {
+        onNotifyRef.current(err.response?.data?.message || 'Failed to filter influencers');
+      });
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [dirSearch, dirStatus, fetchDirectory]);
+
+  useEffect(() => {
+    if (!didMountSalesRef.current) {
+      didMountSalesRef.current = true;
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      void fetchSales(salesSearch, salesStatus).catch((err: any) => {
+        onNotifyRef.current(err.response?.data?.message || 'Failed to filter referral sales');
+      });
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [salesSearch, salesStatus, fetchSales]);
+
+  useEffect(() => {
+    if (!didMountWdRef.current) {
+      didMountWdRef.current = true;
+      return;
+    }
+    void fetchWithdrawals(wdStatus).catch((err: any) => {
+      onNotifyRef.current(err.response?.data?.message || 'Failed to filter withdrawal requests');
+    });
+  }, [wdStatus, fetchWithdrawals]);
+
   const handleSelectSubTab = (tab: SubTab) => {
     setSubTab(tab);
-    if (tab === 'directory') void fetchDirectory();
-    else if (tab === 'sales') void fetchSales();
-    else if (tab === 'withdrawals') void fetchWithdrawals();
-    else if (tab === 'notifications') void fetchNotifications();
   };
 
   const openCreateModal = () => {
@@ -479,14 +526,37 @@ export default function AdminInfluencersPanel({ onNotify }: AdminInfluencersPane
           ))}
         </div>
 
-        <button
-          type="button"
-          onClick={openCreateModal}
-          className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition shrink-0"
-        >
-          + Create Influencer Account
-        </button>
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => void loadAll()}
+            disabled={loading}
+            className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-50 text-slate-200 text-xs font-semibold transition"
+          >
+            🔄 Refresh
+          </button>
+          <button
+            type="button"
+            onClick={openCreateModal}
+            className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition"
+          >
+            + Create Influencer Account
+          </button>
+        </div>
       </div>
+
+      {loadError && !loading && (
+        <div className="bg-rose-500/10 border border-rose-500/30 rounded-2xl p-4 flex items-center justify-between gap-3 text-xs text-rose-300">
+          <span>{loadError}</span>
+          <button
+            type="button"
+            onClick={() => void loadAll()}
+            className="px-3 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 font-semibold shrink-0"
+          >
+            Retry
+          </button>
+        </div>
+      )}
 
       {loading ? (
         <div className="bg-slate-900 border border-slate-800 rounded-2xl p-10 text-center text-xs text-slate-400">

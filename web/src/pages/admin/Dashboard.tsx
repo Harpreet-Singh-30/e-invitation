@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState, useEffect } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { isAdminRole, formatMinorCurrency } from '@invitehub/shared';
 import { api } from '../../lib/api';
@@ -84,11 +84,18 @@ export default function AdminDashboard() {
 
   // Notification toast
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
 
-  const showToast = (msg: string) => {
+  const showToast = useCallback((msg: string) => {
     setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 3000);
-  };
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      setToastMessage(null);
+      toastTimerRef.current = null;
+    }, 3000);
+  }, []);
 
   useEffect(() => {
     const match = location.pathname.match(/^\/admin\/categories\/([^/]+)/);
@@ -367,8 +374,8 @@ export default function AdminDashboard() {
       )}
 
       {/* Sidebar Navigation */}
-      <aside className="w-full md:w-64 bg-slate-900 border-r border-slate-800 p-6 flex flex-col justify-between shrink-0">
-        <div>
+      <aside className="w-full md:w-64 md:h-screen md:sticky md:top-0 bg-slate-900 border-r border-slate-800 p-6 flex flex-col justify-between shrink-0">
+        <div className="flex-1 overflow-y-auto min-h-0">
           {/* Brand */}
           <div className="flex items-center gap-3 mb-8">
             <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-500 to-rose-600 flex items-center justify-center text-xl shadow-lg">
@@ -484,7 +491,7 @@ export default function AdminDashboard() {
         </div>
 
         {/* Footer / User Profile & Logout */}
-        <div className="pt-6 border-t border-slate-800 mt-6">
+        <div className="pt-4 border-t border-slate-800 mt-4 shrink-0">
           <div className="flex items-center gap-3 mb-4">
             <div className="w-8 h-8 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-xs font-bold text-amber-400">
               {user?.name ? user.name[0].toUpperCase() : 'A'}

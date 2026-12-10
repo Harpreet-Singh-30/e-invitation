@@ -21,7 +21,7 @@ import {
   TEMPLATE_TO_VISIBILITY_MAP,
   TEMPLATE_VISIBILITY_MODES,
 } from '@invitehub/shared';
-import { prisma } from '../lib/prisma';
+import { prisma, withDbRetry } from '../lib/prisma';
 import { requireHostAccess } from '../middleware/auth';
 import { generatePreviewToken } from '../lib/jwt';
 import {
@@ -295,16 +295,18 @@ router.post('/', requireHostAccess, async (req: Request, res: Response, next: Ne
 router.get('/', requireHostAccess, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const userId = req.user!.userId;
-    const invitations = await prisma.invitation.findMany({
-      where: { userId, deletedAt: null },
-      orderBy: { updatedAt: 'desc' },
-      include: {
-        contentType: { select: { slug: true } },
-        draftTheme: { include: { archetype: { select: { componentKey: true } } } },
-        publishedTheme: { include: { archetype: { select: { componentKey: true } } } },
-        _count: { select: { events: true, guestParties: true } },
-      },
-    });
+    const invitations = await withDbRetry(() =>
+      prisma.invitation.findMany({
+        where: { userId, deletedAt: null },
+        orderBy: { updatedAt: 'desc' },
+        include: {
+          contentType: { select: { slug: true } },
+          draftTheme: { include: { archetype: { select: { componentKey: true } } } },
+          publishedTheme: { include: { archetype: { select: { componentKey: true } } } },
+          _count: { select: { events: true, guestParties: true } },
+        },
+      })
+    );
 
     res.json({
       success: true,

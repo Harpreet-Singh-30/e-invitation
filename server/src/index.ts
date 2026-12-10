@@ -231,7 +231,7 @@ export function createApp(
 
   const apiLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
-    max: env.NODE_ENV === 'test' ? 500 : 100,
+    max: env.NODE_ENV === 'test' ? 500 : 400,
     store: new PgRateLimitStore('api:'),
     message: { error: 'Too many requests, please try again later.' },
     standardHeaders: true,
