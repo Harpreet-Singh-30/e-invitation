@@ -521,6 +521,16 @@ export default function AdminAnalyticsOverview({
                       <stop offset="0%" stopColor="#D4AF37" stopOpacity="0.34" />
                       <stop offset="100%" stopColor="#D4AF37" stopOpacity="0.02" />
                     </linearGradient>
+                    <clipPath id="tisEarningsReveal">
+                      <motion.rect
+                        x={-10}
+                        y={-10}
+                        height={svgH + 20}
+                        initial={{ width: 0 }}
+                        animate={{ width: svgW + 20 }}
+                        transition={{ duration: 0.7, ease: 'easeOut' }}
+                      />
+                    </clipPath>
                   </defs>
 
                   {[0.25, 0.5, 0.75, 1].map((frac) => {
@@ -539,27 +549,23 @@ export default function AdminAnalyticsOverview({
                     );
                   })}
 
-                  {areaPath && (
-                    <motion.path
-                      d={areaPath}
-                      fill="url(#tisEarningsArea)"
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      transition={{ duration: 0.45 }}
-                    />
-                  )}
+                  <g clipPath="url(#tisEarningsReveal)">
+                    {areaPath && (
+                      <path
+                        d={areaPath}
+                        fill="url(#tisEarningsArea)"
+                      />
+                    )}
 
-                  <motion.path
-                    d={linePath}
-                    fill="none"
-                    stroke="#0F2D56"
-                    strokeWidth="2.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    initial={{ pathLength: 0 }}
-                    animate={{ pathLength: 1 }}
-                    transition={{ duration: 0.7, ease: 'easeOut' }}
-                  />
+                    <path
+                      d={linePath}
+                      fill="none"
+                      stroke="#0F2D56"
+                      strokeWidth="2.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </g>
 
                   {coords.map((pt, i) => {
                     const isActive = hoveredIdx === i;
