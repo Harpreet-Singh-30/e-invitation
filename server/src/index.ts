@@ -78,7 +78,13 @@ export function createApp(
           ? {
               directives: {
                 defaultSrc: ["'self'"],
-                scriptSrc: ["'self'", "'unsafe-inline'", 'https://checkout.razorpay.com', 'https://js.stripe.com'],
+                scriptSrc: [
+                  "'self'",
+                  "'unsafe-inline'",
+                  'https://accounts.google.com',
+                  'https://checkout.razorpay.com',
+                  'https://js.stripe.com',
+                ],
                 styleSrc: ["'self'", "'unsafe-inline'", 'https:'],
                 fontSrc: ["'self'", 'https:', 'data:'],
                 imgSrc: ["'self'", 'https:', 'data:', 'blob:'],
@@ -86,6 +92,7 @@ export function createApp(
                 connectSrc: ["'self'", 'https:'],
                 frameSrc: [
                   "'self'",
+                  'https://accounts.google.com',
                   'https://www.youtube.com',
                   'https://www.youtube-nocookie.com',
                   'https://checkout.razorpay.com',
@@ -111,7 +118,7 @@ export function createApp(
   // OPTIONAL PROTOTYPE BASIC AUTH (EXEMPTS WEBHOOKS & HEALTH CHECKS)
   // ============================================================================
 
-  if (env.BASIC_AUTH_USER && env.BASIC_AUTH_PASS) {
+  if (env.NODE_ENV !== 'test' && env.BASIC_AUTH_USER && env.BASIC_AUTH_PASS) {
     const expectedUserHash = crypto.createHash('sha256').update(env.BASIC_AUTH_USER).digest();
     const expectedPassHash = crypto.createHash('sha256').update(env.BASIC_AUTH_PASS).digest();
 

@@ -517,10 +517,12 @@ test('Prototype HTTP Basic Auth protects routes while exempting Razorpay webhook
     const { createApp } = await import('../src/index');
 
     const gatedEnv = loadEnvConfig({
-      NODE_ENV: 'test',
+      NODE_ENV: 'production',
       JWT_SECRET: STRONG_ACCESS,
       JWT_REFRESH_SECRET: STRONG_REFRESH,
       CORS_ORIGIN: 'https://e-invitation-rosy.vercel.app',
+      HOUSEHOLD_CODE_PEPPER: 'prod_pepper_min_16_chars_0123456',
+      HOUSEHOLD_CODE_ENCRYPTION_KEY: 'prod_enc_key_min_32_chars_0123456789abcdef',
       BASIC_AUTH_USER: 'proto_user',
       BASIC_AUTH_PASS: 'proto:pass123',
       RAZORPAY_WEBHOOK_SECRET: TEST_WEBHOOK_SECRET,
