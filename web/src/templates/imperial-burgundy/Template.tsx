@@ -434,10 +434,13 @@ export default function ImperialBurgundyTemplate({ data }: { data: TemplateData 
   /* scroll reveal */
   useEffect(() => {
     if (!entered || !rootRef.current) return;
+    const ownerDoc = rootRef.current.ownerDocument;
     const isInsidePreview =
       typeof window !== 'undefined' &&
       (window.location.pathname.includes('/edit') ||
         window.location.pathname.includes('/invitations/') ||
+        ownerDoc.body.classList.contains('mobile-preview-body') ||
+        ownerDoc.body.classList.contains('desktop-preview-body') ||
         document.body.classList.contains('mobile-preview-body') ||
         Boolean(rootRef.current.closest('.template-preview-container')));
     const els = rootRef.current.querySelectorAll('.ib-reveal');
@@ -478,8 +481,9 @@ export default function ImperialBurgundyTemplate({ data }: { data: TemplateData 
   const copy = async (text: string) => {
     try { await navigator.clipboard.writeText(text); }
     catch {
-      const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
-      try { document.execCommand('copy'); } catch { /* ignore */ }
+      const doc = rootRef.current?.ownerDocument ?? document;
+      const ta = doc.createElement('textarea'); ta.value = text; doc.body.appendChild(ta); ta.select();
+      try { doc.execCommand('copy'); } catch { /* ignore */ }
       ta.remove();
     }
     setCopied(text); window.setTimeout(() => setCopied(null), 2000);
@@ -645,7 +649,7 @@ export default function ImperialBurgundyTemplate({ data }: { data: TemplateData 
       data-motion={reduce ? 'reduced' : 'full'}
       data-entered={entered ? 'true' : undefined}
     >
-      {previewMode && (
+      {previewMode && data.previewWatermark !== '' && (
         <div className="ib-watermark" aria-live="polite">
           {data.previewWatermark || t('preview.watermark')}
         </div>

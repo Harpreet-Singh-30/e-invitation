@@ -12,6 +12,7 @@ import {
 import { isPartnerRole } from '@invitehub/shared';
 import { useAuth } from '../contexts/AuthContext';
 import MobilePhoneMockup from '../components/MobilePhoneMockup';
+import DesktopPreviewFrame from '../components/DesktopPreviewFrame';
 import FloatingWhatsAppButton from '../components/FloatingWhatsAppButton';
 import { captureReferralPromoFromSearch } from '../utils/referralPromo';
 import api from '../lib/api';
@@ -2572,53 +2573,64 @@ export default function TemplatePreview() {
   const fontBody = fonts.body || 'Cormorant Garamond';
   const fontAccent = fonts.accent || 'Great Vibes';
 
-  const dynamicPreviewStyles: React.CSSProperties = {
-    isolation: 'isolate',
-    transform: 'translateZ(0)',
-    ...(colors.primary
-      ? {
-          '--color-primary': primary,
-          '--color-secondary': secondary,
-          '--color-accent': accent,
-          '--color-bg': background,
-          '--color-surface': surface,
-          '--color-text': text,
-          '--burg': primary,
-          '--primary': primary,
-          '--wine': secondary,
-          '--gold': accent,
-          '--accent': accent,
-          '--deep': background,
-          '--background': background,
-          '--surface': surface,
-          '--cream': surface,
-          '--ivory': surface,
-          '--char': text,
-          '--text': text,
-          '--ih-teal': primary,
-          '--ih-coral': accent,
-          '--ih-sand': surface,
-          '--ih-deep': background,
-          '--ih-champagne': accent,
-          '--ih-surface': surface,
-          '--ih-ink': text,
-          '--font-heading': fontHeading,
-          '--font-body': fontBody,
-          '--font-accent': fontAccent,
-          '--serif': `'${fontHeading}', serif`,
-          '--cinzel': `'${fontHeading}', serif`,
-          '--f-display': `'${fontHeading}', serif`,
-          '--f-body': `'${fontBody}', sans-serif`,
-          '--ih-serif': `'${fontHeading}', serif`,
-          '--ih-sans': `'${fontBody}', sans-serif`,
-        }
-      : {}),
-  };
+  const dynamicPreviewStyles: React.CSSProperties = colors.primary
+    ? ({
+        '--color-primary': primary,
+        '--color-secondary': secondary,
+        '--color-accent': accent,
+        '--color-bg': background,
+        '--color-surface': surface,
+        '--color-text': text,
+        '--burg': primary,
+        '--primary': primary,
+        '--wine': secondary,
+        '--gold': accent,
+        '--accent': accent,
+        '--deep': background,
+        '--background': background,
+        '--surface': surface,
+        '--cream': surface,
+        '--ivory': surface,
+        '--char': text,
+        '--text': text,
+        '--ih-teal': primary,
+        '--ih-coral': accent,
+        '--ih-sand': surface,
+        '--ih-deep': background,
+        '--ih-champagne': accent,
+        '--ih-surface': surface,
+        '--ih-ink': text,
+        '--font-heading': fontHeading,
+        '--font-body': fontBody,
+        '--font-accent': fontAccent,
+        '--serif': `'${fontHeading}', serif`,
+        '--cinzel': `'${fontHeading}', serif`,
+        '--f-display': `'${fontHeading}', serif`,
+        '--f-body': `'${fontBody}', sans-serif`,
+        '--ih-serif': `'${fontHeading}', serif`,
+        '--ih-sans': `'${fontBody}', sans-serif`,
+      } as React.CSSProperties)
+    : {};
+
+  const renderedTemplate = (
+    <Suspense fallback={<div className="p-10 text-center text-xs text-[#4A5B78]">Loading template...</div>}>
+      <TemplateComponent data={demoData} />
+    </Suspense>
+  );
+
+  const styledTemplate =
+    Object.keys(dynamicPreviewStyles).length > 0 ? (
+      <div style={dynamicPreviewStyles}>{renderedTemplate}</div>
+    ) : (
+      renderedTemplate
+    );
+
+  const isDesktopMode = viewMode === 'desktop';
 
   return (
-    <div className="min-h-screen bg-[#FAF9F6]">
+    <div className={isDesktopMode ? 'h-[100dvh] flex flex-col overflow-hidden bg-[#FAF9F6]' : 'min-h-screen bg-[#FAF9F6]'}>
       {/* Header Bar */}
-      <div className="bg-[#FFFDF9]/95 backdrop-blur-md border-b border-[#D4AF37]/35 sticky top-0 z-[100] shadow-xs">
+      <div className="bg-[#FFFDF9]/95 backdrop-blur-md border-b border-[#D4AF37]/35 sticky top-0 z-[100] shadow-xs shrink-0">
         <div className="max-w-7xl mx-auto px-4 py-3.5">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center space-x-4 min-w-0">
@@ -2677,32 +2689,23 @@ export default function TemplatePreview() {
       </div>
 
       {/* Preview Container */}
-      <div className="py-6 sm:py-10">
-        <div className="max-w-7xl mx-auto px-2 sm:px-4 flex justify-center">
-          {viewMode === 'mobile' ? (
+      {isDesktopMode ? (
+        <div className="flex-1 w-full min-h-0 overflow-hidden bg-white">
+          <DesktopPreviewFrame title={`${templateInfo.name} — Desktop Preview`}>
+            {styledTemplate}
+          </DesktopPreviewFrame>
+        </div>
+      ) : (
+        <div className="py-6 sm:py-10">
+          <div className="max-w-7xl mx-auto px-2 sm:px-4 flex justify-center">
             <div className="w-full flex justify-center">
               <MobilePhoneMockup height={760} className="template-preview-container">
-                <div style={dynamicPreviewStyles}>
-                  <Suspense fallback={<div className="p-10 text-center text-xs text-[#4A5B78]">Loading template...</div>}>
-                    <TemplateComponent data={demoData} />
-                  </Suspense>
-                </div>
+                {styledTemplate}
               </MobilePhoneMockup>
             </div>
-          ) : (
-            <div className="w-full">
-              <div
-                className="bg-white shadow-2xl overflow-hidden relative transform-gpu template-preview-container rounded-2xl border border-[#D4AF37]/25"
-                style={dynamicPreviewStyles}
-              >
-                <Suspense fallback={<div className="p-10 text-center text-xs text-[#4A5B78]">Loading template...</div>}>
-                  <TemplateComponent data={demoData} />
-                </Suspense>
-              </div>
-            </div>
-          )}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Floating Action Button (Mobile) */}
       <div className="fixed bottom-6 right-6 sm:hidden">
@@ -2717,7 +2720,7 @@ export default function TemplatePreview() {
         </button>
       </div>
 
-      <FloatingWhatsAppButton bottomClassName="bottom-24 sm:bottom-6" />
+      {!isDesktopMode && <FloatingWhatsAppButton bottomClassName="bottom-24 sm:bottom-6" />}
     </div>
   );
 }

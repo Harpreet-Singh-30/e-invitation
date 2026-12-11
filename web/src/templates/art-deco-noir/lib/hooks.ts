@@ -57,34 +57,37 @@ export function useCountdown(target: number | null): Remaining | null {
 }
 
 /** Locks page scroll while `locked` is true and restores the previous value. */
-export function useScrollLock(locked: boolean): void {
+export function useScrollLock(locked: boolean, targetRef?: RefObject<HTMLElement>): void {
   useEffect(() => {
     if (!locked) return;
-    // Do not lock global body scroll in embedded or multi-component contexts
-    if (typeof window !== 'undefined') {
+    const doc = targetRef?.current?.ownerDocument ?? document;
+    const isIframePreview = doc !== document;
+    // Do not lock parent host body scroll in inline embedded contexts
+    if (!isIframePreview && typeof window !== 'undefined') {
       const isEmbedded =
         window.location.pathname.startsWith('/templates') ||
         window.location.pathname.startsWith('/invitations') ||
         window.location.pathname === '/';
       if (isEmbedded) return;
     }
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    const previous = doc.body.style.overflow;
+    doc.body.style.overflow = 'hidden';
     return () => {
-      document.body.style.overflow = previous;
+      doc.body.style.overflow = previous;
     };
-  }, [locked]);
+  }, [locked, targetRef]);
 }
 
 /** Enables smooth anchor scrolling while the template is mounted. */
-export function useSmoothScroll(enabled: boolean): void {
+export function useSmoothScroll(enabled: boolean, targetRef?: RefObject<HTMLElement>): void {
   useEffect(() => {
     if (!enabled) return;
-    const root = document.documentElement;
+    const doc = targetRef?.current?.ownerDocument ?? document;
+    const root = doc.documentElement;
     const previous = root.style.scrollBehavior;
     root.style.scrollBehavior = 'smooth';
     return () => {
       root.style.scrollBehavior = previous;
     };
-  }, [enabled]);
+  }, [enabled, targetRef]);
 }

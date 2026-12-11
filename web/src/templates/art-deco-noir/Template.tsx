@@ -76,8 +76,8 @@ export default function ArtDecoNoirTemplate({ data }: TemplateProps) {
   const [phase, setPhase] = useState<Phase>(isThumb ? 'open' : 'closed');
   const [scrolled, setScrolled] = useState(false);
 
-  useScrollLock(!isThumb && phase !== 'open');
-  useSmoothScroll(!reduced);
+  useScrollLock(!isThumb && phase !== 'open', root);
+  useSmoothScroll(!reduced, root);
 
   const model = useMemo(() => buildModel(data), [data]);
 
@@ -96,10 +96,12 @@ export default function ArtDecoNoirTemplate({ data }: TemplateProps) {
   }, [phase, reduced]);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 48);
+    const doc = root.current?.ownerDocument ?? document;
+    const win = doc.defaultView ?? window;
+    const onScroll = () => setScrolled(win.scrollY > 48);
     onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    win.addEventListener('scroll', onScroll, { passive: true });
+    return () => win.removeEventListener('scroll', onScroll);
   }, []);
 
   const go = (key: string) => (event: MouseEvent<HTMLAnchorElement>) => {

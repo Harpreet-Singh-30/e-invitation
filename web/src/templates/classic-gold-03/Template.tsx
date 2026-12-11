@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { format } from 'date-fns';
 
 interface TemplateProps {
@@ -29,23 +29,26 @@ interface TemplateProps {
 export default function ClassicGoldTemplate({ data }: TemplateProps) {
   const [mounted, setMounted] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
+  const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setMounted(true);
-    
+    const doc = rootRef.current?.ownerDocument ?? document;
+    const win = doc.defaultView ?? window;
+
     const handleScroll = () => {
-      const windowHeight = window.innerHeight;
-      const documentHeight = document.documentElement.scrollHeight - windowHeight;
-      const scrolled = window.scrollY;
+      const windowHeight = win.innerHeight;
+      const documentHeight = Math.max(1, doc.documentElement.scrollHeight - windowHeight);
+      const scrolled = win.scrollY;
       setScrollProgress((scrolled / documentHeight) * 100);
     };
-    
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
+
+    win.addEventListener('scroll', handleScroll, { passive: true });
+    return () => win.removeEventListener('scroll', handleScroll);
   }, []);
 
   return (
-    <div className="min-h-screen" style={{ background: 'linear-gradient(135deg, #fdfbf7 0%, #fef9f3 50%, #fdfbf7 100%)', fontFamily: "'Cinzel', 'Cormorant Garamond', serif" }}>
+    <div ref={rootRef} className="min-h-screen" style={{ background: 'linear-gradient(135deg, #fdfbf7 0%, #fef9f3 50%, #fdfbf7 100%)', fontFamily: "'Cinzel', 'Cormorant Garamond', serif" }}>
       {/* Scroll Progress Bar */}
       <div className="fixed top-0 left-0 w-full h-1 bg-amber-100 z-50">
         <div 

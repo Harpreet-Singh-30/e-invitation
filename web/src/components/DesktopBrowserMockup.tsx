@@ -26,7 +26,7 @@ export default function DesktopBrowserMockup({
   children,
   className = '',
   height = 720,
-  virtualWidth = 1200,
+  virtualWidth = 1280,
   titleLabel = 'Desktop',
   activeSection,
   scrollSignal,
@@ -70,7 +70,8 @@ export default function DesktopBrowserMockup({
     }
   }, [mountNode, activeSection, scrollSignal]);
 
-  const scale = stageSize.width > 0 ? Math.min(1, stageSize.width / virtualWidth) : 0.75;
+  const effectiveVirtualWidth = Math.max(virtualWidth, stageSize.width || 0);
+  const scale = stageSize.width > 0 ? Math.min(1, stageSize.width / effectiveVirtualWidth) : 0.75;
   const scaledIframeHeight = stageSize.height > 0 ? Math.ceil(stageSize.height / scale) : 1000;
 
   return (
@@ -94,7 +95,7 @@ export default function DesktopBrowserMockup({
           )}
         </div>
         <span className="text-[11px] font-mono text-gray-400 hidden sm:inline">
-          {virtualWidth}px ({Math.round(scale * 100)}%)
+          {effectiveVirtualWidth}px ({Math.round(scale * 100)}%)
         </span>
       </div>
 
@@ -105,8 +106,8 @@ export default function DesktopBrowserMockup({
           title="Desktop Preview Frame"
           className="border-none block"
           style={{
-            width: `${virtualWidth}px`,
-            minWidth: `${virtualWidth}px`,
+            width: `${effectiveVirtualWidth}px`,
+            minWidth: `${effectiveVirtualWidth}px`,
             height: `${scaledIframeHeight}px`,
             transform: `scale(${scale})`,
             transformOrigin: '0 0',

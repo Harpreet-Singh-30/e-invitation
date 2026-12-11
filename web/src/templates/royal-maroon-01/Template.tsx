@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { format } from 'date-fns';
 
 interface TemplateProps {
@@ -30,29 +30,34 @@ export default function RoyalMaroonTemplate({ data }: TemplateProps) {
   const [invitationOpened, setInvitationOpened] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
   const [showRSVP, setShowRSVP] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
 
   // Find main wedding event
   const mainEvent = data.events.find(e => e.key === 'wedding') || data.events[0];
 
   useEffect(() => {
-    
+    if (!invitationOpened) return;
+    const doc = rootRef.current?.ownerDocument ?? document;
+    const win = doc.defaultView ?? window;
     const handleScroll = () => {
-      const windowHeight = window.innerHeight;
-      const documentHeight = document.documentElement.scrollHeight - windowHeight;
-      const scrolled = window.scrollY;
+      const windowHeight = win.innerHeight;
+      const documentHeight = Math.max(1, doc.documentElement.scrollHeight - windowHeight);
+      const scrolled = win.scrollY;
       setScrollProgress((scrolled / documentHeight) * 100);
     };
-    
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
+
+    win.addEventListener('scroll', handleScroll);
+    return () => win.removeEventListener('scroll', handleScroll);
+  }, [invitationOpened]);
 
   const scrollToSection = (id: string) => {
-    const element = document.getElementById(id);
+    const doc = rootRef.current?.ownerDocument ?? document;
+    const win = doc.defaultView ?? window;
+    const element = doc.getElementById(id);
     if (element) {
       const offset = 80; // Account for sticky header
-      const elementPosition = element.getBoundingClientRect().top + window.pageYOffset;
-      window.scrollTo({
+      const elementPosition = element.getBoundingClientRect().top + win.scrollY;
+      win.scrollTo({
         top: elementPosition - offset,
         behavior: 'smooth'
       });
@@ -64,7 +69,7 @@ export default function RoyalMaroonTemplate({ data }: TemplateProps) {
   }
 
   return (
-    <div className="min-h-screen bg-[#faf8f3]" style={{ fontFamily: "'Cormorant Garamond', serif" }}>
+    <div ref={rootRef} className="min-h-screen bg-[#faf8f3]" style={{ fontFamily: "'Cormorant Garamond', serif" }}>
       {/* Scroll Progress Bar */}
       <div className="fixed top-0 left-0 w-full h-1 bg-amber-100 z-50">
         <div 
@@ -78,6 +83,7 @@ export default function RoyalMaroonTemplate({ data }: TemplateProps) {
         scrollToSection={scrollToSection}
         coupleNames={`${data.couple.groom} & ${data.couple.bride}`}
         onRSVPClick={() => setShowRSVP(true)}
+        rootRef={rootRef}
       />
 
       {/* Hero Banner with Image */}
@@ -281,16 +287,18 @@ function OpeningAnimation({ onOpen, coupleData }: { onOpen: () => void; coupleDa
 }
 
 // Sticky Navigation
-function StickyNavigation({ scrollToSection, coupleNames, onRSVPClick }: any) {
+function StickyNavigation({ scrollToSection, coupleNames, onRSVPClick, rootRef }: any) {
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
+    const win = rootRef?.current?.ownerDocument?.defaultView ?? window;
     const handleScroll = () => {
-      setScrolled(window.scrollY > 100);
+      setScrolled(win.scrollY > 100);
     };
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
+    handleScroll();
+    win.addEventListener('scroll', handleScroll, { passive: true });
+    return () => win.removeEventListener('scroll', handleScroll);
+  }, [rootRef]);
 
   return (
     <nav className={`fixed top-0 left-0 right-0 z-40 transition-all duration-300 ${

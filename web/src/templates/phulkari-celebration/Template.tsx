@@ -74,15 +74,17 @@ export function PhulkariCelebrationTemplate({ data }: { data: TemplateData }) {
 
   useEffect(() => {
     if (isThumb) return;
-    if (typeof window !== 'undefined') {
+    const doc = root.current?.ownerDocument ?? document;
+    const isIframePreview = doc !== document;
+    if (!isIframePreview && typeof window !== 'undefined') {
       const isEmbedded =
         window.location.pathname.startsWith('/templates') ||
         window.location.pathname.startsWith('/invitations') ||
         window.location.pathname === '/';
       if (isEmbedded) return;
     }
-    document.body.style.overflow = phase === 'open' ? '' : 'hidden';
-    return () => { document.body.style.overflow = ''; };
+    doc.body.style.overflow = phase === 'open' ? '' : 'hidden';
+    return () => { doc.body.style.overflow = ''; };
   }, [phase, isThumb]);
   const open = () => { setPhase('opening'); window.setTimeout(() => setPhase('open'), 1500); };
 
@@ -95,7 +97,7 @@ export function PhulkariCelebrationTemplate({ data }: { data: TemplateData }) {
   const notify = (m: string) => { setToast(m); window.setTimeout(() => setToast(''), 2200); };
   const copy = async (text: string) => {
     try { await navigator.clipboard.writeText(text); }
-    catch { const t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); }
+    catch { const doc = root.current?.ownerDocument ?? document; const t = doc.createElement('textarea'); t.value = text; doc.body.appendChild(t); t.select(); doc.execCommand('copy'); t.remove(); }
     notify('Address copied');
   };
   const go = (id: string) => { setMenu(false); root.current?.querySelector(`#ihpc-${id}`)?.scrollIntoView({ behavior: 'smooth' }); };

@@ -156,10 +156,12 @@ export function CoastalPearlTemplate({ data }: { data: TemplateData }) {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   useEffect(() => {
-    const on = () => setScrolled(window.scrollY > 40);
+    const doc = rootRef.current?.ownerDocument ?? document;
+    const win = doc.defaultView ?? window;
+    const on = () => setScrolled(win.scrollY > 40);
     on();
-    window.addEventListener('scroll', on, { passive: true });
-    return () => window.removeEventListener('scroll', on);
+    win.addEventListener('scroll', on, { passive: true });
+    return () => win.removeEventListener('scroll', on);
   }, []);
 
   const sections = [
@@ -175,8 +177,10 @@ export function CoastalPearlTemplate({ data }: { data: TemplateData }) {
     setMenuOpen(false);
     const el = rootRef.current?.querySelector<HTMLElement>(`#ih-cp-${id}`);
     if (!el) return;
-    const top = el.getBoundingClientRect().top + window.scrollY - (id === 'hero' ? 0 : 56);
-    window.scrollTo({ top, behavior: reduced ? 'auto' : 'smooth' });
+    const doc = rootRef.current?.ownerDocument ?? document;
+    const win = doc.defaultView ?? window;
+    const top = el.getBoundingClientRect().top + win.scrollY - (id === 'hero' ? 0 : 56);
+    win.scrollTo({ top, behavior: reduced ? 'auto' : 'smooth' });
   }, [reduced]);
 
   /* reveal on scroll */

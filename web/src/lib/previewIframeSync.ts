@@ -50,6 +50,7 @@ export function attachPreviewIframeSync(
       overrideStyle.setAttribute('data-synced-style', 'true');
       overrideStyle.textContent = `
         .${bodyClassName} [class*="reveal"],
+        .${bodyClassName} [data-reveal],
         .${bodyClassName} .rj-reveal,
         .${bodyClassName} .ib-reveal,
         .${bodyClassName} .br-reveal,
@@ -106,9 +107,30 @@ export function attachPreviewIframeSync(
     doc.body.style.backgroundColor = '#ffffff';
     doc.body.className = bodyClassName;
 
+    const isStyleMutationNode = (node: Node): boolean => {
+      if (node.nodeType !== Node.ELEMENT_NODE) return false;
+      const el = node as Element;
+      return (
+        el.tagName === 'STYLE' ||
+        (el.tagName === 'LINK' && el.getAttribute('rel') === 'stylesheet')
+      );
+    };
+
     observer?.disconnect();
-    observer = new MutationObserver(() => {
-      syncStyles();
+    observer = new MutationObserver((mutations) => {
+      const styleChanged = mutations.some((m) => {
+        if (isStyleMutationNode(m.target)) return true;
+        for (const n of Array.from(m.addedNodes)) {
+          if (isStyleMutationNode(n)) return true;
+        }
+        for (const n of Array.from(m.removedNodes)) {
+          if (isStyleMutationNode(n)) return true;
+        }
+        return false;
+      });
+      if (styleChanged) {
+        syncStyles();
+      }
     });
     observer.observe(document.head, { childList: true, subtree: true });
 

@@ -130,7 +130,8 @@ export function BotanicalRomanceTemplate({ data }: { data: TemplateData }) {
 
   const go = (id: string) => (e?: React.SyntheticEvent) => {
     e?.preventDefault();
-    document.getElementById(`br-${id}`)?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+    const doc = root.current?.ownerDocument ?? document;
+    doc.getElementById(`br-${id}`)?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
   };
 
   // soft reveals
@@ -145,29 +146,34 @@ export function BotanicalRomanceTemplate({ data }: { data: TemplateData }) {
   });
 
   useEffect(() => {
-    const f = () => setScrolled(window.scrollY > window.innerHeight * 0.6);
-    f(); window.addEventListener('scroll', f, { passive: true });
-    return () => window.removeEventListener('scroll', f);
+    const doc = root.current?.ownerDocument ?? document;
+    const win = doc.defaultView ?? window;
+    const f = () => setScrolled(win.scrollY > win.innerHeight * 0.6);
+    f(); win.addEventListener('scroll', f, { passive: true });
+    return () => win.removeEventListener('scroll', f);
   }, []);
 
   // lightbox keys + scroll lock
   const closeRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (lb === null) return;
-    const prev = document.body.style.overflow; document.body.style.overflow = 'hidden';
+    const doc = root.current?.ownerDocument ?? document;
+    const win = doc.defaultView ?? window;
+    const prev = doc.body.style.overflow; doc.body.style.overflow = 'hidden';
     closeRef.current?.focus();
     const k = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setLb(null);
       if (e.key === 'ArrowRight') setLb((i) => (i === null ? i : (i + 1) % gallery.length));
       if (e.key === 'ArrowLeft') setLb((i) => (i === null ? i : (i - 1 + gallery.length) % gallery.length));
     };
-    window.addEventListener('keydown', k);
-    return () => { window.removeEventListener('keydown', k); document.body.style.overflow = prev; };
+    win.addEventListener('keydown', k);
+    return () => { win.removeEventListener('keydown', k); doc.body.style.overflow = prev; };
   }, [lb, gallery.length]);
 
   const copy = async (text: string, key: string) => {
     try { await navigator.clipboard.writeText(text); } catch {
-      const t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0'; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch { /* ignore */ } t.remove();
+      const doc = root.current?.ownerDocument ?? document;
+      const t = doc.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0'; doc.body.appendChild(t); t.select(); try { doc.execCommand('copy'); } catch { /* ignore */ } t.remove();
     }
     setCopied(key); setTimeout(() => setCopied((c) => (c === key ? null : c)), 2200);
   };
