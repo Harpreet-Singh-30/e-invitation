@@ -99,7 +99,11 @@ export function useMasterWeddingState(data: TemplateData, opts: UseMasterWedding
   const defaultTimezone = (data.timezone || custom.settings?.timezone || 'Asia/Kolkata').trim() || 'Asia/Kolkata';
 
   const occasion = (opts.occasionType || data.occasionType || 'wedding').toLowerCase().trim();
-  const isPairOccasion = occasion === 'wedding' || occasion === 'anniversary' || occasion === 'baby_shower';
+  const isPairOccasion =
+    occasion === 'wedding' ||
+    occasion === 'engagement' ||
+    occasion === 'anniversary' ||
+    occasion === 'baby_shower';
   const heroCfg = (custom.hero || {}) as Record<string, any>;
   const p1 = (isNonEmpty(heroCfg.partner1_name) ? heroCfg.partner1_name : data.couple?.groom) || '';
   const p2 = (isNonEmpty(heroCfg.partner2_name) ? heroCfg.partner2_name : data.couple?.bride) || '';

@@ -26,14 +26,15 @@ export function deterministicUuid(key: string): string {
 
 const CONTENT_TYPES_SEED = [
   { slug: 'wedding', name: 'Wedding', icon: '💍', sortOrder: 1, supportsMultiEvent: true },
-  { slug: 'birthday', name: 'Birthday', icon: '🎂', sortOrder: 2, supportsMultiEvent: true },
-  { slug: 'anniversary', name: 'Anniversary', icon: '🥂', sortOrder: 3, supportsMultiEvent: true },
-  { slug: 'baby_shower', name: 'Baby Shower', icon: '🍼', sortOrder: 4, supportsMultiEvent: false },
-  { slug: 'housewarming', name: 'Housewarming', icon: '🏡', sortOrder: 5, supportsMultiEvent: false },
-  { slug: 'party', name: 'Party & Soirée', icon: '🪩', sortOrder: 6, supportsMultiEvent: true },
-  { slug: 'religious', name: 'Religious Ceremony', icon: '🪔', sortOrder: 7, supportsMultiEvent: true },
-  { slug: 'family_celebration', name: 'Family Celebration', icon: '👨‍👩‍👧‍👦', sortOrder: 8, supportsMultiEvent: true },
-  { slug: 'other', name: 'Corporate & Gala', icon: '✨', sortOrder: 9, supportsMultiEvent: true },
+  { slug: 'engagement', name: 'Engagement', icon: '💎', sortOrder: 2, supportsMultiEvent: true },
+  { slug: 'birthday', name: 'Birthday', icon: '🎂', sortOrder: 3, supportsMultiEvent: true },
+  { slug: 'anniversary', name: 'Anniversary', icon: '🥂', sortOrder: 4, supportsMultiEvent: true },
+  { slug: 'baby_shower', name: 'Baby Shower', icon: '🍼', sortOrder: 5, supportsMultiEvent: false },
+  { slug: 'housewarming', name: 'Housewarming', icon: '🏡', sortOrder: 6, supportsMultiEvent: false },
+  { slug: 'party', name: 'Party & Soirée', icon: '🪩', sortOrder: 7, supportsMultiEvent: true },
+  { slug: 'religious', name: 'Religious Ceremony', icon: '🪔', sortOrder: 8, supportsMultiEvent: true },
+  { slug: 'family_celebration', name: 'Family Celebration', icon: '👨‍👩‍👧‍👦', sortOrder: 9, supportsMultiEvent: true },
+  { slug: 'other', name: 'Corporate & Gala', icon: '✨', sortOrder: 10, supportsMultiEvent: true },
 ] as const;
 
 const SECTIONS_SEED = [
@@ -351,9 +352,10 @@ export async function seedPlatform(
     });
     contentTypeBySlug.set(ct.slug, ctRow.id);
 
+    const isPair = ct.slug === 'wedding' || ct.slug === 'engagement' || ct.slug === 'anniversary';
     const fieldsPayload = [
-      { key: 'primaryName', label: ct.slug === 'wedding' ? 'Partner 1 / Groom' : 'Host / Honoree Name', fieldType: FieldType.SHORT_TEXT, uiGroup: 'details', isRequired: true, orderIndex: 1 },
-      { key: 'secondaryName', label: ct.slug === 'wedding' ? 'Partner 2 / Bride' : 'Co-Host / Subtitle', fieldType: FieldType.SHORT_TEXT, uiGroup: 'details', isRequired: false, orderIndex: 2 },
+      { key: 'primaryName', label: isPair ? 'Partner 1 / Groom' : 'Host / Honoree Name', fieldType: FieldType.SHORT_TEXT, uiGroup: 'details', isRequired: true, orderIndex: 1 },
+      { key: 'secondaryName', label: isPair ? 'Partner 2 / Bride' : 'Co-Host / Subtitle', fieldType: FieldType.SHORT_TEXT, uiGroup: 'details', isRequired: false, orderIndex: 2 },
       { key: 'tagline', label: 'Celebration Tagline', fieldType: FieldType.SHORT_TEXT, uiGroup: 'details', isRequired: false, orderIndex: 3 },
       { key: 'storyContent', label: 'Story & Welcome Note', fieldType: FieldType.RICH_TEXT, uiGroup: 'story', isRequired: false, orderIndex: 4 },
     ];
@@ -503,6 +505,7 @@ export async function seedPlatform(
         name: tpl.name,
         description: tpl.description,
         isFeatured: tpl.isFeatured,
+        ...(tpl.previewImageUrl ? { previewImageUrl: tpl.previewImageUrl } : {}),
         ...(tpl.availability === 'HIDDEN' ? { availability: TemplateAvailability.HIDDEN } : {}),
         ...(tpl.designTokens ? { designTokensJson: tpl.designTokens as any } : {}),
         ...(tpl.typography ? { typographyJson: tpl.typography as any } : {}),
@@ -516,7 +519,7 @@ export async function seedPlatform(
         archetypeId,
         archetypeSchemaVersion: 1,
         primaryContentTypeId: contentTypeId,
-        previewImageUrl: `/themes/${tpl.slug}-preview.jpg`,
+        previewImageUrl: tpl.previewImageUrl || `/themes/${tpl.slug}-preview.jpg`,
         features: ['animated_gate', 'countdown', 'rsvp_form', 'gallery', 'events_schedule'],
         availability: (tpl.availability as TemplateAvailability) || TemplateAvailability.AVAILABLE,
         isFeatured: tpl.isFeatured,

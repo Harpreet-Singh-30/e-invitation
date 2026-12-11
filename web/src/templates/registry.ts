@@ -5,6 +5,11 @@ const lazyCatalog = (key: keyof typeof CatalogModule): React.ComponentType<{ dat
   React.lazy(() => import('./catalog').then((m) => ({ default: m[key] as React.ComponentType<{ data: any }> })));
 
 const Catalog = {
+  VelvetRingExchange: lazyCatalog('VelvetRingExchange'),
+  RokaMarigoldCourtyard: lazyCatalog('RokaMarigoldCourtyard'),
+  StarlightRooftopSoiree: lazyCatalog('StarlightRooftopSoiree'),
+  BotanicalPromiseGarden: lazyCatalog('BotanicalPromiseGarden'),
+  EmeraldPearlSagai: lazyCatalog('EmeraldPearlSagai'),
   RetroSynthArcade: lazyCatalog('RetroSynthArcade'),
   EnchantedStorybookBirthday: lazyCatalog('EnchantedStorybookBirthday'),
   SafariWildOne: lazyCatalog('SafariWildOne'),
@@ -737,6 +742,56 @@ export const TEMPLATE_DEFINITIONS: Record<string, TemplateDefinition> = {
     description: 'Vintage atlas, compass medallion, and world sabbatical bon voyage toast',
     component: Catalog.BonVoyageWanderlust,
   },
+  'velvet-ring-exchange': {
+    id: 'velvet-ring-exchange-01',
+    slug: 'velvet-ring-exchange',
+    componentName: 'VelvetRingExchangeTemplate',
+    themeId: 'e9a40001-1111-4444-8888-000000000001',
+    name: 'Velvet Ring Exchange',
+    category: 'engagement',
+    description: 'Romantic garnet velvet, platinum solitaire rings, rose petals & candlelit champagne ceremony suite',
+    component: Catalog.VelvetRingExchange,
+  },
+  'roka-marigold-courtyard': {
+    id: 'roka-marigold-courtyard-01',
+    slug: 'roka-marigold-courtyard',
+    componentName: 'RokaMarigoldCourtyardTemplate',
+    themeId: 'e9a40002-1111-4444-8888-000000000002',
+    name: 'Saffron Roka Courtyard',
+    category: 'engagement',
+    description: 'Warm sandstone courtyard, marigold garlands, brass shagun thalis & sunlit daytime Roka ritual',
+    component: Catalog.RokaMarigoldCourtyard,
+  },
+  'starlight-rooftop-soiree': {
+    id: 'starlight-rooftop-soiree-01',
+    slug: 'starlight-rooftop-soiree',
+    componentName: 'StarlightRooftopSoireeTemplate',
+    themeId: 'e9a40003-1111-4444-8888-000000000003',
+    name: 'Starlight Rooftop Proposal',
+    category: 'engagement',
+    description: 'Midnight indigo skyline terrace, champagne coupe tower & sparkling cocktail engagement soirée',
+    component: Catalog.StarlightRooftopSoiree,
+  },
+  'botanical-promise-garden': {
+    id: 'botanical-promise-garden-01',
+    slug: 'botanical-promise-garden',
+    componentName: 'BotanicalPromiseGardenTemplate',
+    themeId: 'e9a40004-1111-4444-8888-000000000004',
+    name: 'Conservatory Promise Brunch',
+    category: 'engagement',
+    description: 'Sunlit glass conservatory, sage eucalyptus, blush peonies & deckle-edge daytime engagement brunch',
+    component: Catalog.BotanicalPromiseGarden,
+  },
+  'emerald-pearl-sagai': {
+    id: 'emerald-pearl-sagai-01',
+    slug: 'emerald-pearl-sagai',
+    componentName: 'EmeraldPearlSagaiTemplate',
+    themeId: 'e9a40005-1111-4444-8888-000000000005',
+    name: 'Emerald & Pearl Sagai',
+    category: 'engagement',
+    description: 'Scalloped royal emerald pavilion, lustrous pearl cream & antique zari ring ceremony heritage atelier',
+    component: Catalog.EmeraldPearlSagai,
+  },
 
   // Legacy mappings upgraded to Claude designs
   'royal-maroon': {
@@ -787,6 +842,7 @@ function normalizeIdentifier(raw?: string | null): string {
 
 export const OCCASION_DEFAULT_TEMPLATES: Record<string, string> = {
   wedding: 'imperial-burgundy',
+  engagement: 'velvet-ring-exchange',
   birthday: 'golden-milestone',
   anniversary: 'silver-jubilee',
   baby_shower: 'celestial-lullaby',
@@ -1038,4 +1094,9 @@ export const TEMPLATE_COMPONENTS: Record<string, React.ComponentType<{ data: any
   'PhilanthropyCrystalBallTemplate': Catalog.PhilanthropyCrystalBall,
   'TechSummitFutureVisionTemplate': Catalog.TechSummitFutureVision,
   'BonVoyageWanderlustTemplate': Catalog.BonVoyageWanderlust,
+  'VelvetRingExchangeTemplate': Catalog.VelvetRingExchange,
+  'RokaMarigoldCourtyardTemplate': Catalog.RokaMarigoldCourtyard,
+  'StarlightRooftopSoireeTemplate': Catalog.StarlightRooftopSoiree,
+  'BotanicalPromiseGardenTemplate': Catalog.BotanicalPromiseGarden,
+  'EmeraldPearlSagaiTemplate': Catalog.EmeraldPearlSagai,
 };

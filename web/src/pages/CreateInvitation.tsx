@@ -6,6 +6,7 @@ import CategoryLineIcon from '../components/CategoryLineIcon';
 
 const OCCASION_TYPES = [
   { value: 'wedding', label: 'Wedding', icon: '💒', desc: 'Luxury multi-event wedding suites & traditions' },
+  { value: 'engagement', label: 'Engagement', icon: '💍', desc: 'Ring ceremonies, Roka, Sagai & proposal soirées' },
   { value: 'birthday', label: 'Birthday', icon: '🎂', desc: 'Milestone celebrations, kids parties & soirées' },
   { value: 'anniversary', label: 'Anniversary', icon: '💝', desc: 'Silver, golden & romantic milestones' },
   { value: 'baby_shower', label: 'Baby Shower', icon: '👶', desc: 'Warm blessings & starlight lullabies' },
@@ -48,6 +49,12 @@ const TEMPLATE_NAMES: Record<string, string> = {
   'couture-botanical-women': 'Parisian Botanical Couture (Women 20+ Yrs)',
   'emerald-heirloom-jubilee': 'Warm Heritage Golden Years (Seniors 60+ Yrs)',
   'birthday-joy': 'Golden Rooftop Soirée (Youngster 18–29 Yrs)',
+  // Engagement
+  'velvet-ring-exchange': 'Velvet Ring Exchange',
+  'roka-marigold-courtyard': 'Saffron Roka Courtyard',
+  'starlight-rooftop-soiree': 'Starlight Rooftop Proposal',
+  'botanical-promise-garden': 'Conservatory Promise Brunch',
+  'emerald-pearl-sagai': 'Emerald & Pearl Sagai',
   // Anniversary
   'silver-jubilee': 'Silver Jubilee Elegance',
   'golden-jubilee-50th': '50th Golden Jubilee',

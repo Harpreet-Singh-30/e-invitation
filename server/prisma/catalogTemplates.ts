@@ -11,6 +11,7 @@ export interface CatalogTemplateSeed {
   promoDiscountValue: number;
   isFeatured: boolean;
   availability?: 'AVAILABLE' | 'HIDDEN';
+  previewImageUrl?: string;
   designTokens?: Record<string, string>;
   typography?: Record<string, string>;
 }
@@ -912,6 +913,91 @@ export const CATALOG_TEMPLATES: CatalogTemplateSeed[] = [
     "promoDiscountType": "NONE",
     "promoDiscountValue": 0,
     "isFeatured": false
+  },
+  {
+    "id": "e9a40001-1111-4444-8888-000000000001",
+    "slug": "velvet-ring-exchange",
+    "name": "Velvet Ring Exchange",
+    "componentKey": "VelvetRingExchangeTemplate",
+    "category": "engagement",
+    "description": "Romantic garnet velvet, platinum solitaire rings, rose petals & candlelit champagne ceremony suite",
+    "inrPriceMinor": 49900,
+    "usdPriceMinor": 1200,
+    "promoDiscountType": "NONE",
+    "promoDiscountValue": 0,
+    "isFeatured": true,
+    "availability": "AVAILABLE",
+    "previewImageUrl": "/images/occasions/engagement/velvet-ring-exchange.jpg",
+    "designTokens": { "primary": "#3b0b18", "secondary": "#521022", "accent": "#f3c78b", "background": "#25060f", "surface": "#3b0b18", "text": "#fff5f7" },
+    "typography": { "heading": "Cormorant Garamond", "body": "Plus Jakarta Sans" }
+  },
+  {
+    "id": "e9a40002-1111-4444-8888-000000000002",
+    "slug": "roka-marigold-courtyard",
+    "name": "Saffron Roka Courtyard",
+    "componentKey": "RokaMarigoldCourtyardTemplate",
+    "category": "engagement",
+    "description": "Warm sandstone courtyard, marigold garlands, brass shagun thalis & sunlit daytime Roka ritual",
+    "inrPriceMinor": 49900,
+    "usdPriceMinor": 1200,
+    "promoDiscountType": "NONE",
+    "promoDiscountValue": 0,
+    "isFeatured": true,
+    "availability": "AVAILABLE",
+    "previewImageUrl": "/images/occasions/engagement/roka-marigold-courtyard.jpg",
+    "designTokens": { "primary": "#b91c1c", "secondary": "#d97706", "accent": "#b91c1c", "background": "#fdf5e8", "surface": "#f6e4c8", "text": "#3f180b" },
+    "typography": { "heading": "Playfair Display", "body": "Jost" }
+  },
+  {
+    "id": "e9a40003-1111-4444-8888-000000000003",
+    "slug": "starlight-rooftop-soiree",
+    "name": "Starlight Rooftop Proposal",
+    "componentKey": "StarlightRooftopSoireeTemplate",
+    "category": "engagement",
+    "description": "Midnight indigo skyline terrace, champagne coupe tower & sparkling cocktail engagement soirée",
+    "inrPriceMinor": 59900,
+    "usdPriceMinor": 1500,
+    "promoDiscountType": "FIXED_AMOUNT",
+    "promoDiscountValue": 10000,
+    "isFeatured": true,
+    "availability": "AVAILABLE",
+    "previewImageUrl": "/images/occasions/engagement/starlight-rooftop-soiree.jpg",
+    "designTokens": { "primary": "#090d1f", "secondary": "#1e293b", "accent": "#fde68a", "background": "#090d1f", "surface": "#131b3a", "text": "#f8fafc" },
+    "typography": { "heading": "Cinzel", "body": "Plus Jakarta Sans" }
+  },
+  {
+    "id": "e9a40004-1111-4444-8888-000000000004",
+    "slug": "botanical-promise-garden",
+    "name": "Conservatory Promise Brunch",
+    "componentKey": "BotanicalPromiseGardenTemplate",
+    "category": "engagement",
+    "description": "Sunlit glass conservatory, sage eucalyptus, blush peonies & deckle-edge daytime engagement brunch",
+    "inrPriceMinor": 49900,
+    "usdPriceMinor": 1200,
+    "promoDiscountType": "NONE",
+    "promoDiscountValue": 0,
+    "isFeatured": true,
+    "availability": "AVAILABLE",
+    "previewImageUrl": "/images/occasions/engagement/botanical-promise-garden.jpg",
+    "designTokens": { "primary": "#3d6b56", "secondary": "#c06c7a", "accent": "#3d6b56", "background": "#faf8f2", "surface": "#eef4ec", "text": "#1f3327" },
+    "typography": { "heading": "Cormorant Garamond", "body": "Mulish" }
+  },
+  {
+    "id": "e9a40005-1111-4444-8888-000000000005",
+    "slug": "emerald-pearl-sagai",
+    "name": "Emerald & Pearl Sagai",
+    "componentKey": "EmeraldPearlSagaiTemplate",
+    "category": "engagement",
+    "description": "Scalloped royal emerald pavilion, lustrous pearl cream & antique zari ring ceremony heritage atelier",
+    "inrPriceMinor": 59900,
+    "usdPriceMinor": 1500,
+    "promoDiscountType": "NONE",
+    "promoDiscountValue": 0,
+    "isFeatured": true,
+    "availability": "AVAILABLE",
+    "previewImageUrl": "/images/occasions/engagement/emerald-pearl-sagai.jpg",
+    "designTokens": { "primary": "#07241a", "secondary": "#0e3929", "accent": "#e5b85b", "background": "#051912", "surface": "#0b2e22", "text": "#f8f4e8" },
+    "typography": { "heading": "Cinzel", "body": "Cormorant Garamond" }
   },
   {
     "id": "773b0ac1-e215-5bdb-86c4-bb93cd6a0c69",

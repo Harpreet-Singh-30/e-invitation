@@ -46,7 +46,9 @@ export type OccasionCrestKind =
   | 'banyan_lineage'
   | 'festive_diya'
   | 'sapphire_laurel'
-  | 'compass_atlas';
+  | 'compass_atlas'
+  | 'solitaire_ring'
+  | 'roka_thali';
 
 export type OccasionGateStyle =
   | 'gift_box'
@@ -237,6 +239,24 @@ export function OccasionCrestSvg({
           <circle cx="22" cy="30" r="8" stroke="currentColor" strokeWidth="1.6" fill="currentColor" fillOpacity="0.1" />
           <circle cx="42" cy="30" r="8" stroke="currentColor" strokeWidth="1.6" fill="currentColor" fillOpacity="0.1" />
           <path d="M32 34 V52 M24 52 H40" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+        </svg>
+      );
+    case 'solitaire_ring':
+      return (
+        <svg viewBox="0 0 64 64" fill="none" className={className} aria-hidden="true">
+          <circle cx="32" cy="39" r="14" stroke="currentColor" strokeWidth="2.4" fill="currentColor" fillOpacity="0.1" />
+          <path d="M25 14h14l4 6-11 9-11-9 4-6Z" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" fill="currentColor" fillOpacity="0.22" />
+          <path d="M32 6v4M18 11l2.5 2.5M46 11l-2.5 2.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+        </svg>
+      );
+    case 'roka_thali':
+      return (
+        <svg viewBox="0 0 64 64" fill="none" className={className} aria-hidden="true">
+          <circle cx="32" cy="34" r="20" stroke="currentColor" strokeWidth="2.2" fill="currentColor" fillOpacity="0.1" />
+          <circle cx="32" cy="34" r="13" stroke="currentColor" strokeWidth="1.2" strokeDasharray="3 3" />
+          <path d="M32 16c4 5 4 9 0 12-4-3-4-7 0-12Z" fill="currentColor" />
+          <circle cx="24" cy="38" r="4" stroke="currentColor" strokeWidth="1.6" fill="currentColor" fillOpacity="0.2" />
+          <circle cx="40" cy="38" r="4" stroke="currentColor" strokeWidth="1.6" fill="currentColor" fillOpacity="0.2" />
         </svg>
       );
     case 'sapphire_laurel':

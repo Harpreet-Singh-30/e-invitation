@@ -880,6 +880,7 @@ export default function AdminDashboard() {
                           >
                             <option value="all">All Categories</option>
                             <option value="wedding">Wedding</option>
+                            <option value="engagement">Engagement</option>
                             <option value="birthday">Birthday</option>
                             <option value="anniversary">Anniversary</option>
                             <option value="baby_shower">Baby Shower</option>
@@ -1053,6 +1054,7 @@ export default function AdminDashboard() {
                           {[
                             'all',
                             'wedding',
+                            'engagement',
                             'birthday',
                             'anniversary',
                             'baby_shower',

@@ -55,6 +55,7 @@ export const resetPasswordSchema = z.object({
 
 export const OCCASION_TYPES = [
   'wedding',
+  'engagement',
   'birthday',
   'anniversary',
   'baby_shower',

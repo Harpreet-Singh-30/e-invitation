@@ -53,6 +53,7 @@ export default function SiteFooter({ bottomPad = 'pb-24 sm:pb-12' }: { bottomPad
             </span>
             <ul className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs text-[#FAF9F6]/75">
               <li><Link to="/templates?category=wedding" className="hover:text-[#F3E5AB] transition-colors">Weddings</Link></li>
+              <li><Link to="/templates?category=engagement" className="hover:text-[#F3E5AB] transition-colors">Engagements</Link></li>
               <li><Link to="/templates?category=birthday" className="hover:text-[#F3E5AB] transition-colors">Birthdays</Link></li>
               <li><Link to="/templates?category=baby_shower" className="hover:text-[#F3E5AB] transition-colors">Baby Showers</Link></li>
               <li><Link to="/templates?category=anniversary" className="hover:text-[#F3E5AB] transition-colors">Anniversaries</Link></li>

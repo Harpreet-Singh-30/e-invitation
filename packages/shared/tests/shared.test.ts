@@ -181,6 +181,11 @@ test('@invitehub/shared Master Wedding sample validates cleanly against registry
 
 test('@invitehub/shared all non-wedding category & theme sample datasets validate cleanly', () => {
   const categories = [
+    ['engagement', 'velvet-ring-exchange'],
+    ['engagement', 'roka-marigold-courtyard'],
+    ['engagement', 'starlight-rooftop-soiree'],
+    ['engagement', 'botanical-promise-garden'],
+    ['engagement', 'emerald-pearl-sagai'],
     ['birthday', 'retro-synth-arcade'],
     ['birthday', 'enchanted-storybook-birthday'],
     ['birthday', 'safari-wild-one'],

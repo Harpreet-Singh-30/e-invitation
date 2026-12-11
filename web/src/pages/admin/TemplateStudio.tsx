@@ -1026,7 +1026,7 @@ export default function TemplateStudio() {
             {activeTab === 'content' && (
               <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-lg space-y-4 text-xs">
                 <h3 className="font-bold text-white text-sm border-b border-slate-800 pb-2">
-                  Showcase Content ({template.category === 'birthday' ? 'Birthday Honoree & Details' : template.category === 'wedding' ? 'Couple & Story' : 'Hosts & Celebration Details'})
+                  Showcase Content ({template.category === 'birthday' ? 'Birthday Honoree & Details' : template.category === 'engagement' ? 'Engagement & Couple Story' : template.category === 'wedding' ? 'Couple & Story' : 'Hosts & Celebration Details'})
                 </h3>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1038,7 +1038,7 @@ export default function TemplateStudio() {
                         ? 'Parents / Mother-to-be Name'
                         : template.category === 'housewarming'
                         ? 'Family / Homeowner Name'
-                        : template.category === 'wedding'
+                        : template.category === 'wedding' || template.category === 'engagement'
                         ? 'Groom / Partner 1 Name'
                         : 'Host / Celebrant Name'}
                     </label>
@@ -1053,7 +1053,7 @@ export default function TemplateStudio() {
 
                   <div>
                     <label className="block text-slate-400 mb-1 font-medium">
-                      {template.category === 'wedding'
+                      {template.category === 'wedding' || template.category === 'engagement'
                         ? 'Bride / Partner 2 Name'
                         : template.category === 'anniversary'
                         ? 'Spouse / Partner 2 Name'

@@ -125,6 +125,7 @@ const statusBadgeStyles: Record<string, string> = {
 const CAMPAIGN_TARGETS = [
   { id: 'all', label: 'All Celebration Themes', path: '/templates' },
   { id: 'wedding', label: 'Wedding Suites', path: '/templates?category=wedding' },
+  { id: 'engagement', label: 'Engagement & Roka Suites', path: '/templates?category=engagement' },
   { id: 'birthday', label: 'Birthday Invitations', path: '/templates?category=birthday' },
   { id: 'anniversary', label: 'Anniversary Suites', path: '/templates?category=anniversary' },
   { id: 'baby_shower', label: 'Baby Showers', path: '/templates?category=baby_shower' },

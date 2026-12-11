@@ -1790,6 +1790,111 @@ export const DEMO_DATA: Record<string, any> = {
     ],
     gallery: [],
     message: 'You are cordially invited to celebrate excellence, visionary leadership, and milestone achievements alongside global leaders, innovators, and distinguished guests.'
+  },
+  'velvet-ring-exchange': {
+    couple: {
+      groom: 'Aarav',
+      bride: 'Meera',
+      tagline: 'Deep garnet velvet, platinum solitaire sparkle & candlelit rose petals'
+    },
+    events: [
+      {
+        key: 'ring-exchange',
+        title: 'Velvet Ring Exchange & Candlelit Gala',
+        date: '2027-10-16',
+        time: '8:00 PM',
+        venue: 'Grand Chandelier Ballroom',
+        address: 'Rambagh Heritage Pavilion, Jaipur',
+        mapUrl: 'https://maps.google.com',
+        description: 'Romantic garnet velvet, platinum solitaire rings, rose petals & candlelit champagne ceremony suite'
+      }
+    ],
+    gallery: [],
+    message: 'With joyful hearts and elders’ grace, join our families as we exchange rings and toast to forever.'
+  },
+  'roka-marigold-courtyard': {
+    couple: {
+      groom: 'Kabir',
+      bride: 'Ananya',
+      tagline: 'Sunlit sandstone arches, hammered brass shagun trays & joyous dholki beats'
+    },
+    events: [
+      {
+        key: 'roka-ritual',
+        title: 'Morning Ardas, Tilak & Roka Thali Ritual',
+        date: '2027-11-08',
+        time: '10:30 AM',
+        venue: 'Jharokha Sun Courtyard',
+        address: 'Surya Haveli Veranda, Udaipur',
+        mapUrl: 'https://maps.google.com',
+        description: 'Warm sandstone courtyard, marigold garlands, brass shagun thalis & sunlit daytime Roka ritual'
+      }
+    ],
+    gallery: [],
+    message: 'Beneath fragrant marigold garlands, bless the official Roka & Shagun union of our families.'
+  },
+  'starlight-rooftop-soiree': {
+    couple: {
+      groom: 'Dev',
+      bride: 'Tara',
+      tagline: 'Midnight skyline lights, cascading champagne tower & acoustic cocktail beats'
+    },
+    events: [
+      {
+        key: 'skyline-toast',
+        title: 'Champagne Tower Toast & Ring Showcase',
+        date: '2027-12-05',
+        time: '9:15 PM',
+        venue: 'Altitude Observatory Deck',
+        address: 'Colaba Seaface Tower, Mumbai',
+        mapUrl: 'https://maps.google.com',
+        description: 'Midnight indigo skyline terrace, champagne coupe tower & sparkling cocktail engagement soirée'
+      }
+    ],
+    gallery: [],
+    message: 'She said yes! Raise a chilled coupe under city stars with us.'
+  },
+  'botanical-promise-garden': {
+    couple: {
+      groom: 'Rhea',
+      bride: 'Vikram',
+      tagline: 'Soft sage eucalyptus, peony garden blooms & bubbly afternoon toasts'
+    },
+    events: [
+      {
+        key: 'garden-exchange',
+        title: 'Garden Arch Ring Exchange & Patisserie Tea',
+        date: '2027-09-26',
+        time: '12:45 PM',
+        venue: 'The Orangerie Pavilion',
+        address: '14 Botanical Boulevard, Sadashivanagar, Bengaluru',
+        mapUrl: 'https://maps.google.com',
+        description: 'Sunlit glass conservatory, sage eucalyptus, blush peonies & deckle-edge daytime engagement brunch'
+      }
+    ],
+    gallery: [],
+    message: 'Step into our sunlit botanical conservatory for an intimate ring exchange and brunch.'
+  },
+  'emerald-pearl-sagai': {
+    couple: {
+      groom: 'Arjun',
+      bride: 'Diya',
+      tagline: 'Deep emerald satin, lustrous pearls & scalloped palace archways'
+    },
+    events: [
+      {
+        key: 'heirloom-sagai',
+        title: 'Heirloom Ring Exchange & Palace Banquet',
+        date: '2027-11-21',
+        time: '8:00 PM',
+        venue: 'The Emerald Chandelier Hall',
+        address: 'Falaknuma Heritage Terrace, Hyderabad',
+        mapUrl: 'https://maps.google.com',
+        description: 'Scalloped royal emerald pavilion, lustrous pearl cream & antique zari ring ceremony heritage atelier'
+      }
+    ],
+    gallery: [],
+    message: 'Our families warmly invite you to a candlelit Emerald & Pearl royal Sagai.'
   }
 };
 
@@ -1991,6 +2096,36 @@ const TEMPLATE_INFO: Record<string, any> = {
     description: 'Half a century of devotion with 24K polished gold, royal emerald, and grand gala banquet',
     category: 'anniversary',
     themeId: 'a1140002-2525-4444-9999-goldenjub501'
+  },
+  'velvet-ring-exchange': {
+    name: 'Velvet Ring Exchange',
+    description: 'Romantic garnet velvet, platinum solitaire rings, rose petals & candlelit champagne ceremony suite',
+    category: 'engagement',
+    themeId: 'e9a40001-1111-4444-8888-000000000001'
+  },
+  'roka-marigold-courtyard': {
+    name: 'Saffron Roka Courtyard',
+    description: 'Warm sandstone courtyard, marigold garlands, brass shagun thalis & sunlit daytime Roka ritual',
+    category: 'engagement',
+    themeId: 'e9a40002-1111-4444-8888-000000000002'
+  },
+  'starlight-rooftop-soiree': {
+    name: 'Starlight Rooftop Proposal',
+    description: 'Midnight indigo skyline terrace, champagne coupe tower & sparkling cocktail engagement soirée',
+    category: 'engagement',
+    themeId: 'e9a40003-1111-4444-8888-000000000003'
+  },
+  'botanical-promise-garden': {
+    name: 'Conservatory Promise Brunch',
+    description: 'Sunlit glass conservatory, sage eucalyptus, blush peonies & deckle-edge daytime engagement brunch',
+    category: 'engagement',
+    themeId: 'e9a40004-1111-4444-8888-000000000004'
+  },
+  'emerald-pearl-sagai': {
+    name: 'Emerald & Pearl Sagai',
+    description: 'Scalloped royal emerald pavilion, lustrous pearl cream & antique zari ring ceremony heritage atelier',
+    category: 'engagement',
+    themeId: 'e9a40005-1111-4444-8888-000000000005'
   },
   'ruby-romance-40th': {
     name: 'Ruby Romance 40th',
@@ -2287,7 +2422,7 @@ export default function TemplatePreview() {
   const nameParts = cleanName.includes('&') ? cleanName.split('&') : [cleanName, ''];
   const groom = nameParts[0]?.trim() || 'Aarav';
   const effectiveCategory = (dbTheme?.category || templateDef.category || 'wedding').toLowerCase();
-  const isCouple = ['wedding', 'anniversary'].includes(effectiveCategory);
+  const isCouple = ['wedding', 'engagement', 'anniversary'].includes(effectiveCategory);
   const bride = nameParts[1]?.trim() || (isCouple ? 'Meera' : '');
 
   const savedSample = dbTheme?.sampleData || dbTheme?.defaultColors?.sampleData;

@@ -580,6 +580,75 @@ const PRESET_CSS_PALETTES: Record<string, ThemedPresetPalette> = {
     btnBg: 'linear-gradient(135deg, #f59e0b 0%, #b45309 100%)',
     btnInk: '#1c120d',
   },
+  // Engagement
+  'garnet-champagne': {
+    bg: '#25060f',
+    surface: '#3b0b18',
+    card: 'rgba(59, 11, 24, 0.90)',
+    ink: '#fff5f7',
+    muted: '#f7cad6',
+    accent: '#f3c78b',
+    accent2: '#fda4af',
+    border: 'rgba(243, 199, 139, 0.38)',
+    btnBg: 'linear-gradient(135deg, #f3c78b 0%, #d4af37 100%)',
+    btnInk: '#25060f',
+  },
+  'saffron-sandstone': {
+    bg: '#fdf5e8',
+    surface: '#f6e4c8',
+    card: 'rgba(255, 250, 242, 0.94)',
+    ink: '#3f180b',
+    muted: '#7c3a1d',
+    accent: '#b91c1c',
+    accent2: '#d97706',
+    border: 'rgba(185, 28, 28, 0.25)',
+    btnBg: 'linear-gradient(135deg, #b91c1c 0%, #d97706 100%)',
+    btnInk: '#fffaf2',
+    glass: 'rgba(63, 24, 11, 0.05)',
+    hairline: 'rgba(185, 28, 28, 0.14)',
+    badgeBg: 'rgba(255, 250, 242, 0.92)',
+    badgeInk: '#3f180b',
+  },
+  'midnight-platinum': {
+    bg: '#090d1f',
+    surface: '#131b3a',
+    card: 'rgba(19, 27, 58, 0.90)',
+    ink: '#f8fafc',
+    muted: '#cbd5e1',
+    accent: '#fde68a',
+    accent2: '#e2e8f0',
+    border: 'rgba(253, 230, 138, 0.36)',
+    btnBg: 'linear-gradient(135deg, #fde68a 0%, #cbd5e1 100%)',
+    btnInk: '#090d1f',
+  },
+  'sage-alabaster': {
+    bg: '#faf8f2',
+    surface: '#eef4ec',
+    card: 'rgba(255, 253, 249, 0.94)',
+    ink: '#1f3327',
+    muted: '#4d6657',
+    accent: '#3d6b56',
+    accent2: '#c06c7a',
+    border: 'rgba(61, 107, 86, 0.26)',
+    btnBg: 'linear-gradient(135deg, #3d6b56 0%, #2a4c3c 100%)',
+    btnInk: '#faf8f2',
+    glass: 'rgba(31, 51, 39, 0.05)',
+    hairline: 'rgba(61, 107, 86, 0.14)',
+    badgeBg: 'rgba(255, 253, 249, 0.92)',
+    badgeInk: '#1f3327',
+  },
+  'emerald-pearl': {
+    bg: '#051912',
+    surface: '#0b2e22',
+    card: 'rgba(11, 46, 34, 0.90)',
+    ink: '#f8f4e8',
+    muted: '#d1fae5',
+    accent: '#e5b85b',
+    accent2: '#f3e5ab',
+    border: 'rgba(229, 184, 91, 0.38)',
+    btnBg: 'linear-gradient(135deg, #e5b85b 0%, #c8963e 100%)',
+    btnInk: '#051912',
+  },
 };
 
 export type BirthdayHeroLayout =
@@ -679,6 +748,8 @@ function inferVisualDefaults(category: string, gateTheme?: GateTheme): {
     return { gateStyle: 'gift_box', crestKind: 'safari_sun', particleMood: 'confetti_spark', musicalScale: 'celebration' };
   }
   switch (normalizeOccasionKey(category)) {
+    case 'engagement':
+      return { gateStyle: 'velvet_locket', crestKind: 'solitaire_ring', particleMood: 'petals_champagne', musicalScale: 'orchestral' };
     case 'birthday':
       return { gateStyle: 'gift_box', crestKind: 'cake_candle', particleMood: 'confetti_spark', musicalScale: 'celebration' };
     case 'anniversary':

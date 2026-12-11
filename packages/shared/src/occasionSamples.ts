@@ -14,6 +14,7 @@ import {
 
 export type OccasionCategoryKey =
   | 'wedding'
+  | 'engagement'
   | 'birthday'
   | 'anniversary'
   | 'baby_shower'
@@ -77,6 +78,11 @@ export function normalizeOccasionKey(raw?: string | null): OccasionCategoryKey {
   const clean = (raw || 'wedding').toLowerCase().trim().replace(/[-\s]/g, '_');
   const valid: Record<string, OccasionCategoryKey> = {
     wedding: 'wedding',
+    engagement: 'engagement',
+    engagements: 'engagement',
+    ring_ceremony: 'engagement',
+    roka: 'engagement',
+    sagai: 'engagement',
     birthday: 'birthday',
     anniversary: 'anniversary',
     baby_shower: 'baby_shower',
@@ -93,8 +99,17 @@ function makeUuid(catCode: string, seq: string): string {
   return `aaaaaaaa-${catCode}-4000-8000-00000000${seq.padStart(4, '0')}`;
 }
 
+export const ENGAGEMENT_HERO_IMAGES = {
+  velvet_ring: '/images/occasions/engagement/velvet-ring-exchange.jpg',
+  roka_courtyard: '/images/occasions/engagement/roka-marigold-courtyard.jpg',
+  starlight_rooftop: '/images/occasions/engagement/starlight-rooftop-soiree.jpg',
+  botanical_garden: '/images/occasions/engagement/botanical-promise-garden.jpg',
+  emerald_pearl: '/images/occasions/engagement/emerald-pearl-sagai.jpg',
+} as const;
+
 export const OCCASION_HERO_IMAGES: Record<OccasionCategoryKey, string> = {
   wedding: '/images/royal-jaipur/hero-couple.jpg',
+  engagement: '/images/occasions/engagement-hero.jpg',
   birthday: '/images/occasions/birthday-hero.jpg',
   anniversary: '/images/occasions/anniversary-hero.jpg',
   baby_shower: '/images/occasions/baby-shower-hero.jpg',
@@ -137,6 +152,13 @@ const BIRTHDAY_EXTRA_PRESETS: Record<string, ThemePresetDefinition> = {
 
 export const OCCASION_PRESETS: Record<OccasionCategoryKey, ThemePresetDefinition[]> = {
   wedding: ROYAL_WEDDING_DEFAULT_PRESETS,
+  engagement: [
+    { id: 'garnet-champagne', label: 'Velvet Garnet & Champagne', swatchPrimary: '#3B0B18', swatchAccent: '#F3C78B' },
+    { id: 'saffron-sandstone', label: 'Saffron & Sandstone Ivory', swatchPrimary: '#FDF5E8', swatchAccent: '#B91C1C' },
+    { id: 'midnight-platinum', label: 'Midnight & Platinum', swatchPrimary: '#090D1F', swatchAccent: '#FDE68A' },
+    { id: 'sage-alabaster', label: 'Conservatory Sage & Rose', swatchPrimary: '#FAF8F2', swatchAccent: '#3D6B56' },
+    { id: 'emerald-pearl', label: 'Royal Emerald & Pearl', swatchPrimary: '#07241A', swatchAccent: '#E5B85B' },
+  ],
   birthday: [
     { id: 'champagne-noir', label: 'Champagne & Obsidian', swatchPrimary: '#1A1328', swatchAccent: '#F5C451' },
     { id: 'cyber-arcade', label: 'Neon Synthwave', swatchPrimary: '#0E0626', swatchAccent: '#F72585' },
@@ -202,6 +224,11 @@ export const THEME_PRESET_OVERRIDES: Record<string, ThemePresetDefinition[]> = {
   'mermaid-lagoon-girls': [BIRTHDAY_EXTRA_PRESETS['turquoise-pearl'], BIRTHDAY_EXTRA_PRESETS['pastel-carousel'], ...OCCASION_PRESETS.birthday.slice(0, 2)],
   'velvet-festival-pass': [BIRTHDAY_EXTRA_PRESETS['holographic-pass'], ...OCCASION_PRESETS.birthday.slice(0, 3)],
   'couture-botanical-women': [BIRTHDAY_EXTRA_PRESETS['alabaster-rose'], BIRTHDAY_EXTRA_PRESETS['ivory-buttercream'], ...OCCASION_PRESETS.birthday.slice(0, 2)],
+  'velvet-ring-exchange': OCCASION_PRESETS.engagement.slice().sort((a) => (a.id === 'garnet-champagne' ? -1 : 0)),
+  'roka-marigold-courtyard': OCCASION_PRESETS.engagement.slice().sort((a) => (a.id === 'saffron-sandstone' ? -1 : 0)),
+  'starlight-rooftop-soiree': OCCASION_PRESETS.engagement.slice().sort((a) => (a.id === 'midnight-platinum' ? -1 : 0)),
+  'botanical-promise-garden': OCCASION_PRESETS.engagement.slice().sort((a) => (a.id === 'sage-alabaster' ? -1 : 0)),
+  'emerald-pearl-sagai': OCCASION_PRESETS.engagement.slice().sort((a) => (a.id === 'emerald-pearl' ? -1 : 0)),
   'golden-jubilee-50th': OCCASION_PRESETS.anniversary.slice().sort((a) => (a.id === 'jubilee-emerald' ? -1 : 0)),
   'ruby-romance-40th': OCCASION_PRESETS.anniversary.slice().sort((a) => (a.id === 'ruby-velvet' ? -1 : 0)),
   'boho-sunset-vows': OCCASION_PRESETS.anniversary.slice().sort((a) => (a.id === 'boho-terracotta' ? -1 : 0)),
@@ -2229,6 +2256,249 @@ const OCCASION_BASE_SAMPLES: Record<Exclude<OccasionCategoryKey, 'wedding'>, Occ
       },
     ],
   },
+
+  engagement: {
+    customFields: {
+      visible_sections: BASE_VISIBLE_SECTIONS,
+      settings: {
+        language: 'en' as const,
+        timezone: 'Asia/Kolkata',
+        theme_color: 'garnet-champagne',
+        music_title: 'Moonlit Piano & Violin Romance',
+        music_url: '',
+        music_autoplay: false,
+        share_image: ENGAGEMENT_HERO_IMAGES.velvet_ring,
+        share_description: 'Celebrating the Ring Exchange & Sagai of Aarav & Meera — An Evening of Forever.',
+      },
+      hero: {
+        blessing_line: 'SHUBH SAGAI • RING EXCHANGE',
+        intro_line: 'With joyful hearts and elders’ blessings, we celebrate the engagement of',
+        partner1_name: 'Aarav',
+        partner2_name: 'Meera',
+        partner1_full_name: 'Aarav Malhotra',
+        partner2_full_name: 'Meera Kapoor',
+        tagline: 'Two rings, one luminous promise beneath candlelight and rose petals',
+        invite_line: 'Join both our families as we exchange rings, share traditional shagun sweets, and toast to the beginning of our forever.',
+        wedding_date: '2027-10-16',
+        wedding_city: 'Jaipur, Rajasthan',
+        hero_photo: ENGAGEMENT_HERO_IMAGES.velvet_ring,
+        hashtag: '#AaravMeeraEngaged',
+      },
+      countdown: {
+        countdown_target: '2027-10-16T18:30',
+        countdown_label: 'Countdown to Our Ring Exchange',
+        after_event_message: 'Thank you for showering us with blessings on our engagement day!',
+      },
+      welcome: {
+        welcome_title: 'She Said Yes — Now Celebrate With Us',
+        welcome_message:
+          'What began as coffee conversations turned into our favorite life story.\n\nBefore our wedding bells ring, our families are coming together for an intimate ring exchange, dholki music, and champagne toasts. Your presence completes this milestone.',
+        closing_note: 'With warm excitement — Aarav, Meera & Both Families',
+      },
+      family: {
+        family_section_title: 'Two Families Uniting',
+        side1_heading: 'Groom’s Family (Ladkewale)',
+        side2_heading: 'Bride’s Family (Ladkiwale)',
+        compliments_heading: 'Blessings From Our Elders',
+        hosted_by: 'Cordially hosted by The Malhotra & Kapoor Families',
+        request_line: 'From grandparents’ blessings to closest college friends — we cannot wait to celebrate together.',
+        partner1_family_name: 'The Malhotra Family',
+        partner1_family_city: 'New Delhi',
+        partner1_mother_name: 'Smt. Sunita Malhotra',
+        partner1_father_name: 'Shri Vivek Malhotra',
+        partner2_family_name: 'The Kapoor Family',
+        partner2_family_city: 'Jaipur, Rajasthan',
+        partner2_mother_name: 'Smt. Kavita Kapoor',
+        partner2_father_name: 'Shri Rajeshwar Kapoor',
+        with_best_compliments_from: [
+          'Malhotra & Kapoor Clans',
+          'Close Circle & Friends',
+        ],
+        family_members: [
+          {
+            id: makeUuid('1009', '01'),
+            side: 'Malhotra Family',
+            relation: 'Elder Sister & Roka Host',
+            name: 'Neha Malhotra',
+            photo: ENGAGEMENT_HERO_IMAGES.botanical_garden,
+          },
+          {
+            id: makeUuid('1009', '02'),
+            side: 'Kapoor Family',
+            relation: 'Brother & Toastmaster',
+            name: 'Karan Kapoor',
+            photo: ENGAGEMENT_HERO_IMAGES.starlight_rooftop,
+          },
+        ],
+      },
+      story: {
+        story_title: 'From First Spark to Forever Ring',
+        story_text:
+          'From a rainy bookshop meeting in Delhi to a quiet sunset proposal overlooking Udaipur’s lakes — our journey has been filled with warmth, curiosity, and effortless laughter.',
+        milestones_heading: 'Our Story Milestones',
+        milestones: [
+          {
+            id: makeUuid('1009', '11'),
+            label: 'The First Coffee',
+            date: 'November 2024',
+            description: 'A two-hour chai that stretched past midnight at Khan Market.',
+            photo: ENGAGEMENT_HERO_IMAGES.botanical_garden,
+          },
+          {
+            id: makeUuid('1009', '12'),
+            label: 'The Proposal',
+            date: 'February 2027',
+            description: 'Under fairy lights by Pichola pier, Aarav asked and Meera said yes before he finished the sentence.',
+            photo: ENGAGEMENT_HERO_IMAGES.velvet_ring,
+          },
+        ],
+      },
+      events_section: {
+        events_title: 'Engagement Ceremonies',
+        events_subtitle: 'A joyful day moving from traditional shagun blessings to our evening ring exchange',
+      },
+      gallery: {
+        gallery_title: 'Engagement Moments',
+        gallery_subtitle: 'Pre-engagement portraits, rings & family laughter',
+        albums: [
+          {
+            id: makeUuid('1009', '21'),
+            album_name: 'Proposal & Rings',
+            caption: 'Our favorite frames ahead of the ceremony',
+            cover_photo: ENGAGEMENT_HERO_IMAGES.velvet_ring,
+            photos: [
+              { id: makeUuid('1009', '31'), image: ENGAGEMENT_HERO_IMAGES.velvet_ring, caption: 'Platinum bands & candlelit roses' },
+              { id: makeUuid('1009', '32'), image: ENGAGEMENT_HERO_IMAGES.starlight_rooftop, caption: 'City lights celebration toast' },
+            ],
+          },
+        ],
+        photos: [
+          { id: makeUuid('1009', '31'), image: ENGAGEMENT_HERO_IMAGES.velvet_ring, caption: 'Platinum bands & candlelit roses', album: 'Proposal & Rings' },
+          { id: makeUuid('1009', '32'), image: ENGAGEMENT_HERO_IMAGES.starlight_rooftop, caption: 'City lights celebration toast', album: 'Proposal & Rings' },
+        ],
+      },
+      video: {
+        video_section_title: 'Our Proposal Story Reel',
+        video_subtitle: 'A short highlight film leading up to the engagement',
+        videos: [
+          {
+            id: makeUuid('1009', '41'),
+            video_title: 'How We Got Engaged',
+            video_category: 'Proposal Film',
+            video_source: 'link',
+            video_url: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ',
+            thumbnail: ENGAGEMENT_HERO_IMAGES.velvet_ring,
+            video_caption: 'A candid montage from our proposal weekend.',
+          },
+        ],
+      },
+      rsvp: {
+        rsvp_title: 'Celebrate Our Yes',
+        rsvp_intro: 'Please confirm your attendance so our families can prepare your shagun favors & dinner seating.',
+        rsvp_deadline: '2027-10-01',
+        ask_guest_count: true,
+        ask_meal_preference: true,
+        meal_options: ['Pure Vegetarian', 'Non-Vegetarian', 'Jain', 'Gluten-Free'],
+        ask_accommodation: true,
+        ask_message_to_couple: true,
+        custom_question: 'Share a marriage blessing or song request for the ring ceremony:',
+        confirmation_message: 'Thank you for RSVPing — our families cannot wait to welcome you!',
+      },
+      guest_info: {
+        guest_info_title: 'Dress Code & Venue Notes',
+        guest_info_subtitle: 'Everything guests need for a relaxed celebration',
+        info_blocks: [
+          {
+            id: makeUuid('1009', '51'),
+            type: 'dress',
+            title: 'Evening Wardrobe',
+            body: 'Velvet lehengas, pastel sarees, champagne cocktail gowns, or tailored bandhgalas.',
+          },
+          {
+            id: makeUuid('1009', '52'),
+            type: 'stay',
+            title: 'Hospitality Desk',
+            body: 'Airport transfers & valet parking are complimentary at the Palace Pavilion entrance.',
+          },
+        ],
+      },
+      contact: {
+        contact_title: 'Family Coordinators',
+        contacts: [
+          { id: makeUuid('1009', '61'), label: 'Malhotra Family', name: 'Neha Malhotra', phone: '+91 98111 33445', whatsapp: '+91 98111 33445', email: '' },
+          { id: makeUuid('1009', '62'), label: 'Kapoor Family', name: 'Karan Kapoor', phone: '+91 98222 44556', whatsapp: '+91 98222 44556', email: '' },
+        ],
+      },
+      guestbook: {
+        guestbook_title: 'Engagement Wishes',
+        guestbook_subtitle: 'Leave a blessing or warm note for the newly engaged couple',
+        allow_guest_wishes: true,
+        require_approval: false,
+      },
+      footer: {
+        footer_names: 'Aarav & Meera • Engagement 2027',
+        footer_message: 'Crafted for the Ring Exchange • With Family Blessings',
+        show_platform_branding: true,
+      },
+    },
+    events: [
+      {
+        name: 'Shagun Tilak & Morning Chunni Tea',
+        subtitle: 'Elders’ Blessings, Floral Garlands & Sweets',
+        quote: 'Two families sharing mithai, warm embraces, and traditional shagun',
+        description: 'Traditional Chunni ceremony followed by artisanal chai, folk melodies, and family introductions.',
+        eventDate: '2027-10-16',
+        startTime: '11:30',
+        endTime: '13:30',
+        timeNote: 'Shagun platter ritual at 11:45 AM',
+        timezone: 'Asia/Kolkata',
+        venueName: 'Sandstone Veranda Courtyard',
+        venueAddress: 'Rambagh Heritage Pavilion, Bhawani Singh Rd, Jaipur 302005',
+        venueCity: 'Jaipur',
+        venueAreaPublic: 'Bhawani Singh Road, Jaipur',
+        hideFullAddressUntilRsvp: false,
+        mapLink: 'https://maps.google.com/?q=Jaipur',
+        dressCode: 'Pastel Indian Festive',
+        eventArtwork: 'celebration',
+        posterImageUrl: ENGAGEMENT_HERO_IMAGES.roka_courtyard,
+        rsvpRequiredForEvent: true,
+        showEvent: true,
+        orderIndex: 0,
+      },
+      {
+        name: 'Velvet Ring Exchange & Champagne Soirée',
+        subtitle: 'Ring Exchange Ceremony, Live Quartet & Gala Dinner',
+        quote: 'Sealing forever under rose petals, candlelight, and cheers',
+        description: 'Couple entrance beneath sparklers, official ring exchange on stage, cake cutting, and gourmet gala dinner.',
+        eventDate: '2027-10-16',
+        startTime: '19:00',
+        endTime: '23:00',
+        timeNote: 'Ring exchange ceremony begins at 8:00 PM',
+        timezone: 'Asia/Kolkata',
+        venueName: 'The Velvet Chandelier Hall',
+        venueAddress: 'Rambagh Heritage Pavilion, Bhawani Singh Rd, Jaipur 302005',
+        venueCity: 'Jaipur',
+        venueAreaPublic: 'Bhawani Singh Road, Jaipur',
+        hideFullAddressUntilRsvp: false,
+        mapLink: 'https://maps.google.com/?q=Jaipur',
+        dressCode: 'Evening Glam / Garnet & Champagne Gold',
+        eventArtwork: 'toast',
+        posterImageUrl: ENGAGEMENT_HERO_IMAGES.velvet_ring,
+        rsvpRequiredForEvent: true,
+        showEvent: true,
+        orderIndex: 1,
+      },
+    ],
+    wishes: [
+      {
+        id: makeUuid('1009', '71'),
+        name: 'Vikram & Anjali Singhania',
+        relation: 'Family Friends',
+        message: 'Watching you two choose each other fills every heart with joy — happiest engagement!',
+        approved: true,
+      },
+    ],
+  },
 };
 
 /** Per-theme signature overlays so every theme card shows deeply authentic, tailored names & program */
@@ -2952,6 +3222,131 @@ const THEME_SAMPLE_PATCHES: Record<
     ],
     footer: { footer_names: 'Nandini • Botanical Couture', footer_message: 'An Editorial Garden Birthday • Women 20+ Collection' },
   },
+  'velvet-ring-exchange': {
+    settings: {
+      theme_color: 'garnet-champagne',
+      music_title: 'Candlelight Velvet Violin Sonata',
+      share_image: ENGAGEMENT_HERO_IMAGES.velvet_ring,
+      share_description: 'Velvet Ring Exchange & Champagne Sagai — Celebrating Aarav & Meera.',
+    },
+    hero: {
+      blessing_line: 'RING EXCHANGE • VELVET EDITION',
+      intro_line: 'With love and elders’ grace, join us for the ring exchange of',
+      partner1_name: 'Aarav',
+      partner2_name: 'Meera',
+      tagline: 'Deep garnet velvet, diamond solitaire sparkle & candlelit rose petals',
+      hero_photo: ENGAGEMENT_HERO_IMAGES.velvet_ring,
+      hashtag: '#AaravMeeraEngaged',
+    },
+    events: [
+      { name: 'Cocktail Welcome & Chunni Blessing', subtitle: 'Rose-Petal Spritz & Family Blessings', posterImageUrl: ENGAGEMENT_HERO_IMAGES.velvet_ring },
+      { name: 'Velvet Ring Exchange & Candlelit Gala', subtitle: 'Ring Exchange Under Crystal Chandeliers', posterImageUrl: ENGAGEMENT_HERO_IMAGES.velvet_ring },
+    ],
+  },
+  'roka-marigold-courtyard': {
+    settings: {
+      theme_color: 'saffron-sandstone',
+      music_title: 'Sunlit Courtyard Shehnai & Dholki',
+      share_image: ENGAGEMENT_HERO_IMAGES.roka_courtyard,
+      share_description: 'Saffron Roka & Shagun Courtyard Celebration — Kabir & Ananya.',
+    },
+    hero: {
+      blessing_line: 'शुभ रोका व शगुन • COURTYARD EDITION',
+      intro_line: 'Beneath golden marigold garlands, join the auspicious Roka ceremony of',
+      partner1_name: 'Kabir',
+      partner2_name: 'Ananya',
+      partner1_full_name: 'Kabir Rathore',
+      partner2_full_name: 'Ananya Joshi',
+      tagline: 'Sunlit sandstone arches, hammered brass shagun trays & joyous dholki beats',
+      wedding_date: '2027-11-08',
+      wedding_city: 'Udaipur, Rajasthan',
+      hero_photo: ENGAGEMENT_HERO_IMAGES.roka_courtyard,
+      hashtag: '#KabirAnanyaRoka',
+    },
+    events: [
+      { name: 'Morning Ardas, Tilak & Roka Thali Ritual', subtitle: 'Sacred Shagun, Saffron Sweets & Garlands', dressCode: 'Marigold Yellow, Ivory & Festive Silks', posterImageUrl: ENGAGEMENT_HERO_IMAGES.roka_courtyard },
+      { name: 'Courtyard Dholki & Mithai Luncheon', subtitle: 'Live Folk Singers, Mehendi Corners & Royal Thali', dressCode: 'Radiant Daytime Indian Festive', posterImageUrl: ENGAGEMENT_HERO_IMAGES.roka_courtyard },
+    ],
+    footer: { footer_names: 'Kabir & Ananya • Shubh Roka', footer_message: 'Sunlit Courtyard Roka & Shagun Celebration' },
+  },
+  'starlight-rooftop-soiree': {
+    settings: {
+      theme_color: 'midnight-platinum',
+      music_title: 'Midnight Jazz & Rooftop Lounge',
+      share_image: ENGAGEMENT_HERO_IMAGES.starlight_rooftop,
+      share_description: 'She Said Yes! Rooftop Engagement Cocktail Soirée — Dev & Tara.',
+    },
+    hero: {
+      blessing_line: 'SHE SAID YES • ROOFTOP COCKTAIL SOIREE',
+      intro_line: 'Raise a chilled coupe under city stars to celebrate the engagement of',
+      partner1_name: 'Dev',
+      partner2_name: 'Tara',
+      partner1_full_name: 'Dev Oberoi',
+      partner2_full_name: 'Tara Nair',
+      tagline: 'Midnight skyline lights, cascading champagne tower & acoustic cocktail beats',
+      wedding_date: '2027-12-05',
+      wedding_city: 'South Mumbai',
+      hero_photo: ENGAGEMENT_HERO_IMAGES.starlight_rooftop,
+      hashtag: '#DevTaraSaidYes',
+    },
+    events: [
+      { name: 'Golden-Hour Skyline Aperitifs', subtitle: 'Craft Martinis, Polaroid Strip Booth & Saxophone', dressCode: 'Midnight Cocktail Chic / Platinum & Black', posterImageUrl: ENGAGEMENT_HERO_IMAGES.starlight_rooftop },
+      { name: 'Champagne Tower Toast & Ring Showcase', subtitle: 'Sparkler Toast & Late-Night Vinyl DJ Set', dressCode: 'Black-Tie Cocktail Elegance', posterImageUrl: ENGAGEMENT_HERO_IMAGES.starlight_rooftop },
+    ],
+    footer: { footer_names: 'Dev & Tara • She Said Yes!', footer_message: 'Midnight Skyline Engagement Soirée' },
+  },
+  'botanical-promise-garden': {
+    settings: {
+      theme_color: 'sage-alabaster',
+      music_title: 'Conservatory Acoustic Cello & Harp',
+      share_image: ENGAGEMENT_HERO_IMAGES.botanical_garden,
+      share_description: 'Conservatory Promise Brunch & Garden Ring Ceremony — Rhea & Vikram.',
+    },
+    hero: {
+      blessing_line: 'CONSERVATORY PROMISE BRUNCH',
+      intro_line: 'Amidst blooming roses and sunlit glasshouse arches, celebrate',
+      partner1_name: 'Rhea',
+      partner2_name: 'Vikram',
+      partner1_full_name: 'Rhea Deshmukh',
+      partner2_full_name: 'Vikram Menon',
+      tagline: 'Soft sage eucalyptus, peony garden blooms & bubbly afternoon toasts',
+      wedding_date: '2027-09-26',
+      wedding_city: 'Sadashivanagar, Bengaluru',
+      hero_photo: ENGAGEMENT_HERO_IMAGES.botanical_garden,
+      hashtag: '#RheaVikramBloom',
+    },
+    events: [
+      { name: 'Glasshouse Mimosa & Botanical Posy Bar', subtitle: 'Wildflower Table Styling & Live String Trio', dressCode: 'Soft Sage, Blush Linen & Pastels', posterImageUrl: ENGAGEMENT_HERO_IMAGES.botanical_garden },
+      { name: 'Garden Arch Ring Exchange & Patisserie Tea', subtitle: 'Intimate Vows & Artisanal High-Tea Service', dressCode: 'Garden Brunch Chic', posterImageUrl: ENGAGEMENT_HERO_IMAGES.botanical_garden },
+    ],
+    footer: { footer_names: 'Rhea & Vikram • Garden Promise', footer_message: 'Botanical Glasshouse Engagement Brunch' },
+  },
+  'emerald-pearl-sagai': {
+    settings: {
+      theme_color: 'emerald-pearl',
+      music_title: 'Royal Durbar Santoor & Strings',
+      share_image: ENGAGEMENT_HERO_IMAGES.emerald_pearl,
+      share_description: 'Emerald & Pearl Royal Heritage Sagai — Arjun & Diya.',
+    },
+    hero: {
+      blessing_line: 'ROYAL HERITAGE SAGAI • PEARL EDITION',
+      intro_line: 'By the candlelight of scalloped arches, our families invite you to the Sagai of',
+      partner1_name: 'Arjun',
+      partner2_name: 'Diya',
+      partner1_full_name: 'Arjun Singhania',
+      partner2_full_name: 'Diya Qureshi',
+      tagline: 'Deep emerald satin, luminous pearls & scalloped palace archways',
+      wedding_date: '2027-11-21',
+      wedding_city: 'Hyderabad',
+      hero_photo: ENGAGEMENT_HERO_IMAGES.emerald_pearl,
+      hashtag: '#ArjunDiyaSagai',
+    },
+    events: [
+      { name: 'Gilded Durbar Reception & Pearl Welcome', subtitle: 'Itr Fragrance Bar, Chandbali Showcase & Sufi Ghazals', dressCode: 'Royal Emerald, Ivory Pearl & Zari', posterImageUrl: ENGAGEMENT_HERO_IMAGES.emerald_pearl },
+      { name: 'Heirloom Ring Exchange & Palace Banquet', subtitle: 'Ceremonial Ring Exchange Beneath Chandeliers', dressCode: 'Heritage Couture / Emerald & Gold', posterImageUrl: ENGAGEMENT_HERO_IMAGES.emerald_pearl },
+    ],
+    footer: { footer_names: 'Arjun & Diya • Royal Sagai', footer_message: 'Emerald & Pearl Heritage Engagement Atelier' },
+  },
   'golden-jubilee-50th': {
     settings: { theme_color: 'jubilee-emerald', music_title: '24K Golden Waltz Suite' },
     hero: {
@@ -3326,6 +3721,13 @@ export function getOccasionSampleData(
 const SECTION_LABEL_OVERRIDES: Partial<
   Record<OccasionCategoryKey, Partial<Record<InvitationSectionKey, { label: string; navLabel?: string }>>>
 > = {
+  engagement: {
+    family: { label: 'Two Families Uniting', navLabel: 'Families' },
+    story: { label: 'How We Met & Proposal', navLabel: 'Our Story' },
+    events: { label: 'Roka & Ring Ceremony', navLabel: 'Events' },
+    video: { label: 'Proposal Story Film', navLabel: 'Film' },
+    guestbook: { label: 'Engagement Blessings', navLabel: 'Wishes' },
+  },
   birthday: {
     family: { label: 'Hosts & Party Crew', navLabel: 'Hosts' },
     story: { label: 'Highlights & Chapters', navLabel: 'Highlights' },
@@ -3399,6 +3801,13 @@ export function getOccasionSectionConfig(occasionType?: string | null): SectionR
 const FIELD_LABEL_OVERRIDES: Partial<
   Record<OccasionCategoryKey, Record<string, { label?: string; helpText?: string; required?: boolean }>>
 > = {
+  engagement: {
+    'hero.wedding_date': { label: 'Engagement / Ring Ceremony Date' },
+    'hero.hashtag': { label: 'Engagement Hashtag' },
+    'countdown.after_event_message': { label: 'Post-Engagement Thank You Note' },
+    'family.side1_heading': { label: 'Groom’s Family Heading' },
+    'family.side2_heading': { label: 'Bride’s Family Heading' },
+  },
   birthday: {
     'hero.blessing_line': { label: 'Celebration Crest / Eyebrow' },
     'hero.partner1_name': { label: 'Celebrant / Honoree Name' },

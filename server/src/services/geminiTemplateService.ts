@@ -206,7 +206,7 @@ export async function generateTemplateFromRefinedPrompt(
   originalPrompt: string = ''
 ): Promise<{ template: GeneratedTemplateSpec; refinedPrompt: string; isFallback?: boolean }> {
   try {
-    const isSingleCelebrant = !['wedding', 'anniversary'].includes(category.toLowerCase());
+    const isSingleCelebrant = !['wedding', 'engagement', 'anniversary'].includes(category.toLowerCase());
     const prompt = `You are the lead architect of the InviteHub Digital Invitation platform.
 Based on this design brief:
 "${refinedPrompt}"
@@ -225,7 +225,7 @@ IMPORTANT RULES FOR CATEGORY "${category}":
 - If Category is "baby_shower": Set "groom" to Parents-to-be or Mother-to-be. "bride" MUST BE an empty string "". Tagline must be baby celebration theme. Recommended archetype: CelestialLullabyTemplate.
 - If Category is "housewarming": Set "groom" to the Family Name or Homeowners (e.g. "The Sharma Family"). "bride" MUST BE an empty string "". Tagline must be house blessing. Recommended archetype: HearthHeritageTemplate.
 - If Category is "party": Set "groom" to Party Name or Host. "bride" MUST BE an empty string "". Tagline must be party vibe. Recommended archetypes: MidnightSoireeTemplate, CoastalPearlTemplate, ArtDecoNoirTemplate.
-- If Category is "wedding" or "anniversary": Set "groom" to Partner 1 and "bride" to Partner 2.
+- If Category is "wedding", "engagement", or "anniversary": Set "groom" to Partner 1 and "bride" to Partner 2.
 
 Generate a complete, fully functional, production-ready InviteHub theme manifest JSON object conforming strictly to this format:
 
@@ -540,7 +540,7 @@ function generateFallbackDesignBrief(prompt: string, category: string): RefinePr
 function generateFallbackTemplate(prompt: string, category: string = 'wedding'): GeneratedTemplateSpec {
   const lower = prompt.toLowerCase();
   const cat = category.toLowerCase();
-  const isCoupleOccasion = ['wedding', 'anniversary'].includes(cat);
+  const isCoupleOccasion = ['wedding', 'engagement', 'anniversary'].includes(cat);
 
   // 1. Extract or determine clean evocative Title
   let rawTitle = prompt
@@ -554,6 +554,7 @@ function generateFallbackTemplate(prompt: string, category: string = 'wedding'):
     else if (lower.includes('punjabi') || lower.includes('dhol')) rawTitle = 'Punjab Phulkari Royal Celebration';
     else if (lower.includes('retro') || lower.includes('arcade')) rawTitle = 'Retro Synthwave 80s Arcade Bash';
     else if (cat === 'birthday') rawTitle = 'Milestone Gold Birthday Gala';
+    else if (cat === 'engagement') rawTitle = 'Velvet Ring Exchange & Sagai';
     else if (cat === 'anniversary') rawTitle = 'Silver Jubilee Romance Gala';
     else if (cat === 'baby_shower') rawTitle = 'Celestial Starlight Baby Shower';
     else if (cat === 'housewarming') rawTitle = 'Auspicious Griha Pravesh Celebration';
@@ -746,6 +747,28 @@ function generateFallbackTemplate(prompt: string, category: string = 'wedding'):
         },
       ];
     }
+  } else if (cat === 'engagement') {
+    sampleCouple.groom = detectedGroom || 'Aarav';
+    sampleCouple.bride = detectedBride || 'Meera';
+    archetype = lower.includes('roka') ? 'RokaMarigoldCourtyardTemplate' : 'VelvetRingExchangeTemplate';
+    primary = '#9F1239';
+    secondary = '#D4AF37';
+    accent = '#F3C78B';
+    background = '#3B0B18';
+    surface = '#521022';
+    sampleCouple.tagline = 'Two hearts, one diamond promise beneath rose petals and candlelight';
+    welcomeMessage = 'With joyful hearts and elders’ blessings, join us as we exchange rings and celebrate our engagement.';
+    events = [
+      {
+        name: 'Ring Exchange & Sagai Soirée',
+        date: '2027-10-16',
+        time: '07:30 PM',
+        venueName: 'The Velvet Pavilion',
+        venueAddress: 'Heritage Palace Road, Jaipur',
+        dressCode: 'Evening Glam / Garnet & Champagne Gold',
+        description: 'Family shagun ritual, ceremonial ring exchange, and celebratory dinner.',
+      },
+    ];
   } else if (cat === 'anniversary') {
     sampleCouple.groom = detectedGroom || 'Rajesh Malhotra';
     sampleCouple.bride = detectedBride || 'Sunita Malhotra';

@@ -45,6 +45,7 @@ const SAMPLE_STARTER_TEMPLATE = {
 
 const CATEGORIES = [
   { id: 'wedding', label: 'Wedding 💒' },
+  { id: 'engagement', label: 'Engagement 💍' },
   { id: 'birthday', label: 'Birthday 🎂' },
   { id: 'anniversary', label: 'Anniversary 💝' },
   { id: 'baby_shower', label: 'Baby Shower 👶' },

@@ -67,7 +67,7 @@ const STUDIO_CATEGORIES = [
     subtitle: 'Romantic Gold Detailing',
     image: '/assets/categories/engagements.jpg',
     tint: 'bg-[#F3E5AB]/25 border-[#D4AF37]/40',
-    to: '/templates?category=wedding&search=proposal',
+    to: '/templates?category=engagement',
   },
   {
     id: 'birthday',
