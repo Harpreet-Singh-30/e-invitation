@@ -104,6 +104,45 @@
   pointer-events: none;
 }
 
+@media (min-width: 768px) and (min-aspect-ratio: 1/1) {
+  .gm-gate-bg {
+    object-position: center 44%;
+  }
+}
+
+@media (min-width: 768px) and (max-height: 760px) {
+  .gm-gate-content {
+    padding-top: 10px;
+  }
+
+  .gm-gate-seal {
+    width: 72px;
+    height: 72px;
+    margin-bottom: 3px;
+  }
+
+  .gm-intro-script {
+    font-size: clamp(22px, 2.5vw, 28px);
+  }
+
+  .gm-couple-script {
+    font-size: clamp(38px, 4.5vw, 50px);
+  }
+
+  .gm-tagline,
+  .gm-invite-text {
+    margin-bottom: 4px;
+  }
+
+  .gm-meta-row {
+    margin-bottom: 10px;
+  }
+
+  .gm-open-btn {
+    padding: 9px 28px;
+  }
+}
+
 /* Subtle top-center glow veil to ensure crisp legibility across any viewport width */
 .gm-gate-veil {
   position: absolute;
@@ -384,6 +423,10 @@
   font-weight: 500;
   letter-spacing: 0.04em;
   color: #6b433b;
+  padding: 2px 12px;
+  border-radius: 999px;
+  background: rgba(254, 246, 238, 0.72);
+  backdrop-filter: blur(4px);
 }
 
 .gm-scroll-label::before,

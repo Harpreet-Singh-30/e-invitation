@@ -13,6 +13,7 @@ const GULAB_PRESETS = [
 
 const GULAB_DEFAULTS = {
   gateScene: '/images/gulab-mahal/gate-backdrop-clean.jpg',
+  gateSceneDesktop: '/images/gulab-mahal/gate-backdrop-desktop.jpg',
   heroPhoto: '/images/gulab-mahal/hero-couple.png',
   floralIvory: '/images/gulab-mahal/floral-corner.png',
   floralCrimson: '/images/gulab-mahal/floral-corner-crimson.png',
@@ -363,11 +364,17 @@ export default function GulabMahalTemplate({ data }: { data: TemplateData }) {
           className={`gm-gate ${s.isOpeningDoor ? 'gm-gate--hidden' : ''}`}
           aria-label="Wedding Invitation Entrance Cover"
         >
-          <img
-            src={GULAB_DEFAULTS.gateScene}
-            alt=""
-            className="gm-gate-bg"
-          />
+          <picture className="gm-gate-bg">
+            <source
+              media="(min-width: 768px) and (min-aspect-ratio: 1/1)"
+              srcSet={GULAB_DEFAULTS.gateSceneDesktop}
+            />
+            <img
+              src={GULAB_DEFAULTS.gateScene}
+              alt=""
+              className="gm-gate-bg"
+            />
+          </picture>
           <div className="gm-gate-veil" aria-hidden="true" />
 
           {/* Floating rose petals */}
