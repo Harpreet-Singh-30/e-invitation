@@ -88,14 +88,6 @@
   transition: opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.8s ease;
 }
 
-.template-preview-container .gm-gate {
-  position: sticky;
-  top: 0;
-  height: 100vh;
-  max-height: 920px;
-  width: 100%;
-}
-
 .gm-gate--hidden {
   opacity: 0;
   visibility: hidden;
@@ -596,12 +588,6 @@
   flex-direction: column;
   align-items: center;
   gap: 4px;
-}
-
-.template-preview-container .gm-music-dock {
-  position: absolute;
-  top: 66px;
-  right: 14px;
 }
 
 .gm-music-orb {
