@@ -29,7 +29,14 @@ interface TemplateProps {
 }
 
 export default function MidnightVowsTemplate({ data }: TemplateProps) {
-  const [opened, setOpened] = useState(data.previewOpened || false);
+  const skipGate = Boolean(data.previewOpened || (data as any)?.options?.intro === false);
+  const [opened, setOpened] = useState(skipGate);
+
+  useEffect(() => {
+    if (data.previewOpened !== undefined) {
+      setOpened(skipGate);
+    }
+  }, [skipGate, data.previewOpened]);
   const [isPlayingMusic, setIsPlayingMusic] = useState(false);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const playerRef = useRef<ReturnType<typeof createAmbientPlayer> | null>(null);

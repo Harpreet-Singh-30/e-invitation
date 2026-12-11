@@ -73,8 +73,16 @@ export default function ArtDecoNoirTemplate({ data }: TemplateProps) {
   const isThumb = Boolean((data as any)?._isThumbnail);
   const root = useRef<HTMLDivElement>(null);
   const reduced = usePrefersReducedMotion();
-  const [phase, setPhase] = useState<Phase>(isThumb ? 'open' : 'closed');
+  const skipGate = Boolean(isThumb || (data as any)?.previewOpened || (data as any)?.options?.intro === false);
+  const [phase, setPhase] = useState<Phase>(skipGate ? 'open' : 'closed');
   const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    if (isThumb) return;
+    if ((data as any)?.previewOpened !== undefined) {
+      setPhase(skipGate ? 'open' : 'closed');
+    }
+  }, [isThumb, skipGate, (data as any)?.previewOpened]);
 
   useScrollLock(!isThumb && phase !== 'open', root);
   useSmoothScroll(!reduced, root);

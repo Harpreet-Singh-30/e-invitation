@@ -63,7 +63,15 @@ export function PhulkariCelebrationTemplate({ data }: { data: TemplateData }) {
   const first = (n?: string) => (n || '').split(' ')[0];
 
   const isThumb = Boolean((data as any)?._isThumbnail);
-  const [phase, setPhase] = useState<'sealed' | 'opening' | 'open'>(isThumb ? 'open' : 'sealed');
+  const skipGate = Boolean(isThumb || (data as any)?.previewOpened || (data as any)?.options?.intro === false);
+  const [phase, setPhase] = useState<'sealed' | 'opening' | 'open'>(skipGate ? 'open' : 'sealed');
+
+  useEffect(() => {
+    if (isThumb) return;
+    if ((data as any)?.previewOpened !== undefined) {
+      setPhase(skipGate ? 'open' : 'sealed');
+    }
+  }, [isThumb, skipGate, (data as any)?.previewOpened]);
   const [menu, setMenu] = useState(false);
   const [toast, setToast] = useState('');
   const [light, setLight] = useState<number | null>(null);

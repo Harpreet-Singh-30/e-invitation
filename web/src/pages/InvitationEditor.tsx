@@ -145,7 +145,7 @@ export default function InvitationEditorV2() {
   const [previewMode, setPreviewMode] = useState<'mobile' | 'desktop'>(() =>
     typeof window !== 'undefined' && window.innerWidth >= 1024 ? 'desktop' : 'mobile'
   );
-  const [previewGateOpen, setPreviewGateOpen] = useState(true);
+  const [previewGateOpen, setPreviewGateOpen] = useState(false);
   const [mobileTab, setMobileTab] = useState<'form' | 'preview'>('preview');
 
   useEffect(() => {
@@ -1328,6 +1328,11 @@ export default function InvitationEditorV2() {
                 <button
                   type="button"
                   onClick={() => setPreviewGateOpen((v) => !v)}
+                  title={
+                    previewGateOpen
+                      ? 'Currently showing inner content — click to preview Cover Gate ("Open Invitation")'
+                      : 'Currently showing Cover Gate ("Open Invitation") — click to jump to inner content'
+                  }
                   className={`px-2.5 py-1 rounded-lg text-xs font-medium transition ${
                     previewGateOpen
                       ? 'bg-emerald-900 text-emerald-300 border border-emerald-700'

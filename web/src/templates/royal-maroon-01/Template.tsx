@@ -27,10 +27,17 @@ interface TemplateProps {
 }
 
 export default function RoyalMaroonTemplate({ data }: TemplateProps) {
-  const [invitationOpened, setInvitationOpened] = useState(false);
+  const skipGate = Boolean((data as any)?.previewOpened || (data as any)?.options?.intro === false);
+  const [invitationOpened, setInvitationOpened] = useState(skipGate);
   const [scrollProgress, setScrollProgress] = useState(0);
   const [showRSVP, setShowRSVP] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if ((data as any)?.previewOpened !== undefined) {
+      setInvitationOpened(skipGate);
+    }
+  }, [skipGate, (data as any)?.previewOpened]);
 
   // Find main wedding event
   const mainEvent = data.events.find(e => e.key === 'wedding') || data.events[0];
