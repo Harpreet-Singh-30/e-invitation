@@ -952,9 +952,7 @@ export default function TemplateGallery() {
 
   useEffect(() => {
     const category = searchParams.get('category');
-    if (category) {
-      setSelectedCategory(category);
-    }
+    setSelectedCategory(category || 'all');
     const q = searchParams.get('search');
     if (q !== null) {
       setSearchQuery(q);
@@ -1015,11 +1013,18 @@ export default function TemplateGallery() {
     setHoveredCardId(null);
     setTappedScrollId(null);
     setSelectedCategory(category);
-    if (category === 'all') {
-      setSearchParams(normalizedQuery ? { search: searchQuery.trim() } : {});
-    } else {
-      setSearchParams(normalizedQuery ? { category, search: searchQuery.trim() } : { category });
+    const nextParams = new URLSearchParams();
+    if (category !== 'all') {
+      nextParams.set('category', category);
     }
+    if (normalizedQuery) {
+      nextParams.set('search', searchQuery.trim());
+    }
+    const activePromo = searchParams.get('promo') || getSavedReferralPromo();
+    if (activePromo) {
+      nextParams.set('promo', activePromo);
+    }
+    setSearchParams(nextParams);
   };
 
   const getTemplateCount = (category: string) => {
@@ -1036,7 +1041,7 @@ export default function TemplateGallery() {
           <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-center sm:justify-between gap-2 text-xs">
             <span className="inline-flex items-center gap-2 font-medium">
               <span className="w-2 h-2 rounded-full bg-[#D4AF37]" />
-              Creator Promo Code <strong className="font-mono text-[#F3E5AB]">{savedPromoCode}</strong> is active — your discount will apply automatically at checkout!
+              Partner Promo Code <strong className="font-mono text-[#F3E5AB]">{savedPromoCode}</strong> is active — your discount will apply automatically at checkout!
             </span>
           </div>
         </div>

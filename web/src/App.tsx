@@ -1,10 +1,18 @@
-import { Component, ErrorInfo, ReactNode, Suspense, lazy, useEffect } from 'react';
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
-import { AuthProvider } from './contexts/AuthContext';
+import { Component, ErrorInfo, ReactNode, Suspense, lazy, useEffect, useRef } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { isAdminRole, isPartnerRole } from '@invitehub/shared';
+import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { AdminProtectedRoute } from './components/AdminProtectedRoute';
 import { PartnerProtectedRoute } from './components/PartnerProtectedRoute';
-import { captureReferralPromoFromSearch } from './utils/referralPromo';
+import {
+  REFERRAL_PROMO_EVENT,
+  ReferralPromoChangeDetail,
+  captureReferralPromoFromSearch,
+  getSavedReferralPromo,
+  isPromoCarryRoute,
+  mergePromoIntoSearch,
+} from './utils/referralPromo';
 
 /** Retry lazy chunk import once by forcing a fresh HTML reload if a deployment invalidated old hashed bundles. */
 function lazyWithRetry<T extends React.ComponentType<any>>(
@@ -52,10 +60,57 @@ const PartnerDashboard = lazyWithRetry(
 const PublicInvitationView = lazyWithRetry(() => import('./pages/PublicInvitationView'), 'PublicInvitationView');
 
 function PromoCaptureListener() {
-  const { search } = useLocation();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const latestLocationRef = useRef(location);
+  latestLocationRef.current = location;
+
+  const isPrivilegedAccount = isPartnerRole(user?.role) || isAdminRole(user?.role);
+
   useEffect(() => {
-    captureReferralPromoFromSearch(search);
-  }, [search]);
+    const onPromoChange = (event: Event) => {
+      const detail = (event as CustomEvent<ReferralPromoChangeDetail>).detail;
+      const current = latestLocationRef.current;
+      if (detail?.action === 'clear') {
+        const next = mergePromoIntoSearch(current.search, null);
+        if (next.changed) {
+          navigate({ pathname: current.pathname, search: next.search, hash: current.hash }, { replace: true });
+        }
+        return;
+      }
+      if (detail?.action === 'save' && detail.code && isPromoCarryRoute(current.pathname) && !isPrivilegedAccount) {
+        const next = mergePromoIntoSearch(current.search, detail.code);
+        if (next.changed) {
+          navigate({ pathname: current.pathname, search: next.search, hash: current.hash }, { replace: true });
+        }
+      }
+    };
+
+    window.addEventListener(REFERRAL_PROMO_EVENT, onPromoChange);
+    return () => window.removeEventListener(REFERRAL_PROMO_EVENT, onPromoChange);
+  }, [navigate, isPrivilegedAccount]);
+
+  useEffect(() => {
+    const captured = captureReferralPromoFromSearch(location.search);
+    if (!isPromoCarryRoute(location.pathname) || isPrivilegedAccount) {
+      return;
+    }
+
+    const promoToCarry = captured || getSavedReferralPromo();
+    if (!promoToCarry) {
+      return;
+    }
+
+    const next = mergePromoIntoSearch(location.search, promoToCarry);
+    if (next.changed) {
+      navigate(
+        { pathname: location.pathname, search: next.search, hash: location.hash },
+        { replace: true }
+      );
+    }
+  }, [location.pathname, location.search, location.hash, isPrivilegedAccount, navigate]);
+
   return null;
 }
 

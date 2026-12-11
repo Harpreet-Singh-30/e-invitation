@@ -3,6 +3,7 @@ import { formatMinorCurrency, type SupportedCurrency } from '@invitehub/shared';
 import api from '../lib/api';
 import { useAuth } from '../contexts/AuthContext';
 import {
+  captureReferralPromoFromSearch,
   clearSavedReferralPromo,
   getSavedReferralPromo,
   saveReferralPromo,
@@ -282,7 +283,8 @@ export default function PaymentModal({
     setError('');
     setCouponError('');
     setResolvedThemeId(propThemeId || '');
-    const savedPromo = getSavedReferralPromo();
+    const savedPromo =
+      getSavedReferralPromo() || captureReferralPromoFromSearch(window.location.search);
     if (savedPromo) {
       setCouponInput(savedPromo);
       setActiveCouponCode(savedPromo);
@@ -341,6 +343,12 @@ export default function PaymentModal({
     setError('');
   };
 
+  const completeCheckout = (resultPayload: any) => {
+    clearSavedReferralPromo();
+    setPaymentSuccess(resultPayload);
+    onPaymentSuccess(resultPayload);
+  };
+
   const handleProcessCheckout = async () => {
     if (!quote) return;
     const targetThemeId = propThemeId || resolvedThemeId || quote.themeId;
@@ -360,7 +368,7 @@ export default function PaymentModal({
         setProcessingStep('Publishing invitation website...');
         const pubRes = await api.post(`/api/host/invitations/${invitationId}/publish`);
 
-        const resultPayload = {
+        completeCheckout({
           success: true,
           quote,
           payment: {
@@ -369,9 +377,7 @@ export default function PaymentModal({
             currency: quote.currency,
           },
           invitation: pubRes.data?.invitation,
-        };
-        setPaymentSuccess(resultPayload);
-        onPaymentSuccess(resultPayload);
+        });
         return;
       }
 
@@ -395,7 +401,7 @@ export default function PaymentModal({
         setProcessingStep('Promo verified! Publishing invitation website...');
         const pubRes = await api.post(`/api/host/invitations/${invitationId}/publish`);
 
-        const resultPayload = {
+        completeCheckout({
           success: true,
           order,
           quote,
@@ -405,9 +411,7 @@ export default function PaymentModal({
             currency: quote.currency,
           },
           invitation: pubRes.data?.invitation,
-        };
-        setPaymentSuccess(resultPayload);
-        onPaymentSuccess(resultPayload);
+        });
         return;
       }
 
@@ -482,7 +486,7 @@ export default function PaymentModal({
       setProcessingStep('Activating public domain slug & publishing website...');
       const pubRes = await api.post(`/api/host/invitations/${invitationId}/publish`);
 
-      const resultPayload = {
+      completeCheckout({
         success: true,
         order,
         quote,
@@ -492,9 +496,7 @@ export default function PaymentModal({
           currency: quote.currency,
         },
         invitation: pubRes.data?.invitation,
-      };
-      setPaymentSuccess(resultPayload);
-      onPaymentSuccess(resultPayload);
+      });
     } catch (err: any) {
       console.error('Checkout failure:', err);
       setError(
