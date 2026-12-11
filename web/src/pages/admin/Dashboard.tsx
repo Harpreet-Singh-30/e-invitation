@@ -29,7 +29,7 @@ import {
   Wallet,
   X,
 } from 'lucide-react';
-import { isAdminRole, formatMinorCurrency } from '@invitehub/shared';
+import { isAdminRole, isPartnerRole, formatMinorCurrency } from '@invitehub/shared';
 import { api } from '../../lib/api';
 import { useAuth } from '../../contexts/AuthContext';
 import BrandLogo from '../../components/BrandLogo';
@@ -41,7 +41,7 @@ import AdminAnalyticsOverview, {
 
 const AdminFinancePanel = lazy(() => import('../../components/admin/AdminFinancePanel'));
 const AdminCampaignsPanel = lazy(() => import('../../components/admin/AdminCampaignsPanel'));
-const AdminInfluencersPanel = lazy(() => import('../../components/admin/AdminInfluencersPanel'));
+const AdminPartnersPanel = lazy(() => import('../../components/admin/AdminPartnersPanel'));
 const AdminCmsPanel = lazy(() => import('../../components/admin/AdminCmsPanel'));
 const AdminSettingsPanel = lazy(() => import('../../components/admin/AdminSettingsPanel'));
 const AdminCategoryDetailPanel = lazy(() => import('../../components/admin/AdminCategoryDetailPanel'));
@@ -53,7 +53,7 @@ type AdminTab =
   | 'themes'
   | 'finance'
   | 'campaigns'
-  | 'influencers'
+  | 'partners'
   | 'cms'
   | 'settings'
   | 'category';
@@ -69,7 +69,7 @@ const SIDEBAR_ITEMS: Array<{
   { id: 'themes', label: 'Themes & Catalog', icon: Palette },
   { id: 'finance', label: 'Finance & Audit', icon: Wallet },
   { id: 'campaigns', label: 'Campaigns & Coupons', icon: Tag },
-  { id: 'influencers', label: 'Influencers & Payouts', icon: Handshake },
+  { id: 'partners', label: 'Partners & Payouts', icon: Handshake },
   { id: 'cms', label: 'CMS & Taxonomies', icon: Blocks },
   { id: 'settings', label: 'Platform Settings', icon: Settings },
 ];
@@ -80,11 +80,12 @@ export default function AdminDashboard() {
   const { user, logout } = useAuth();
 
   const initialCatMatch = location.pathname.match(/^\/admin\/categories\/([^/]+)/);
+  const initialPartnersMatch = /^\/admin\/partners\/?$/.test(location.pathname);
   const [selectedCategorySlug, setSelectedCategorySlug] = useState<string | null>(
     initialCatMatch ? decodeURIComponent(initialCatMatch[1]) : null
   );
   const [activeTab, setActiveTab] = useState<AdminTab>(
-    initialCatMatch ? 'category' : 'overview'
+    initialCatMatch ? 'category' : initialPartnersMatch ? 'partners' : 'overview'
   );
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -158,6 +159,9 @@ export default function AdminDashboard() {
       const slug = decodeURIComponent(match[1]);
       setSelectedCategorySlug(slug);
       setActiveTab('category');
+    } else if (/^\/admin\/partners\/?$/.test(location.pathname)) {
+      setSelectedCategorySlug(null);
+      setActiveTab('partners');
     } else if (activeTab === 'category') {
       setSelectedCategorySlug(null);
       setActiveTab('overview');
@@ -179,8 +183,9 @@ export default function AdminDashboard() {
     setSelectedCategorySlug(null);
     setActiveTab(tab);
     setMobileNavOpen(false);
-    if (location.pathname !== '/admin/dashboard') {
-      navigate('/admin/dashboard');
+    const targetPath = tab === 'partners' ? '/admin/partners' : '/admin/dashboard';
+    if (location.pathname !== targetPath) {
+      navigate(targetPath);
     }
   };
 
@@ -442,9 +447,9 @@ export default function AdminDashboard() {
       title: 'Promotional Campaigns & Coupon Codes',
       subtitle: 'Manage seasonal promotions, coupon limits, and stacking rules',
     },
-    influencers: {
-      title: 'Influencer Partners, Referrals & GPay Payouts',
-      subtitle: 'Track partner codes, referral commissions, and UPI withdrawal requests',
+    partners: {
+      title: 'Partner Program, Referrals & GPay Payouts',
+      subtitle: 'Manage partner accounts, promo codes, referral commissions, and UPI withdrawal requests',
     },
     cms: {
       title: 'CMS Content Types & Taxonomies',
@@ -771,32 +776,44 @@ export default function AdminDashboard() {
                                     )}
                                   </td>
                                   <td className="py-3.5 px-4">
-                                    <select
-                                      value={u.role || 'HOST'}
-                                      onChange={(e) => handleChangeUserRole(u, e.target.value)}
-                                      disabled={u.id === user?.id}
-                                      className={`px-2.5 py-1 rounded-lg text-xs font-semibold border focus:outline-none disabled:opacity-60 ${
-                                        isAdminRole(u.role)
-                                          ? 'bg-[#0F2D56] text-[#F3E5AB] border-[#D4AF37]/50'
-                                          : 'bg-[#FAF9F6] border-[#D4AF37]/35 text-[#0F2D56]'
-                                      }`}
-                                    >
-                                      {(rolesList.length > 0
-                                        ? rolesList
-                                        : [
-                                            { key: 'HOST', name: 'Event Host' },
-                                            { key: 'SUPER_ADMIN', name: 'Super Admin' },
-                                            { key: 'CATALOG_ADMIN', name: 'Catalog Admin' },
-                                            { key: 'FINANCE_OPS', name: 'Finance Ops' },
-                                            { key: 'SUPPORT_OPS', name: 'Support Ops' },
-                                            { key: 'CMS_EDITOR', name: 'CMS Editor' },
-                                          ]
-                                      ).map((r) => (
-                                        <option key={r.key} value={r.key}>
-                                          {r.key}
-                                        </option>
-                                      ))}
-                                    </select>
+                                    {isPartnerRole(u.role) ? (
+                                      <button
+                                        type="button"
+                                        onClick={() => selectTab('partners')}
+                                        title="Manage partner details and promo code in Partners & Payouts"
+                                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#F3E5AB]/55 text-[#8A6410] border border-[#D4AF37]/45 hover:brightness-95 cursor-pointer"
+                                      >
+                                        <Handshake className="w-3 h-3" />
+                                        <span>PARTNER</span>
+                                      </button>
+                                    ) : (
+                                      <select
+                                        value={u.role || 'HOST'}
+                                        onChange={(e) => handleChangeUserRole(u, e.target.value)}
+                                        disabled={u.id === user?.id}
+                                        className={`px-2.5 py-1 rounded-lg text-xs font-semibold border focus:outline-none disabled:opacity-60 ${
+                                          isAdminRole(u.role)
+                                            ? 'bg-[#0F2D56] text-[#F3E5AB] border-[#D4AF37]/50'
+                                            : 'bg-[#FAF9F6] border-[#D4AF37]/35 text-[#0F2D56]'
+                                        }`}
+                                      >
+                                        {(rolesList.length > 0
+                                          ? rolesList.filter((r) => !isPartnerRole(r.key))
+                                          : [
+                                              { key: 'HOST', name: 'Event Host' },
+                                              { key: 'SUPER_ADMIN', name: 'Super Admin' },
+                                              { key: 'CATALOG_ADMIN', name: 'Catalog Admin' },
+                                              { key: 'FINANCE_OPS', name: 'Finance Ops' },
+                                              { key: 'SUPPORT_OPS', name: 'Support Ops' },
+                                              { key: 'CMS_EDITOR', name: 'CMS Editor' },
+                                            ]
+                                        ).map((r) => (
+                                          <option key={r.key} value={r.key}>
+                                            {r.key}
+                                          </option>
+                                        ))}
+                                      </select>
+                                    )}
                                   </td>
                                   <td className="py-3.5 px-4">
                                     <span
@@ -1205,7 +1222,7 @@ export default function AdminDashboard() {
                     )}
                     {activeTab === 'finance' && <AdminFinancePanel onNotify={showToast} />}
                     {activeTab === 'campaigns' && <AdminCampaignsPanel onNotify={showToast} />}
-                    {activeTab === 'influencers' && <AdminInfluencersPanel onNotify={showToast} />}
+                    {activeTab === 'partners' && <AdminPartnersPanel onNotify={showToast} />}
                     {activeTab === 'cms' && <AdminCmsPanel onNotify={showToast} />}
                     {activeTab === 'settings' && <AdminSettingsPanel onNotify={showToast} />}
                   </Suspense>
@@ -1422,7 +1439,7 @@ export default function AdminDashboard() {
                   className="w-full px-3 py-2 bg-[#FAF9F6] border border-[#D4AF37]/40 rounded-xl text-xs text-[#0F2D56]"
                 >
                   {(rolesList.length > 0
-                    ? rolesList
+                    ? rolesList.filter((r) => !isPartnerRole(r.key))
                     : [
                         { key: 'HOST', name: 'Event Host' },
                         { key: 'SUPER_ADMIN', name: 'Super Administrator' },

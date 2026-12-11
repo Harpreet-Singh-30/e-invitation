@@ -1,6 +1,6 @@
 import { CampaignReservationStatus, CouponRedemptionStatus, Prisma } from '@prisma/client';
 import { lockCampaignsForUpdate, lockCouponForUpdate } from '../common/locks';
-import { reversePendingCommissionForOrder } from '../influencers/influencerService';
+import { reversePendingCommissionForOrder } from '../partners/partnerService';
 
 /** Release any active promotional campaign and coupon reservations held by an expiring/cancelling order. */
 export async function releasePromoAndCouponReservations(

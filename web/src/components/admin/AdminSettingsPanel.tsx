@@ -60,7 +60,7 @@ export default function AdminSettingsPanel({ onNotify }: Props) {
         key === 'checkout.reservation_ttl_minutes' ||
         key === 'rsvp.public_max_guests_per_party' ||
         key === 'media.max_video_bytes' ||
-        key === 'influencer.min_withdrawal_minor'
+        key === 'partner.min_withdrawal_minor'
       ) {
         val = Number(val);
       } else if (key === SUPPORT_WHATSAPP_SETTING_KEY) {
@@ -166,11 +166,13 @@ export default function AdminSettingsPanel({ onNotify }: Props) {
               <div className="max-w-xl">
                 <p className="font-mono font-bold text-[#0F2D56] text-xs">{s.key}</p>
                 <p className="text-xs text-[#4A5B78] mt-1">{s.description || 'Platform runtime setting'}</p>
-                {s.key === 'credits.post_allowance_switch_fee_minor' && Number.isFinite(Number(val)) && (
-                  <p className="text-[11px] text-emerald-700 font-semibold mt-0.5">
-                    Formatted INR value: {formatMinorCurrency(Number(val), 'INR')}
-                  </p>
-                )}
+                {(s.key === 'credits.post_allowance_switch_fee_minor' ||
+                  s.key === 'partner.min_withdrawal_minor') &&
+                  Number.isFinite(Number(val)) && (
+                    <p className="text-[11px] text-emerald-700 font-semibold mt-0.5">
+                      Formatted INR value: {formatMinorCurrency(Number(val), 'INR')}
+                    </p>
+                  )}
               </div>
 
               <div className="flex items-center gap-2 shrink-0">

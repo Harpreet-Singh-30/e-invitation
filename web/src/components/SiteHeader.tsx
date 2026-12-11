@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Plus, Search } from 'lucide-react';
-import { isAdminRole, isInfluencerRole } from '@invitehub/shared';
+import { isAdminRole, isPartnerRole } from '@invitehub/shared';
 import { useAuth } from '../contexts/AuthContext';
 import BrandLogo from './BrandLogo';
 
@@ -16,14 +16,14 @@ interface SiteHeaderProps {
  */
 export default function SiteHeader({ activeNav }: SiteHeaderProps) {
   const { isAuthenticated, user } = useAuth();
-  const isInfluencer = isInfluencerRole(user?.role);
+  const isPartner = isPartnerRole(user?.role);
   const isAdmin = isAdminRole(user?.role);
-  const dashboardPath = isInfluencer
-    ? '/influencer/dashboard'
+  const dashboardPath = isPartner
+    ? '/partner/dashboard'
     : isAdmin
     ? '/admin/dashboard'
     : '/dashboard';
-  const dashboardLabel = isInfluencer ? 'Partner Portal' : isAdmin ? 'Admin Console' : 'Dashboard';
+  const dashboardLabel = isPartner ? 'Partner Portal' : isAdmin ? 'Admin Console' : 'Dashboard';
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { pathname, hash } = useLocation();
 
@@ -93,7 +93,7 @@ export default function SiteHeader({ activeNav }: SiteHeaderProps) {
             </Link>
           )}
 
-          {!isInfluencer && (
+          {!isPartner && (
             <Link
               to={isAuthenticated ? '/invitations/new' : '/templates'}
               className="inline-flex items-center gap-1 sm:gap-1.5 px-3 sm:px-5 py-1.5 sm:py-2.5 rounded-full bg-gradient-to-r from-[#DFBA52] via-[#D4AF37] to-[#B58E24] text-[#0F2D56] font-bold text-[11px] sm:text-xs tracking-wide shadow-[0_8px_22px_-6px_rgba(212,175,55,0.45)] hover:brightness-105 active:scale-95 transition-all whitespace-nowrap border border-[#F3E5AB]"
@@ -160,7 +160,7 @@ export default function SiteHeader({ activeNav }: SiteHeaderProps) {
               onClick={() => setMobileMenuOpen(false)}
               className="block px-3.5 py-2.5 text-sm font-semibold text-[#0F2D56] bg-[#F7CBD3]/20 rounded-xl"
             >
-              {isInfluencer ? 'Partner Dashboard' : isAdmin ? 'Admin Console' : 'My Dashboard'}
+              {isPartner ? 'Partner Dashboard' : isAdmin ? 'Admin Console' : 'My Dashboard'}
             </Link>
           ) : (
             <Link

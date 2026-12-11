@@ -13,7 +13,7 @@ import {
 import { getEnvConfig } from '../config/env';
 import {
   isEmailDeliveryConfigured,
-  sendInfluencerSaleEmail,
+  sendPartnerSaleEmail,
   sendWithdrawalRequestEmail,
 } from './mailer';
 
@@ -162,10 +162,10 @@ async function dispatchWhatsAppAlert(
   });
 }
 
-export interface InfluencerSaleNotificationInput {
+export interface PartnerSaleNotificationInput {
   commissionId: string;
   orderNumber: string;
-  influencerName: string;
+  partnerName: string;
   promoCode: string;
   customerName: string;
   customerEmail: string;
@@ -183,11 +183,11 @@ export interface InfluencerSaleNotificationInput {
 
 /**
  * Send Admin Email + WhatsApp alerts and persist `AdminNotificationLog` entries
- * when a customer completes a paid purchase using an influencer promo code.
+ * when a customer completes a paid purchase using a partner promo code.
  */
-export async function notifyAdminOfInfluencerSale(
+export async function notifyAdminOfPartnerSale(
   prisma: PrismaClient,
-  input: InfluencerSaleNotificationInput
+  input: PartnerSaleNotificationInput
 ): Promise<void> {
   if (!(prisma as any).adminNotificationLog) return;
 
@@ -201,8 +201,8 @@ export async function notifyAdminOfInfluencerSale(
   const orderDateLabel = input.paidAt.toISOString().replace('T', ' ').slice(0, 16) + ' UTC';
 
   const summaryText = [
-    `The Invite Studio — Influencer Sale (${input.promoCode})`,
-    `Influencer: ${input.influencerName}`,
+    `The Invite Studio — Partner Sale (${input.promoCode})`,
+    `Partner: ${input.partnerName}`,
     `Customer: ${input.customerName} (${input.customerEmail})${input.customerPhone ? ` / ${input.customerPhone}` : ''}`,
     `Template: ${input.templateName}`,
     `Original: ${originalFormatted} | Discount: -${discountFormatted} | Paid: ${finalPaidFormatted}`,
@@ -218,9 +218,9 @@ export async function notifyAdminOfInfluencerSale(
       const canSend =
         isEmailDeliveryConfigured() || process.env.NODE_ENV !== 'production';
       if (canSend) {
-        const res = await sendInfluencerSaleEmail({
+        const res = await sendPartnerSaleEmail({
           to: email,
-          influencerName: input.influencerName,
+          partnerName: input.partnerName,
           promoCode: input.promoCode,
           customerName: input.customerName,
           customerEmail: input.customerEmail,
@@ -246,11 +246,11 @@ export async function notifyAdminOfInfluencerSale(
 
     await prisma.adminNotificationLog.create({
       data: {
-        eventType: 'INFLUENCER_SALE',
+        eventType: 'PARTNER_SALE',
         channel: AdminAlertChannel.EMAIL,
         status: emailStatus,
         recipient: email,
-        subject: `Influencer Sale ${input.promoCode} — ${finalPaidFormatted} (${input.orderNumber})`,
+        subject: `Partner Sale ${input.promoCode} — ${finalPaidFormatted} (${input.orderNumber})`,
         messagePreview: summaryText,
         errorMessage: emailError,
         relatedEntityId: input.commissionId,
@@ -260,14 +260,14 @@ export async function notifyAdminOfInfluencerSale(
 
   // 2. Dispatch & log WhatsApp alert
   await dispatchWhatsAppAlert(prisma, {
-    eventType: 'INFLUENCER_SALE',
+    eventType: 'PARTNER_SALE',
     toDigits: whatsappDigits,
     message: summaryText,
     relatedEntityId: input.commissionId,
   });
 
   if (email || whatsappDigits) {
-    await prisma.influencerCommission
+    await prisma.partnerCommission
       .update({
         where: { id: input.commissionId },
         data: { adminNotifiedAt: new Date() },
@@ -279,8 +279,8 @@ export async function notifyAdminOfInfluencerSale(
 export interface WithdrawalNotificationInput {
   withdrawalId: string;
   requestNumber: string;
-  influencerName: string;
-  influencerEmail: string;
+  partnerName: string;
+  partnerEmail: string;
   promoCode: string;
   upiId: string;
   amountMinor: number;
@@ -290,7 +290,7 @@ export interface WithdrawalNotificationInput {
 
 /**
  * Send Admin Email + WhatsApp alerts and persist `AdminNotificationLog` entries
- * when an influencer requests a manual UPI payout withdrawal.
+ * when a partner requests a manual UPI payout withdrawal.
  */
 export async function notifyAdminOfWithdrawalRequest(
   prisma: PrismaClient,
@@ -305,7 +305,7 @@ export async function notifyAdminOfWithdrawalRequest(
 
   const summaryText = [
     `The Invite Studio — Withdrawal Request (${input.requestNumber})`,
-    `Influencer: ${input.influencerName} (${input.promoCode})`,
+    `Partner: ${input.partnerName} (${input.promoCode})`,
     `Amount: ${amountFormatted}`,
     `GPay / UPI ID: ${input.upiId}`,
     `Requested: ${requestDateLabel} — Status: PENDING`,
@@ -321,8 +321,8 @@ export async function notifyAdminOfWithdrawalRequest(
         const res = await sendWithdrawalRequestEmail({
           to: email,
           requestNumber: input.requestNumber,
-          influencerName: input.influencerName,
-          influencerEmail: input.influencerEmail,
+          partnerName: input.partnerName,
+          partnerEmail: input.partnerEmail,
           promoCode: input.promoCode,
           upiId: input.upiId,
           amountFormatted,
@@ -343,7 +343,7 @@ export async function notifyAdminOfWithdrawalRequest(
         channel: AdminAlertChannel.EMAIL,
         status: emailStatus,
         recipient: email,
-        subject: `Payout Request ${input.requestNumber} — ${amountFormatted} (${input.influencerName})`,
+        subject: `Payout Request ${input.requestNumber} — ${amountFormatted} (${input.partnerName})`,
         messagePreview: summaryText,
         errorMessage: emailError,
         relatedEntityId: input.withdrawalId,

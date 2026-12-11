@@ -5,7 +5,7 @@ const REFERRAL_PROMO_EXPIRY_KEY = 'tis_referral_promo_expires_at';
 const REFERRAL_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 /**
- * Normalizes and persists an influencer promo code from a referral URL or user action.
+ * Normalizes and persists a partner promo code from a referral URL or user action.
  */
 export function saveReferralPromo(rawCode: string): string | null {
   const normalized = rawCode.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');

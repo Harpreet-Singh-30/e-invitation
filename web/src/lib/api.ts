@@ -68,12 +68,14 @@ api.interceptors.response.use(
         if (window.location.pathname.startsWith('/admin') && window.location.pathname !== '/admin/login') {
           window.location.href = '/admin/login';
         } else if (
-          window.location.pathname.startsWith('/influencer') &&
-          window.location.pathname !== '/influencer/login'
+          (window.location.pathname.startsWith('/partner') ||
+            window.location.pathname.startsWith('/influencer')) &&
+          window.location.pathname !== '/partner/login'
         ) {
-          window.location.href = '/influencer/login';
+          window.location.href = '/partner/login';
         } else if (
           !window.location.pathname.startsWith('/admin') &&
+          !window.location.pathname.startsWith('/partner') &&
           !window.location.pathname.startsWith('/influencer') &&
           window.location.pathname !== '/login'
         ) {

@@ -7,9 +7,8 @@ import type { Server } from 'node:http';
 import bcrypt from 'bcryptjs';
 import {
   CommissionStatus,
-  InfluencerStatus,
   InvitationStatus,
-  OrderStatus,
+  PartnerStatus,
   PrismaClient,
   UserStatus,
   WalletLedgerType,
@@ -17,10 +16,11 @@ import {
 } from '@prisma/client';
 
 const THROWAWAY_ADMIN_URL = 'postgresql://wedding_admin:admin123@localhost:5432/wedding_saas';
-const TEST_DB_NAME = 'invitehub_test_influencer';
+const TEST_DB_NAME = 'invitehub_test_partner';
 const TEST_DB_URL =
-  process.env.TEST_INFLUENCER_DATABASE_URL ||
+  process.env.TEST_PARTNER_DATABASE_URL ||
   `postgresql://wedding_admin:admin123@localhost:5432/${TEST_DB_NAME}?schema=public`;
+const PSQL_TEST_DB_URL = TEST_DB_URL.replace(/\?.*$/, '');
 
 const STRONG_ACCESS = 'A1_test_access_secret_key_with_more_than_32_characters_0123456789';
 const STRONG_REFRESH = 'B2_test_refresh_secret_key_with_more_than_32_characters_9876543210';
@@ -34,10 +34,11 @@ let mods: {
   computePricingQuote: typeof import('../src/modules/pricing/pricingEngine').computePricingQuote;
   createCheckoutOrder: typeof import('../src/modules/checkout/checkoutService').createCheckoutOrder;
   captureAndSettleOrder: typeof import('../src/modules/checkout/checkoutService').captureAndSettleOrder;
-  creditCommissionOnSettledOrder: typeof import('../src/modules/influencers/influencerService').creditCommissionOnSettledOrder;
+  creditCommissionOnSettledOrder: typeof import('../src/modules/partners/partnerService').creditCommissionOnSettledOrder;
   initiateRefund: typeof import('../src/modules/refunds/refundService').initiateRefund;
   settleRefundWebhook: typeof import('../src/modules/refunds/refundService').settleRefundWebhook;
   setWhatsAppDispatcherForTests: typeof import('../src/lib/adminNotifications').setWhatsAppDispatcherForTests;
+  generateAccessToken: typeof import('../src/lib/jwt').generateAccessToken;
 };
 
 function setupThrowawayDatabase(): void {
@@ -113,9 +114,10 @@ before(async () => {
     rlsMod,
     pricingMod,
     checkoutMod,
-    infSvcMod,
+    partnerSvcMod,
     refundMod,
     notifMod,
+    jwtMod,
     prismaMod,
     appMod,
   ] = await Promise.all([
@@ -123,9 +125,10 @@ before(async () => {
     import('../src/lib/rlsCheck'),
     import('../src/modules/pricing/pricingEngine'),
     import('../src/modules/checkout/checkoutService'),
-    import('../src/modules/influencers/influencerService'),
+    import('../src/modules/partners/partnerService'),
     import('../src/modules/refunds/refundService'),
     import('../src/lib/adminNotifications'),
+    import('../src/lib/jwt'),
     import('../src/lib/prisma'),
     import('../src/index'),
   ]);
@@ -136,10 +139,11 @@ before(async () => {
     computePricingQuote: pricingMod.computePricingQuote,
     createCheckoutOrder: checkoutMod.createCheckoutOrder,
     captureAndSettleOrder: checkoutMod.captureAndSettleOrder,
-    creditCommissionOnSettledOrder: infSvcMod.creditCommissionOnSettledOrder,
+    creditCommissionOnSettledOrder: partnerSvcMod.creditCommissionOnSettledOrder,
     initiateRefund: refundMod.initiateRefund,
     settleRefundWebhook: refundMod.settleRefundWebhook,
     setWhatsAppDispatcherForTests: notifMod.setWhatsAppDispatcherForTests,
+    generateAccessToken: jwtMod.generateAccessToken,
   };
 
   testPrisma = prismaMod.prisma;
@@ -166,11 +170,26 @@ after(async () => {
   }
 });
 
-test('Influencer Marketing & Referral Program E2E (RBAC isolation, checkout math, wallet ledger, withdrawals, notifications & RLS)', async () => {
-  // 1. Verify RLS is enabled across all public tables including new influencer/notification tables
+test('Partner Program E2E (migration, RBAC isolation, promo codes, wallet ledger, withdrawals, notifications & RLS)', async () => {
+  // 1. Verify RLS is enabled across all public tables AND migration renamed legacy role/setting cleanly
   const rls = await mods.assertPublicTablesRlsEnabled(testPrisma);
   assert.ok(rls.totalTables >= 64, `Expected >= 64 tables with RLS, got ${rls.totalTables}`);
   assert.deepEqual(rls.disabledTables, []);
+
+  const migratedPartnerRole = await testPrisma.role.findUnique({ where: { key: 'PARTNER' } });
+  assert.ok(migratedPartnerRole, 'PARTNER role should be seeded by migration');
+  assert.equal(migratedPartnerRole.name, 'Partner');
+  const legacyRole = await testPrisma.role.findUnique({ where: { key: 'INFLUENCER' } });
+  assert.equal(legacyRole, null, 'Legacy INFLUENCER role should no longer exist');
+
+  const partnerSetting = await testPrisma.platformSetting.findUnique({
+    where: { key: 'partner.min_withdrawal_minor' },
+  });
+  assert.ok(partnerSetting, 'partner.min_withdrawal_minor setting should exist');
+  const legacySetting = await testPrisma.platformSetting.findUnique({
+    where: { key: 'influencer.min_withdrawal_minor' },
+  });
+  assert.equal(legacySetting, null, 'Legacy influencer.min_withdrawal_minor setting should be migrated');
 
   // 2. Seed baseline Admin, Host customer, and ₹1000 Template in throwaway DB
   const passwordHash = await bcrypt.hash('StrongPass1', 10);
@@ -182,11 +201,6 @@ test('Influencer Marketing & Referral Program E2E (RBAC isolation, checkout math
   const hostRole = await testPrisma.role.upsert({
     where: { key: 'HOST' },
     create: { key: 'HOST', name: 'Host User', isSystem: true, isStaffRole: false },
-    update: {},
-  });
-  await testPrisma.role.upsert({
-    where: { key: 'INFLUENCER' },
-    create: { key: 'INFLUENCER', name: 'Influencer Partner', isSystem: true, isStaffRole: false },
     update: {},
   });
 
@@ -218,7 +232,7 @@ test('Influencer Marketing & Referral Program E2E (RBAC isolation, checkout math
   });
 
   const ct = await testPrisma.contentType.create({
-    data: { slug: 'wedding-inf-test', name: 'Wedding Test' },
+    data: { slug: 'wedding-partner-test', name: 'Wedding Test' },
   });
   await testPrisma.contentTypeVersion.create({
     data: { contentTypeId: ct.id, schemaVersion: 1, fieldsSnapshotJson: [] },
@@ -231,7 +245,7 @@ test('Influencer Marketing & Referral Program E2E (RBAC isolation, checkout math
   });
   const theme = await testPrisma.theme.create({
     data: {
-      slug: 'gulab-inf-test',
+      slug: 'gulab-partner-test',
       name: 'Gulab Mahal Luxury',
       archetypeId: arch.id,
       archetypeSchemaVersion: 1,
@@ -257,7 +271,7 @@ test('Influencer Marketing & Referral Program E2E (RBAC isolation, checkout math
       contentSchemaVersion: 1,
       draftThemeId: theme.id,
       title: 'Aarav & Meera Wedding',
-      slug: 'aarav-meera-inf-test',
+      slug: 'aarav-meera-partner-test',
       status: InvitationStatus.DRAFT,
     },
   });
@@ -277,62 +291,125 @@ test('Influencer Marketing & Referral Program E2E (RBAC isolation, checkout math
   assert.equal(hostLoginRes.status, 200);
   const hostToken = hostLoginRes.data.accessToken as string;
 
-  // 3. Admin creates Influencer partner ANSH20 (20% discount = 2000 bps, 40% commission = 4000 bps)
-  const createInfRes = await jsonReq('/api/admin/influencers', {
+  // Verify generic /api/admin/users rejects PARTNER provisioning cleanly with 400
+  const genericCreatePartnerRes = await jsonReq('/api/admin/users', {
+    method: 'POST',
+    token: adminToken,
+    body: {
+      name: 'Blocked Direct Partner',
+      email: 'blocked-direct@partner.test',
+      password: 'Password1',
+      roleKey: 'PARTNER',
+    },
+  });
+  assert.equal(genericCreatePartnerRes.status, 400);
+  assert.equal(genericCreatePartnerRes.data.error, 'USE_PARTNER_PROVISIONING');
+
+  // 3. Admin creates Partner ANSH20 (20% discount = 2000 bps, 40% commission = 4000 bps)
+  const createPartnerRes = await jsonReq('/api/admin/partners', {
     method: 'POST',
     token: adminToken,
     body: {
       name: 'Ansh Verma',
-      email: 'ansh@creator.test',
+      email: 'ansh@partner.test',
       password: 'Password1',
       phone: '+919876543210',
       promoCode: 'ANSH20',
       discountBps: 2000,
       commissionBps: 4000,
-      status: InfluencerStatus.ACTIVE,
-      socialHandle: '@anshcreates',
+      status: PartnerStatus.ACTIVE,
+      socialHandle: '@anshpartners',
     },
   });
-  assert.equal(createInfRes.status, 201);
-  assert.equal(createInfRes.data.influencer.promoCode, 'ANSH20');
-  const influencerId = createInfRes.data.influencer.id as string;
+  assert.equal(createPartnerRes.status, 201);
+  assert.equal(createPartnerRes.data.partner.promoCode, 'ANSH20');
+  const partnerId = createPartnerRes.data.partner.id as string;
+
+  // Admin can update Partner promo code and details cleanly, then restore ANSH20
+  const editPromoRes = await jsonReq(`/api/admin/partners/${partnerId}`, {
+    method: 'PUT',
+    token: adminToken,
+    body: { promoCode: 'ANSHVIP', notes: 'Preferred studio partner' },
+  });
+  assert.equal(editPromoRes.status, 200);
+  assert.equal(editPromoRes.data.partner.promoCode, 'ANSHVIP');
+
+  const restorePromoRes = await jsonReq(`/api/admin/partners/${partnerId}`, {
+    method: 'PUT',
+    token: adminToken,
+    body: { promoCode: 'ANSH20' },
+  });
+  assert.equal(restorePromoRes.status, 200);
+  assert.equal(restorePromoRes.data.partner.promoCode, 'ANSH20');
 
   // Duplicate promo code rejected cleanly
-  const dupPromoRes = await jsonReq('/api/admin/influencers', {
+  const dupPromoRes = await jsonReq('/api/admin/partners', {
     method: 'POST',
     token: adminToken,
     body: {
-      name: 'Second Creator',
-      email: 'second@creator.test',
+      name: 'Second Partner',
+      email: 'second@partner.test',
       password: 'Password1',
       promoCode: 'ANSH20',
     },
   });
   assert.equal(dupPromoRes.status, 409);
 
-  // 4. Authenticate as Influencer via real /api/auth/login & enforce STRICT ROLE ISOLATION
-  const infLoginRes = await jsonReq('/api/auth/login', {
+  // 4. Authenticate as Partner via real /api/auth/login, verify refresh & logout, and enforce STRICT ROLE ISOLATION
+  const partnerLoginRes = await jsonReq('/api/auth/login', {
     method: 'POST',
-    body: { email: 'ansh@creator.test', password: 'Password1' },
+    body: { email: 'ansh@partner.test', password: 'Password1' },
   });
-  assert.equal(infLoginRes.status, 200);
-  assert.equal(infLoginRes.data.user.role, 'INFLUENCER');
-  const infToken = infLoginRes.data.accessToken as string;
+  assert.equal(partnerLoginRes.status, 200);
+  assert.equal(partnerLoginRes.data.user.role, 'PARTNER');
+  const partnerToken = partnerLoginRes.data.accessToken as string;
+  const partnerRefreshToken = partnerLoginRes.data.refreshToken as string;
 
-  // Influencer blocked from Customer routes & Admin routes
-  const infOnHostRes = await jsonReq('/api/host/invitations', { token: infToken });
-  assert.equal(infOnHostRes.status, 403);
-  assert.equal(infOnHostRes.data.error, 'FORBIDDEN_ROLE');
+  const refreshRes = await jsonReq('/api/auth/refresh', {
+    method: 'POST',
+    body: { refreshToken: partnerRefreshToken },
+  });
+  assert.equal(refreshRes.status, 200);
+  assert.ok(refreshRes.data.accessToken);
 
-  const infOnAdminRes = await jsonReq('/api/admin/influencers', { token: infToken });
-  assert.equal(infOnAdminRes.status, 403);
+  // Partner blocked from Customer routes & Admin routes
+  const partnerOnHostRes = await jsonReq('/api/host/invitations', { token: partnerToken });
+  assert.equal(partnerOnHostRes.status, 403);
+  assert.equal(partnerOnHostRes.data.error, 'FORBIDDEN_ROLE');
 
-  // Normal Customer & Unauthenticated blocked from Influencer routes
-  const hostOnInfRes = await jsonReq('/api/influencer/dashboard', { token: hostToken });
-  assert.equal(hostOnInfRes.status, 403);
+  const partnerOnAdminRes = await jsonReq('/api/admin/partners', { token: partnerToken });
+  assert.equal(partnerOnAdminRes.status, 403);
 
-  const anonOnInfRes = await jsonReq('/api/influencer/dashboard');
-  assert.equal(anonOnInfRes.status, 401);
+  const partnerOnAdminUsersRes = await jsonReq('/api/admin/users', { token: partnerToken });
+  assert.equal(partnerOnAdminUsersRes.status, 403);
+
+  // Legacy INFLUENCER token cannot escalate to Host or Partner routes
+  const legacyToken = mods.generateAccessToken({
+    userId: hostUser.id,
+    email: hostUser.email,
+    role: 'INFLUENCER',
+  });
+  const legacyOnHostRes = await jsonReq('/api/host/invitations', { token: legacyToken });
+  assert.equal(legacyOnHostRes.status, 403);
+  const legacyOnPartnerRes = await jsonReq('/api/partner/dashboard', { token: legacyToken });
+  assert.equal(legacyOnPartnerRes.status, 403);
+
+  // Normal Customer, Admin & Unauthenticated blocked from Partner portal routes
+  const hostOnPartnerRes = await jsonReq('/api/partner/dashboard', { token: hostToken });
+  assert.equal(hostOnPartnerRes.status, 403);
+
+  const adminOnPartnerRes = await jsonReq('/api/partner/dashboard', { token: adminToken });
+  assert.equal(adminOnPartnerRes.status, 403);
+
+  const anonOnPartnerRes = await jsonReq('/api/partner/dashboard');
+  assert.equal(anonOnPartnerRes.status, 401);
+
+  const anonOnAdminPartnerRes = await jsonReq('/api/admin/partners');
+  assert.equal(anonOnAdminPartnerRes.status, 401);
+
+  // Partner logout endpoint works cleanly
+  const logoutRes = await jsonReq('/api/auth/logout', { method: 'POST', token: partnerToken });
+  assert.equal(logoutRes.status, 200);
 
   // 5. Quote Engine: Customer gets exact 20% off (₹1000 -> ₹200 off -> ₹800 final payable)
   const quoteRes = await jsonReq(`/api/host/invitations/${inv1.id}/quote`, {
@@ -344,27 +421,28 @@ test('Influencer Marketing & Referral Program E2E (RBAC isolation, checkout math
   assert.equal(quoteRes.data.quote.subtotalMinor, 100000);
   assert.equal(quoteRes.data.quote.couponDiscountMinor, 20000);
   assert.equal(quoteRes.data.quote.totalPayableMinor, 80000);
-  assert.equal(quoteRes.data.quote.appliedCoupon.isInfluencerPromo, true);
+  assert.equal(quoteRes.data.quote.appliedCoupon.isPartnerPromo, true);
+  assert.equal(quoteRes.data.quote.appliedCoupon.partnerId, partnerId);
   assert.equal(quoteRes.data.quote.appliedCoupon.discountBps, 2000);
 
-  // Self-referral check on pricing engine (influencer user cannot use own ANSH20)
-  const infUserRow = await testPrisma.user.findUniqueOrThrow({ where: { email: 'ansh@creator.test' } });
-  const infSelfInv = await testPrisma.invitation.create({
+  // Self-referral check on pricing engine (partner user cannot use own ANSH20)
+  const partnerUserRow = await testPrisma.user.findUniqueOrThrow({ where: { email: 'ansh@partner.test' } });
+  const partnerSelfInv = await testPrisma.invitation.create({
     data: {
-      userId: infUserRow.id,
+      userId: partnerUserRow.id,
       contentTypeId: ct.id,
       contentSchemaVersion: 1,
       draftThemeId: theme.id,
       title: 'Self Referral Attempt',
-      slug: 'self-ref-attempt-inf',
+      slug: 'self-ref-attempt-partner',
       status: InvitationStatus.DRAFT,
     },
   });
   await assert.rejects(
     () =>
       mods.computePricingQuote(testPrisma, {
-        userId: infUserRow.id,
-        invitationId: infSelfInv.id,
+        userId: partnerUserRow.id,
+        invitationId: partnerSelfInv.id,
         themeId: theme.id,
         currency: 'INR',
         couponCode: 'ANSH20',
@@ -384,12 +462,12 @@ test('Influencer Marketing & Referral Program E2E (RBAC isolation, checkout math
     themeId: theme.id,
     currency: 'INR',
     couponCode: 'ANSH20',
-    idempotencyKey: 'inf-co-1',
+    idempotencyKey: 'partner-co-1',
   });
   assert.equal(co1.order.totalPayableMinor, 80000);
 
   // Commission exists as PENDING (40% of 80000 = 32000) before payment settles
-  const pendingComm = await testPrisma.influencerCommission.findUniqueOrThrow({
+  const pendingComm = await testPrisma.partnerCommission.findUniqueOrThrow({
     where: { orderId: co1.order.id },
   });
   assert.equal(pendingComm.status, CommissionStatus.PENDING);
@@ -397,7 +475,7 @@ test('Influencer Marketing & Referral Program E2E (RBAC isolation, checkout math
 
   await mods.captureAndSettleOrder(testPrisma, {
     paymentId: co1.order.payments[0].id,
-    gatewayPaymentId: 'pay_inf_1',
+    gatewayPaymentId: 'pay_partner_1',
     signatureVerified: true,
   });
 
@@ -410,43 +488,56 @@ test('Influencer Marketing & Referral Program E2E (RBAC isolation, checkout math
     })
   );
 
-  const creditedProfile = await testPrisma.influencerProfile.findUniqueOrThrow({
-    where: { id: influencerId },
+  const creditedProfile = await testPrisma.partnerProfile.findUniqueOrThrow({
+    where: { id: partnerId },
   });
   assert.equal(creditedProfile.walletAvailableMinor, 32000);
   assert.equal(creditedProfile.totalEarnedMinor, 32000);
-  assert.equal(whatsappAlerts.some((a) => a.eventType === 'INFLUENCER_SALE'), true);
+  assert.equal(whatsappAlerts.some((a) => a.eventType === 'PARTNER_SALE'), true);
 
-  // Admin sales tracking & notification logs reflect exact sale
-  const adminSalesRes = await jsonReq('/api/admin/influencers/sales', { token: adminToken });
+  // Admin sales tracking & partner activity reflect exact sale
+  const adminDirRes = await jsonReq('/api/admin/partners', { token: adminToken });
+  assert.equal(adminDirRes.status, 200);
+  assert.equal(adminDirRes.data.summary.totalPartners, 1);
+  assert.equal(adminDirRes.data.summary.activePartners, 1);
+
+  const adminActivityRes = await jsonReq(`/api/admin/partners/${partnerId}`, { token: adminToken });
+  assert.equal(adminActivityRes.status, 200);
+  assert.equal(adminActivityRes.data.partner.promoCode, 'ANSH20');
+  assert.equal(adminActivityRes.data.commissions.length, 1);
+
+  const adminSalesRes = await jsonReq(`/api/admin/partners/sales?partnerId=${partnerId}`, {
+    token: adminToken,
+  });
   assert.equal(adminSalesRes.status, 200);
   assert.equal(adminSalesRes.data.sales.length, 1);
   assert.equal(adminSalesRes.data.sales[0].promoCode, 'ANSH20');
+  assert.equal(adminSalesRes.data.sales[0].partnerId, partnerId);
   assert.equal(adminSalesRes.data.sales[0].originalAmountMinor, 100000);
   assert.equal(adminSalesRes.data.sales[0].discountAmountMinor, 20000);
   assert.equal(adminSalesRes.data.sales[0].finalPaidMinor, 80000);
   assert.equal(adminSalesRes.data.sales[0].commissionAmountMinor, 32000);
 
-  // 7. Influencer UPI validation, dashboard read, and withdrawal reservation / duplicate protection
-  const badUpiRes = await jsonReq('/api/influencer/profile', {
+  // 7. Partner UPI validation, dashboard read, and withdrawal reservation / duplicate protection
+  const badUpiRes = await jsonReq('/api/partner/profile', {
     method: 'PUT',
-    token: infToken,
+    token: partnerToken,
     body: { upiId: 'not-valid-upi' },
   });
   assert.equal(badUpiRes.status, 400);
 
-  const goodUpiRes = await jsonReq('/api/influencer/profile', {
+  const goodUpiRes = await jsonReq('/api/partner/profile', {
     method: 'PUT',
-    token: infToken,
+    token: partnerToken,
     body: { upiId: 'ansh.verma@okaxis', socialHandle: '@ansh.verified' },
   });
   assert.equal(goodUpiRes.status, 200);
   assert.equal(goodUpiRes.data.upiId, 'ansh.verma@okaxis');
 
   // Withdraw ₹200 (20000 paise) -> reserved immediately (avail drops 32000 -> 12000, reserved 20000)
-  const wd1Res = await jsonReq('/api/influencer/withdrawals', {
+  const wd1Res = await jsonReq('/api/partner/withdrawals', {
     method: 'POST',
-    token: infToken,
+    token: partnerToken,
     body: { amountMinor: 20000, upiId: 'ansh.verma@okaxis' },
   });
   assert.equal(wd1Res.status, 201);
@@ -454,24 +545,24 @@ test('Influencer Marketing & Referral Program E2E (RBAC isolation, checkout math
   assert.equal(whatsappAlerts.some((a) => a.eventType === 'WITHDRAWAL_REQUEST'), true);
 
   // Duplicate withdrawal exceeding remaining available (12000) blocked!
-  const dupWdRes = await jsonReq('/api/influencer/withdrawals', {
+  const dupWdRes = await jsonReq('/api/partner/withdrawals', {
     method: 'POST',
-    token: infToken,
+    token: partnerToken,
     body: { amountMinor: 20000, upiId: 'ansh.verma@okaxis' },
   });
   assert.equal(dupWdRes.status, 409);
   assert.equal(dupWdRes.data.error, 'INSUFFICIENT_WALLET_BALANCE');
 
   // Withdraw remaining ₹120 (12000 paise) and test Admin REJECT -> refunds balance back cleanly!
-  const wd2Res = await jsonReq('/api/influencer/withdrawals', {
+  const wd2Res = await jsonReq('/api/partner/withdrawals', {
     method: 'POST',
-    token: infToken,
+    token: partnerToken,
     body: { amountMinor: 12000, upiId: 'ansh.verma@okaxis' },
   });
   assert.equal(wd2Res.status, 201);
   const wd2Id = wd2Res.data.withdrawal.id as string;
 
-  const rejectWd2Res = await jsonReq(`/api/admin/influencers/withdrawals/${wd2Id}/reject`, {
+  const rejectWd2Res = await jsonReq(`/api/admin/partners/withdrawals/${wd2Id}/reject`, {
     method: 'POST',
     token: adminToken,
     body: { reason: 'Testing rejection refund flow' },
@@ -480,14 +571,14 @@ test('Influencer Marketing & Referral Program E2E (RBAC isolation, checkout math
   assert.equal(rejectWd2Res.data.withdrawal.status, WithdrawalStatus.REJECTED);
 
   // Admin approves wd1 & marks PAID with manual GPay UTR Reference
-  const approveWd1Res = await jsonReq(`/api/admin/influencers/withdrawals/${wd1Id}/approve`, {
+  const approveWd1Res = await jsonReq(`/api/admin/partners/withdrawals/${wd1Id}/approve`, {
     method: 'POST',
     token: adminToken,
   });
   assert.equal(approveWd1Res.status, 200);
   assert.equal(approveWd1Res.data.withdrawal.status, WithdrawalStatus.APPROVED);
 
-  const markPaidRes = await jsonReq(`/api/admin/influencers/withdrawals/${wd1Id}/mark-paid`, {
+  const markPaidRes = await jsonReq(`/api/admin/partners/withdrawals/${wd1Id}/mark-paid`, {
     method: 'POST',
     token: adminToken,
     body: { utrReference: 'GPAYUTR987654321', paymentNotes: 'Transferred manually via GPay' },
@@ -496,24 +587,24 @@ test('Influencer Marketing & Referral Program E2E (RBAC isolation, checkout math
   assert.equal(markPaidRes.data.withdrawal.status, WithdrawalStatus.PAID);
   assert.equal(markPaidRes.data.withdrawal.utrReference, 'GPAYUTR987654321');
 
-  // Verify Influencer Dashboard final financial totals & immutable Wallet Ledger
-  const infDashRes = await jsonReq('/api/influencer/dashboard', { token: infToken });
-  assert.equal(infDashRes.status, 200);
-  assert.equal(infDashRes.data.metrics.totalSalesMinor, 80000);
-  assert.equal(infDashRes.data.metrics.totalOrders, 1);
-  assert.equal(infDashRes.data.metrics.totalCommissionEarnedMinor, 32000);
-  assert.equal(infDashRes.data.metrics.availableBalanceMinor, 12000);
-  assert.equal(infDashRes.data.metrics.pendingWithdrawalMinor, 0);
-  assert.equal(infDashRes.data.metrics.paidCommissionMinor, 20000);
+  // Verify Partner Dashboard final financial totals & immutable Wallet Ledger
+  const partnerDashRes = await jsonReq('/api/partner/dashboard', { token: partnerToken });
+  assert.equal(partnerDashRes.status, 200);
+  assert.equal(partnerDashRes.data.metrics.totalSalesMinor, 80000);
+  assert.equal(partnerDashRes.data.metrics.totalOrders, 1);
+  assert.equal(partnerDashRes.data.metrics.totalCommissionEarnedMinor, 32000);
+  assert.equal(partnerDashRes.data.metrics.availableBalanceMinor, 12000);
+  assert.equal(partnerDashRes.data.metrics.pendingWithdrawalMinor, 0);
+  assert.equal(partnerDashRes.data.metrics.paidCommissionMinor, 20000);
   assert.equal(
-    infDashRes.data.withdrawals.find((w: any) => w.id === wd1Id)?.utrReference,
+    partnerDashRes.data.withdrawals.find((w: any) => w.id === wd1Id)?.utrReference,
     'GPAYUTR987654321'
   );
   assert.ok(
-    infDashRes.data.walletLedger.some((l: any) => l.entryType === WalletLedgerType.WITHDRAWAL_PAID_DEBIT)
+    partnerDashRes.data.walletLedger.some((l: any) => l.entryType === WalletLedgerType.WITHDRAWAL_PAID_DEBIT)
   );
   assert.ok(
-    infDashRes.data.walletLedger.some((l: any) => l.entryType === WalletLedgerType.WITHDRAWAL_RELEASE_REJECTED)
+    partnerDashRes.data.walletLedger.some((l: any) => l.entryType === WalletLedgerType.WITHDRAWAL_RELEASE_REJECTED)
   );
 
   // 8. Second checkout order -> Full Refund reverses credited commission cleanly!
@@ -524,7 +615,7 @@ test('Influencer Marketing & Referral Program E2E (RBAC isolation, checkout math
       contentSchemaVersion: 1,
       draftThemeId: theme.id,
       title: 'Second Promo Order',
-      slug: 'second-promo-order-inf',
+      slug: 'second-promo-order-partner',
       status: InvitationStatus.DRAFT,
     },
   });
@@ -534,17 +625,17 @@ test('Influencer Marketing & Referral Program E2E (RBAC isolation, checkout math
     themeId: theme.id,
     currency: 'INR',
     couponCode: 'ANSH20',
-    idempotencyKey: 'inf-co-2',
+    idempotencyKey: 'partner-co-2',
   });
   await mods.captureAndSettleOrder(testPrisma, {
     paymentId: co2.order.payments[0].id,
-    gatewayPaymentId: 'pay_inf_2',
+    gatewayPaymentId: 'pay_partner_2',
     signatureVerified: true,
   });
 
   // Available should now be 12000 + 32000 = 44000
-  const beforeRefundProfile = await testPrisma.influencerProfile.findUniqueOrThrow({
-    where: { id: influencerId },
+  const beforeRefundProfile = await testPrisma.partnerProfile.findUniqueOrThrow({
+    where: { id: partnerId },
   });
   assert.equal(beforeRefundProfile.walletAvailableMinor, 44000);
 
@@ -553,26 +644,26 @@ test('Influencer Marketing & Referral Program E2E (RBAC isolation, checkout math
     amountMinor: 80000,
     refundScope: 'FULL_PAYMENT_REFUND',
     reason: 'Customer requested cancellation',
-    idempotencyKey: 'inf-ref-2',
+    idempotencyKey: 'partner-ref-2',
     initiatedByAdminId: adminUser.id,
   });
   await mods.settleRefundWebhook(testPrisma, {
     refundId: refundInit.refund.id,
-    gatewayRefundId: 'rfnd_inf_2',
+    gatewayRefundId: 'rfnd_partner_2',
     succeeded: true,
   });
 
-  const reversedComm = await testPrisma.influencerCommission.findUniqueOrThrow({
+  const reversedComm = await testPrisma.partnerCommission.findUniqueOrThrow({
     where: { orderId: co2.order.id },
   });
   assert.equal(reversedComm.status, CommissionStatus.REVERSED);
 
-  const afterRefundProfile = await testPrisma.influencerProfile.findUniqueOrThrow({
-    where: { id: influencerId },
+  const afterRefundProfile = await testPrisma.partnerProfile.findUniqueOrThrow({
+    where: { id: partnerId },
   });
   assert.equal(afterRefundProfile.walletAvailableMinor, 12000);
 
-  // 9. Paused influencer promo code cannot be used on a fresh checkout quote
+  // 9. Paused partner promo code cannot be used on a fresh checkout quote, and Suspended partner loses portal access
   const inv3 = await testPrisma.invitation.create({
     data: {
       userId: hostUser.id,
@@ -580,14 +671,14 @@ test('Influencer Marketing & Referral Program E2E (RBAC isolation, checkout math
       contentSchemaVersion: 1,
       draftThemeId: theme.id,
       title: 'Paused Promo Check',
-      slug: 'paused-promo-check-inf',
+      slug: 'paused-promo-check-partner',
       status: InvitationStatus.DRAFT,
     },
   });
-  const pauseRes = await jsonReq(`/api/admin/influencers/${influencerId}`, {
+  const pauseRes = await jsonReq(`/api/admin/partners/${partnerId}`, {
     method: 'PUT',
     token: adminToken,
-    body: { status: InfluencerStatus.PAUSED },
+    body: { status: PartnerStatus.PAUSED },
   });
   assert.equal(pauseRes.status, 200);
 
@@ -598,10 +689,76 @@ test('Influencer Marketing & Referral Program E2E (RBAC isolation, checkout math
   });
   assert.equal(pausedQuoteRes.status, 400);
 
+  const suspendRes = await jsonReq(`/api/admin/partners/${partnerId}`, {
+    method: 'PUT',
+    token: adminToken,
+    body: { status: PartnerStatus.SUSPENDED },
+  });
+  assert.equal(suspendRes.status, 200);
+
+  const suspendedDashRes = await jsonReq('/api/partner/dashboard', { token: partnerToken });
+  assert.equal(suspendedDashRes.status, 403);
+  assert.equal(suspendedDashRes.data.error, 'PARTNER_SUSPENDED');
+
+  const reactivateRes = await jsonReq(`/api/admin/partners/${partnerId}`, {
+    method: 'PUT',
+    token: adminToken,
+    body: { status: PartnerStatus.ACTIVE },
+  });
+  assert.equal(reactivateRes.status, 200);
+
+  const reactivatedDashRes = await jsonReq('/api/partner/dashboard', { token: partnerToken });
+  assert.equal(reactivatedDashRes.status, 200);
+
   // Admin notification feed recorded both Email & WhatsApp entries
-  const notifRes = await jsonReq('/api/admin/influencers/notifications', { token: adminToken });
+  const notifRes = await jsonReq('/api/admin/partners/notifications', { token: adminToken });
   assert.equal(notifRes.status, 200);
   assert.ok(notifRes.data.notifications.length >= 4);
   assert.ok(notifRes.data.notifications.some((n: any) => n.channel === 'WHATSAPP' && Boolean(n.deepLinkUrl)));
+
+  // Verify robots.txt blocks /partner/ and not legacy /influencer/
+  const robotsRes = await fetch(`${baseUrl}/robots.txt`);
+  assert.equal(robotsRes.status, 200);
+  const robotsBody = await robotsRes.text();
+  assert.match(robotsBody, /Disallow: \/partner\//);
+  assert.doesNotMatch(robotsBody, /influencer/i);
+});
+
+test('Migration 20261211000000 safely preserves existing partner accounts & settings from legacy INFLUENCER state', async () => {
+  // Simulate a pre-migration legacy state on a scratch user/setting, run the idempotent migration SQL, and assert zero data loss
+  const migrationSql = fs.readFileSync(
+    path.resolve(__dirname, '../prisma/migrations/20261211000000_rename_influencer_role_to_partner/migration.sql'),
+    'utf8'
+  );
+
+  await testPrisma.$transaction(async (tx) => {
+    await tx.$executeRawUnsafe(`
+      INSERT INTO "platform_settings" ("key", "value_json", "description", "updated_at")
+      VALUES ('influencer.min_withdrawal_minor', '25000'::jsonb, 'Legacy setting', CURRENT_TIMESTAMP)
+      ON CONFLICT ("key") DO UPDATE SET "value_json" = '25000'::jsonb;
+    `);
+    await tx.$executeRawUnsafe(`DELETE FROM "platform_settings" WHERE "key" = 'partner.min_withdrawal_minor';`);
+  });
+
+  // Execute the migration SQL against test DB via psql to verify idempotency and preservation
+  execFileSync('psql', [PSQL_TEST_DB_URL, '-v', 'ON_ERROR_STOP=1'], {
+    input: migrationSql,
+    stdio: ['pipe', 'pipe', 'pipe'],
+  });
+
+  const migratedSetting = await testPrisma.platformSetting.findUniqueOrThrow({
+    where: { key: 'partner.min_withdrawal_minor' },
+  });
+  assert.equal(migratedSetting.valueJson, 25000);
+  const oldSetting = await testPrisma.platformSetting.findUnique({
+    where: { key: 'influencer.min_withdrawal_minor' },
+  });
+  assert.equal(oldSetting, null);
+
+  // Restore standard test setting value
+  await testPrisma.platformSetting.update({
+    where: { key: 'partner.min_withdrawal_minor' },
+    data: { valueJson: 10000 },
+  });
 });
 

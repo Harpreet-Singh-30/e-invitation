@@ -111,8 +111,8 @@ export const promoCodeSchema = z
     'Promo code can only contain letters, numbers, hyphens, and underscores'
   );
 
-/** Generate a default promo code suggestion from an influencer's first name and discount % (e.g. Ansh -> ANSH20). */
-export function suggestInfluencerPromoCode(name: string, discountPercent = 20): string {
+/** Generate a default promo code suggestion from a partner's first name and discount % (e.g. Ansh -> ANSH20). */
+export function suggestPartnerPromoCode(name: string, discountPercent = 20): string {
   const firstToken = String(name || 'STUDIO')
     .trim()
     .split(/\s+/)[0]

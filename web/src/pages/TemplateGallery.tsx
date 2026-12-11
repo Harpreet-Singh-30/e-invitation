@@ -4,7 +4,7 @@ import { Search, X } from 'lucide-react';
 import {
   buildWhatsAppChatUrl,
   DEFAULT_SUPPORT_WHATSAPP_NUMBER,
-  isInfluencerRole,
+  isPartnerRole,
 } from '@invitehub/shared';
 import TemplateThumbnail from '../components/TemplateThumbnail';
 import FloatingWhatsAppButton, { WhatsAppIcon } from '../components/FloatingWhatsAppButton';
@@ -979,8 +979,8 @@ export default function TemplateGallery() {
   })();
 
   const handleUseTemplate = (template: Template) => {
-    if (isInfluencerRole(user?.role)) {
-      navigate('/influencer/dashboard');
+    if (isPartnerRole(user?.role)) {
+      navigate('/partner/dashboard');
       return;
     }
     sessionStorage.setItem('selectedTemplate', template.slug);

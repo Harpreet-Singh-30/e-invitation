@@ -29,7 +29,7 @@ import { EntitlementStatus, InvitationStatus, VisibilityMode } from '@prisma/cli
 import authRoutes from './routes/auth';
 import invitationRoutes from './routes/invitations';
 import adminRoutes from './routes/admin';
-import influencerRoutes from './routes/influencer';
+import partnerRoutes from './routes/partner';
 import publicInvitationRoutes from './routes/publicInvitations';
 import webhookRoutes from './routes/webhooks';
 import { expireStaleCheckouts } from './modules/checkout/checkoutService';
@@ -319,7 +319,7 @@ export function createApp(
 
   app.use('/api/auth', authLimiter, authRoutes);
   app.use('/api/host/invitations', apiLimiter, invitationRoutes);
-  app.use('/api/influencer', apiLimiter, influencerRoutes);
+  app.use('/api/partner', apiLimiter, partnerRoutes);
   app.use('/api/admin', apiLimiter, adminRoutes);
   app.use('/api/public', apiLimiter, publicInvitationRoutes);
 

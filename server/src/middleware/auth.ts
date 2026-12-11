@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
-import { isAdminRole, isInfluencerRole } from '@invitehub/shared';
+import { isAdminRole, isPartnerRole, PARTNER_ROLE_KEY } from '@invitehub/shared';
 import { verifyAccessToken, JWTPayload } from '../lib/jwt';
 import { prisma } from '../lib/prisma';
 
@@ -203,10 +203,11 @@ export function requirePermission(permissionKey: string) {
  */
 export function requireHostAccess(req: Request, res: Response, next: NextFunction) {
   requireAuth(req, res, () => {
-    if (isInfluencerRole(req.user?.role)) {
+    const normalizedRole = req.user?.role?.trim().toUpperCase();
+    if (isPartnerRole(req.user?.role) || normalizedRole === 'INFLUENCER') {
       return res.status(403).json({
         error: 'FORBIDDEN_ROLE',
-        message: 'Influencer partner accounts cannot access customer invitation routes.',
+        message: 'Partner accounts cannot access customer invitation routes.',
       });
     }
     return next();
@@ -214,16 +215,16 @@ export function requireHostAccess(req: Request, res: Response, next: NextFunctio
 }
 
 /**
- * Middleware: Restrict route strictly to authenticated `INFLUENCER` accounts
- * with non-suspended User and InfluencerProfile status. Rejects Customers & Admins with 403.
+ * Middleware: Restrict route strictly to authenticated `PARTNER` accounts
+ * with non-suspended User and PartnerProfile status. Rejects Customers & Admins with 403.
  */
-export function requireInfluencerRole(req: Request, res: Response, next: NextFunction) {
+export function requirePartnerRole(req: Request, res: Response, next: NextFunction) {
   requireAuth(req, res, async () => {
     try {
-      if (!req.user || !isInfluencerRole(req.user.role)) {
+      if (!req.user || !isPartnerRole(req.user.role)) {
         return res.status(403).json({
           error: 'FORBIDDEN_ROLE',
-          message: 'Access denied. Dedicated Influencer account required.',
+          message: 'Access denied. Dedicated Partner account required.',
         });
       }
 
@@ -233,21 +234,33 @@ export function requireInfluencerRole(req: Request, res: Response, next: NextFun
           id: true,
           status: true,
           deletedAt: true,
-          influencerProfile: { select: { id: true, status: true } },
+          userRoles: { select: { role: { select: { key: true } } } },
+          partnerProfile: { select: { id: true, status: true } },
         },
       });
 
-      if (!user || user.deletedAt || user.status !== 'ACTIVE' || !user.influencerProfile) {
+      const hasPartnerRole = Boolean(
+        user?.userRoles?.some((ur) => ur.role.key === PARTNER_ROLE_KEY)
+      );
+
+      if (!user || user.deletedAt || !hasPartnerRole || !user.partnerProfile) {
         return res.status(403).json({
-          error: 'INFLUENCER_ACCOUNT_UNAVAILABLE',
-          message: 'Your influencer account is unavailable or suspended.',
+          error: 'PARTNER_ACCOUNT_UNAVAILABLE',
+          message: 'Your partner account is unavailable.',
         });
       }
 
-      if (user.influencerProfile.status === 'SUSPENDED') {
+      if (user.status === 'SUSPENDED' || user.partnerProfile.status === 'SUSPENDED') {
         return res.status(403).json({
-          error: 'INFLUENCER_SUSPENDED',
-          message: 'Your influencer partner account is currently suspended.',
+          error: 'PARTNER_SUSPENDED',
+          message: 'Your partner account is currently suspended.',
+        });
+      }
+
+      if (user.status !== 'ACTIVE') {
+        return res.status(403).json({
+          error: 'PARTNER_ACCOUNT_UNAVAILABLE',
+          message: 'Your partner account is unavailable.',
         });
       }
 

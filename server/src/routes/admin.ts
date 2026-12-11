@@ -37,7 +37,7 @@ import {
   refineAdminPrompt,
 } from '../services/geminiTemplateService';
 import adminOpsRouter from './adminOps';
-import adminInfluencersRouter from './adminInfluencers';
+import adminPartnersRouter from './adminPartners';
 
 const router = Router();
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -305,7 +305,7 @@ async function upsertThemeFromManifest(
 // Strict Admin Authentication Gate across every /api/admin/* route
 router.use(requireAuth, requireRole([...ADMIN_ROLE_SLUGS]));
 router.use(adminOpsRouter);
-router.use('/influencers', adminInfluencersRouter);
+router.use('/partners', adminPartnersRouter);
 
 // ============================================================================
 // ADMIN PROFILE & OVERVIEW STATS
@@ -574,7 +574,7 @@ router.get('/stats', async (_req: Request, res: Response, next: NextFunction) =>
             },
           },
         }),
-        prisma.influencerCommission.aggregate({
+        prisma.partnerCommission.aggregate({
           where: { status: 'CREDITED' },
           _sum: { commissionAmountMinor: true },
         }),
@@ -789,10 +789,10 @@ router.post('/users', requirePermission('users.manage'), async (req: Request, re
         : rawRole.toLowerCase() === 'admin'
           ? 'SUPER_ADMIN'
           : rawRole.toUpperCase();
-    if (normalizedRoleKey === 'INFLUENCER') {
+    if (normalizedRoleKey === 'PARTNER' || normalizedRoleKey === 'INFLUENCER') {
       return res.status(400).json({
-        error: 'USE_INFLUENCER_PROVISIONING',
-        message: 'Create Influencer accounts from Admin > Influencers & Payouts so a unique promo code and wallet are initialized.',
+        error: 'USE_PARTNER_PROVISIONING',
+        message: 'Create Partner accounts from Admin > Partners & Payouts so a unique promo code and wallet are initialized.',
       });
     }
     const cleanPhone = body.phone && body.phone.length > 0 ? body.phone : null;
@@ -897,6 +897,12 @@ router.post('/users', requirePermission('users.manage'), async (req: Request, re
         message: 'An account with this email already exists.',
       });
     }
+    if (error?.message === 'USE_PARTNER_PROVISIONING') {
+      return res.status(400).json({
+        error: 'USE_PARTNER_PROVISIONING',
+        message: 'Assigning the Partner role requires onboarding via Admin > Partners & Payouts so a promo code and wallet are initialized.',
+      });
+    }
     if (typeof error?.message === 'string' && error.message.startsWith('UNKNOWN_ROLE:')) {
       return res.status(400).json({
         error: 'UNKNOWN_ROLE',
@@ -955,12 +961,12 @@ router.put('/users/:id', requirePermission('users.manage'), async (req: Request,
 
       let targetRole: { id: string; key: string; name: string } | null = null;
       if (normalizedRoleKey) {
-        if (normalizedRoleKey === 'INFLUENCER') {
-          const existingProfile = await (tx as any).influencerProfile?.findUnique?.({
+        if (normalizedRoleKey === 'PARTNER' || normalizedRoleKey === 'INFLUENCER') {
+          const existingProfile = await (tx as any).partnerProfile?.findUnique?.({
             where: { userId: id },
           });
           if (!existingProfile) {
-            throw new Error('USE_INFLUENCER_PROVISIONING');
+            throw new Error('USE_PARTNER_PROVISIONING');
           }
         }
         targetRole = await tx.role.findUnique({ where: { key: normalizedRoleKey } });
@@ -986,17 +992,17 @@ router.put('/users/:id', requirePermission('users.manage'), async (req: Request,
         include: { userRoles: { include: { role: true } } },
       });
 
-      if (body.status && (tx as any).influencerProfile) {
-        const infProfile = await (tx as any).influencerProfile.findUnique({ where: { userId: id } });
-        if (infProfile) {
-          const nextInfStatus = body.status === UserStatus.SUSPENDED ? 'SUSPENDED' : 'ACTIVE';
-          await (tx as any).influencerProfile.update({
-            where: { id: infProfile.id },
-            data: { status: nextInfStatus },
+      if (body.status && (tx as any).partnerProfile) {
+        const partnerProfile = await (tx as any).partnerProfile.findUnique({ where: { userId: id } });
+        if (partnerProfile) {
+          const nextPartnerStatus = body.status === UserStatus.SUSPENDED ? 'SUSPENDED' : 'ACTIVE';
+          await (tx as any).partnerProfile.update({
+            where: { id: partnerProfile.id },
+            data: { status: nextPartnerStatus },
           });
           await tx.couponCode.update({
-            where: { id: infProfile.couponCodeId },
-            data: { isActive: nextInfStatus === 'ACTIVE' },
+            where: { id: partnerProfile.couponCodeId },
+            data: { isActive: nextPartnerStatus === 'ACTIVE' },
           });
         }
       }
@@ -1040,6 +1046,12 @@ router.put('/users/:id', requirePermission('users.manage'), async (req: Request,
   } catch (error: any) {
     if (error instanceof z.ZodError) {
       return res.status(400).json({ error: 'VALIDATION_ERROR', details: error.errors });
+    }
+    if (error?.message === 'USE_PARTNER_PROVISIONING') {
+      return res.status(400).json({
+        error: 'USE_PARTNER_PROVISIONING',
+        message: 'Assigning the Partner role requires onboarding via Admin > Partners & Payouts so a promo code and wallet are initialized.',
+      });
     }
     if (typeof error?.message === 'string' && error.message.startsWith('UNKNOWN_ROLE:')) {
       return res.status(400).json({

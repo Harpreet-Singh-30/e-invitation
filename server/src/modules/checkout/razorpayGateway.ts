@@ -6,7 +6,7 @@ import { recordAuditLog } from '../common/audit';
 import { captureAndSettleOrder } from './checkoutService';
 import { settleRefundWebhook } from '../refunds/refundService';
 import { reEvaluateAccountEntitlements } from '../entitlements/entitlementService';
-import { reverseCreditedCommissionOnRefund } from '../influencers/influencerService';
+import { reverseCreditedCommissionOnRefund } from '../partners/partnerService';
 
 /**
  * Constant-time HMAC-SHA256 comparison helper.

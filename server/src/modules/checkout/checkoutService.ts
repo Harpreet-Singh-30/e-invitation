@@ -31,10 +31,10 @@ import { recordAuditLog } from '../common/audit';
 import {
   creditCommissionOnSettledOrder,
   recordPendingCommissionForOrder,
-} from '../influencers/influencerService';
+} from '../partners/partnerService';
 import {
-  notifyAdminOfInfluencerSale,
-  type InfluencerSaleNotificationInput,
+  notifyAdminOfPartnerSale,
+  type PartnerSaleNotificationInput,
 } from '../../lib/adminNotifications';
 
 /**
@@ -603,7 +603,7 @@ export async function captureAndSettleOrder(
       },
     });
 
-    const saleNotification: InfluencerSaleNotificationInput | null =
+    const saleNotification: PartnerSaleNotificationInput | null =
       await creditCommissionOnSettledOrder(tx, {
         orderId: order.id,
         orderNumber: order.orderNumber,
@@ -641,9 +641,9 @@ export async function captureAndSettleOrder(
 
   if (txResult.outcome === 'SETTLED' && txResult.saleNotification) {
     try {
-      await notifyAdminOfInfluencerSale(prisma, txResult.saleNotification);
+      await notifyAdminOfPartnerSale(prisma, txResult.saleNotification);
     } catch (notifErr) {
-      console.warn('[Influencer Sale Notification] Alert failed gracefully:', notifErr);
+      console.warn('[Partner Sale Notification] Alert failed gracefully:', notifErr);
     }
     const { saleNotification: _ignored, ...cleanOutcome } = txResult;
     return cleanOutcome;

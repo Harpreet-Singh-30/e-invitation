@@ -141,14 +141,14 @@ export async function lockCouponForUpdate(tx: Prisma.TransactionClient, couponId
   return tx.couponCode.findUniqueOrThrow({ where: { id: couponId } });
 }
 
-/** Acquire exclusive row lock on `InfluencerProfile` (`FOR UPDATE`). */
-export async function lockInfluencerForUpdate(tx: Prisma.TransactionClient, influencerId: string) {
+/** Acquire exclusive row lock on `PartnerProfile` (`FOR UPDATE`). */
+export async function lockPartnerForUpdate(tx: Prisma.TransactionClient, partnerId: string) {
   const rows = await tx.$queryRaw<Array<{ id: string }>>`
-    SELECT id FROM influencer_profiles WHERE id = ${influencerId}::uuid FOR UPDATE
+    SELECT id FROM influencer_profiles WHERE id = ${partnerId}::uuid FOR UPDATE
   `;
   if (!rows[0]) {
-    throw new DomainError(404, 'INFLUENCER_NOT_FOUND', 'Influencer profile not found');
+    throw new DomainError(404, 'PARTNER_NOT_FOUND', 'Partner profile not found');
   }
-  return tx.influencerProfile.findUniqueOrThrow({ where: { id: influencerId } });
+  return tx.partnerProfile.findUniqueOrThrow({ where: { id: partnerId } });
 }
 

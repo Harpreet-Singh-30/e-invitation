@@ -1,5 +1,5 @@
 import { Navigate, useLocation } from 'react-router-dom';
-import { isInfluencerRole } from '@invitehub/shared';
+import { isPartnerRole } from '@invitehub/shared';
 import { useAuth } from '../contexts/AuthContext';
 
 interface ProtectedRouteProps {
@@ -25,9 +25,9 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
-  // Dedicated Influencer partners cannot access normal customer/host routes
-  if (isInfluencerRole(user?.role)) {
-    return <Navigate to="/influencer/dashboard" replace />;
+  // Dedicated Partners cannot access normal customer/host routes
+  if (isPartnerRole(user?.role)) {
+    return <Navigate to="/partner/dashboard" replace />;
   }
 
   return <>{children}</>;

@@ -3,7 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-route
 import { AuthProvider } from './contexts/AuthContext';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { AdminProtectedRoute } from './components/AdminProtectedRoute';
-import { InfluencerProtectedRoute } from './components/InfluencerProtectedRoute';
+import { PartnerProtectedRoute } from './components/PartnerProtectedRoute';
 import { captureReferralPromoFromSearch } from './utils/referralPromo';
 
 /** Retry lazy chunk import once by forcing a fresh HTML reload if a deployment invalidated old hashed bundles. */
@@ -44,10 +44,10 @@ const InvitationManagement = lazyWithRetry(() => import('./pages/InvitationManag
 const AdminLogin = lazyWithRetry(() => import('./pages/admin/Login'), 'AdminLogin');
 const AdminDashboard = lazyWithRetry(() => import('./pages/admin/Dashboard'), 'AdminDashboard');
 const TemplateStudio = lazyWithRetry(() => import('./pages/admin/TemplateStudio'), 'TemplateStudio');
-const InfluencerLogin = lazyWithRetry(() => import('./pages/influencer/Login'), 'InfluencerLogin');
-const InfluencerDashboard = lazyWithRetry(
-  () => import('./pages/influencer/Dashboard'),
-  'InfluencerDashboard'
+const PartnerLogin = lazyWithRetry(() => import('./pages/partner/Login'), 'PartnerLogin');
+const PartnerDashboard = lazyWithRetry(
+  () => import('./pages/partner/Dashboard'),
+  'PartnerDashboard'
 );
 const PublicInvitationView = lazyWithRetry(() => import('./pages/PublicInvitationView'), 'PublicInvitationView');
 
@@ -187,16 +187,23 @@ function App() {
           <Route path="/i/new" element={<Navigate to="/invitations/new" replace />} />
           <Route path="/i/:slug" element={<PublicInvitationView />} />
           <Route path="/invites/:slug" element={<PublicInvitationView />} />
-          <Route path="/influencer/login" element={<InfluencerLogin />} />
+          <Route path="/partner/login" element={<PartnerLogin />} />
           <Route
-            path="/influencer/dashboard"
+            path="/partner/dashboard"
             element={
-              <InfluencerProtectedRoute>
-                <InfluencerDashboard />
-              </InfluencerProtectedRoute>
+              <PartnerProtectedRoute>
+                <PartnerDashboard />
+              </PartnerProtectedRoute>
             }
           />
-          <Route path="/influencer" element={<Navigate to="/influencer/dashboard" replace />} />
+          <Route path="/partner" element={<Navigate to="/partner/dashboard" replace />} />
+          <Route path="/partner/*" element={<Navigate to="/partner/dashboard" replace />} />
+          {/* Safe legacy redirects */}
+          <Route path="/influencer/login" element={<Navigate to="/partner/login" replace />} />
+          <Route path="/influencer/dashboard" element={<Navigate to="/partner/dashboard" replace />} />
+          <Route path="/influencer" element={<Navigate to="/partner/dashboard" replace />} />
+          <Route path="/influencer/*" element={<Navigate to="/partner/dashboard" replace />} />
+          <Route path="/admin/influencers" element={<Navigate to="/admin/partners" replace />} />
           <Route path="/admin/login" element={<AdminLogin />} />
           <Route
             path="/admin/studio"

@@ -123,20 +123,20 @@ export function isAdminRole(role: string | null | undefined): boolean {
   return (ADMIN_ROLE_SLUGS as readonly string[]).includes(role);
 }
 
-/** Dedicated role key for social media influencer / referral partners (isolated from Admin and Host routes). */
-export const INFLUENCER_ROLE_KEY = 'INFLUENCER';
+/** Dedicated role key for referral & promotional partners (isolated from Admin and Host routes). */
+export const PARTNER_ROLE_KEY = 'PARTNER';
 
-export function isInfluencerRole(role: string | null | undefined): boolean {
+export function isPartnerRole(role: string | null | undefined): boolean {
   if (!role) return false;
-  return role.trim().toUpperCase() === INFLUENCER_ROLE_KEY;
+  return role.trim().toUpperCase() === PARTNER_ROLE_KEY;
 }
 
 export function isHostRole(role: string | null | undefined): boolean {
-  return !isAdminRole(role) && !isInfluencerRole(role);
+  return !isAdminRole(role) && !isPartnerRole(role);
 }
 
-export const INFLUENCER_STATUSES = ['ACTIVE', 'PAUSED', 'SUSPENDED'] as const;
-export type InfluencerStatus = (typeof INFLUENCER_STATUSES)[number];
+export const PARTNER_STATUSES = ['ACTIVE', 'PAUSED', 'SUSPENDED'] as const;
+export type PartnerStatus = (typeof PARTNER_STATUSES)[number];
 
 export const COMMISSION_STATUSES = ['PENDING', 'CREDITED', 'REVERSED'] as const;
 export type CommissionStatus = (typeof COMMISSION_STATUSES)[number];
@@ -154,8 +154,8 @@ export const WALLET_LEDGER_TYPES = [
 ] as const;
 export type WalletLedgerType = (typeof WALLET_LEDGER_TYPES)[number];
 
-export const DEFAULT_INFLUENCER_DISCOUNT_BPS = 2000;
-export const DEFAULT_INFLUENCER_COMMISSION_BPS = 4000;
+export const DEFAULT_PARTNER_DISCOUNT_BPS = 2000;
+export const DEFAULT_PARTNER_COMMISSION_BPS = 4000;
 export const DEFAULT_MIN_WITHDRAWAL_MINOR = 10000;
 
 /** Strict upload MIME allowlist. SVG (`image/svg+xml`) and active markup formats are banned. */

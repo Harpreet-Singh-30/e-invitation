@@ -56,9 +56,9 @@ export interface PricingQuote {
     id: string;
     code: string;
     discountAmountMinor: number;
-    isInfluencerPromo?: boolean;
-    influencerId?: string;
-    influencerName?: string;
+    isPartnerPromo?: boolean;
+    partnerId?: string;
+    partnerName?: string;
     discountBps?: number;
   } | null;
   targetEntitlementId: string | null;
@@ -379,7 +379,7 @@ export async function computePricingQuote(
       where: { code: cleanCode },
       include: {
         targets: true,
-        influencerProfile: {
+        partnerProfile: {
           select: {
             id: true,
             userId: true,
@@ -395,12 +395,12 @@ export async function computePricingQuote(
     if (!coupon || !coupon.isActive || coupon.currency !== currency || coupon.startsAt > now || coupon.endsAt < now) {
       throw new DomainError(400, 'INVALID_COUPON', `Promo or coupon code "${cleanCode}" is invalid or expired`);
     }
-    if (coupon.influencerProfile) {
-      if (coupon.influencerProfile.status !== 'ACTIVE') {
+    if (coupon.partnerProfile) {
+      if (coupon.partnerProfile.status !== 'ACTIVE') {
         throw new DomainError(400, 'INVALID_COUPON', `Promo code "${cleanCode}" is currently inactive`);
       }
-      if (coupon.influencerProfile.userId === input.userId) {
-        throw new DomainError(403, 'SELF_REFERRAL_FORBIDDEN', 'Influencers cannot apply their own promotional code');
+      if (coupon.partnerProfile.userId === input.userId) {
+        throw new DomainError(403, 'SELF_REFERRAL_FORBIDDEN', 'Partners cannot apply their own promotional code');
       }
     }
     if (!pricing.isCouponEligible) {
@@ -438,15 +438,15 @@ export async function computePricingQuote(
         id: coupon.id,
         code: coupon.code,
         discountAmountMinor: couponDiscountMinor,
-        ...(coupon.influencerProfile
+        ...(coupon.partnerProfile
           ? {
-              isInfluencerPromo: true,
-              influencerId: coupon.influencerProfile.id,
-              influencerName: coupon.influencerProfile.user?.name || 'Partner Creator',
+              isPartnerPromo: true,
+              partnerId: coupon.partnerProfile.id,
+              partnerName: coupon.partnerProfile.user?.name || 'Partner',
               discountBps:
                 coupon.discountType === DiscountType.PERCENTAGE
                   ? coupon.discountValue
-                  : coupon.influencerProfile.discountBps,
+                  : coupon.partnerProfile.discountBps,
             }
           : {}),
       };

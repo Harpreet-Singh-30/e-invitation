@@ -9,7 +9,7 @@ import {
   MASTER_WEDDING_EVENTS,
   MASTER_WEDDING_WISHES,
 } from '@invitehub/shared';
-import { isInfluencerRole } from '@invitehub/shared';
+import { isPartnerRole } from '@invitehub/shared';
 import { useAuth } from '../contexts/AuthContext';
 import MobilePhoneMockup from '../components/MobilePhoneMockup';
 import FloatingWhatsAppButton from '../components/FloatingWhatsAppButton';
@@ -2234,8 +2234,8 @@ export default function TemplatePreview() {
   };
 
   const handleUseTemplate = () => {
-    if (isInfluencerRole(user?.role)) {
-      navigate('/influencer/dashboard');
+    if (isPartnerRole(user?.role)) {
+      navigate('/partner/dashboard');
       return;
     }
     // Store selected template in sessionStorage for use after auth / on create

@@ -127,9 +127,9 @@ export function validatePlatformSettingValue(key: string, value: unknown): { ok:
     }
     case SUPPORT_WHATSAPP_SETTING_KEY:
       return validateWhatsAppNumberInput(value);
-    case 'influencer.min_withdrawal_minor': {
+    case 'partner.min_withdrawal_minor': {
       if (typeof value !== 'number' || !Number.isInteger(value) || value < 100 || value > 10000000) {
-        return { ok: false, message: 'influencer.min_withdrawal_minor must be an integer between 100 paise (INR 1) and 10000000 paise.' };
+        return { ok: false, message: 'partner.min_withdrawal_minor must be an integer between 100 paise (INR 1) and 10000000 paise.' };
       }
       return { ok: true, value };
     }

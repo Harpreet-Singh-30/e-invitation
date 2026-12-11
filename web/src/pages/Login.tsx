@@ -1,6 +1,6 @@
 import { useState, useEffect, FormEvent } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { isAdminRole, isInfluencerRole } from '@invitehub/shared';
+import { isAdminRole, isPartnerRole } from '@invitehub/shared';
 import { useAuth, type User } from '../contexts/AuthContext';
 import GoogleSignInButton from '../components/GoogleSignInButton';
 import AuthLayout from '../components/AuthLayout';
@@ -27,8 +27,8 @@ export default function Login() {
 
   useEffect(() => {
     if (isAuthenticated && user) {
-      if (isInfluencerRole(user.role)) {
-        navigate('/influencer/dashboard', { replace: true });
+      if (isPartnerRole(user.role)) {
+        navigate('/partner/dashboard', { replace: true });
       }
     }
   }, [isAuthenticated, user, navigate]);
@@ -42,8 +42,8 @@ export default function Login() {
   }, [resendCooldown]);
 
   const navigateAfterAuth = (loggedInUser?: User | null) => {
-    if (loggedInUser && isInfluencerRole(loggedInUser.role)) {
-      navigate('/influencer/dashboard', { replace: true });
+    if (loggedInUser && isPartnerRole(loggedInUser.role)) {
+      navigate('/partner/dashboard', { replace: true });
       return;
     }
     if (loggedInUser && isAdminRole(loggedInUser.role) && from.startsWith('/admin')) {
@@ -295,9 +295,9 @@ export default function Login() {
           </Link>
         </p>
         <p className="text-xs text-[#64748B]">
-          Creator / Influencer Partner?{' '}
-          <Link to="/influencer/login" className="text-[#0F2D56] hover:text-[#B58E24] font-semibold underline underline-offset-2">
-            Sign in to Influencer Portal
+          Invite Studio Partner?{' '}
+          <Link to="/partner/login" className="text-[#0F2D56] hover:text-[#B58E24] font-semibold underline underline-offset-2">
+            Sign in to Partner Portal
           </Link>
         </p>
       </div>

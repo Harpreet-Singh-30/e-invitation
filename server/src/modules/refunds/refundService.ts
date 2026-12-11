@@ -20,7 +20,7 @@ import {
 import { releaseCreditReservation } from '../credits/creditLedger';
 import { releasePromoAndCouponReservations } from '../checkout/reservationCleanup';
 import { reEvaluateAccountEntitlements } from '../entitlements/entitlementService';
-import { reverseCreditedCommissionOnRefund } from '../influencers/influencerService';
+import { reverseCreditedCommissionOnRefund } from '../partners/partnerService';
 
 async function cancelOpenReservationsOnAccount(tx: Prisma.TransactionClient, creditAccountId: string) {
   const activeReservations = await tx.creditReservation.findMany({

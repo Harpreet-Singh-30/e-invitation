@@ -133,9 +133,9 @@ interface PricingQuote {
     id: string;
     code: string;
     discountAmountMinor: number;
-    isInfluencerPromo?: boolean;
-    influencerId?: string;
-    influencerName?: string;
+    isPartnerPromo?: boolean;
+    partnerId?: string;
+    partnerName?: string;
     discountBps?: number;
   } | null;
   explanationSummary: string;
@@ -696,8 +696,8 @@ export default function PaymentModal({
                   {quote.couponDiscountMinor > 0 && (
                     <div className="flex justify-between text-emerald-400 font-medium">
                       <span>
-                        {quote.appliedCoupon?.isInfluencerPromo
-                          ? `Promo Discount (${quote.appliedCoupon.code}${
+                        {quote.appliedCoupon?.isPartnerPromo
+                          ? `Partner Promo (${quote.appliedCoupon.code}${
                               quote.appliedCoupon.discountBps
                                 ? ` · ${Math.round(quote.appliedCoupon.discountBps / 100)}% OFF`
                                 : ''

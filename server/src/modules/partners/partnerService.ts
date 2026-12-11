@@ -3,12 +3,12 @@ import {
   Prisma,
   WalletLedgerType,
 } from '@prisma/client';
-import { lockInfluencerForUpdate } from '../common/locks';
-import type { InfluencerSaleNotificationInput } from '../../lib/adminNotifications';
+import { lockPartnerForUpdate } from '../common/locks';
+import type { PartnerSaleNotificationInput } from '../../lib/adminNotifications';
 
 /**
  * Create a `PENDING` referral commission record inside the checkout transaction when an
- * order uses a promo code owned by an active influencer (with unique `orderId` protection).
+ * order uses a promo code owned by an active partner (with unique `orderId` protection).
  */
 export async function recordPendingCommissionForOrder(
   tx: Prisma.TransactionClient,
@@ -25,11 +25,11 @@ export async function recordPendingCommissionForOrder(
     finalPaidMinor: number;
   }
 ): Promise<string | null> {
-  if (!(tx as any).influencerProfile || !(tx as any).influencerCommission) {
+  if (!(tx as any).partnerProfile || !(tx as any).partnerCommission) {
     return null;
   }
 
-  const influencer = await tx.influencerProfile.findUnique({
+  const partner = await tx.partnerProfile.findUnique({
     where: { couponCodeId: input.couponId },
     select: {
       id: true,
@@ -41,11 +41,11 @@ export async function recordPendingCommissionForOrder(
     },
   });
 
-  if (!influencer || influencer.status !== 'ACTIVE' || influencer.userId === input.customerUserId) {
+  if (!partner || partner.status !== 'ACTIVE' || partner.userId === input.customerUserId) {
     return null;
   }
 
-  const existing = await tx.influencerCommission.findUnique({
+  const existing = await tx.partnerCommission.findUnique({
     where: { orderId: input.orderId },
     select: { id: true },
   });
@@ -63,14 +63,14 @@ export async function recordPendingCommissionForOrder(
 
   const commissionAmountMinor =
     input.finalPaidMinor > 0
-      ? Math.max(0, Math.round((input.finalPaidMinor * influencer.commissionBps) / 10000))
+      ? Math.max(0, Math.round((input.finalPaidMinor * partner.commissionBps) / 10000))
       : 0;
 
-  const created = await tx.influencerCommission.create({
+  const created = await tx.partnerCommission.create({
     data: {
-      influencerId: influencer.id,
+      partnerId: partner.id,
       orderId: input.orderId,
-      promoCodeSnapshot: influencer.promoCode,
+      promoCodeSnapshot: partner.promoCode,
       customerUserId: input.customerUserId,
       customerNameSnapshot: customer.name,
       customerEmailSnapshot: customer.email,
@@ -79,10 +79,10 @@ export async function recordPendingCommissionForOrder(
       templateNameSnapshot: input.templateName,
       currency: input.currency,
       originalAmountMinor: input.originalAmountMinor,
-      discountBpsSnapshot: influencer.discountBps,
+      discountBpsSnapshot: partner.discountBps,
       discountAmountMinor: input.discountAmountMinor,
       finalPaidMinor: input.finalPaidMinor,
-      commissionBpsSnapshot: influencer.commissionBps,
+      commissionBpsSnapshot: partner.commissionBps,
       commissionAmountMinor,
       status: CommissionStatus.PENDING,
       orderStatusSnapshot: input.orderStatus,
@@ -93,8 +93,8 @@ export async function recordPendingCommissionForOrder(
 }
 
 /**
- * Idempotently credit an influencer's wallet when a referred checkout order settles as `PAID`.
- * Acquires an exclusive `FOR UPDATE` row lock on `InfluencerProfile`, transitions commission
+ * Idempotently credit a partner's wallet when a referred checkout order settles as `PAID`.
+ * Acquires an exclusive `FOR UPDATE` row lock on `PartnerProfile`, transitions commission
  * from `PENDING -> CREDITED`, increments balances, and writes an immutable wallet ledger entry.
  */
 export async function creditCommissionOnSettledOrder(
@@ -104,15 +104,15 @@ export async function creditCommissionOnSettledOrder(
     orderNumber: string;
     now: Date;
   }
-): Promise<InfluencerSaleNotificationInput | null> {
-  if (!(tx as any).influencerCommission || !(tx as any).influencerProfile || !(tx as any).influencerWalletLedger) {
+): Promise<PartnerSaleNotificationInput | null> {
+  if (!(tx as any).partnerCommission || !(tx as any).partnerProfile || !(tx as any).partnerWalletLedger) {
     return null;
   }
 
-  const commission = await tx.influencerCommission.findUnique({
+  const commission = await tx.partnerCommission.findUnique({
     where: { orderId: input.orderId },
     include: {
-      influencer: {
+      partner: {
         include: { user: { select: { name: true } } },
       },
     },
@@ -123,10 +123,10 @@ export async function creditCommissionOnSettledOrder(
     return null;
   }
 
-  const lockedProfile = await lockInfluencerForUpdate(tx, commission.influencerId);
+  const lockedProfile = await lockPartnerForUpdate(tx, commission.partnerId);
 
   const creditedAmount = Math.max(0, commission.commissionAmountMinor);
-  const updatedProfile = await tx.influencerProfile.update({
+  const updatedProfile = await tx.partnerProfile.update({
     where: { id: lockedProfile.id },
     data: {
       walletAvailableMinor: lockedProfile.walletAvailableMinor + creditedAmount,
@@ -134,7 +134,7 @@ export async function creditCommissionOnSettledOrder(
     },
   });
 
-  await tx.influencerCommission.update({
+  await tx.partnerCommission.update({
     where: { id: commission.id },
     data: {
       status: CommissionStatus.CREDITED,
@@ -144,9 +144,9 @@ export async function creditCommissionOnSettledOrder(
   });
 
   if (creditedAmount > 0) {
-    await tx.influencerWalletLedger.create({
+    await tx.partnerWalletLedger.create({
       data: {
-        influencerId: lockedProfile.id,
+        partnerId: lockedProfile.id,
         entryType: WalletLedgerType.COMMISSION_CREDIT,
         amountMinor: creditedAmount,
         balanceAfterMinor: updatedProfile.walletAvailableMinor,
@@ -161,7 +161,7 @@ export async function creditCommissionOnSettledOrder(
   return {
     commissionId: commission.id,
     orderNumber: input.orderNumber,
-    influencerName: commission.influencer.user.name,
+    partnerName: commission.partner.user.name,
     promoCode: commission.promoCodeSnapshot,
     customerName: commission.customerNameSnapshot,
     customerEmail: commission.customerEmailSnapshot,
@@ -186,11 +186,11 @@ export async function reversePendingCommissionForOrder(
   orderId: string,
   nextOrderStatus: string
 ): Promise<void> {
-  if (!(tx as any).influencerCommission) {
+  if (!(tx as any).partnerCommission) {
     return;
   }
 
-  await tx.influencerCommission.updateMany({
+  await tx.partnerCommission.updateMany({
     where: {
       orderId,
       status: CommissionStatus.PENDING,
@@ -204,7 +204,7 @@ export async function reversePendingCommissionForOrder(
 }
 
 /**
- * Reverse credited influencer commission safely when a paid referral order is refunded or lost to chargeback.
+ * Reverse credited partner commission safely when a paid referral order is refunded or lost to chargeback.
  */
 export async function reverseCreditedCommissionOnRefund(
   tx: Prisma.TransactionClient,
@@ -216,21 +216,21 @@ export async function reverseCreditedCommissionOnRefund(
     now: Date;
   }
 ): Promise<void> {
-  if (!(tx as any).influencerCommission || !(tx as any).influencerProfile || !(tx as any).influencerWalletLedger) {
+  if (!(tx as any).partnerCommission || !(tx as any).partnerProfile || !(tx as any).partnerWalletLedger) {
     return;
   }
 
-  const commission = await tx.influencerCommission.findUnique({
+  const commission = await tx.partnerCommission.findUnique({
     where: { orderId: input.orderId },
   });
   if (!commission || commission.status !== CommissionStatus.CREDITED) {
     return;
   }
 
-  const lockedProfile = await lockInfluencerForUpdate(tx, commission.influencerId);
+  const lockedProfile = await lockPartnerForUpdate(tx, commission.partnerId);
   const debitAmount = Math.min(lockedProfile.walletAvailableMinor, commission.commissionAmountMinor);
 
-  const updatedProfile = await tx.influencerProfile.update({
+  const updatedProfile = await tx.partnerProfile.update({
     where: { id: lockedProfile.id },
     data: {
       walletAvailableMinor: lockedProfile.walletAvailableMinor - debitAmount,
@@ -238,7 +238,7 @@ export async function reverseCreditedCommissionOnRefund(
     },
   });
 
-  await tx.influencerCommission.update({
+  await tx.partnerCommission.update({
     where: { id: commission.id },
     data: {
       status: CommissionStatus.REVERSED,
@@ -248,9 +248,9 @@ export async function reverseCreditedCommissionOnRefund(
   });
 
   if (debitAmount > 0) {
-    await tx.influencerWalletLedger.create({
+    await tx.partnerWalletLedger.create({
       data: {
-        influencerId: lockedProfile.id,
+        partnerId: lockedProfile.id,
         entryType: WalletLedgerType.COMMISSION_REVERSAL,
         amountMinor: -debitAmount,
         balanceAfterMinor: updatedProfile.walletAvailableMinor,
@@ -262,3 +262,4 @@ export async function reverseCreditedCommissionOnRefund(
     });
   }
 }
+

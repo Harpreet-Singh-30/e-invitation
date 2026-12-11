@@ -26,13 +26,13 @@ import {
   DEFAULT_SUPPORT_WHATSAPP_NUMBER,
   normalizeWhatsAppDigits,
   validateWhatsAppNumberInput,
-  INFLUENCER_ROLE_KEY,
-  isInfluencerRole,
+  PARTNER_ROLE_KEY,
+  isPartnerRole,
   isHostRole,
   isValidUpiId,
   upiIdSchema,
   promoCodeSchema,
-  suggestInfluencerPromoCode,
+  suggestPartnerPromoCode,
 } from '../dist/cjs/index.js';
 
 test('@invitehub/shared currency & GST integer arithmetic', () => {
@@ -298,14 +298,14 @@ test('WhatsApp helpers normalize default 10-digit & international numbers cleanl
   assert.ok(decodeURIComponent(url).includes('Royal Jaipur'));
 });
 
-test('@invitehub/shared influencer role isolation & UPI/promo helpers', () => {
-  assert.equal(isInfluencerRole(INFLUENCER_ROLE_KEY), true);
-  assert.equal(isInfluencerRole('influencer'), true);
-  assert.equal(isInfluencerRole('HOST'), false);
-  assert.equal(isInfluencerRole('ADMIN'), false);
+test('@invitehub/shared partner role isolation & UPI/promo helpers', () => {
+  assert.equal(isPartnerRole(PARTNER_ROLE_KEY), true);
+  assert.equal(isPartnerRole('partner'), true);
+  assert.equal(isPartnerRole('HOST'), false);
+  assert.equal(isPartnerRole('ADMIN'), false);
 
   assert.equal(isHostRole('HOST'), true);
-  assert.equal(isHostRole('INFLUENCER'), false);
+  assert.equal(isHostRole('PARTNER'), false);
   assert.equal(isHostRole('SUPER_ADMIN'), false);
   assert.equal(isHostRole('admin'), false);
 
@@ -317,6 +317,6 @@ test('@invitehub/shared influencer role isolation & UPI/promo helpers', () => {
 
   assert.equal(promoCodeSchema.safeParse('ANSH20').success, true);
   assert.equal(promoCodeSchema.safeParse('an').success, false);
-  assert.equal(suggestInfluencerPromoCode('Ansh Verma', 20), 'ANSH20');
-  assert.equal(suggestInfluencerPromoCode('Priya Sharma', 15), 'PRIYA15');
+  assert.equal(suggestPartnerPromoCode('Ansh Verma', 20), 'ANSH20');
+  assert.equal(suggestPartnerPromoCode('Priya Sharma', 15), 'PRIYA15');
 });

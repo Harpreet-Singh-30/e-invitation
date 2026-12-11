@@ -11,11 +11,11 @@ import {
   upiIdSchema,
 } from '@invitehub/shared';
 import { prisma } from '../lib/prisma';
-import { requireInfluencerRole } from '../middleware/auth';
+import { requirePartnerRole } from '../middleware/auth';
 import {
   DEFAULT_TX_OPTIONS,
-  getPlatformSetting,
-  lockInfluencerForUpdate,
+  DbClient,
+  lockPartnerForUpdate,
 } from '../modules/common/locks';
 import { DomainError } from '../modules/common/errors';
 import { recordAuditLog } from '../modules/common/audit';
@@ -23,8 +23,8 @@ import { notifyAdminOfWithdrawalRequest } from '../lib/adminNotifications';
 
 const router = Router();
 
-// Enforce strict Influencer-only access across EVERY /api/influencer/* route
-router.use(requireInfluencerRole);
+// Enforce strict Partner-only access across EVERY /api/partner/* route
+router.use(requirePartnerRole);
 
 const updateProfileSchema = z.object({
   upiId: upiIdSchema,
@@ -37,11 +37,23 @@ const requestWithdrawalSchema = z.object({
   upiId: upiIdSchema,
 });
 
-/** GET /api/influencer/dashboard — Complete influencer metrics, sales history, withdrawals, and ledger. */
+async function resolveMinWithdrawalMinor(db: DbClient): Promise<number> {
+  const row = await db.platformSetting.findFirst({
+    where: { key: { in: ['partner.min_withdrawal_minor', 'influencer.min_withdrawal_minor'] } },
+    orderBy: { key: 'desc' },
+    select: { valueJson: true },
+  });
+  if (typeof row?.valueJson === 'number' && Number.isFinite(row.valueJson) && row.valueJson > 0) {
+    return row.valueJson;
+  }
+  return DEFAULT_MIN_WITHDRAWAL_MINOR;
+}
+
+/** GET /api/partner/dashboard — Complete partner metrics, sales history, withdrawals, and ledger. */
 router.get('/dashboard', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const userId = req.user!.userId;
-    const profile = await prisma.influencerProfile.findUnique({
+    const profile = await prisma.partnerProfile.findUnique({
       where: { userId },
       include: {
         user: { select: { id: true, name: true, email: true, phone: true, createdAt: true } },
@@ -65,16 +77,12 @@ router.get('/dashboard', async (req: Request, res: Response, next: NextFunction)
 
     if (!profile) {
       return res.status(404).json({
-        error: 'INFLUENCER_PROFILE_NOT_FOUND',
-        message: 'Influencer profile not initialized for this account.',
+        error: 'PARTNER_PROFILE_NOT_FOUND',
+        message: 'Partner profile not initialized for this account.',
       });
     }
 
-    const minWithdrawalMinor = await getPlatformSetting<number>(
-      prisma,
-      'influencer.min_withdrawal_minor',
-      DEFAULT_MIN_WITHDRAWAL_MINOR
-    );
+    const minWithdrawalMinor = await resolveMinWithdrawalMinor(prisma);
 
     const settledCommissions = profile.commissions.filter((c) => c.status === 'CREDITED');
     const pendingCommissions = profile.commissions.filter((c) => c.status === 'PENDING');
@@ -161,16 +169,16 @@ router.get('/dashboard', async (req: Request, res: Response, next: NextFunction)
   }
 });
 
-/** PUT /api/influencer/profile — Save verified UPI ID and partner contact info. */
+/** PUT /api/partner/profile — Save verified UPI ID and partner contact info. */
 router.put('/profile', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const body = updateProfileSchema.parse(req.body);
     const userId = req.user!.userId;
 
     const updated = await prisma.$transaction(async (tx) => {
-      const existing = await tx.influencerProfile.findUnique({ where: { userId } });
+      const existing = await tx.partnerProfile.findUnique({ where: { userId } });
       if (!existing) {
-        throw new DomainError(404, 'INFLUENCER_PROFILE_NOT_FOUND', 'Influencer profile not found');
+        throw new DomainError(404, 'PARTNER_PROFILE_NOT_FOUND', 'Partner profile not found');
       }
 
       if (body.phone !== undefined) {
@@ -180,7 +188,7 @@ router.put('/profile', async (req: Request, res: Response, next: NextFunction) =
         });
       }
 
-      const nextProfile = await tx.influencerProfile.update({
+      const nextProfile = await tx.partnerProfile.update({
         where: { id: existing.id },
         data: {
           upiId: body.upiId,
@@ -190,8 +198,8 @@ router.put('/profile', async (req: Request, res: Response, next: NextFunction) =
 
       await recordAuditLog(tx, {
         req,
-        action: 'INFLUENCER_UPI_UPDATED',
-        resourceType: 'influencer_profile',
+        action: 'PARTNER_UPI_UPDATED',
+        resourceType: 'partner_profile',
         resourceId: existing.id,
         afterJson: { upiId: body.upiId, socialHandle: nextProfile.socialHandle },
       });
@@ -217,7 +225,7 @@ router.put('/profile', async (req: Request, res: Response, next: NextFunction) =
   }
 });
 
-/** POST /api/influencer/withdrawals — Atomically reserve available wallet balance and submit withdrawal request. */
+/** POST /api/partner/withdrawals — Atomically reserve available wallet balance and submit withdrawal request. */
 router.post('/withdrawals', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const body = requestWithdrawalSchema.parse(req.body);
@@ -225,24 +233,20 @@ router.post('/withdrawals', async (req: Request, res: Response, next: NextFuncti
     const now = new Date();
 
     const txResult = await prisma.$transaction(async (tx) => {
-      const lookup = await tx.influencerProfile.findUnique({
+      const lookup = await tx.partnerProfile.findUnique({
         where: { userId },
         select: { id: true },
       });
       if (!lookup) {
-        throw new DomainError(404, 'INFLUENCER_PROFILE_NOT_FOUND', 'Influencer profile not found');
+        throw new DomainError(404, 'PARTNER_PROFILE_NOT_FOUND', 'Partner profile not found');
       }
 
-      const lockedProfile = await lockInfluencerForUpdate(tx, lookup.id);
+      const lockedProfile = await lockPartnerForUpdate(tx, lookup.id);
       if (lockedProfile.status === 'SUSPENDED') {
-        throw new DomainError(403, 'INFLUENCER_SUSPENDED', 'Suspended accounts cannot request payouts');
+        throw new DomainError(403, 'PARTNER_SUSPENDED', 'Suspended accounts cannot request payouts');
       }
 
-      const minWithdrawalMinor = await getPlatformSetting<number>(
-        tx,
-        'influencer.min_withdrawal_minor',
-        DEFAULT_MIN_WITHDRAWAL_MINOR
-      );
+      const minWithdrawalMinor = await resolveMinWithdrawalMinor(tx);
 
       if (body.amountMinor < minWithdrawalMinor) {
         throw new DomainError(
@@ -262,7 +266,7 @@ router.post('/withdrawals', async (req: Request, res: Response, next: NextFuncti
 
       const requestNumber = `WD-${Date.now().toString(36).toUpperCase()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
 
-      const updatedProfile = await tx.influencerProfile.update({
+      const updatedProfile = await tx.partnerProfile.update({
         where: { id: lockedProfile.id },
         data: {
           upiId: body.upiId,
@@ -277,7 +281,7 @@ router.post('/withdrawals', async (req: Request, res: Response, next: NextFuncti
       const withdrawal = await tx.withdrawalRequest.create({
         data: {
           requestNumber,
-          influencerId: lockedProfile.id,
+          partnerId: lockedProfile.id,
           amountMinor: body.amountMinor,
           currency: 'INR',
           upiId: body.upiId,
@@ -285,9 +289,9 @@ router.post('/withdrawals', async (req: Request, res: Response, next: NextFuncti
         },
       });
 
-      await tx.influencerWalletLedger.create({
+      await tx.partnerWalletLedger.create({
         data: {
-          influencerId: lockedProfile.id,
+          partnerId: lockedProfile.id,
           entryType: WalletLedgerType.WITHDRAWAL_RESERVE,
           amountMinor: -body.amountMinor,
           balanceAfterMinor: updatedProfile.walletAvailableMinor,
@@ -313,8 +317,8 @@ router.post('/withdrawals', async (req: Request, res: Response, next: NextFuncti
 
       return {
         withdrawal,
-        influencerName: updatedProfile.user.name,
-        influencerEmail: updatedProfile.user.email,
+        partnerName: updatedProfile.user.name,
+        partnerEmail: updatedProfile.user.email,
         promoCode: updatedProfile.promoCode,
       };
     }, DEFAULT_TX_OPTIONS);
@@ -323,8 +327,8 @@ router.post('/withdrawals', async (req: Request, res: Response, next: NextFuncti
       await notifyAdminOfWithdrawalRequest(prisma, {
         withdrawalId: txResult.withdrawal.id,
         requestNumber: txResult.withdrawal.requestNumber,
-        influencerName: txResult.influencerName,
-        influencerEmail: txResult.influencerEmail,
+        partnerName: txResult.partnerName,
+        partnerEmail: txResult.partnerEmail,
         promoCode: txResult.promoCode,
         upiId: txResult.withdrawal.upiId,
         amountMinor: txResult.withdrawal.amountMinor,

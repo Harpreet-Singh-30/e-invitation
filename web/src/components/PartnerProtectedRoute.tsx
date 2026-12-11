@@ -1,13 +1,13 @@
 import React from 'react';
 import { Navigate, Link } from 'react-router-dom';
-import { isAdminRole, isInfluencerRole } from '@invitehub/shared';
+import { isAdminRole, isPartnerRole } from '@invitehub/shared';
 import { useAuth } from '../contexts/AuthContext';
 
-interface InfluencerProtectedRouteProps {
+interface PartnerProtectedRouteProps {
   children: React.ReactNode;
 }
 
-export const InfluencerProtectedRoute: React.FC<InfluencerProtectedRouteProps> = ({ children }) => {
+export const PartnerProtectedRoute: React.FC<PartnerProtectedRouteProps> = ({ children }) => {
   const { user, isAuthenticated, loading } = useAuth();
 
   if (loading) {
@@ -24,10 +24,10 @@ export const InfluencerProtectedRoute: React.FC<InfluencerProtectedRouteProps> =
   }
 
   if (!isAuthenticated || !user) {
-    return <Navigate to="/influencer/login" replace />;
+    return <Navigate to="/partner/login" replace />;
   }
 
-  if (!isInfluencerRole(user.role)) {
+  if (!isPartnerRole(user.role)) {
     const redirectPath = isAdminRole(user.role) ? '/admin/dashboard' : '/dashboard';
     const redirectLabel = isAdminRole(user.role) ? 'Admin Console' : 'Customer Dashboard';
     return (
@@ -40,10 +40,10 @@ export const InfluencerProtectedRoute: React.FC<InfluencerProtectedRouteProps> =
             Role Restricted Area
           </p>
           <h1 className="font-serif text-2xl font-bold text-[#0F2D56] mb-2">
-            Influencer Partner Access Only
+            Partner Access Only
           </h1>
           <p className="text-sm text-[#4A5A75] leading-relaxed mb-6">
-            This portal is reserved exclusively for approved Invite Studio influencer partners.
+            This portal is reserved exclusively for approved Invite Studio partners.
             Your current account (<span className="font-semibold text-[#0F2D56]">{user.role}</span>)
             cannot access partner commissions or payout tools.
           </p>

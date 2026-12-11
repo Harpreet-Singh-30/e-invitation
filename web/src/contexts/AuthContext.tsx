@@ -61,7 +61,14 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
     if (storedUser && accessToken) {
       try {
-        setUser(JSON.parse(storedUser));
+        const parsed = JSON.parse(storedUser);
+        if (typeof parsed?.role === 'string' && parsed.role.trim().toUpperCase() === 'INFLUENCER') {
+          localStorage.removeItem('user');
+          localStorage.removeItem('accessToken');
+          localStorage.removeItem('refreshToken');
+        } else {
+          setUser(parsed);
+        }
       } catch (error) {
         console.error('Failed to parse stored user:', error);
         localStorage.removeItem('user');

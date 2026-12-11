@@ -116,8 +116,8 @@ const ROLES_SEED: Array<{
     permissions: [],
   },
   {
-    key: 'INFLUENCER',
-    name: 'Influencer Partner',
+    key: 'PARTNER',
+    name: 'Partner',
     isSystem: true,
     isStaffRole: false,
     permissions: [],
@@ -206,9 +206,9 @@ const PLATFORM_SETTINGS_SEED: Array<{ key: string; valueJson: unknown; descripti
     description: 'Public WhatsApp support number used across template catalog CTAs and the floating chat button',
   },
   {
-    key: 'influencer.min_withdrawal_minor',
+    key: 'partner.min_withdrawal_minor',
     valueJson: 10000,
-    description: 'Minimum wallet balance required for influencer payout withdrawal requests in minor units (10000 = INR 100)',
+    description: 'Minimum wallet balance required for partner payout withdrawal requests in minor units (10000 = INR 100)',
   },
   {
     key: 'admin.notification_email',

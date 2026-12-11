@@ -4,17 +4,17 @@ import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import {
   DiscountType,
-  InfluencerStatus,
+  PartnerStatus,
   PromoTargetScope,
   UserStatus,
   WalletLedgerType,
   WithdrawalStatus,
 } from '@prisma/client';
 import {
-  DEFAULT_INFLUENCER_COMMISSION_BPS,
-  DEFAULT_INFLUENCER_DISCOUNT_BPS,
+  DEFAULT_PARTNER_COMMISSION_BPS,
+  DEFAULT_PARTNER_DISCOUNT_BPS,
   formatMinorCurrency,
-  INFLUENCER_ROLE_KEY,
+  PARTNER_ROLE_KEY,
   passwordSchema,
   promoCodeSchema,
   upiIdSchema,
@@ -22,35 +22,35 @@ import {
 } from '@invitehub/shared';
 import { prisma } from '../lib/prisma';
 import { requirePermission } from '../middleware/auth';
-import { DEFAULT_TX_OPTIONS, lockInfluencerForUpdate } from '../modules/common/locks';
+import { DEFAULT_TX_OPTIONS, lockPartnerForUpdate } from '../modules/common/locks';
 import { recordAuditLog } from '../modules/common/audit';
 import { DomainError } from '../modules/common/errors';
-import { isEmailDeliveryConfigured, sendInfluencerPayoutPaidEmail } from '../lib/mailer';
+import { isEmailDeliveryConfigured, sendPartnerPayoutPaidEmail } from '../lib/mailer';
 
 const router = Router();
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-const createInfluencerSchema = z.object({
+const createPartnerSchema = z.object({
   name: z.string().trim().min(2, 'Name must be at least 2 characters').max(160),
   email: z.string().trim().email('Valid email address required').max(255),
   password: passwordSchema,
   phone: z.string().trim().max(32).nullable().optional(),
   promoCode: promoCodeSchema,
-  discountBps: z.number().int().min(100).max(9000).default(DEFAULT_INFLUENCER_DISCOUNT_BPS),
-  commissionBps: z.number().int().min(100).max(9000).default(DEFAULT_INFLUENCER_COMMISSION_BPS),
-  status: z.nativeEnum(InfluencerStatus).default(InfluencerStatus.ACTIVE),
+  discountBps: z.number().int().min(100).max(9000).default(DEFAULT_PARTNER_DISCOUNT_BPS),
+  commissionBps: z.number().int().min(100).max(9000).default(DEFAULT_PARTNER_COMMISSION_BPS),
+  status: z.nativeEnum(PartnerStatus).default(PartnerStatus.ACTIVE),
   upiId: z.union([upiIdSchema, z.literal(''), z.null()]).optional(),
   socialHandle: z.string().trim().max(160).nullable().optional(),
   notes: z.string().trim().max(1000).nullable().optional(),
 });
 
-const updateInfluencerSchema = z.object({
+const updatePartnerSchema = z.object({
   name: z.string().trim().min(2).max(160).optional(),
   phone: z.string().trim().max(32).nullable().optional(),
   promoCode: promoCodeSchema.optional(),
   discountBps: z.number().int().min(100).max(9000).optional(),
   commissionBps: z.number().int().min(100).max(9000).optional(),
-  status: z.nativeEnum(InfluencerStatus).optional(),
+  status: z.nativeEnum(PartnerStatus).optional(),
   upiId: z.union([upiIdSchema, z.literal(''), z.null()]).optional(),
   socialHandle: z.string().trim().max(160).nullable().optional(),
   notes: z.string().trim().max(1000).nullable().optional(),
@@ -70,7 +70,7 @@ const markPaidWithdrawalSchema = z.object({
   paymentNotes: z.string().trim().max(500).nullable().optional(),
 });
 
-/** GET /api/admin/influencers — Directory of influencer partners, promo codes, wallet balances, and KPIs. */
+/** GET /api/admin/partners — Directory of partners, promo codes, wallet balances, and KPIs. */
 router.get(
   '/',
   requirePermission('campaigns.manage'),
@@ -81,8 +81,8 @@ router.get(
         typeof req.query.status === 'string' ? req.query.status.trim().toUpperCase() : '';
 
       const where: any = {};
-      if (statusParam && statusParam !== 'ALL' && statusParam in InfluencerStatus) {
-        where.status = statusParam as InfluencerStatus;
+      if (statusParam && statusParam !== 'ALL' && statusParam in PartnerStatus) {
+        where.status = statusParam as PartnerStatus;
       }
       if (search) {
         where.OR = [
@@ -94,7 +94,7 @@ router.get(
       }
 
       const [profiles, commissionGroups, withdrawalPendingCount] = await Promise.all([
-        prisma.influencerProfile.findMany({
+        prisma.partnerProfile.findMany({
           where,
           orderBy: { createdAt: 'desc' },
           include: {
@@ -120,8 +120,8 @@ router.get(
             },
           },
         }),
-        prisma.influencerCommission.groupBy({
-          by: ['influencerId', 'status'],
+        prisma.partnerCommission.groupBy({
+          by: ['partnerId', 'status'],
           _count: { _all: true },
           _sum: {
             finalPaidMinor: true,
@@ -133,7 +133,7 @@ router.get(
         }),
       ]);
 
-      const aggByInfluencer = new Map<
+      const aggByPartner = new Map<
         string,
         {
           totalSalesMinor: number;
@@ -143,7 +143,7 @@ router.get(
       >();
 
       for (const row of commissionGroups) {
-        const entry = aggByInfluencer.get(row.influencerId) || {
+        const entry = aggByPartner.get(row.partnerId) || {
           totalSalesMinor: 0,
           totalOrders: 0,
           pendingCommissionMinor: 0,
@@ -154,11 +154,11 @@ router.get(
         } else if (row.status === 'PENDING') {
           entry.pendingCommissionMinor += row._sum.commissionAmountMinor ?? 0;
         }
-        aggByInfluencer.set(row.influencerId, entry);
+        aggByPartner.set(row.partnerId, entry);
       }
 
-      const influencers = profiles.map((p) => {
-        const agg = aggByInfluencer.get(p.id) || {
+      const partners = profiles.map((p) => {
+        const agg = aggByPartner.get(p.id) || {
           totalSalesMinor: 0,
           totalOrders: 0,
           pendingCommissionMinor: 0,
@@ -191,28 +191,28 @@ router.get(
       });
 
       const summary = {
-        totalInfluencers: influencers.length,
-        activeInfluencers: influencers.filter((i) => i.status === 'ACTIVE').length,
-        totalSalesMinor: influencers.reduce((s, i) => s + i.totalSalesMinor, 0),
-        totalCommissionsMinor: influencers.reduce((s, i) => s + i.totalEarnedMinor, 0),
+        totalPartners: partners.length,
+        activePartners: partners.filter((i) => i.status === 'ACTIVE').length,
+        totalSalesMinor: partners.reduce((s, i) => s + i.totalSalesMinor, 0),
+        totalCommissionsMinor: partners.reduce((s, i) => s + i.totalEarnedMinor, 0),
         pendingWithdrawalsCount: withdrawalPendingCount,
-        totalPaidOutMinor: influencers.reduce((s, i) => s + i.walletPaidOutMinor, 0),
+        totalPaidOutMinor: partners.reduce((s, i) => s + i.walletPaidOutMinor, 0),
       };
 
-      res.json({ influencers, summary });
+      res.json({ partners, summary });
     } catch (error) {
       next(error);
     }
   }
 );
 
-/** POST /api/admin/influencers — Create dedicated Influencer user + profile + synced promo CouponCode. */
+/** POST /api/admin/partners — Create dedicated Partner user + profile + synced promo CouponCode. */
 router.post(
   '/',
   requirePermission('campaigns.manage'),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const body = createInfluencerSchema.parse(req.body);
+      const body = createPartnerSchema.parse(req.body);
       const normalizedEmail = body.email.toLowerCase();
       const cleanUpi = body.upiId && body.upiId.trim() ? body.upiId.trim().toLowerCase() : null;
       const passwordHash = await bcrypt.hash(body.password, 12);
@@ -234,13 +234,13 @@ router.post(
           );
         }
 
-        let roleRow = await tx.role.findUnique({ where: { key: INFLUENCER_ROLE_KEY } });
+        let roleRow = await tx.role.findUnique({ where: { key: PARTNER_ROLE_KEY } });
         if (!roleRow) {
           roleRow = await tx.role.create({
             data: {
-              key: INFLUENCER_ROLE_KEY,
-              name: 'Influencer Partner',
-              description: 'Dedicated creator partner role isolated from host and admin dashboards',
+              key: PARTNER_ROLE_KEY,
+              name: 'Partner',
+              description: 'Dedicated partner role isolated from host and admin dashboards',
               isSystem: true,
               isStaffRole: false,
             },
@@ -253,7 +253,7 @@ router.post(
             name: body.name,
             phone: body.phone || null,
             passwordHash,
-            status: body.status === InfluencerStatus.SUSPENDED ? UserStatus.SUSPENDED : UserStatus.ACTIVE,
+            status: body.status === PartnerStatus.SUSPENDED ? UserStatus.SUSPENDED : UserStatus.ACTIVE,
             emailVerifiedAt: now,
           },
         });
@@ -269,7 +269,7 @@ router.post(
         const coupon = await tx.couponCode.create({
           data: {
             code: body.promoCode,
-            description: `Influencer referral promo for ${body.name}`,
+            description: `Partner referral promo for ${body.name}`,
             currency: 'INR',
             discountType: DiscountType.PERCENTAGE,
             discountValue: body.discountBps,
@@ -279,12 +279,12 @@ router.post(
             maxUsesPerUser: null,
             startsAt: now,
             endsAt,
-            isActive: body.status === InfluencerStatus.ACTIVE,
+            isActive: body.status === PartnerStatus.ACTIVE,
             createdById: req.user!.userId,
           },
         });
 
-        const profile = await tx.influencerProfile.create({
+        const profile = await tx.partnerProfile.create({
           data: {
             id: crypto.randomUUID(),
             userId: user.id,
@@ -307,8 +307,8 @@ router.post(
 
         await recordAuditLog(tx, {
           req,
-          action: 'INFLUENCER_CREATED',
-          resourceType: 'influencer_profile',
+          action: 'PARTNER_CREATED',
+          resourceType: 'partner_profile',
           resourceId: profile.id,
           afterJson: {
             userId: user.id,
@@ -325,8 +325,8 @@ router.post(
 
       res.status(201).json({
         success: true,
-        influencer: created,
-        message: `Influencer account created with promo code ${created.promoCode}`,
+        partner: created,
+        message: `Partner account created with promo code ${created.promoCode}`,
       });
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -341,145 +341,19 @@ router.post(
   }
 );
 
-/** PUT /api/admin/influencers/:id — Update influencer details, promo code, rates, password, and status. */
-router.put(
-  '/:id',
-  requirePermission('campaigns.manage'),
-  async (req: Request, res: Response, next: NextFunction) => {
-    try {
-      const id = String(req.params.id);
-      if (!UUID_REGEX.test(id)) {
-        return res.status(400).json({ error: 'INVALID_ID', message: 'Invalid influencer ID' });
-      }
-      const body = updateInfluencerSchema.parse(req.body);
-      const nextPasswordHash = body.password ? await bcrypt.hash(body.password, 12) : undefined;
-
-      const updated = await prisma.$transaction(async (tx) => {
-        const existing = await lockInfluencerForUpdate(tx, id);
-        if (body.promoCode && body.promoCode !== existing.promoCode) {
-          const conflict = await tx.couponCode.findUnique({ where: { code: body.promoCode } });
-          if (conflict && conflict.id !== existing.couponCodeId) {
-            throw new DomainError(
-              409,
-              'PROMO_CODE_EXISTS',
-              `Promo code "${body.promoCode}" is already used by another coupon or influencer.`
-            );
-          }
-        }
-
-        const nextStatus = body.status ?? existing.status;
-        const nextPromoCode = body.promoCode ?? existing.promoCode;
-        const nextDiscountBps = body.discountBps ?? existing.discountBps;
-        const nextCommissionBps = body.commissionBps ?? existing.commissionBps;
-        const nextUpi =
-          body.upiId !== undefined
-            ? body.upiId && body.upiId.trim()
-              ? body.upiId.trim().toLowerCase()
-              : null
-            : existing.upiId;
-
-        await tx.couponCode.update({
-          where: { id: existing.couponCodeId },
-          data: {
-            code: nextPromoCode,
-            discountValue: nextDiscountBps,
-            isActive: nextStatus === InfluencerStatus.ACTIVE,
-          },
-        });
-
-        if (
-          body.name !== undefined ||
-          body.phone !== undefined ||
-          body.status !== undefined ||
-          nextPasswordHash !== undefined
-        ) {
-          await tx.user.update({
-            where: { id: existing.userId },
-            data: {
-              ...(body.name !== undefined ? { name: body.name } : {}),
-              ...(body.phone !== undefined ? { phone: body.phone || null } : {}),
-              ...(body.status !== undefined
-                ? {
-                    status:
-                      body.status === InfluencerStatus.SUSPENDED
-                        ? UserStatus.SUSPENDED
-                        : UserStatus.ACTIVE,
-                  }
-                : {}),
-              ...(nextPasswordHash ? { passwordHash: nextPasswordHash } : {}),
-            },
-          });
-        }
-
-        const profile = await tx.influencerProfile.update({
-          where: { id: existing.id },
-          data: {
-            promoCode: nextPromoCode,
-            discountBps: nextDiscountBps,
-            commissionBps: nextCommissionBps,
-            status: nextStatus,
-            upiId: nextUpi,
-            ...(body.socialHandle !== undefined ? { socialHandle: body.socialHandle || null } : {}),
-            ...(body.notes !== undefined ? { notes: body.notes || null } : {}),
-          },
-          include: {
-            user: { select: { id: true, name: true, email: true, phone: true, status: true } },
-          },
-        });
-
-        await recordAuditLog(tx, {
-          req,
-          action: 'INFLUENCER_UPDATED',
-          resourceType: 'influencer_profile',
-          resourceId: profile.id,
-          beforeJson: {
-            promoCode: existing.promoCode,
-            discountBps: existing.discountBps,
-            commissionBps: existing.commissionBps,
-            status: existing.status,
-          },
-          afterJson: {
-            promoCode: profile.promoCode,
-            discountBps: profile.discountBps,
-            commissionBps: profile.commissionBps,
-            status: profile.status,
-          },
-        });
-
-        return profile;
-      }, DEFAULT_TX_OPTIONS);
-
-      res.json({
-        success: true,
-        influencer: updated,
-        message: 'Influencer profile updated cleanly',
-      });
-    } catch (error) {
-      if (error instanceof z.ZodError) {
-        return res.status(400).json({
-          error: 'VALIDATION_ERROR',
-          message: error.errors[0]?.message || 'Validation failed',
-          details: error.errors,
-        });
-      }
-      next(error);
-    }
-  }
-);
-
-/** GET /api/admin/influencers/sales — Referral sales transactions across all influencers. */
+/** GET /api/admin/partners/sales — Referral sales transactions across all partners. */
 router.get(
   '/sales',
   requirePermission('campaigns.manage'),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const influencerId = typeof req.query.influencerId === 'string' ? req.query.influencerId.trim() : '';
+      const partnerId = typeof req.query.partnerId === 'string' ? req.query.partnerId.trim() : '';
       const status = typeof req.query.status === 'string' ? req.query.status.trim().toUpperCase() : '';
       const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
 
       const where: any = {};
-      if (influencerId && UUID_REGEX.test(influencerId)) {
-        where.influencerId = influencerId;
+      if (partnerId && UUID_REGEX.test(partnerId)) {
+        where.partnerId = partnerId;
       }
       if (status && status !== 'ALL') {
         where.status = status;
@@ -491,16 +365,16 @@ router.get(
           { customerEmailSnapshot: { contains: search, mode: 'insensitive' } },
           { templateNameSnapshot: { contains: search, mode: 'insensitive' } },
           { order: { orderNumber: { contains: search, mode: 'insensitive' } } },
-          { influencer: { user: { name: { contains: search, mode: 'insensitive' } } } },
+          { partner: { user: { name: { contains: search, mode: 'insensitive' } } } },
         ];
       }
 
-      const rows = await prisma.influencerCommission.findMany({
+      const rows = await prisma.partnerCommission.findMany({
         where,
         take: 150,
         orderBy: { createdAt: 'desc' },
         include: {
-          influencer: {
+          partner: {
             select: {
               id: true,
               promoCode: true,
@@ -515,9 +389,9 @@ router.get(
 
       const sales = rows.map((r) => ({
         id: r.id,
-        influencerId: r.influencerId,
-        influencerName: r.influencer.user.name,
-        influencerEmail: r.influencer.user.email,
+        partnerId: r.partnerId,
+        partnerName: r.partner.user.name,
+        partnerEmail: r.partner.user.email,
         promoCode: r.promoCodeSnapshot,
         customerName: r.customerNameSnapshot,
         customerEmail: r.customerEmailSnapshot,
@@ -544,16 +418,20 @@ router.get(
   }
 );
 
-/** GET /api/admin/influencers/withdrawals — Queue and full payout history of influencer withdrawal requests. */
+/** GET /api/admin/partners/withdrawals — Queue and full payout history of partner withdrawal requests. */
 router.get(
   '/withdrawals',
   requirePermission('finance.refunds'),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const status = typeof req.query.status === 'string' ? req.query.status.trim().toUpperCase() : '';
+      const partnerId = typeof req.query.partnerId === 'string' ? req.query.partnerId.trim() : '';
       const where: any = {};
       if (status && status !== 'ALL' && status in WithdrawalStatus) {
         where.status = status as WithdrawalStatus;
+      }
+      if (partnerId && UUID_REGEX.test(partnerId)) {
+        where.partnerId = partnerId;
       }
 
       const withdrawals = await prisma.withdrawalRequest.findMany({
@@ -561,7 +439,7 @@ router.get(
         take: 150,
         orderBy: { createdAt: 'desc' },
         include: {
-          influencer: {
+          partner: {
             select: {
               id: true,
               promoCode: true,
@@ -580,7 +458,7 @@ router.get(
   }
 );
 
-/** POST /api/admin/influencers/withdrawals/:id/approve — Approve a PENDING withdrawal request for manual GPay transfer. */
+/** POST /api/admin/partners/withdrawals/:id/approve — Approve a PENDING withdrawal request for manual GPay transfer. */
 router.post(
   '/withdrawals/:id/approve',
   requirePermission('finance.refunds'),
@@ -596,7 +474,7 @@ router.post(
         if (!wd) {
           throw new DomainError(404, 'NOT_FOUND', 'Withdrawal request not found');
         }
-        await lockInfluencerForUpdate(tx, wd.influencerId);
+        await lockPartnerForUpdate(tx, wd.partnerId);
 
         if (wd.status !== WithdrawalStatus.PENDING) {
           throw new DomainError(
@@ -633,7 +511,7 @@ router.post(
   }
 );
 
-/** POST /api/admin/influencers/withdrawals/:id/reject — Reject a PENDING or APPROVED request and release reserved wallet balance. */
+/** POST /api/admin/partners/withdrawals/:id/reject — Reject a PENDING or APPROVED request and release reserved wallet balance. */
 router.post(
   '/withdrawals/:id/reject',
   requirePermission('finance.refunds'),
@@ -651,7 +529,7 @@ router.post(
           throw new DomainError(404, 'NOT_FOUND', 'Withdrawal request not found');
         }
 
-        const lockedProfile = await lockInfluencerForUpdate(tx, wd.influencerId);
+        const lockedProfile = await lockPartnerForUpdate(tx, wd.partnerId);
         if (wd.status !== WithdrawalStatus.PENDING && wd.status !== WithdrawalStatus.APPROVED) {
           throw new DomainError(
             409,
@@ -661,7 +539,7 @@ router.post(
         }
 
         const releaseAmount = Math.min(lockedProfile.walletPendingReserveMinor, wd.amountMinor);
-        const updatedProfile = await tx.influencerProfile.update({
+        const updatedProfile = await tx.partnerProfile.update({
           where: { id: lockedProfile.id },
           data: {
             walletPendingReserveMinor: lockedProfile.walletPendingReserveMinor - releaseAmount,
@@ -679,9 +557,9 @@ router.post(
           },
         });
 
-        await tx.influencerWalletLedger.create({
+        await tx.partnerWalletLedger.create({
           data: {
-            influencerId: lockedProfile.id,
+            partnerId: lockedProfile.id,
             entryType: WalletLedgerType.WITHDRAWAL_RELEASE_REJECTED,
             amountMinor: releaseAmount,
             balanceAfterMinor: updatedProfile.walletAvailableMinor,
@@ -721,7 +599,7 @@ router.post(
   }
 );
 
-/** POST /api/admin/influencers/withdrawals/:id/mark-paid — Record manual GPay UTR & notes and settle payout as PAID. */
+/** POST /api/admin/partners/withdrawals/:id/mark-paid — Record manual GPay UTR & notes and settle payout as PAID. */
 router.post(
   '/withdrawals/:id/mark-paid',
   requirePermission('finance.refunds'),
@@ -740,7 +618,7 @@ router.post(
           throw new DomainError(404, 'NOT_FOUND', 'Withdrawal request not found');
         }
 
-        const lockedProfile = await lockInfluencerForUpdate(tx, wd.influencerId);
+        const lockedProfile = await lockPartnerForUpdate(tx, wd.partnerId);
         if (wd.status !== WithdrawalStatus.PENDING && wd.status !== WithdrawalStatus.APPROVED) {
           throw new DomainError(
             409,
@@ -750,7 +628,7 @@ router.post(
         }
 
         const settleReserve = Math.min(lockedProfile.walletPendingReserveMinor, wd.amountMinor);
-        const updatedProfile = await tx.influencerProfile.update({
+        const updatedProfile = await tx.partnerProfile.update({
           where: { id: lockedProfile.id },
           data: {
             walletPendingReserveMinor: lockedProfile.walletPendingReserveMinor - settleReserve,
@@ -773,9 +651,9 @@ router.post(
           },
         });
 
-        await tx.influencerWalletLedger.create({
+        await tx.partnerWalletLedger.create({
           data: {
-            influencerId: lockedProfile.id,
+            partnerId: lockedProfile.id,
             entryType: WalletLedgerType.WITHDRAWAL_PAID_DEBIT,
             amountMinor: -wd.amountMinor,
             balanceAfterMinor: updatedProfile.walletAvailableMinor,
@@ -802,16 +680,16 @@ router.post(
 
         return {
           withdrawal: nextWd,
-          influencerEmail: updatedProfile.user.email,
-          influencerName: updatedProfile.user.name,
+          partnerEmail: updatedProfile.user.email,
+          partnerName: updatedProfile.user.name,
         };
       }, DEFAULT_TX_OPTIONS);
 
       if (isEmailDeliveryConfigured() || process.env.NODE_ENV !== 'production') {
         try {
-          await sendInfluencerPayoutPaidEmail({
-            to: result.influencerEmail,
-            influencerName: result.influencerName,
+          await sendPartnerPayoutPaidEmail({
+            to: result.partnerEmail,
+            partnerName: result.partnerName,
             requestNumber: result.withdrawal.requestNumber,
             amountFormatted: formatMinorCurrency(
               result.withdrawal.amountMinor,
@@ -822,7 +700,7 @@ router.post(
             paymentNotes: body.paymentNotes,
           });
         } catch (err) {
-          console.warn('[Influencer Payout Email] Notification failed gracefully:', err);
+          console.warn('[Partner Payout Email] Notification failed gracefully:', err);
         }
       }
 
@@ -840,7 +718,7 @@ router.post(
   }
 );
 
-/** GET /api/admin/influencers/notifications — Recent Admin Email & WhatsApp alert feed. */
+/** GET /api/admin/partners/notifications — Recent Admin Email & WhatsApp alert feed. */
 router.get(
   '/notifications',
   requirePermission('campaigns.manage'),
@@ -852,6 +730,240 @@ router.get(
       });
       res.json({ notifications });
     } catch (error) {
+      next(error);
+    }
+  }
+);
+
+/** GET /api/admin/partners/:id — Detailed Partner profile, recent referral sales, withdrawals, and wallet ledger. */
+router.get(
+  '/:id',
+  requirePermission('campaigns.manage'),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const id = String(req.params.id);
+      if (!UUID_REGEX.test(id)) {
+        return res.status(400).json({ error: 'INVALID_ID', message: 'Invalid partner ID' });
+      }
+
+      const profile = await prisma.partnerProfile.findUnique({
+        where: { id },
+        include: {
+          user: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              phone: true,
+              status: true,
+              lastLoginAt: true,
+              createdAt: true,
+            },
+          },
+          couponCode: {
+            select: {
+              id: true,
+              code: true,
+              isActive: true,
+              currentUses: true,
+              reservedUses: true,
+            },
+          },
+          commissions: {
+            orderBy: { createdAt: 'desc' },
+            take: 50,
+            include: {
+              order: { select: { orderNumber: true, status: true, paidAt: true, createdAt: true } },
+            },
+          },
+          withdrawalRequests: {
+            orderBy: { createdAt: 'desc' },
+            take: 50,
+            include: {
+              processedByAdmin: { select: { name: true, email: true } },
+            },
+          },
+          walletLedger: {
+            orderBy: { createdAt: 'desc' },
+            take: 60,
+          },
+        },
+      });
+
+      if (!profile) {
+        return res.status(404).json({ error: 'PARTNER_NOT_FOUND', message: 'Partner profile not found' });
+      }
+
+      res.json({
+        partner: {
+          id: profile.id,
+          userId: profile.userId,
+          name: profile.user.name,
+          email: profile.user.email,
+          phone: profile.user.phone,
+          userStatus: profile.user.status,
+          lastLoginAt: profile.user.lastLoginAt,
+          promoCode: profile.promoCode,
+          couponActive: profile.couponCode.isActive,
+          discountBps: profile.discountBps,
+          commissionBps: profile.commissionBps,
+          status: profile.status,
+          upiId: profile.upiId,
+          socialHandle: profile.socialHandle,
+          notes: profile.notes,
+          walletAvailableMinor: profile.walletAvailableMinor,
+          walletPendingReserveMinor: profile.walletPendingReserveMinor,
+          walletPaidOutMinor: profile.walletPaidOutMinor,
+          totalEarnedMinor: profile.totalEarnedMinor,
+          createdAt: profile.createdAt,
+        },
+        commissions: profile.commissions.map((c) => ({
+          id: c.id,
+          orderNumber: c.order.orderNumber,
+          orderStatus: c.order.status,
+          promoCode: c.promoCodeSnapshot,
+          customerName: c.customerNameSnapshot,
+          customerEmail: c.customerEmailSnapshot,
+          templateName: c.templateNameSnapshot,
+          currency: c.currency,
+          originalAmountMinor: c.originalAmountMinor,
+          discountAmountMinor: c.discountAmountMinor,
+          finalPaidMinor: c.finalPaidMinor,
+          commissionAmountMinor: c.commissionAmountMinor,
+          commissionStatus: c.status,
+          orderDate: c.order.paidAt || c.order.createdAt,
+        })),
+        withdrawals: profile.withdrawalRequests,
+        walletLedger: profile.walletLedger,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+/** PUT /api/admin/partners/:id — Update partner details, promo code, rates, password, and status. */
+router.put(
+  '/:id',
+  requirePermission('campaigns.manage'),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const id = String(req.params.id);
+      if (!UUID_REGEX.test(id)) {
+        return res.status(400).json({ error: 'INVALID_ID', message: 'Invalid partner ID' });
+      }
+      const body = updatePartnerSchema.parse(req.body);
+      const nextPasswordHash = body.password ? await bcrypt.hash(body.password, 12) : undefined;
+
+      const updated = await prisma.$transaction(async (tx) => {
+        const existing = await lockPartnerForUpdate(tx, id);
+        if (body.promoCode && body.promoCode !== existing.promoCode) {
+          const conflict = await tx.couponCode.findUnique({ where: { code: body.promoCode } });
+          if (conflict && conflict.id !== existing.couponCodeId) {
+            throw new DomainError(
+              409,
+              'PROMO_CODE_EXISTS',
+              `Promo code "${body.promoCode}" is already used by another coupon or partner.`
+            );
+          }
+        }
+
+        const nextStatus = body.status ?? existing.status;
+        const nextPromoCode = body.promoCode ?? existing.promoCode;
+        const nextDiscountBps = body.discountBps ?? existing.discountBps;
+        const nextCommissionBps = body.commissionBps ?? existing.commissionBps;
+        const nextUpi =
+          body.upiId !== undefined
+            ? body.upiId && body.upiId.trim()
+              ? body.upiId.trim().toLowerCase()
+              : null
+            : existing.upiId;
+
+        await tx.couponCode.update({
+          where: { id: existing.couponCodeId },
+          data: {
+            code: nextPromoCode,
+            discountValue: nextDiscountBps,
+            isActive: nextStatus === PartnerStatus.ACTIVE,
+            ...(body.name !== undefined ? { description: `Partner referral promo for ${body.name}` } : {}),
+          },
+        });
+
+        if (
+          body.name !== undefined ||
+          body.phone !== undefined ||
+          body.status !== undefined ||
+          nextPasswordHash !== undefined
+        ) {
+          await tx.user.update({
+            where: { id: existing.userId },
+            data: {
+              ...(body.name !== undefined ? { name: body.name } : {}),
+              ...(body.phone !== undefined ? { phone: body.phone || null } : {}),
+              ...(body.status !== undefined
+                ? {
+                    status:
+                      body.status === PartnerStatus.SUSPENDED
+                        ? UserStatus.SUSPENDED
+                        : UserStatus.ACTIVE,
+                  }
+                : {}),
+              ...(nextPasswordHash ? { passwordHash: nextPasswordHash } : {}),
+            },
+          });
+        }
+
+        const profile = await tx.partnerProfile.update({
+          where: { id: existing.id },
+          data: {
+            promoCode: nextPromoCode,
+            discountBps: nextDiscountBps,
+            commissionBps: nextCommissionBps,
+            status: nextStatus,
+            upiId: nextUpi,
+            ...(body.socialHandle !== undefined ? { socialHandle: body.socialHandle || null } : {}),
+            ...(body.notes !== undefined ? { notes: body.notes || null } : {}),
+          },
+          include: {
+            user: { select: { id: true, name: true, email: true, phone: true, status: true } },
+          },
+        });
+
+        await recordAuditLog(tx, {
+          req,
+          action: 'PARTNER_UPDATED',
+          resourceType: 'partner_profile',
+          resourceId: profile.id,
+          beforeJson: {
+            promoCode: existing.promoCode,
+            discountBps: existing.discountBps,
+            commissionBps: existing.commissionBps,
+            status: existing.status,
+          },
+          afterJson: {
+            promoCode: profile.promoCode,
+            discountBps: profile.discountBps,
+            commissionBps: profile.commissionBps,
+            status: profile.status,
+          },
+        });
+
+        return profile;
+      }, DEFAULT_TX_OPTIONS);
+
+      res.json({
+        success: true,
+        partner: updated,
+        message: 'Partner profile updated cleanly',
+      });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({
+          error: 'VALIDATION_ERROR',
+          message: error.errors[0]?.message || 'Validation failed',
+          details: error.errors,
+        });
+      }
       next(error);
     }
   }

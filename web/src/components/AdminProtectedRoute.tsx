@@ -1,6 +1,6 @@
 import React from 'react';
 import { Navigate, useLocation, Link } from 'react-router-dom';
-import { isAdminRole } from '@invitehub/shared';
+import { isAdminRole, isPartnerRole } from '@invitehub/shared';
 import { useAuth } from '../contexts/AuthContext';
 
 interface AdminProtectedRouteProps {
@@ -27,6 +27,8 @@ export const AdminProtectedRoute: React.FC<AdminProtectedRouteProps> = ({ childr
   }
 
   if (!isAdminRole(user?.role)) {
+    const returnPath = isPartnerRole(user?.role) ? '/partner/dashboard' : '/dashboard';
+    const returnLabel = isPartnerRole(user?.role) ? 'Return to Partner Dashboard' : 'Return to Host Dashboard';
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-950 p-4 font-sans text-slate-100">
         <div className="max-w-md w-full bg-slate-900 border border-red-500/40 rounded-2xl p-8 text-center shadow-2xl">
@@ -39,10 +41,10 @@ export const AdminProtectedRoute: React.FC<AdminProtectedRouteProps> = ({ childr
           </p>
           <div className="space-y-3">
             <Link
-              to="/dashboard"
+              to={returnPath}
               className="block w-full py-2.5 px-4 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-sm font-semibold transition"
             >
-              Return to Host Dashboard
+              {returnLabel}
             </Link>
             <Link
               to="/admin/login"

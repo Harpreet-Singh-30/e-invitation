@@ -29,6 +29,8 @@ export const RESERVED_SLUGS = new Set([
   'cpanel',
   'whm',
   'portal',
+  'partner',
+  'partners',
   'dashboard',
   'console',
   'uploads',
