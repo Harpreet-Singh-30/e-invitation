@@ -449,7 +449,7 @@ export default function MarigoldCourtyardTemplate({ data }: TemplateProps) {
 
           {/* Event Quick Tabs if more than 1 event */}
           {data.events.length > 1 && (
-            <div className="flex overflow-x-auto no-scrollbar gap-2 mb-8 px-2 pb-2 justify-start sm:justify-center">
+            <div className="flex flex-wrap justify-center gap-2 mb-8 px-2">
               {data.events.map((ev, i) => {
                 const isSelected = (ev.key || String(i)) === selectedEventKey;
                 const keyLower = (ev.key || ev.title || '').toLowerCase();

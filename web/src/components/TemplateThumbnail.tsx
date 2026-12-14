@@ -1,4 +1,5 @@
 import { Component, memo, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { MotionConfig } from 'framer-motion';
 import {
   getOccasionSampleData,
@@ -10,6 +11,7 @@ import {
 import { adaptInvitationToTemplateData } from '../templates/adapter';
 import { resolveTemplate } from '../templates/registry';
 import { DEMO_DATA } from '../pages/TemplatePreview';
+import { attachPreviewIframeSync } from '../lib/previewIframeSync';
 
 interface TemplateThumbnailProps {
   slug: string;
@@ -506,12 +508,17 @@ const TemplateThumbnail = memo(({
   frameHeight = 384,
 }: TemplateThumbnailProps) => {
   const isPhoneVariant = variant === 'phone';
-  const scrollRef = useRef<HTMLDivElement | null>(null);
-  const innerContentRef = useRef<HTMLDivElement | null>(null);
-  const [scaledContentHeight, setScaledContentHeight] = useState<number>(frameHeight);
+  const viewportWrapperRef = useRef<HTMLDivElement | null>(null);
+  const iframeRef = useRef<HTMLIFrameElement | null>(null);
+  const scrollPosRef = useRef<number>(0);
+  const [mountNode, setMountNode] = useState<HTMLElement | null>(null);
+  const [isNearViewport, setIsNearViewport] = useState<boolean>(
+    () => typeof IntersectionObserver === 'undefined'
+  );
 
   const virtualMobileWidth = 390;
   const phoneScale = frameWidth / virtualMobileWidth;
+  const virtualMobileHeight = Math.ceil(frameHeight / phoneScale);
 
   // 1. Resolve archetype: try slug, then templateComponent, then category match
   const templateDef =
@@ -748,47 +755,55 @@ const TemplateThumbnail = memo(({
     };
   }, [slug, name, effCat, templateDef, description, sampleData, defaultColors, defaultFonts, isPhoneVariant]);
 
-  // Measure scaled full-page height so programmatic scroll reaches the footer without trailing whitespace
+  // Lazy-mount real 390px viewport iframe only while card is in or near the viewport
   useEffect(() => {
     if (!isPhoneVariant) return;
-    const node = innerContentRef.current;
-    if (!node) return;
-
-    const updateSize = () => {
-      const rawH = Math.max(node.scrollHeight || 0, node.offsetHeight || 0);
-      if (rawH > 0) {
-        setScaledContentHeight(Math.max(frameHeight, Math.ceil(rawH * phoneScale)));
-      }
-    };
-
-    updateSize();
-    const timer = window.setTimeout(updateSize, 320);
-
-    let observer: ResizeObserver | null = null;
-    if (typeof ResizeObserver !== 'undefined') {
-      observer = new ResizeObserver(updateSize);
-      observer.observe(node);
+    const node = viewportWrapperRef.current;
+    if (!node || typeof IntersectionObserver === 'undefined') {
+      setIsNearViewport(true);
+      return;
     }
+    const io = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry) {
+          setIsNearViewport(entry.isIntersecting);
+        }
+      },
+      { rootMargin: '700px 0px' }
+    );
+    io.observe(node);
+    return () => io.disconnect();
+  }, [isPhoneVariant]);
 
-    return () => {
-      window.clearTimeout(timer);
-      observer?.disconnect();
-    };
-  }, [isPhoneVariant, frameHeight, phoneScale, slug, thumbnailData]);
-
-  // Reset scroll offset when previewed template changes
+  // Attach portal stylesheet + viewport sync so responsive rules run at 390px width
   useEffect(() => {
-    if (!isPhoneVariant) return;
-    if (scrollRef.current) {
-      scrollRef.current.scrollTop = 0;
+    if (!isPhoneVariant || !isNearViewport) {
+      setMountNode(null);
+      return;
     }
-  }, [slug, isPhoneVariant]);
+    const iframe = iframeRef.current;
+    if (!iframe) return;
+    return attachPreviewIframeSync(iframe, 'mobile-preview-body', setMountNode, {
+      hideScrollbars: true,
+      disableStudioChrome: true,
+    });
+  }, [isPhoneVariant, isNearViewport]);
 
-  // Smoothly auto-scroll full invitation site down while card is hovered/active, rewind smoothly on pause/leave
+  // Reset scroll offset when previewed template changes or iframe mounts
   useEffect(() => {
     if (!isPhoneVariant) return;
-    const scroller = scrollRef.current;
-    if (!scroller) return;
+    scrollPosRef.current = 0;
+    iframeRef.current?.contentWindow?.scrollTo(0, 0);
+  }, [slug, isPhoneVariant, mountNode]);
+
+  // Smoothly auto-scroll full 390px invitation site down while card is hovered/active, rewind smoothly on pause/leave
+  useEffect(() => {
+    if (!isPhoneVariant || !mountNode) return;
+    const iframe = iframeRef.current;
+    const win = iframe?.contentWindow;
+    const doc = iframe?.contentDocument;
+    if (!win || !doc) return;
 
     let rafId = 0;
     let lastTime = 0;
@@ -797,7 +812,8 @@ const TemplateThumbnail = memo(({
     let settledFrames = 0;
 
     const tick = (now: number) => {
-      const maxScroll = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
+      const se = doc.scrollingElement || doc.documentElement;
+      const maxScroll = Math.max(0, (se?.scrollHeight || 0) - virtualMobileHeight);
       if (maxScroll <= 4) {
         if (hovered && settledFrames < 90) {
           settledFrames += 1;
@@ -816,37 +832,43 @@ const TemplateThumbnail = memo(({
           return;
         }
 
-        const speedPxPerSec = direction > 0 ? 78 : 165;
-        const nextTop = scroller.scrollTop + direction * speedPxPerSec * dt;
+        const speedPxPerSec = direction > 0 ? 115 : 220;
+        const nextTop = scrollPosRef.current + direction * speedPxPerSec * dt;
 
         if (direction > 0 && nextTop >= maxScroll) {
-          scroller.scrollTop = maxScroll;
+          scrollPosRef.current = maxScroll;
+          win.scrollTo(0, maxScroll);
           direction = -1;
           pauseUntil = now + 900;
         } else if (direction < 0 && nextTop <= 0) {
-          scroller.scrollTop = 0;
+          scrollPosRef.current = 0;
+          win.scrollTo(0, 0);
           direction = 1;
           pauseUntil = now + 700;
         } else {
-          scroller.scrollTop = nextTop;
+          scrollPosRef.current = nextTop;
+          win.scrollTo(0, nextTop);
         }
         rafId = window.requestAnimationFrame(tick);
-      } else if (scroller.scrollTop > 1) {
-        scroller.scrollTop = Math.max(0, scroller.scrollTop - Math.max(10, scroller.scrollTop * 0.16));
+      } else if (scrollPosRef.current > 1) {
+        const nextBack = Math.max(0, scrollPosRef.current - Math.max(14, scrollPosRef.current * 0.16));
+        scrollPosRef.current = nextBack;
+        win.scrollTo(0, nextBack);
         rafId = window.requestAnimationFrame(tick);
-      } else {
-        scroller.scrollTop = 0;
+      } else if (scrollPosRef.current !== 0) {
+        scrollPosRef.current = 0;
+        win.scrollTo(0, 0);
       }
     };
 
-    if (hovered || scroller.scrollTop > 0) {
+    if (hovered || scrollPosRef.current > 0) {
       rafId = window.requestAnimationFrame(tick);
     }
 
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);
     };
-  }, [hovered, isPhoneVariant, scaledContentHeight, slug]);
+  }, [hovered, isPhoneVariant, mountNode, virtualMobileHeight, slug]);
 
   if (!TemplateComponent) {
     const primary = defaultColors?.primary || '#7A1C30';
@@ -902,85 +924,114 @@ const TemplateThumbnail = memo(({
   if (isPhoneVariant) {
     return (
       <div
-        ref={scrollRef}
+        ref={viewportWrapperRef}
         data-phone-scroll-viewport="true"
-        className="relative w-full h-full overflow-hidden select-none pointer-events-none ih-thumbnail-wrapper ih-phone-thumb-stage"
+        className="relative w-full h-full overflow-hidden select-none pointer-events-none"
         aria-hidden="true"
         tabIndex={-1}
         style={{
-          contain: 'layout style paint',
+          width: `${frameWidth}px`,
+          height: `${frameHeight}px`,
           background: defaultColors?.background || '#14111E',
         }}
       >
-        <div
-          style={{
-            position: 'relative',
-            width: `${frameWidth}px`,
-            height: `${scaledContentHeight}px`,
-            overflow: 'hidden',
-          }}
-        >
+        {isNearViewport ? (
+          <>
+            <iframe
+              ref={iframeRef}
+              title={`${name} preview`}
+              tabIndex={-1}
+              aria-hidden="true"
+              style={{
+                width: `${virtualMobileWidth}px`,
+                height: `${virtualMobileHeight}px`,
+                border: 'none',
+                transform: `scale(${phoneScale})`,
+                transformOrigin: 'top left',
+                pointerEvents: 'none',
+                display: 'block',
+                background: defaultColors?.background || '#14111E',
+              }}
+            />
+            {mountNode &&
+              createPortal(
+                <div
+                  className="ih-thumbnail-wrapper ih-phone-thumb-stage"
+                  style={{
+                    ...themeVarStyles,
+                    width: '100%',
+                    minHeight: `${virtualMobileHeight}px`,
+                    overflowX: 'hidden',
+                    isolation: 'isolate',
+                    pointerEvents: 'none',
+                    userSelect: 'none',
+                  }}
+                >
+                  <MotionConfig reducedMotion="always">
+                    <ThumbnailErrorBoundary
+                      fallback={
+                        <div
+                          className="w-full h-full flex flex-col items-center justify-center p-10 text-center"
+                          style={{
+                            minHeight: `${virtualMobileHeight}px`,
+                            background: defaultColors?.background || '#14111E',
+                            color: defaultColors?.text || '#FAF7F0',
+                          }}
+                        >
+                          <span
+                            className="text-2xl tracking-[0.25em] uppercase font-semibold mb-3"
+                            style={{ color: defaultColors?.accent || '#D4AF37' }}
+                          >
+                            ✦ {name}
+                          </span>
+                          <span className="text-sm opacity-75">{description || 'Handcrafted Celebration Suite'}</span>
+                        </div>
+                      }
+                    >
+                      <Suspense
+                        fallback={
+                          <div
+                            className="w-full h-full flex flex-col items-center justify-center p-10 text-center"
+                            style={{
+                              minHeight: `${virtualMobileHeight}px`,
+                              background: defaultColors?.background || '#14111E',
+                              color: defaultColors?.text || '#FAF7F0',
+                            }}
+                          >
+                            <span
+                              className="text-2xl tracking-[0.25em] uppercase font-semibold mb-3"
+                              style={{ color: defaultColors?.accent || '#D4AF37' }}
+                            >
+                              ✦ {name}
+                            </span>
+                            <span className="text-sm opacity-75">{description || 'Handcrafted Celebration Suite'}</span>
+                          </div>
+                        }
+                      >
+                        <TemplateComponent data={thumbnailData} />
+                      </Suspense>
+                    </ThumbnailErrorBoundary>
+                  </MotionConfig>
+                </div>,
+                mountNode
+              )}
+          </>
+        ) : (
           <div
-            ref={innerContentRef}
+            className="w-full h-full flex flex-col items-center justify-center p-5 text-center"
             style={{
-              ...themeVarStyles,
-              transform: `scale(${phoneScale})`,
-              transformOrigin: 'top left',
-              width: `${virtualMobileWidth}px`,
-              minHeight: `${Math.ceil(frameHeight / phoneScale)}px`,
-              overflowX: 'hidden',
-              isolation: 'isolate',
-              pointerEvents: 'none',
-              userSelect: 'none',
+              background: defaultColors?.background || '#14111E',
+              color: defaultColors?.text || '#FAF7F0',
             }}
           >
-            <MotionConfig reducedMotion="always">
-              <ThumbnailErrorBoundary
-                fallback={
-                  <div
-                    className="w-full h-full flex flex-col items-center justify-center p-10 text-center"
-                    style={{
-                      minHeight: `${Math.ceil(frameHeight / phoneScale)}px`,
-                      background: defaultColors?.background || '#14111E',
-                      color: defaultColors?.text || '#FAF7F0',
-                    }}
-                  >
-                    <span
-                      className="text-2xl tracking-[0.25em] uppercase font-semibold mb-3"
-                      style={{ color: defaultColors?.accent || '#D4AF37' }}
-                    >
-                      ✦ {name}
-                    </span>
-                    <span className="text-sm opacity-75">{description || 'Handcrafted Celebration Suite'}</span>
-                  </div>
-                }
-              >
-                <Suspense
-                  fallback={
-                    <div
-                      className="w-full h-full flex flex-col items-center justify-center p-10 text-center"
-                      style={{
-                        minHeight: `${Math.ceil(frameHeight / phoneScale)}px`,
-                        background: defaultColors?.background || '#14111E',
-                        color: defaultColors?.text || '#FAF7F0',
-                      }}
-                    >
-                      <span
-                        className="text-2xl tracking-[0.25em] uppercase font-semibold mb-3"
-                        style={{ color: defaultColors?.accent || '#D4AF37' }}
-                      >
-                        ✦ {name}
-                      </span>
-                      <span className="text-sm opacity-75">{description || 'Handcrafted Celebration Suite'}</span>
-                    </div>
-                  }
-                >
-                  <TemplateComponent data={thumbnailData} />
-                </Suspense>
-              </ThumbnailErrorBoundary>
-            </MotionConfig>
+            <span
+              className="text-xs tracking-[0.22em] uppercase font-semibold mb-2"
+              style={{ color: defaultColors?.accent || '#D4AF37' }}
+            >
+              ✦ {name}
+            </span>
           </div>
-        </div>
+        )}
       </div>
     );
   }

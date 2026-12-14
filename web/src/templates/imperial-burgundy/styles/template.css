@@ -144,6 +144,8 @@
 .mobile-preview-body .ih-imperial-burgundy .ib-reveal,
 .desktop-preview-body .ih-imperial-burgundy .ib-reveal,
 .template-preview-container .ih-imperial-burgundy .ib-reveal{opacity:1!important;transform:none!important}
+.ih-phone-thumb-stage .ib-nav,
+.ih-phone-thumb-stage .ib-music{display:none!important}
 @keyframes ib-spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.ih-imperial-burgundy *{animation:none!important;transition:none!important}}
 

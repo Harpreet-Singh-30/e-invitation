@@ -123,7 +123,7 @@ export default function ArtDecoNoirTemplate({ data }: TemplateProps) {
   if (phase === 'closed') classes.push('is-closed');
   if (phase !== 'closed') classes.push('is-revealed');
   if (phase === 'open') classes.push('is-open');
-  if (reduced) classes.push('is-reduced');
+  if (reduced || isThumb) classes.push('is-reduced');
 
   const custom = ((data as any)?.customFieldsJson || {}) as Record<string, any>;
   const rawTheme = String((data as any)?.themePresetKey || custom.settings?.theme_color || 'maroon-gold');

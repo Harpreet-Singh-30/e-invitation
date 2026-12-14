@@ -14,6 +14,11 @@ const SECTION_LABELS: Record<string, string> = {
   footer: 'Footer',
 };
 
+export interface PreviewIframeSyncOptions {
+  hideScrollbars?: boolean;
+  disableStudioChrome?: boolean;
+}
+
 /**
  * Synchronizes host stylesheets and safe reveal overrides into a preview iframe document
  * so responsive templates render at true device viewport widths without parent-page style bleed.
@@ -21,9 +26,11 @@ const SECTION_LABELS: Record<string, string> = {
 export function attachPreviewIframeSync(
   iframe: HTMLIFrameElement,
   bodyClassName: string,
-  onReady: (mountNode: HTMLElement) => void
+  onReady: (mountNode: HTMLElement) => void,
+  options: PreviewIframeSyncOptions = {}
 ): () => void {
   let observer: MutationObserver | null = null;
+  const { hideScrollbars = false, disableStudioChrome = false } = options;
 
   const initIframe = () => {
     const doc = iframe.contentDocument;
@@ -48,17 +55,21 @@ export function attachPreviewIframeSync(
 
       const overrideStyle = doc.createElement('style');
       overrideStyle.setAttribute('data-synced-style', 'true');
-      overrideStyle.textContent = `
-        .${bodyClassName} [class*="reveal"],
-        .${bodyClassName} [data-reveal],
-        .${bodyClassName} .rj-reveal,
-        .${bodyClassName} .ib-reveal,
-        .${bodyClassName} .br-reveal,
-        .${bodyClassName} .cp-reveal {
-          opacity: 1 !important;
-          transform: none !important;
-          visibility: visible !important;
+      const scrollbarCss = hideScrollbars
+        ? `
+        html, body {
+          scrollbar-width: none !important;
+          -ms-overflow-style: none !important;
         }
+        html::-webkit-scrollbar,
+        body::-webkit-scrollbar {
+          display: none !important;
+        }
+      `
+        : '';
+      const studioChromeCss = disableStudioChrome
+        ? ''
+        : `
         [data-studio-section] {
           position: relative;
           transition: outline-color 0.18s ease, box-shadow 0.18s ease;
@@ -95,6 +106,43 @@ export function attachPreviewIframeSync(
           background: #e11d48;
           content: "Editing: " attr(data-studio-label);
         }
+      `;
+      overrideStyle.textContent = `
+        ${scrollbarCss}
+        .ih-phone-thumb-stage *,
+        .ih-phone-thumb-stage *::before,
+        .ih-phone-thumb-stage *::after {
+          animation-delay: 0s !important;
+          animation-duration: 0.001ms !important;
+          transition-delay: 0s !important;
+          transition-duration: 0.001ms !important;
+        }
+        .${bodyClassName} [data-reveal],
+        .${bodyClassName} .rj-reveal,
+        .${bodyClassName} .ib-reveal,
+        .${bodyClassName} .br-reveal,
+        .${bodyClassName} .cp-reveal,
+        .${bodyClassName} .adn-section,
+        .${bodyClassName} .adn-gallery__row {
+          opacity: 1 !important;
+          transform: none !important;
+          visibility: visible !important;
+        }
+        .ih-phone-thumb-stage .adn-arch__window,
+        .ih-phone-thumb-stage .adn-arch__line,
+        .ih-phone-thumb-stage .adn-hero__names,
+        .ih-phone-thumb-stage .adn-hero__intro,
+        .ih-phone-thumb-stage .adn-hero__tagline,
+        .ih-phone-thumb-stage .adn-hero__facts,
+        .ih-phone-thumb-stage .adn-fade {
+          opacity: 1 !important;
+          clip-path: none !important;
+          visibility: visible !important;
+        }
+        .ih-phone-thumb-stage .adn-skyline i {
+          transform: scaleY(1) !important;
+        }
+        ${studioChromeCss}
       `;
       doc.head.appendChild(overrideStyle);
     };

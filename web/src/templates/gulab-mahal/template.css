@@ -2626,6 +2626,24 @@
   }
 }
 
+@media (max-width: 440px) {
+  .gm-events-grid,
+  .gm-events-grid--count-3,
+  .gm-events-grid--count-2,
+  .gm-events-grid--count-1 {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .gm-event-card {
+    padding: 12px;
+  }
+
+  .gm-event-btns {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
 /* ============================================================================
    16. CATALOG PHONE THUMBNAIL STAGE ISOLATION (.ih-phone-thumb-stage)
    ============================================================================ */
@@ -2641,73 +2659,6 @@
 }
 
 .ih-phone-thumb-stage .gm-music-dock {
-  display: none !important;
-}
-
-.ih-phone-thumb-stage .gm-hero {
-  min-height: 290px;
-}
-
-.ih-phone-thumb-stage .gm-hero-copy {
-  width: 58%;
-}
-
-.ih-phone-thumb-stage .gm-couple-script {
-  font-size: 30px;
-}
-
-.ih-phone-thumb-stage .gm-intro-script {
-  font-size: 18px;
-}
-
-.ih-phone-thumb-stage .gm-blessing {
-  font-size: 9.5px;
-}
-
-.ih-phone-thumb-stage .gm-fullnames {
-  font-size: 11.5px;
-}
-
-.ih-phone-thumb-stage .gm-floral-hero-tl,
-.ih-phone-thumb-stage .gm-floral-hero-bl,
-.ih-phone-thumb-stage .gm-floral-hero-br {
-  width: 78px;
-  height: 78px;
-}
-
-.ih-phone-thumb-stage .gm-countdown-layout,
-.ih-phone-thumb-stage .gm-welcome-grid,
-.ih-phone-thumb-stage .gm-families-row,
-.ih-phone-thumb-stage .gm-story-grid,
-.ih-phone-thumb-stage .gm-video-grid,
-.ih-phone-thumb-stage .gm-rsvp-grid,
-.ih-phone-thumb-stage .gm-split-row,
-.ih-phone-thumb-stage .gm-wishes-layout,
-.ih-phone-thumb-stage .gm-wishes-cards,
-.ih-phone-thumb-stage .gm-contact-grid,
-.ih-phone-thumb-stage .gm-footer-grid {
-  grid-template-columns: 1fr !important;
-}
-
-.ih-phone-thumb-stage .gm-events-grid {
-  grid-template-columns: 1fr 1fr !important;
-  gap: 8px !important;
-}
-
-.ih-phone-thumb-stage .gm-gallery-strip {
-  grid-template-columns: repeat(3, 1fr) !important;
-  gap: 6px !important;
-}
-
-.ih-phone-thumb-stage .gm-tiles-grid {
-  grid-template-columns: repeat(4, 1fr) !important;
-  gap: 6px !important;
-}
-
-.ih-phone-thumb-stage .gm-vert-ornament,
-.ih-phone-thumb-stage .gm-split-divider,
-.ih-phone-thumb-stage .gm-footer-vline,
-.ih-phone-thumb-stage .gm-nav-links {
   display: none !important;
 }
 
