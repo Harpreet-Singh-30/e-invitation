@@ -3,6 +3,7 @@ import type { TemplateData } from '../adapter';
 import { useMasterWeddingState } from '../common/useMasterWeddingState';
 import { SharedLightboxModal, SharedVideoModal } from '../common/MediaModals';
 import FloatingMusicButton from '../common/FloatingMusicButton';
+import FooterSocialLinks from '../common/FooterSocialLinks';
 import { EVENT_DEFAULT_ARTWORK_PHOTOS } from '../royal-jaipur/RoyalOrnaments';
 import { KalamkariVineDivider, PichwaiLotusCrest, WoodblockCorners } from './KalamkariArt';
 import './template.css';
@@ -140,6 +141,7 @@ export default function KalamkariAtelierTemplate({ data }: { data: TemplateData 
                     <div className="flex flex-wrap justify-center lg:justify-start gap-2 text-xs font-bold pt-2">
                       {s.isNonEmpty(s.weddingDate) && <span className="px-3.5 py-1.5 rounded-full bg-[var(--ka-bg-alt)] border border-[var(--ka-border)]">📅 {s.formatFriendlyDate(s.weddingDate, s.lang)}</span>}
                       {s.isNonEmpty(s.weddingCity) && <span className="px-3.5 py-1.5 rounded-full bg-[var(--ka-bg-alt)] border border-[var(--ka-border)] text-[var(--ka-olive)]">📍 {s.weddingCity}</span>}
+                      {s.isNonEmpty(heroCfg.hashtag) && <span className="px-3.5 py-1.5 rounded-full bg-[var(--ka-bg-alt)] border border-[var(--ka-border)] text-[var(--ka-terracotta)]">{heroCfg.hashtag}</span>}
                     </div>
                     <div className="flex flex-wrap justify-center lg:justify-start gap-3 pt-3">
                       {s.hasEvents && <a href="#section-events" className="ka-btn ka-btn-indigo">{t('hero.exploreCta')}</a>}
@@ -207,10 +209,16 @@ export default function KalamkariAtelierTemplate({ data }: { data: TemplateData 
                 <div className="max-w-5xl mx-auto">
                   <div className="text-center mb-10">
                     <h2 className="ka-serif text-4xl text-[var(--ka-indigo)] font-bold">{s.isNonEmpty(s.familyCfg.family_section_title) ? s.familyCfg.family_section_title : t('family.title')}</h2>
+                    {s.isNonEmpty(s.familyCfg.family_section_subtitle || s.familyCfg.hosted_by) && (
+                      <p className="text-sm text-[var(--ka-muted)] mt-2">{s.familyCfg.family_section_subtitle || s.familyCfg.hosted_by}</p>
+                    )}
+                    {s.isNonEmpty(s.familyCfg.request_line) && (
+                      <p className="text-xs sm:text-sm text-[var(--ka-muted)] italic max-w-2xl mx-auto mt-1">{s.familyCfg.request_line}</p>
+                    )}
                     <KalamkariVineDivider className="mt-3" />
                   </div>
                   {(s.hasP1 || s.hasP2) && (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                    <div className={`grid gap-6 mb-8 ${s.hasP1 && s.hasP2 ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1 max-w-xl mx-auto'}`}>
                       {s.hasP1 && (
                         <div className="bg-[var(--ka-surface)] border border-[var(--ka-border)] rounded-2xl p-6 text-center relative">
                           <WoodblockCorners />
@@ -232,7 +240,15 @@ export default function KalamkariAtelierTemplate({ data }: { data: TemplateData 
                     </div>
                   )}
                   {s.familyMembers.length > 0 && (
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 mb-6">
+                    <div
+                      className={`grid gap-5 mb-6 ${
+                        s.familyMembers.length === 1
+                          ? 'grid-cols-1 max-w-sm mx-auto'
+                          : s.familyMembers.length === 2
+                          ? 'grid-cols-1 sm:grid-cols-2 max-w-3xl mx-auto'
+                          : 'grid-cols-1 sm:grid-cols-3'
+                      }`}
+                    >
                       {s.familyMembers.map((m, i) => (
                         <div key={m.id || i} className="bg-[var(--ka-surface)] border border-[var(--ka-border)] rounded-2xl p-5 text-center">
                           {s.isNonEmpty(m.photo) && <img src={m.photo} alt={m.name} className="w-20 h-20 rounded-full object-cover mx-auto mb-3 border-2 border-[var(--ka-lotus)]" style={{ objectPosition: s.getImagePosition(`family.family_members.${i}.photo`, m.photo, '50% 20%') }} />}
@@ -243,7 +259,12 @@ export default function KalamkariAtelierTemplate({ data }: { data: TemplateData 
                     </div>
                   )}
                   {s.compliments.length > 0 && (
-                    <div className="bg-[var(--ka-surface)] border border-[var(--ka-border)] rounded-xl p-4 text-center text-sm text-[var(--ka-muted)]">{s.compliments.join(' • ')}</div>
+                    <div className="bg-[var(--ka-surface)] border border-[var(--ka-border)] rounded-xl p-4 text-center text-sm text-[var(--ka-muted)]">
+                      <p className="text-xs font-bold uppercase tracking-wider text-[var(--ka-terracotta)] mb-1">
+                        {s.isNonEmpty(s.familyCfg.compliments_heading) ? s.familyCfg.compliments_heading : t('family.compliments')}
+                      </p>
+                      {s.compliments.join(' • ')}
+                    </div>
                   )}
                 </div>
               </motion.section>
@@ -255,6 +276,9 @@ export default function KalamkariAtelierTemplate({ data }: { data: TemplateData 
                 <div className="max-w-5xl mx-auto">
                   <div className="text-center mb-10">
                     <h2 className="ka-serif text-4xl text-[var(--ka-indigo)] font-bold">{s.isNonEmpty(s.storyCfg.story_title) ? s.storyCfg.story_title : t('story.title')}</h2>
+                    {s.isNonEmpty(s.storyCfg.story_subtitle) && (
+                      <p className="text-sm text-[var(--ka-muted)] mt-2">{s.storyCfg.story_subtitle}</p>
+                    )}
                     <KalamkariVineDivider className="mt-3" />
                   </div>
                   {s.storyParas.length > 0 && (
@@ -263,18 +287,31 @@ export default function KalamkariAtelierTemplate({ data }: { data: TemplateData 
                     </div>
                   )}
                   {s.milestones.length > 0 && (
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                      {s.milestones.map((m, i) => (
-                        <div key={m.id || i} className="bg-[var(--ka-surface)] border border-[var(--ka-border)] rounded-2xl overflow-hidden">
-                          {s.isNonEmpty(m.photo) && <img src={m.photo} alt={m.label || 'Milestone'} className="w-full h-44 object-cover" style={{ objectPosition: s.getImagePosition(`story.milestones.${i}.photo`, m.photo, '50% 25%') }} />}
-                          <div className="p-5">
-                            <p className="text-[11px] font-bold uppercase text-[var(--ka-terracotta)]">{m.date}</p>
-                            <h3 className="ka-serif text-2xl font-bold text-[var(--ka-indigo)] my-1">{m.label}</h3>
-                            <p className="text-xs text-[var(--ka-muted)]">{m.description}</p>
+                    <>
+                      {s.isNonEmpty(s.storyCfg.milestones_heading) && (
+                        <p className="text-xs font-bold uppercase tracking-[0.22em] text-[var(--ka-terracotta)] text-center mb-5">{s.storyCfg.milestones_heading}</p>
+                      )}
+                      <div
+                        className={`grid gap-6 ${
+                          s.milestones.length === 1
+                            ? 'grid-cols-1 max-w-md mx-auto'
+                            : s.milestones.length === 2
+                            ? 'grid-cols-1 md:grid-cols-2 max-w-3xl mx-auto'
+                            : 'grid-cols-1 md:grid-cols-3'
+                        }`}
+                      >
+                        {s.milestones.map((m, i) => (
+                          <div key={m.id || i} className="bg-[var(--ka-surface)] border border-[var(--ka-border)] rounded-2xl overflow-hidden">
+                            {s.isNonEmpty(m.photo) && <img src={m.photo} alt={m.label || 'Milestone'} className="w-full h-44 object-cover" style={{ objectPosition: s.getImagePosition(`story.milestones.${i}.photo`, m.photo, '50% 25%') }} />}
+                            <div className="p-5">
+                              <p className="text-[11px] font-bold uppercase text-[var(--ka-terracotta)]">{m.date}</p>
+                              <h3 className="ka-serif text-2xl font-bold text-[var(--ka-indigo)] my-1">{m.label}</h3>
+                              <p className="text-xs text-[var(--ka-muted)]">{m.description}</p>
+                            </div>
                           </div>
-                        </div>
-                      ))}
-                    </div>
+                        ))}
+                      </div>
+                    </>
                   )}
                 </div>
               </motion.section>
@@ -286,9 +323,12 @@ export default function KalamkariAtelierTemplate({ data }: { data: TemplateData 
                 <div className="max-w-5xl mx-auto">
                   <div className="text-center mb-10">
                     <h2 className="ka-serif text-4xl text-[var(--ka-indigo)] font-bold">{s.isNonEmpty(s.custom.events_section?.events_title) ? s.custom.events_section.events_title : t('events.title')}</h2>
+                    {s.isNonEmpty(s.custom.events_section?.events_subtitle) && (
+                      <p className="text-sm text-[var(--ka-muted)] mt-2">{s.custom.events_section.events_subtitle}</p>
+                    )}
                     <KalamkariVineDivider className="mt-3" />
                   </div>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                  <div className={`grid gap-8 ${s.visibleEvents.length === 1 ? 'grid-cols-1 max-w-lg mx-auto' : 'grid-cols-1 md:grid-cols-2'}`}>
                     {s.visibleEvents.map((ev, i) => {
                       const artKey = (ev.eventArtwork || 'custom').toLowerCase();
                       const posterSrc =
@@ -334,7 +374,12 @@ export default function KalamkariAtelierTemplate({ data }: { data: TemplateData 
             {s.hasGallery && (
               <motion.section id="section-gallery" className="py-16 px-4" {...ATELIER_REVEAL}>
                 <div className="max-w-5xl mx-auto">
-                  <h2 className="ka-serif text-4xl text-[var(--ka-indigo)] font-bold text-center mb-6">{s.isNonEmpty(s.galleryCfg.gallery_title) ? s.galleryCfg.gallery_title : t('gallery.title')}</h2>
+                  <div className="text-center mb-6">
+                    <h2 className="ka-serif text-4xl text-[var(--ka-indigo)] font-bold">{s.isNonEmpty(s.galleryCfg.gallery_title) ? s.galleryCfg.gallery_title : t('gallery.title')}</h2>
+                    {s.isNonEmpty(s.galleryCfg.gallery_subtitle) && (
+                      <p className="text-sm text-[var(--ka-muted)] mt-2">{s.galleryCfg.gallery_subtitle}</p>
+                    )}
+                  </div>
                   {s.rawAlbums.length > 0 && (
                     <div className="flex flex-wrap justify-center gap-2 mb-8">
                       <button type="button" onClick={() => s.setActiveAlbum('All')} className={`px-4 py-1.5 rounded-full text-xs font-bold ${s.activeAlbum === 'All' ? 'bg-[var(--ka-indigo)] text-white' : 'bg-[var(--ka-bg-alt)]'}`}>{t('gallery.allAlbum')}</button>
@@ -343,7 +388,15 @@ export default function KalamkariAtelierTemplate({ data }: { data: TemplateData 
                       ))}
                     </div>
                   )}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                  <div
+                    className={`grid gap-6 ${
+                      s.filteredPhotos.length === 1
+                        ? 'grid-cols-1 max-w-md mx-auto'
+                        : s.filteredPhotos.length === 2
+                        ? 'grid-cols-1 sm:grid-cols-2 max-w-3xl mx-auto'
+                        : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'
+                    }`}
+                  >
                     {s.filteredPhotos.map((p, idx) => (
                       <figure key={p.id || idx} tabIndex={0} role="button" onClick={() => s.setLightboxIdx(idx)} className="cursor-pointer bg-[var(--ka-surface)] p-3 border border-[var(--ka-border)] rounded-xl shadow-sm">
                         <img src={p.image} alt={p.caption || 'Memory'} className="w-full h-56 object-cover rounded-lg" loading="lazy" />
@@ -359,13 +412,16 @@ export default function KalamkariAtelierTemplate({ data }: { data: TemplateData 
             {s.hasVideo && (
               <motion.section id="section-video" className="py-14 px-4 bg-[var(--ka-bg-alt)]" {...ATELIER_REVEAL}>
                 <div className="max-w-5xl mx-auto">
-                  <h2 className="ka-serif text-4xl text-[var(--ka-indigo)] font-bold text-center mb-8">{s.isNonEmpty(s.videoCfg.video_section_title) ? s.videoCfg.video_section_title : t('video.title')}</h2>
+                  <h2 className="ka-serif text-4xl text-[var(--ka-indigo)] font-bold text-center mb-2">{s.isNonEmpty(s.videoCfg.video_section_title) ? s.videoCfg.video_section_title : t('video.title')}</h2>
+                  {s.isNonEmpty(s.videoCfg.video_subtitle) && (
+                    <p className="text-sm text-[var(--ka-muted)] text-center mb-8">{s.videoCfg.video_subtitle}</p>
+                  )}
                   <div
-                    className={
+                    className={`${s.isNonEmpty(s.videoCfg.video_subtitle) ? '' : 'mt-6 '} ${
                       s.rawVideos.length === 1
                         ? 'max-w-xl mx-auto'
                         : 'grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto'
-                    }
+                    }`}
                   >
                     {s.rawVideos.map((vid, idx) => (
                       <div key={vid.id || idx} className="bg-[var(--ka-surface)] rounded-2xl overflow-hidden border border-[var(--ka-border)]">
@@ -403,24 +459,76 @@ export default function KalamkariAtelierTemplate({ data }: { data: TemplateData 
                       <p className="ka-serif text-2xl text-[var(--ka-olive)]">{t('rsvp.confirmedTitle')}</p>
                       <button type="button" onClick={() => s.setRsvpSubmitted(false)} className="ka-btn ka-btn-outline">{t('rsvp.modifyBtn')}</button>
                     </div>
-                  ) : !s.rsvpHousehold ? (
-                    <form onSubmit={s.handleRsvpLookup} className="space-y-3">
-                      <input type="text" value={s.rsvpCode} onChange={(e) => s.setRsvpCode(e.target.value)} placeholder={t('rsvp.placeholder')} className="w-full px-4 py-2.5 rounded-full border border-[var(--ka-border)] bg-[var(--ka-bg)] uppercase" required />
-                      <button type="submit" disabled={s.rsvpBusy} className="ka-btn ka-btn-terracotta w-full">{t('rsvp.unlockBtn')} →</button>
-                      {s.rsvpError && <p className="text-xs text-red-700 font-bold">{s.rsvpError}</p>}
-                    </form>
                   ) : (
                     <form onSubmit={s.handleRsvpSubmit} className="space-y-3 text-left">
-                      <div className="p-3 bg-[var(--ka-bg-alt)] rounded-xl font-bold">{s.rsvpHousehold.householdName}</div>
-                      {s.rsvpEvents.map((ev) => (
-                        <div key={ev.id || ev.key} className="flex items-center justify-between p-2.5 border border-[var(--ka-border)] rounded-xl text-xs">
-                          <span>{ev.name || ev.title}</span>
-                          <div className="flex gap-3">
-                            <label><input type="radio" checked={ev.id ? s.rsvpAttendance[ev.id] !== false : true} onChange={() => ev.id && s.setRsvpAttendance((p) => ({ ...p, [ev.id!]: true }))} /> {t('rsvp.attending')}</label>
-                            <label><input type="radio" checked={ev.id ? s.rsvpAttendance[ev.id] === false : false} onChange={() => ev.id && s.setRsvpAttendance((p) => ({ ...p, [ev.id!]: false }))} /> {t('rsvp.unable')}</label>
+                      {s.rsvpHousehold ? (
+                        <div className="p-3 bg-[var(--ka-bg-alt)] rounded-xl font-bold">{s.rsvpHousehold.householdName}</div>
+                      ) : (
+                        <div className="space-y-2.5">
+                          <input
+                            type="text"
+                            required
+                            value={s.rsvpGuestName}
+                            onChange={(e) => s.setRsvpGuestName(e.target.value)}
+                            placeholder={t('rsvp.namePlaceholder')}
+                            className="w-full px-4 py-2.5 rounded-xl border border-[var(--ka-border)] bg-[var(--ka-bg)] text-sm"
+                          />
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <input
+                              type="tel"
+                              value={s.rsvpPhone}
+                              onChange={(e) => s.setRsvpPhone(e.target.value)}
+                              placeholder={t('rsvp.phonePlaceholder')}
+                              className="w-full px-4 py-2.5 rounded-xl border border-[var(--ka-border)] bg-[var(--ka-bg)] text-sm"
+                            />
+                            <input
+                              type="email"
+                              value={s.rsvpEmail}
+                              onChange={(e) => s.setRsvpEmail(e.target.value)}
+                              placeholder={t('rsvp.emailPlaceholder')}
+                              className="w-full px-4 py-2.5 rounded-xl border border-[var(--ka-border)] bg-[var(--ka-bg)] text-sm"
+                            />
                           </div>
                         </div>
-                      ))}
+                      )}
+                      <div className="grid grid-cols-2 gap-2 text-xs font-bold">
+                        <button
+                          type="button"
+                          onClick={() => s.setRsvpAttending(true)}
+                          className={`py-2 px-3 rounded-xl border transition cursor-pointer ${
+                            s.rsvpAttending
+                              ? 'border-[var(--ka-indigo)] bg-[var(--ka-indigo)] text-white'
+                              : 'border-[var(--ka-border)] bg-[var(--ka-bg)] text-[var(--ka-indigo)]'
+                          }`}
+                        >
+                          ✓ {t('rsvp.attendingLabel')}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => s.setRsvpAttending(false)}
+                          className={`py-2 px-3 rounded-xl border transition cursor-pointer ${
+                            !s.rsvpAttending
+                              ? 'border-[var(--ka-indigo)] bg-[var(--ka-indigo)] text-white'
+                              : 'border-[var(--ka-border)] bg-[var(--ka-bg)] text-[var(--ka-indigo)]'
+                          }`}
+                        >
+                          ✕ {t('rsvp.regretsLabel')}
+                        </button>
+                      </div>
+                      {s.rsvpAttending &&
+                        s.rsvpEvents.map((ev) => (
+                          <div key={ev.id || ev.key} className="flex items-center justify-between p-2.5 border border-[var(--ka-border)] rounded-xl text-xs">
+                            <span>{ev.name || ev.title}</span>
+                            <div className="flex gap-3">
+                              <label><input type="radio" checked={ev.id ? s.rsvpAttendance[ev.id] !== false : true} onChange={() => ev.id && s.setRsvpAttendance((p) => ({ ...p, [ev.id!]: true }))} /> {t('rsvp.attending')}</label>
+                              <label><input type="radio" checked={ev.id ? s.rsvpAttendance[ev.id] === false : false} onChange={() => ev.id && s.setRsvpAttendance((p) => ({ ...p, [ev.id!]: false }))} /> {t('rsvp.unable')}</label>
+                            </div>
+                          </div>
+                        ))}
+                      {s.rsvpCfg.ask_message_to_couple !== false && (
+                        <textarea rows={2} value={s.rsvpMessage} onChange={(e) => s.setRsvpMessage(e.target.value)} placeholder={t('rsvp.msgLabel')} className="w-full p-2.5 rounded-xl border border-[var(--ka-border)] bg-[var(--ka-bg)] text-sm" />
+                      )}
+                      {s.rsvpError && <p className="text-xs text-red-700 font-bold">{s.rsvpError}</p>}
                       <button type="submit" disabled={s.rsvpBusy} className="ka-btn ka-btn-terracotta w-full">{t('rsvp.submitBtn')}</button>
                     </form>
                   )}
@@ -431,10 +539,11 @@ export default function KalamkariAtelierTemplate({ data }: { data: TemplateData 
             {/* Guest Info & Contacts */}
             {(s.hasGuestInfo || s.hasContact) && (
               <section id="section-guest_info" className="py-16 px-4 bg-[var(--ka-bg-alt)]">
-                <div className="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div className={`grid gap-8 ${s.hasGuestInfo && s.hasContact ? 'max-w-5xl mx-auto grid-cols-1 lg:grid-cols-2' : 'max-w-2xl mx-auto grid-cols-1'}`}>
                   {s.hasGuestInfo && (
                     <div>
-                      <h2 className="ka-serif text-3xl font-bold text-[var(--ka-indigo)] mb-4">{s.isNonEmpty(s.giCfg.guest_info_title) ? s.giCfg.guest_info_title : t('guestInfo.title')}</h2>
+                      <h2 className="ka-serif text-3xl font-bold text-[var(--ka-indigo)] mb-2">{s.isNonEmpty(s.giCfg.guest_info_title) ? s.giCfg.guest_info_title : t('guestInfo.title')}</h2>
+                      {s.isNonEmpty(s.giCfg.guest_info_subtitle) && <p className="text-sm text-[var(--ka-muted)] mb-4">{s.giCfg.guest_info_subtitle}</p>}
                       <div className="space-y-3">
                         {s.infoBlocks.map((b, idx) => (
                           <div key={b.id || idx} className="bg-[var(--ka-surface)] border border-[var(--ka-border)] rounded-xl overflow-hidden">
@@ -450,7 +559,8 @@ export default function KalamkariAtelierTemplate({ data }: { data: TemplateData 
                   )}
                   {s.hasContact && (
                     <div id="section-contact">
-                      <h2 className="ka-serif text-3xl font-bold text-[var(--ka-indigo)] mb-4">{s.isNonEmpty(s.contactCfg.contact_title) ? s.contactCfg.contact_title : t('contact.title')}</h2>
+                      <h2 className="ka-serif text-3xl font-bold text-[var(--ka-indigo)] mb-2">{s.isNonEmpty(s.contactCfg.contact_title) ? s.contactCfg.contact_title : t('contact.title')}</h2>
+                      {s.isNonEmpty(s.contactCfg.contact_subtitle) && <p className="text-sm text-[var(--ka-muted)] mb-4">{s.contactCfg.contact_subtitle}</p>}
                       <div className="space-y-3">
                         {s.contacts.map((ct, i) => {
                           const tel = String(ct.phone || '').replace(/[^+\d]/g, '');
@@ -480,11 +590,22 @@ export default function KalamkariAtelierTemplate({ data }: { data: TemplateData 
             {s.hasGuestbook && (
               <section id="section-guestbook" className="py-16 px-4">
                 <div className="max-w-5xl mx-auto">
-                  <h2 className="ka-serif text-4xl font-bold text-[var(--ka-indigo)] text-center mb-8">{s.isNonEmpty(s.gbCfg.guestbook_title) ? s.gbCfg.guestbook_title : t('guestbook.title')}</h2>
-                  <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    <div className="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4 content-start">
-                      {s.localWishes.length > 0 ? (
-                        s.localWishes.map((w: any, idx: number) => (
+                  <div className="text-center mb-8">
+                    <h2 className="ka-serif text-4xl font-bold text-[var(--ka-indigo)]">{s.isNonEmpty(s.gbCfg.guestbook_title) ? s.gbCfg.guestbook_title : t('guestbook.title')}</h2>
+                    {s.isNonEmpty(s.gbCfg.guestbook_subtitle) && <p className="text-sm text-[var(--ka-muted)] mt-2">{s.gbCfg.guestbook_subtitle}</p>}
+                  </div>
+                  <div
+                    className={`grid gap-6 ${
+                      s.localWishes.length === 0 && s.allowWishes
+                        ? 'grid-cols-1 max-w-xl mx-auto'
+                        : !s.allowWishes
+                        ? 'grid-cols-1 max-w-4xl mx-auto'
+                        : 'grid-cols-1 lg:grid-cols-3'
+                    }`}
+                  >
+                    {s.localWishes.length > 0 && (
+                      <div className={`${s.allowWishes ? 'lg:col-span-2' : ''} grid gap-4 content-start ${s.localWishes.length === 1 ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'}`}>
+                        {s.localWishes.map((w: any, idx: number) => (
                           <article key={w.id || idx} className="bg-[var(--ka-surface)] border border-[var(--ka-border)] rounded-2xl p-5">
                             <p className="text-sm mb-3">&ldquo;{w.message}&rdquo;</p>
                             <div className="flex items-center justify-between">
@@ -492,14 +613,9 @@ export default function KalamkariAtelierTemplate({ data }: { data: TemplateData 
                               {w.pendingApproval && <span className="text-[10px] px-2 py-0.5 rounded bg-amber-100 text-amber-800">Pending</span>}
                             </div>
                           </article>
-                        ))
-                      ) : (
-                        <div className="sm:col-span-2 bg-[var(--ka-surface)] border border-dashed border-[var(--ka-terracotta)]/50 rounded-2xl p-8 text-center">
-                          <p className="ka-serif text-2xl text-[var(--ka-indigo)]">Illustrated Wishes for {coupleLine}</p>
-                          <p className="text-xs text-[var(--ka-muted)] mt-1">Write a keepsake blessing on the right.</p>
-                        </div>
-                      )}
-                    </div>
+                        ))}
+                      </div>
+                    )}
                     {s.allowWishes && (
                       <div className="bg-[var(--ka-surface)] border border-[var(--ka-border)] rounded-2xl p-6">
                         <h3 className="ka-serif text-2xl font-bold text-[var(--ka-indigo)] mb-3">{t('guestbook.leaveTitle')}</h3>
@@ -521,6 +637,11 @@ export default function KalamkariAtelierTemplate({ data }: { data: TemplateData 
           <footer id="section-footer" className="bg-[#1E3D58] text-[#FCF8EE] py-12 px-4 text-center">
             <h2 className="ka-serif text-3xl mb-1">{s.footerNames}</h2>
             {s.isNonEmpty(s.footerCfg.footer_message) && <p className="ka-serif italic opacity-80 mb-2">&ldquo;{s.footerCfg.footer_message}&rdquo;</p>}
+            <FooterSocialLinks
+              links={s.footerSocialLinks}
+              className="flex items-center justify-center gap-3 my-4"
+              itemClassName="w-9 h-9 rounded-full border border-[#FCF8EE]/35 text-[#FCF8EE] flex items-center justify-center hover:bg-white/10 transition"
+            />
             {s.showBranding && <p className="text-[11px] opacity-60">{t('branding.footerLine')}</p>}
           </footer>
 

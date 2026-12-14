@@ -385,6 +385,23 @@ export function adaptInvitationToTemplateData(input: AdaptInvitationInput): Temp
     ? 'Two hearts, one love'
     : 'Join us in celebrating this special milestone';
 
+  const rawCustomPhotos = Array.isArray(custom.gallery?.photos) ? custom.gallery.photos : [];
+  const adaptedGallery = rawCustomPhotos
+    .map((p: any) => {
+      const src = typeof p === 'string' ? p : (p?.image || p?.src || p?.url || '');
+      if (!src || typeof src !== 'string') return null;
+      const caption = typeof p === 'object' ? (p.caption || p.alt || '') : '';
+      return {
+        src,
+        url: src,
+        image: src,
+        alt: caption,
+        caption,
+        album: typeof p === 'object' ? (p.album || '') : '',
+      };
+    })
+    .filter(Boolean);
+
   return {
     id: input.id,
     slug: input.slug,
@@ -402,7 +419,7 @@ export function adaptInvitationToTemplateData(input: AdaptInvitationInput): Temp
     },
     events,
     derivedRsvpEventIds: input.derivedRsvpEventIds || undefined,
-    gallery: [],
+    gallery: adaptedGallery as any[],
     music: (input.musicUrl || custom.settings?.music_url)
       ? {
           enabled: true,

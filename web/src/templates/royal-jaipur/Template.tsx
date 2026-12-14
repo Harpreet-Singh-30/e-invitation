@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import api from '../../lib/api';
 import type { TemplateData } from '../adapter';
 import FloatingMusicButton from '../common/FloatingMusicButton';
+import FooterSocialLinks, { extractFooterSocialLinks } from '../common/FooterSocialLinks';
 import { INVITATION_SECTION_CONFIG } from '@invitehub/shared';
 import {
   createTranslator,
@@ -163,10 +164,13 @@ export default function RoyalJaipurTemplate({ data }: { data: TemplateData }) {
   const [activeVideo, setActiveVideo] = useState<NormalizedVideo | null>(null);
   const [openAccIdx, setOpenAccIdx] = useState<number>(0);
 
-  const [rsvpCode, setRsvpCode] = useState('');
   const [rsvpError, setRsvpError] = useState('');
   const [rsvpBusy, setRsvpBusy] = useState(false);
   const [rsvpHousehold, setRsvpHousehold] = useState<any>(() => data.unlockedHousehold || null);
+  const [rsvpGuestName, setRsvpGuestName] = useState<string>(() => data.unlockedHousehold?.householdName || '');
+  const [rsvpEmail, setRsvpEmail] = useState('');
+  const [rsvpPhone, setRsvpPhone] = useState('');
+  const [rsvpAttending, setRsvpAttending] = useState<boolean>(true);
   const [rsvpAttendance, setRsvpAttendance] = useState<Record<string, boolean>>({});
   const [rsvpGuests, setRsvpGuests] = useState<number>(1);
   const [rsvpMeal, setRsvpMeal] = useState<string>('');
@@ -187,7 +191,12 @@ export default function RoyalJaipurTemplate({ data }: { data: TemplateData }) {
 
   // Sync household / wishes cleanly if parent refreshes after gate unlock
   useEffect(() => {
-    if (data.unlockedHousehold) setRsvpHousehold(data.unlockedHousehold);
+    if (data.unlockedHousehold) {
+      setRsvpHousehold(data.unlockedHousehold);
+      if (data.unlockedHousehold.householdName && !rsvpGuestName) {
+        setRsvpGuestName(data.unlockedHousehold.householdName);
+      }
+    }
   }, [data.unlockedHousehold]);
 
   useEffect(() => {
@@ -383,6 +392,7 @@ export default function RoyalJaipurTemplate({ data }: { data: TemplateData }) {
   const footerCfg = (custom.footer || {}) as Record<string, any>;
   const footerNames = isNonEmpty(footerCfg.footer_names) ? footerCfg.footer_names : coupleLine;
   const showBranding = footerCfg.show_platform_branding !== false;
+  const footerSocialLinks = useMemo(() => extractFooterSocialLinks(footerCfg, safeHref), [footerCfg]);
 
   const navItems = [
     hasWelcome ? { id: 'section-welcome', label: t('nav.welcome') } : null,
@@ -412,50 +422,38 @@ export default function RoyalJaipurTemplate({ data }: { data: TemplateData }) {
     return () => window.removeEventListener('keydown', handler);
   }, [lightboxIdx, filteredPhotos.length, activeVideo]);
 
-  const handleRsvpLookup = async (e: React.FormEvent) => {
+  const handleRsvpSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const resolvedGuestName = (rsvpGuestName || rsvpHousehold?.householdName || '').trim();
+    if (!resolvedGuestName && !rsvpHousehold) {
+      setRsvpError('Please enter your full name to confirm your RSVP.');
+      return;
+    }
     if (previewMode) {
-      setRsvpError('Preview mode is read-only. Publish invitation to test guest RSVP submissions.');
+      setRsvpError('Preview mode is read-only. Publish invitation to accept live guest RSVPs.');
       return;
     }
     if (!data.slug) return;
     setRsvpBusy(true);
     setRsvpError('');
     try {
-      const res = await api.post(`/api/public/invitations/${encodeURIComponent(data.slug)}/rsvp/lookup`, {
-        code: rsvpCode.trim().toUpperCase(),
-      });
-      const hh = res.data.household;
-      setRsvpHousehold(hh);
-      setRsvpGuests(Math.max(1, hh?.maxGuests || 1));
-      const initialAtt: Record<string, boolean> = {};
-      rsvpEvents.forEach((ev) => {
-        if (ev.id) initialAtt[ev.id] = true;
-      });
-      setRsvpAttendance(initialAtt);
-    } catch (err: any) {
-      setRsvpError(err?.response?.data?.message || t('gate.invalidError'));
-    } finally {
-      setRsvpBusy(false);
-    }
-  };
-
-  const handleRsvpSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (previewMode || !data.slug || !rsvpHousehold) return;
-    setRsvpBusy(true);
-    setRsvpError('');
-    try {
       await api.post(`/api/public/invitations/${encodeURIComponent(data.slug)}/rsvp`, {
-        guestPartyId: rsvpHousehold.id,
-        attendingCount: rsvpGuests,
+        ...(rsvpHousehold?.id ? { guestPartyId: rsvpHousehold.id } : {}),
+        guestName: resolvedGuestName || 'Honored Guest',
+        email: rsvpEmail.trim() || undefined,
+        phone: rsvpPhone.trim() || undefined,
+        attending: rsvpAttending,
+        isAttending: rsvpAttending,
+        attendeeCount: rsvpAttending ? rsvpGuests : 0,
+        attendingCount: rsvpAttending ? rsvpGuests : 0,
         mealPreference: rsvpMeal || undefined,
-        needsAccommodation: rsvpAccom === 'yes',
+        accommodationNeeded: rsvpAccom === 'yes',
         customAnswer: rsvpQuestionAns || undefined,
         message: rsvpMessage || undefined,
         eventAttendance: rsvpEvents.map((ev) => ({
           eventId: ev.id,
-          attending: ev.id ? rsvpAttendance[ev.id] !== false : true,
+          isAttending: Boolean(rsvpAttending && (ev.id ? rsvpAttendance[ev.id] !== false : true)),
+          attendingCount: rsvpGuests,
         })),
         _formToken: data.formChallengeToken || undefined,
         _hp: '',
@@ -739,11 +737,13 @@ export default function RoyalJaipurTemplate({ data }: { data: TemplateData }) {
               <div className="rj-section-header">
                 <p className="rj-eyebrow">{t('family.eyebrow')}</p>
                 <h2 className="rj-title">{isNonEmpty(familyCfg.family_section_title) ? familyCfg.family_section_title : t('family.title')}</h2>
-                {isNonEmpty(familyCfg.hosted_by) && <p className="rj-subtitle">{familyCfg.hosted_by}</p>}
+                {isNonEmpty(familyCfg.family_section_subtitle || familyCfg.hosted_by) && (
+                  <p className="rj-subtitle">{familyCfg.family_section_subtitle || familyCfg.hosted_by}</p>
+                )}
                 <PalaceToranDivider />
               </div>
               {(hasP1 || hasP2) && (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                <div className={`grid gap-6 mb-8 ${hasP1 && hasP2 ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1 max-w-xl mx-auto'}`}>
                   {hasP1 && (
                     <RoyalTiltCard className="bg-[var(--rj-surface)] border border-[var(--rj-border)] rounded-2xl p-7 text-center shadow-[var(--rj-shadow-sm)]" intensity={5}>
                       <JharokhaCorners />
@@ -772,7 +772,15 @@ export default function RoyalJaipurTemplate({ data }: { data: TemplateData }) {
                 </p>
               )}
               {familyMembers.length > 0 && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 mb-8">
+                <div
+                  className={`grid gap-5 mb-8 ${
+                    familyMembers.length === 1
+                      ? 'grid-cols-1 max-w-sm mx-auto'
+                      : familyMembers.length === 2
+                      ? 'grid-cols-1 sm:grid-cols-2 max-w-3xl mx-auto'
+                      : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'
+                  }`}
+                >
                   {familyMembers.map((m, idx) => (
                     <RoyalTiltCard key={m.id || idx} className="bg-[var(--rj-surface)] border border-[var(--rj-border)] rounded-2xl p-6 text-center shadow-[var(--rj-shadow-sm)]" intensity={6}>
                       <div className="w-24 h-24 rounded-full p-1 bg-gradient-to-br from-[#EAD39E] via-[#C9A66B] to-[#9B783C] mx-auto mb-3 shadow-md">
@@ -808,6 +816,7 @@ export default function RoyalJaipurTemplate({ data }: { data: TemplateData }) {
               <div className="rj-section-header">
                 <p className="rj-eyebrow">{t('story.eyebrow')}</p>
                 <h2 className="rj-title">{isNonEmpty(storyCfg.story_title) ? storyCfg.story_title : t('story.title')}</h2>
+                {isNonEmpty(storyCfg.story_subtitle) && <p className="rj-subtitle">{storyCfg.story_subtitle}</p>}
                 <PalaceToranDivider />
               </div>
               {storyParas.length > 0 && (
@@ -818,7 +827,7 @@ export default function RoyalJaipurTemplate({ data }: { data: TemplateData }) {
               {milestones.length > 0 && (
                 <>
                   <p className="rj-eyebrow text-center mb-5">{isNonEmpty(storyCfg.milestones_heading) ? storyCfg.milestones_heading : t('story.milestones')}</p>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className={`grid gap-6 ${milestones.length === 1 ? 'grid-cols-1 max-w-xl mx-auto' : 'grid-cols-1 md:grid-cols-2'}`}>
                     {milestones.map((m, i) => (
                       <RoyalTiltCard key={m.id || i} className="group bg-[var(--rj-surface)] border border-[var(--rj-border)] rounded-2xl overflow-hidden flex flex-col sm:flex-row shadow-[var(--rj-shadow-sm)]" intensity={5}>
                         {isNonEmpty(m.photo) && (
@@ -1030,9 +1039,9 @@ export default function RoyalJaipurTemplate({ data }: { data: TemplateData }) {
               )}
               <div
                 className={
-                  rawVideos.length === 1
+                  filteredPhotos.length === 1
                     ? 'max-w-xl mx-auto'
-                    : rawVideos.length === 2
+                    : filteredPhotos.length === 2
                     ? 'grid grid-cols-1 sm:grid-cols-2 gap-6 max-w-4xl mx-auto'
                     : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6'
                 }
@@ -1135,28 +1144,65 @@ export default function RoyalJaipurTemplate({ data }: { data: TemplateData }) {
                     {isNonEmpty(rsvpCfg.confirmation_message) && <p className="text-sm text-[var(--rj-muted)] mb-4">{rsvpCfg.confirmation_message}</p>}
                     <button type="button" className="rj-btn rj-btn-outline" onClick={() => setRsvpSubmitted(false)}>{t('rsvp.modifyBtn')}</button>
                   </div>
-                ) : !rsvpHousehold ? (
-                  <form onSubmit={handleRsvpLookup} className="space-y-3 max-w-md mx-auto">
-                    <input
-                      type="text"
-                      value={rsvpCode}
-                      onChange={(e) => setRsvpCode(e.target.value)}
-                      placeholder={t('rsvp.placeholder')}
-                      aria-label={t('rsvp.codeLabel')}
-                      className="w-full px-4 py-2.5 rounded-full border border-[var(--rj-border)] bg-[var(--rj-bg)] uppercase"
-                      required
-                    />
-                    <button type="submit" disabled={rsvpBusy} className="rj-btn rj-btn-gold w-full">
-                      {t('rsvp.unlockBtn')} →
-                    </button>
-                    {rsvpError && <p className="text-xs font-semibold text-red-700">{rsvpError}</p>}
-                  </form>
                 ) : (
                   <form onSubmit={handleRsvpSubmit} className="text-left space-y-4">
-                    <div className="p-4 rounded-xl bg-[var(--rj-bg-alt)] border border-[var(--rj-border)]">
-                      <strong className="rj-serif text-lg text-[var(--rj-primary)]">{rsvpHousehold.householdName}</strong>
+                    {rsvpHousehold ? (
+                      <div className="p-4 rounded-xl bg-[var(--rj-bg-alt)] border border-[var(--rj-border)]">
+                        <strong className="rj-serif text-lg text-[var(--rj-primary)]">{rsvpHousehold.householdName}</strong>
+                      </div>
+                    ) : (
+                      <div className="space-y-3">
+                        <input
+                          type="text"
+                          required
+                          value={rsvpGuestName}
+                          onChange={(e) => setRsvpGuestName(e.target.value)}
+                          placeholder={t('rsvp.namePlaceholder')}
+                          className="w-full px-4 py-2.5 rounded-xl border border-[var(--rj-border)] bg-[var(--rj-bg)] text-sm"
+                        />
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <input
+                            type="tel"
+                            value={rsvpPhone}
+                            onChange={(e) => setRsvpPhone(e.target.value)}
+                            placeholder={t('rsvp.phonePlaceholder')}
+                            className="w-full px-4 py-2.5 rounded-xl border border-[var(--rj-border)] bg-[var(--rj-bg)] text-sm"
+                          />
+                          <input
+                            type="email"
+                            value={rsvpEmail}
+                            onChange={(e) => setRsvpEmail(e.target.value)}
+                            placeholder={t('rsvp.emailPlaceholder')}
+                            className="w-full px-4 py-2.5 rounded-xl border border-[var(--rj-border)] bg-[var(--rj-bg)] text-sm"
+                          />
+                        </div>
+                      </div>
+                    )}
+                    <div className="grid grid-cols-2 gap-2.5 text-xs font-semibold">
+                      <button
+                        type="button"
+                        onClick={() => setRsvpAttending(true)}
+                        className={`py-2.5 px-3 rounded-xl border transition cursor-pointer ${
+                          rsvpAttending
+                            ? 'border-[var(--rj-primary)] bg-[var(--rj-primary)] text-white'
+                            : 'border-[var(--rj-border)] bg-[var(--rj-bg)] text-[var(--rj-primary)]'
+                        }`}
+                      >
+                        ✓ {t('rsvp.attendingLabel')}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setRsvpAttending(false)}
+                        className={`py-2.5 px-3 rounded-xl border transition cursor-pointer ${
+                          !rsvpAttending
+                            ? 'border-[var(--rj-primary)] bg-[var(--rj-primary)] text-white'
+                            : 'border-[var(--rj-border)] bg-[var(--rj-bg)] text-[var(--rj-primary)]'
+                        }`}
+                      >
+                        ✕ {t('rsvp.regretsLabel')}
+                      </button>
                     </div>
-                    {rsvpEvents.length > 0 && (
+                    {rsvpAttending && rsvpEvents.length > 0 && (
                       <div className="space-y-2">
                         <div className="text-xs uppercase font-semibold">{t('rsvp.selectEvents')}</div>
                         {rsvpEvents.map((ev) => (
@@ -1186,7 +1232,7 @@ export default function RoyalJaipurTemplate({ data }: { data: TemplateData }) {
                       <label className="block text-xs font-semibold">
                         {t('rsvp.guestsLabel')}
                         <select value={rsvpGuests} onChange={(e) => setRsvpGuests(Number(e.target.value))} className="w-full mt-1 p-2 rounded-lg border border-[var(--rj-border)]">
-                          {Array.from({ length: Math.max(1, rsvpHousehold.maxGuests || 1) }, (_, idx) => (
+                          {Array.from({ length: Math.max(1, rsvpHousehold?.maxGuests || 6) }, (_, idx) => (
                             <option key={idx + 1} value={idx + 1}>{idx + 1}</option>
                           ))}
                         </select>
@@ -1267,9 +1313,20 @@ export default function RoyalJaipurTemplate({ data }: { data: TemplateData }) {
               <div className="rj-section-header">
                 <p className="rj-eyebrow">{t('contact.eyebrow')}</p>
                 <h2 className="rj-title">{isNonEmpty(contactCfg.contact_title) ? contactCfg.contact_title : t('contact.title')}</h2>
+                {isNonEmpty(contactCfg.contact_subtitle) && <p className="rj-subtitle">{contactCfg.contact_subtitle}</p>}
                 <div className="rj-gold-rule" />
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+              <div
+                className={`grid gap-5 ${
+                  contacts.length === 1
+                    ? 'grid-cols-1 max-w-sm mx-auto'
+                    : contacts.length === 2
+                    ? 'grid-cols-1 sm:grid-cols-2 max-w-2xl mx-auto'
+                    : contacts.length === 3
+                    ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'
+                    : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4'
+                }`}
+              >
                 {contacts.map((ct, idx) => {
                   const telDigits = String(ct.phone || '').replace(/[^+\d]/g, '');
                   const waDigits = String(ct.whatsapp || '').replace(/\D/g, '');
@@ -1305,10 +1362,18 @@ export default function RoyalJaipurTemplate({ data }: { data: TemplateData }) {
                 {isNonEmpty(gbCfg.guestbook_subtitle) && <p className="rj-subtitle">{gbCfg.guestbook_subtitle}</p>}
                 <div className="rj-gold-rule" />
               </div>
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                <div className="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4 content-start">
-                  {localWishes.length > 0 ? (
-                    localWishes.map((w: any, idx: number) => (
+              <div
+                className={`grid gap-6 ${
+                  localWishes.length === 0 && allowWishes
+                    ? 'grid-cols-1 max-w-xl mx-auto'
+                    : !allowWishes
+                    ? 'grid-cols-1 max-w-4xl mx-auto'
+                    : 'grid-cols-1 lg:grid-cols-3'
+                }`}
+              >
+                {localWishes.length > 0 && (
+                  <div className={`${allowWishes ? 'lg:col-span-2' : ''} grid gap-4 content-start ${localWishes.length === 1 ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'}`}>
+                    {localWishes.map((w: any, idx: number) => (
                       <article key={w.id || idx} className="bg-[var(--rj-surface)] border border-[var(--rj-border)] rounded-2xl p-5 flex flex-col justify-between">
                         <p className="text-sm mb-3">&ldquo;{w.message}&rdquo;</p>
                         <div className="flex items-end justify-between gap-2">
@@ -1323,19 +1388,9 @@ export default function RoyalJaipurTemplate({ data }: { data: TemplateData }) {
                           )}
                         </div>
                       </article>
-                    ))
-                  ) : (
-                    <div className="sm:col-span-2 bg-[var(--rj-surface)] border border-dashed border-[var(--rj-border)] rounded-2xl p-8 text-center flex flex-col items-center justify-center min-h-[220px]">
-                      <span className="text-2xl mb-2" aria-hidden="true">💌</span>
-                      <p className="rj-serif text-xl text-[var(--rj-primary)] mb-1">
-                        Blessings for {coupleLine}
-                      </p>
-                      <p className="text-xs text-[var(--rj-muted)] max-w-md">
-                        Be the first to share a warm blessing or memory. Approved wishes from family and friends will appear here.
-                      </p>
-                    </div>
-                  )}
-                </div>
+                    ))}
+                  </div>
+                )}
                 {allowWishes && (
                   <div className="bg-[var(--rj-surface)] border border-[var(--rj-border)] rounded-2xl p-6">
                     <h3 className="rj-serif text-2xl text-[var(--rj-primary)] mb-1">{t('guestbook.leaveTitle')}</h3>
@@ -1360,6 +1415,11 @@ export default function RoyalJaipurTemplate({ data }: { data: TemplateData }) {
         <div className="rj-container max-w-xl">
           {isNonEmpty(footerNames) && <h2 className="rj-serif text-3xl sm:text-4xl font-normal mb-2">{footerNames}</h2>}
           {isNonEmpty(footerCfg.footer_message) && <p className="rj-serif italic opacity-85 mb-4">&ldquo;{footerCfg.footer_message}&rdquo;</p>}
+          <FooterSocialLinks
+            links={footerSocialLinks}
+            className="flex items-center justify-center gap-3 my-4"
+            itemClassName="w-9 h-9 rounded-full border border-[#EAD39E]/45 text-[#EAD39E] flex items-center justify-center hover:bg-white/10 transition"
+          />
           {(isNonEmpty(weddingDate) || isNonEmpty(weddingCity)) && (
             <p className="rj-cinzel text-xs tracking-[0.22em] opacity-80 mb-3">
               {[formatFriendlyDate(weddingDate, lang), weddingCity].filter(Boolean).join(' • ')}

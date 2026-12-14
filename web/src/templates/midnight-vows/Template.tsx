@@ -1,6 +1,14 @@
 import { useState, useEffect, useRef } from 'react';
 import { format } from 'date-fns';
 import { createAmbientPlayer } from '../common/audio';
+import FooterSocialLinks, { extractFooterSocialLinks } from '../common/FooterSocialLinks';
+import { safeHref } from '../common/invitationRuntime';
+
+const MV_THEMES: Record<string, { bg: string; darkBand: string; accent: string; ink: string }> = {
+  'royal-blue-silver': { bg: '#0a1428', darkBand: '#060c1a', accent: '#cbd5e1', ink: '#f8fafc' },
+  'emerald-champagne': { bg: '#071d16', darkBand: '#04120e', accent: '#e6ca85', ink: '#fcfaf2' },
+  'blush-rosegold': { bg: '#210e17', darkBand: '#16080f', accent: '#e2b29d', ink: '#fdf6f4' },
+};
 
 interface TemplateProps {
   data: {
@@ -110,16 +118,57 @@ export default function MidnightVowsTemplate({ data }: TemplateProps) {
     return () => clearInterval(interval);
   }, [mainEvent.date]);
 
+  const cleanStr = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : '');
+  const custom = ((data as any)?.customFieldsJson || {}) as Record<string, any>;
+  const rawTheme = String((data as any)?.themePresetKey || custom.settings?.theme_color || '');
+  const palette = MV_THEMES[rawTheme];
+  const heroCfg = custom.hero || {};
+  const countdownCfg = custom.countdown || {};
+  const welcomeCfg = custom.welcome || {};
+  const eventsCfg = custom.events_section || {};
+  const galleryCfg = custom.gallery || {};
+  const footerCfg = custom.footer || {};
+  const socialLinks = extractFooterSocialLinks(footerCfg, safeHref);
+  const hashtagText = cleanStr(heroCfg.hashtag);
+  const heroEyebrow = cleanStr(heroCfg.blessing_line) || cleanStr(heroCfg.greeting);
+  const rawGalleryList: any[] =
+    Array.isArray(custom.gallery?.photos) && custom.gallery.photos.length > 0
+      ? custom.gallery.photos
+      : Array.isArray(data.gallery)
+      ? data.gallery
+      : [];
+  const galleryUrls = rawGalleryList
+    .map((g: any) => (typeof g === 'string' ? g : g?.src || g?.url || g?.image || ''))
+    .filter((s): s is string => typeof s === 'string' && s.trim().length > 0);
+  const galleryGridCls =
+    galleryUrls.length === 1
+      ? 'grid grid-cols-1 max-w-sm mx-auto gap-4'
+      : galleryUrls.length === 2
+      ? 'grid grid-cols-1 sm:grid-cols-2 max-w-2xl mx-auto gap-4'
+      : 'grid grid-cols-2 md:grid-cols-3 gap-4';
+
+  const mvOverrideStyle = palette ? (
+    <style>{`
+      .ih-midnight-themed { background-color: ${palette.bg} !important; }
+      .ih-midnight-themed [class*="bg-[#050811]"],
+      .ih-midnight-themed [class*="bg-[#03050c]"] { background-color: ${palette.darkBand} !important; }
+      .ih-midnight-themed [class*="text-[#c5a059]"],
+      .ih-midnight-themed [class*="text-[#e6ca85]"] { color: ${palette.accent} !important; }
+      .ih-midnight-themed [class*="bg-[#c5a059]"] { background-color: ${palette.accent} !important; }
+    `}</style>
+  ) : null;
+
   const groomInitial = (data.couple.groom || 'G').charAt(0).toUpperCase();
   const brideInitial = (data.couple.bride || 'B').charAt(0).toUpperCase();
 
   // Opening Reveal Screen
   if (!opened) {
     return (
-      <div 
-        className="min-h-screen bg-[#070b19] text-[#f8f9fa] flex items-center justify-center p-4 relative overflow-hidden select-none"
+      <div
+        className={`min-h-screen bg-[#070b19] text-[#f8f9fa] flex items-center justify-center p-4 relative overflow-hidden select-none${palette ? ' ih-midnight-themed' : ''}`}
         style={{ fontFamily: "'Cinzel', 'Cormorant Garamond', serif" }}
       >
+        {mvOverrideStyle}
         {/* Subtle Starlight Radial Gradient */}
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-[#1e1028]/80 via-[#070b19] to-[#04060d]" />
 
@@ -180,10 +229,11 @@ export default function MidnightVowsTemplate({ data }: TemplateProps) {
   }
 
   return (
-    <div 
-      className="min-h-screen bg-[#070b19] text-[#ede8df] selection:bg-[#c5a059]/30 selection:text-[#f3e5ab] relative"
+    <div
+      className={`min-h-screen bg-[#070b19] text-[#ede8df] selection:bg-[#c5a059]/30 selection:text-[#f3e5ab] relative${palette ? ' ih-midnight-themed' : ''}`}
       style={{ fontFamily: "'Cinzel', 'Cormorant Garamond', serif" }}
     >
+      {mvOverrideStyle}
       {/* Subtle Background Glow */}
       <div className="fixed inset-0 pointer-events-none bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-[#1e1028]/40 via-transparent to-transparent z-0" />
 
@@ -244,7 +294,7 @@ export default function MidnightVowsTemplate({ data }: TemplateProps) {
           </div>
 
           <p className="text-xs sm:text-sm font-sans tracking-[0.45em] uppercase text-[#c5a059] font-medium mb-4">
-            The Wedding Celebration Of
+            {heroEyebrow || 'The Wedding Celebration Of'}
           </p>
 
           <h1 className="text-4xl sm:text-6xl md:text-7xl font-normal tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-[#ffffff] via-[#f3e5ab] to-[#e6ca85] leading-tight">
@@ -262,9 +312,16 @@ export default function MidnightVowsTemplate({ data }: TemplateProps) {
           </h1>
 
           {data.couple.tagline && (
-            <p className="text-base sm:text-lg italic text-[#ede8df]/80 max-w-xl mx-auto mb-10 font-serif tracking-wide">
+            <p className="text-base sm:text-lg italic text-[#ede8df]/80 max-w-xl mx-auto mb-6 font-serif tracking-wide">
               "{data.couple.tagline}"
             </p>
+          )}
+          {hashtagText && (
+            <div className="mb-8">
+              <span className="inline-block px-4 py-1 rounded-full bg-white/[0.06] border border-[#c5a059]/40 text-xs font-sans tracking-widest uppercase text-[#e6ca85]">
+                {hashtagText}
+              </span>
+            </div>
           )}
 
           {/* Date & Vows Badge */}
@@ -286,7 +343,7 @@ export default function MidnightVowsTemplate({ data }: TemplateProps) {
       <section className="py-12 px-4 bg-black/40 border-y border-[#c5a059]/15 relative z-10">
         <div className="max-w-xl mx-auto text-center">
           <p className="text-[10px] font-sans tracking-[0.35em] uppercase text-[#c5a059] font-semibold mb-6">
-            Countdown To The Vows
+            {cleanStr(countdownCfg.countdown_label) || 'Countdown To The Vows'}
           </p>
 
           <div className="grid grid-cols-4 gap-3 sm:gap-4 max-w-md mx-auto">
@@ -320,13 +377,16 @@ export default function MidnightVowsTemplate({ data }: TemplateProps) {
               The Invitation
             </span>
             <h2 className="text-2xl sm:text-3xl font-normal text-[#f8f9fa] tracking-wide mb-6">
-              Our Journey & Celebration
+              {cleanStr(welcomeCfg.welcome_title) || 'Our Journey & Celebration'}
             </h2>
             <div className="w-16 h-px bg-gradient-to-r from-transparent via-[#c5a059] to-transparent mx-auto mb-8" />
 
             <div className="text-base sm:text-lg text-[#ede8df]/85 leading-relaxed whitespace-pre-line font-serif italic">
               {data.message}
             </div>
+            {cleanStr(welcomeCfg.closing_note) && (
+              <p className="text-sm italic text-[#e6ca85] mt-6 font-serif">{cleanStr(welcomeCfg.closing_note)}</p>
+            )}
           </div>
         </section>
       )}
@@ -339,8 +399,11 @@ export default function MidnightVowsTemplate({ data }: TemplateProps) {
               Order of Events
             </span>
             <h2 className="text-3xl sm:text-4xl font-normal text-[#f8f9fa] tracking-wider">
-              The Evening Itinerary
+              {cleanStr(eventsCfg.events_title) || 'The Evening Itinerary'}
             </h2>
+            {cleanStr(eventsCfg.events_subtitle) && (
+              <p className="text-sm text-[#ede8df]/70 mt-2 font-serif italic">{cleanStr(eventsCfg.events_subtitle)}</p>
+            )}
             <div className="w-20 h-px bg-gradient-to-r from-transparent via-[#c5a059] to-transparent mx-auto mt-4" />
           </div>
 
@@ -365,6 +428,14 @@ export default function MidnightVowsTemplate({ data }: TemplateProps) {
                 >
                   <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                     <div>
+                      {cleanStr((event as any).posterImageUrl) && (
+                        <img
+                          src={cleanStr((event as any).posterImageUrl)}
+                          alt={event.title}
+                          className="w-full max-w-sm h-40 object-cover rounded-xl mb-4 border border-[#c5a059]/30"
+                          loading="lazy"
+                        />
+                      )}
                       <span className="text-[10px] font-sans tracking-[0.25em] uppercase text-[#c5a059] font-medium">
                         Chapter {String(index + 1).padStart(2, '0')}
                       </span>
@@ -419,15 +490,15 @@ export default function MidnightVowsTemplate({ data }: TemplateProps) {
       <section className="py-20 px-4 relative z-10">
         <div className="max-w-4xl mx-auto text-center">
           <span className="text-[11px] font-sans tracking-[0.4em] uppercase text-[#c5a059] block mb-2">
-            Cinematic Portraits
+            {cleanStr(galleryCfg.gallery_subtitle) || 'Cinematic Portraits'}
           </span>
           <h2 className="text-3xl font-normal text-[#f8f9fa] tracking-wider mb-8">
-            Moments In Time
+            {cleanStr(galleryCfg.gallery_title) || 'Moments In Time'}
           </h2>
 
-          {data.gallery && data.gallery.length > 0 ? (
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-              {data.gallery.map((url, i) => (
+          {galleryUrls.length > 0 ? (
+            <div className={galleryGridCls}>
+              {galleryUrls.map((url, i) => (
                 <div key={i} className="aspect-square rounded-2xl overflow-hidden border border-[#c5a059]/30 shadow-lg group">
                   <img src={url} alt="Wedding gallery" className="w-full h-full object-cover group-hover:scale-105 transition duration-700 opacity-90 group-hover:opacity-100" />
                 </div>
@@ -498,14 +569,19 @@ export default function MidnightVowsTemplate({ data }: TemplateProps) {
             <CelestialStarIcon />
           </div>
           <h3 className="text-2xl font-light text-[#f8f9fa] tracking-wider mb-2">
-            {data.couple.groom} & {data.couple.bride}
+            {cleanStr(footerCfg.footer_names) || `${data.couple.groom} & ${data.couple.bride}`}
           </h3>
           <p className="text-[11px] font-sans tracking-[0.3em] uppercase text-[#c5a059] mb-6">
             Under The Stars, Forever Begins
           </p>
-          <p className="text-sm italic text-[#ede8df]/70 font-serif mb-8">
-            Your presence will honor us as we exchange our vows and celebrate this new beginning.
+          <p className="text-sm italic text-[#ede8df]/70 font-serif mb-6">
+            {cleanStr(footerCfg.footer_message) || 'Your presence will honor us as we exchange our vows and celebrate this new beginning.'}
           </p>
+          <FooterSocialLinks
+            links={socialLinks}
+            className="flex flex-wrap items-center justify-center gap-3 mb-6"
+            itemClassName="w-9 h-9 rounded-full border border-[#c5a059]/40 text-[#e6ca85] flex items-center justify-center hover:bg-white/10 transition"
+          />
           <div className="h-px w-20 bg-gradient-to-r from-transparent via-[#c5a059]/40 to-transparent mx-auto mb-6" />
           <p className="text-[10px] font-sans tracking-[0.25em] uppercase text-white/30">
             InviteHub • Digital Wedding Experiences

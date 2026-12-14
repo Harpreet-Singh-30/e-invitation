@@ -3,6 +3,7 @@ import type { TemplateData } from '../adapter';
 import { useMasterWeddingState } from '../common/useMasterWeddingState';
 import { SharedLightboxModal, SharedVideoModal } from '../common/MediaModals';
 import FloatingMusicButton from '../common/FloatingMusicButton';
+import FooterSocialLinks from '../common/FooterSocialLinks';
 import { EVENT_DEFAULT_ARTWORK_PHOTOS } from '../royal-jaipur/RoyalOrnaments';
 import { CoutureLotusRule, EditorialMonogramSeal, PrintRegistrationMarks } from './EditorialMotifs';
 import './template.css';
@@ -315,13 +316,26 @@ export default function UdaipurEditorialTemplate({ data }: { data: TemplateData 
                     <h2 className="ue-serif text-4xl sm:text-5xl font-normal">
                       {s.isNonEmpty(s.familyCfg.family_section_title) ? s.familyCfg.family_section_title : t('family.title')}
                     </h2>
-                    {s.isNonEmpty(s.familyCfg.hosted_by) && (
-                      <p className="text-sm text-[var(--ue-muted)] mt-2">{s.familyCfg.hosted_by}</p>
+                    {s.isNonEmpty(s.familyCfg.family_section_subtitle || s.familyCfg.hosted_by) && (
+                      <p className="text-sm text-[var(--ue-muted)] mt-2">
+                        {s.familyCfg.family_section_subtitle || s.familyCfg.hosted_by}
+                      </p>
+                    )}
+                    {s.isNonEmpty(s.familyCfg.request_line) && (
+                      <p className="text-xs sm:text-sm text-[var(--ue-muted)] italic max-w-2xl mx-auto mt-2">
+                        {s.familyCfg.request_line}
+                      </p>
                     )}
                   </div>
 
                   {(s.hasP1 || s.hasP2) && (
-                    <div className="grid grid-cols-1 md:grid-cols-2 border border-[var(--ue-border)] bg-[var(--ue-surface)] mb-10 divide-y md:divide-y-0 md:divide-x divide-[var(--ue-border)]">
+                    <div
+                      className={`grid border border-[var(--ue-border)] bg-[var(--ue-surface)] mb-10 ${
+                        s.hasP1 && s.hasP2
+                          ? 'grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-[var(--ue-border)]'
+                          : 'grid-cols-1 max-w-xl mx-auto text-center'
+                      }`}
+                    >
                       {s.hasP1 && (
                         <div className="p-8 sm:p-10 relative">
                           <PrintRegistrationMarks />
@@ -352,7 +366,15 @@ export default function UdaipurEditorialTemplate({ data }: { data: TemplateData 
                   )}
 
                   {s.familyMembers.length > 0 && (
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-8">
+                    <div
+                      className={`grid gap-6 mb-8 ${
+                        s.familyMembers.length === 1
+                          ? 'grid-cols-1 max-w-md mx-auto'
+                          : s.familyMembers.length === 2
+                          ? 'grid-cols-1 sm:grid-cols-2 max-w-3xl mx-auto'
+                          : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'
+                      }`}
+                    >
                       {s.familyMembers.map((m, i) => (
                         <div key={m.id || i} className="bg-[var(--ue-surface)] border border-[var(--ue-border)] p-4 flex items-center gap-4">
                           {s.isNonEmpty(m.photo) && (
@@ -391,11 +413,18 @@ export default function UdaipurEditorialTemplate({ data }: { data: TemplateData 
                     <h2 className="ue-serif text-4xl sm:text-5xl font-normal">
                       {s.isNonEmpty(s.storyCfg.story_title) ? s.storyCfg.story_title : t('story.title')}
                     </h2>
+                    {s.isNonEmpty(s.storyCfg.story_subtitle) && (
+                      <p className="text-sm text-[var(--ue-muted)] mt-2">{s.storyCfg.story_subtitle}</p>
+                    )}
                     <CoutureLotusRule className="mt-5" />
                   </div>
 
                   {s.storyParas.length > 0 && (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8 text-sm sm:text-base text-[var(--ue-muted)] leading-relaxed mb-14">
+                    <div
+                      className={`grid gap-8 text-sm sm:text-base text-[var(--ue-muted)] leading-relaxed mb-14 ${
+                        s.storyParas.length === 1 ? 'grid-cols-1 max-w-2xl mx-auto' : 'grid-cols-1 md:grid-cols-2'
+                      }`}
+                    >
                       {s.storyParas.map((para, i) => (
                         <p key={i} className={i === 0 ? 'ue-dropcap' : ''}>
                           {para}
@@ -405,27 +434,34 @@ export default function UdaipurEditorialTemplate({ data }: { data: TemplateData 
                   )}
 
                   {s.milestones.length > 0 && (
-                    <div className="space-y-8">
-                      {s.milestones.map((m, idx) => (
-                        <div
-                          key={m.id || idx}
-                          className="grid grid-cols-1 md:grid-cols-12 border border-[var(--ue-border)] bg-[var(--ue-surface)]"
-                        >
-                          <div className={`md:col-span-5 ${idx % 2 === 1 ? 'md:order-2' : ''} overflow-hidden bg-[var(--ue-bg-alt)]`}>
-                            {s.isNonEmpty(m.photo) && (
-                              <img src={m.photo} alt={m.label || 'Milestone'} className="w-full h-64 md:h-full object-cover" style={{ objectPosition: s.getImagePosition(`story.milestones.${idx}.photo`, m.photo, '50% 25%') }} />
-                            )}
+                    <>
+                      {s.isNonEmpty(s.storyCfg.milestones_heading) && (
+                        <p className="ue-mono text-[10px] tracking-[0.26em] uppercase text-[var(--ue-accent)] text-center mb-6">
+                          {s.storyCfg.milestones_heading}
+                        </p>
+                      )}
+                      <div className="space-y-8">
+                        {s.milestones.map((m, idx) => (
+                          <div
+                            key={m.id || idx}
+                            className="grid grid-cols-1 md:grid-cols-12 border border-[var(--ue-border)] bg-[var(--ue-surface)]"
+                          >
+                            <div className={`md:col-span-5 ${idx % 2 === 1 ? 'md:order-2' : ''} overflow-hidden bg-[var(--ue-bg-alt)]`}>
+                              {s.isNonEmpty(m.photo) && (
+                                <img src={m.photo} alt={m.label || 'Milestone'} className="w-full h-64 md:h-full object-cover" style={{ objectPosition: s.getImagePosition(`story.milestones.${idx}.photo`, m.photo, '50% 25%') }} />
+                              )}
+                            </div>
+                            <div className="md:col-span-7 p-8 sm:p-10 flex flex-col justify-center">
+                              <span className="ue-mono text-[10px] tracking-[0.24em] uppercase text-[var(--ue-accent)] mb-2">
+                                PLATE 0{idx + 1} • {m.date}
+                              </span>
+                              <h3 className="ue-serif text-3xl mb-3">{m.label}</h3>
+                              <p className="text-sm text-[var(--ue-muted)] leading-relaxed">{m.description}</p>
+                            </div>
                           </div>
-                          <div className="md:col-span-7 p-8 sm:p-10 flex flex-col justify-center">
-                            <span className="ue-mono text-[10px] tracking-[0.24em] uppercase text-[var(--ue-accent)] mb-2">
-                              PLATE 0{idx + 1} • {m.date}
-                            </span>
-                            <h3 className="ue-serif text-3xl mb-3">{m.label}</h3>
-                            <p className="text-sm text-[var(--ue-muted)] leading-relaxed">{m.description}</p>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
+                        ))}
+                      </div>
+                    </>
                   )}
                 </div>
               </motion.section>
@@ -450,7 +486,17 @@ export default function UdaipurEditorialTemplate({ data }: { data: TemplateData 
                   </div>
 
                   {/* Horizontal Programme Index */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border border-[var(--ue-border)] divide-y sm:divide-y-0 sm:divide-x divide-[var(--ue-border)] bg-[var(--ue-surface)] mb-16">
+                  <div
+                    className={`grid border border-[var(--ue-border)] divide-y sm:divide-y-0 sm:divide-x divide-[var(--ue-border)] bg-[var(--ue-surface)] mb-16 ${
+                      s.visibleEvents.length === 1
+                        ? 'grid-cols-1 max-w-md mx-auto'
+                        : s.visibleEvents.length === 2
+                        ? 'grid-cols-1 sm:grid-cols-2 max-w-3xl mx-auto'
+                        : s.visibleEvents.length === 3
+                        ? 'grid-cols-1 sm:grid-cols-3'
+                        : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4'
+                    }`}
+                  >
                     {s.visibleEvents.map((ev, i) => (
                       <a key={ev.id || i} href={`#ue-ev-${i}`} className="p-5 hover:bg-[var(--ue-bg-alt)] transition-colors block">
                         <div className="ue-mono text-[10px] tracking-[0.22em] text-[var(--ue-accent)] mb-2">
@@ -550,6 +596,9 @@ export default function UdaipurEditorialTemplate({ data }: { data: TemplateData 
                       <h2 className="ue-serif text-4xl sm:text-5xl font-normal">
                         {s.isNonEmpty(s.galleryCfg.gallery_title) ? s.galleryCfg.gallery_title : t('gallery.title')}
                       </h2>
+                      {s.isNonEmpty(s.galleryCfg.gallery_subtitle) && (
+                        <p className="text-sm text-[var(--ue-muted)] mt-2">{s.galleryCfg.gallery_subtitle}</p>
+                      )}
                     </div>
                     {s.rawAlbums.length > 0 && (
                       <div className="flex flex-wrap gap-4 border-b border-[var(--ue-border)] pb-2">
@@ -574,7 +623,15 @@ export default function UdaipurEditorialTemplate({ data }: { data: TemplateData 
                     )}
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                  <div
+                    className={`grid gap-6 ${
+                      s.filteredPhotos.length === 1
+                        ? 'grid-cols-1 max-w-md mx-auto'
+                        : s.filteredPhotos.length === 2
+                        ? 'grid-cols-1 sm:grid-cols-2 max-w-4xl mx-auto'
+                        : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'
+                    }`}
+                  >
                     {s.filteredPhotos.map((p, idx) => (
                       <figure
                         key={p.id || idx}
@@ -605,6 +662,9 @@ export default function UdaipurEditorialTemplate({ data }: { data: TemplateData 
                   <div className="text-center mb-10">
                     <p className="ue-mono text-[10px] tracking-[0.26em] uppercase text-[var(--ue-accent)] mb-2">{t('video.eyebrow')}</p>
                     <h2 className="ue-serif text-4xl">{s.isNonEmpty(s.videoCfg.video_section_title) ? s.videoCfg.video_section_title : t('video.title')}</h2>
+                    {s.isNonEmpty(s.videoCfg.video_subtitle) && (
+                      <p className="text-sm text-[var(--ue-muted)] mt-2">{s.videoCfg.video_subtitle}</p>
+                    )}
                   </div>
                   <div
                     className={
@@ -654,31 +714,74 @@ export default function UdaipurEditorialTemplate({ data }: { data: TemplateData 
                       <p className="ue-serif text-2xl">{t('rsvp.confirmedTitle')}</p>
                       <button type="button" onClick={() => s.setRsvpSubmitted(false)} className="ue-btn ue-btn-outline">{t('rsvp.modifyBtn')}</button>
                     </div>
-                  ) : !s.rsvpHousehold ? (
-                    <form onSubmit={s.handleRsvpLookup} className="space-y-4 max-w-md mx-auto">
-                      <input
-                        type="text"
-                        value={s.rsvpCode}
-                        onChange={(e) => s.setRsvpCode(e.target.value)}
-                        placeholder={t('rsvp.placeholder')}
-                        className="w-full px-4 py-3 border border-[var(--ue-border)] bg-[var(--ue-bg)] text-sm uppercase"
-                        required
-                      />
-                      <button type="submit" disabled={s.rsvpBusy} className="ue-btn ue-btn-ink w-full">{t('rsvp.unlockBtn')} →</button>
-                      {s.rsvpError && <p className="text-xs text-red-700 text-center">{s.rsvpError}</p>}
-                    </form>
                   ) : (
                     <form onSubmit={s.handleRsvpSubmit} className="space-y-4">
-                      <div className="p-3 bg-[var(--ue-bg-alt)] border border-[var(--ue-border)] ue-serif text-lg">{s.rsvpHousehold.householdName}</div>
-                      {s.rsvpEvents.map((ev) => (
-                        <div key={ev.id || ev.key} className="flex items-center justify-between p-3 border border-[var(--ue-border)] text-sm">
-                          <span>{ev.name || ev.title}</span>
-                          <div className="flex gap-4 text-xs">
-                            <label><input type="radio" checked={ev.id ? s.rsvpAttendance[ev.id] !== false : true} onChange={() => ev.id && s.setRsvpAttendance((p) => ({ ...p, [ev.id!]: true }))} /> {t('rsvp.attending')}</label>
-                            <label><input type="radio" checked={ev.id ? s.rsvpAttendance[ev.id] === false : false} onChange={() => ev.id && s.setRsvpAttendance((p) => ({ ...p, [ev.id!]: false }))} /> {t('rsvp.unable')}</label>
+                      {s.rsvpHousehold ? (
+                        <div className="p-3 bg-[var(--ue-bg-alt)] border border-[var(--ue-border)] ue-serif text-lg">
+                          {s.rsvpHousehold.householdName}
+                        </div>
+                      ) : (
+                        <div className="space-y-3">
+                          <input
+                            type="text"
+                            required
+                            value={s.rsvpGuestName}
+                            onChange={(e) => s.setRsvpGuestName(e.target.value)}
+                            placeholder={t('rsvp.namePlaceholder')}
+                            className="w-full px-4 py-2.5 border border-[var(--ue-border)] bg-[var(--ue-bg)] text-sm"
+                          />
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <input
+                              type="tel"
+                              value={s.rsvpPhone}
+                              onChange={(e) => s.setRsvpPhone(e.target.value)}
+                              placeholder={t('rsvp.phonePlaceholder')}
+                              className="w-full px-4 py-2.5 border border-[var(--ue-border)] bg-[var(--ue-bg)] text-sm"
+                            />
+                            <input
+                              type="email"
+                              value={s.rsvpEmail}
+                              onChange={(e) => s.setRsvpEmail(e.target.value)}
+                              placeholder={t('rsvp.emailPlaceholder')}
+                              className="w-full px-4 py-2.5 border border-[var(--ue-border)] bg-[var(--ue-bg)] text-sm"
+                            />
                           </div>
                         </div>
-                      ))}
+                      )}
+                      <div className="grid grid-cols-2 gap-3 text-xs">
+                        <button
+                          type="button"
+                          onClick={() => s.setRsvpAttending(true)}
+                          className={`py-2.5 px-3 border font-medium transition cursor-pointer ${
+                            s.rsvpAttending
+                              ? 'border-[var(--ue-ink)] bg-[var(--ue-ink)] text-[#FAF7F2]'
+                              : 'border-[var(--ue-border)] bg-[var(--ue-bg)] text-[var(--ue-ink)]'
+                          }`}
+                        >
+                          {t('rsvp.attendingLabel')}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => s.setRsvpAttending(false)}
+                          className={`py-2.5 px-3 border font-medium transition cursor-pointer ${
+                            !s.rsvpAttending
+                              ? 'border-[var(--ue-ink)] bg-[var(--ue-ink)] text-[#FAF7F2]'
+                              : 'border-[var(--ue-border)] bg-[var(--ue-bg)] text-[var(--ue-ink)]'
+                          }`}
+                        >
+                          {t('rsvp.regretsLabel')}
+                        </button>
+                      </div>
+                      {s.rsvpAttending &&
+                        s.rsvpEvents.map((ev) => (
+                          <div key={ev.id || ev.key} className="flex items-center justify-between p-3 border border-[var(--ue-border)] text-sm">
+                            <span>{ev.name || ev.title}</span>
+                            <div className="flex gap-4 text-xs">
+                              <label><input type="radio" checked={ev.id ? s.rsvpAttendance[ev.id] !== false : true} onChange={() => ev.id && s.setRsvpAttendance((p) => ({ ...p, [ev.id!]: true }))} /> {t('rsvp.attending')}</label>
+                              <label><input type="radio" checked={ev.id ? s.rsvpAttendance[ev.id] === false : false} onChange={() => ev.id && s.setRsvpAttendance((p) => ({ ...p, [ev.id!]: false }))} /> {t('rsvp.unable')}</label>
+                            </div>
+                          </div>
+                        ))}
                       {s.rsvpCfg.ask_message_to_couple !== false && (
                         <textarea rows={2} value={s.rsvpMessage} onChange={(e) => s.setRsvpMessage(e.target.value)} placeholder={t('rsvp.msgLabel')} className="w-full p-3 border border-[var(--ue-border)] text-sm" />
                       )}
@@ -693,12 +796,21 @@ export default function UdaipurEditorialTemplate({ data }: { data: TemplateData 
             {/* Guest Info & Concierge Contacts */}
             {(s.hasGuestInfo || s.hasContact) && (
               <section id="section-guest_info" className="py-16 sm:py-24 px-5 border-b border-[var(--ue-border)]">
-                <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10">
+                <div
+                  className={
+                    s.hasGuestInfo && s.hasContact
+                      ? 'max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10'
+                      : 'max-w-3xl mx-auto grid grid-cols-1 gap-10'
+                  }
+                >
                   {s.hasGuestInfo && (
-                    <div className={s.hasContact ? 'lg:col-span-7' : 'lg:col-span-12'}>
+                    <div className={s.hasContact ? 'lg:col-span-7' : ''}>
                       <p className="ue-mono text-[10px] tracking-[0.24em] uppercase text-[var(--ue-accent)] mb-2">{t('guestInfo.eyebrow')}</p>
-                      <h2 className="ue-serif text-3xl sm:text-4xl mb-6">{s.isNonEmpty(s.giCfg.guest_info_title) ? s.giCfg.guest_info_title : t('guestInfo.title')}</h2>
-                      <div className="divide-y divide-[var(--ue-border)] border-y border-[var(--ue-border)]">
+                      <h2 className="ue-serif text-3xl sm:text-4xl mb-2">{s.isNonEmpty(s.giCfg.guest_info_title) ? s.giCfg.guest_info_title : t('guestInfo.title')}</h2>
+                      {s.isNonEmpty(s.giCfg.guest_info_subtitle) && (
+                        <p className="text-sm text-[var(--ue-muted)] mb-6">{s.giCfg.guest_info_subtitle}</p>
+                      )}
+                      <div className={`divide-y divide-[var(--ue-border)] border-y border-[var(--ue-border)] ${s.isNonEmpty(s.giCfg.guest_info_subtitle) ? '' : 'mt-6'}`}>
                         {s.infoBlocks.map((b, idx) => (
                           <div key={b.id || idx}>
                             <button type="button" onClick={() => s.setOpenAccIdx(s.openAccIdx === idx ? -1 : idx)} className="w-full py-4 flex justify-between items-center text-left font-medium">
@@ -712,10 +824,13 @@ export default function UdaipurEditorialTemplate({ data }: { data: TemplateData 
                     </div>
                   )}
                   {s.hasContact && (
-                    <div id="section-contact" className={s.hasGuestInfo ? 'lg:col-span-5' : 'lg:col-span-12'}>
+                    <div id="section-contact" className={s.hasGuestInfo ? 'lg:col-span-5' : ''}>
                       <p className="ue-mono text-[10px] tracking-[0.24em] uppercase text-[var(--ue-accent)] mb-2">{t('contact.eyebrow')}</p>
-                      <h2 className="ue-serif text-3xl sm:text-4xl mb-6">{s.isNonEmpty(s.contactCfg.contact_title) ? s.contactCfg.contact_title : t('contact.title')}</h2>
-                      <div className="space-y-4">
+                      <h2 className="ue-serif text-3xl sm:text-4xl mb-2">{s.isNonEmpty(s.contactCfg.contact_title) ? s.contactCfg.contact_title : t('contact.title')}</h2>
+                      {s.isNonEmpty(s.contactCfg.contact_subtitle) && (
+                        <p className="text-sm text-[var(--ue-muted)] mb-6">{s.contactCfg.contact_subtitle}</p>
+                      )}
+                      <div className={`space-y-4 ${s.isNonEmpty(s.contactCfg.contact_subtitle) ? '' : 'mt-6'}`}>
                         {s.contacts.map((ct, i) => {
                           const tel = String(ct.phone || '').replace(/[^+\d]/g, '');
                           const wa = String(ct.whatsapp || '').replace(/\D/g, '');
@@ -747,11 +862,26 @@ export default function UdaipurEditorialTemplate({ data }: { data: TemplateData 
                   <div className="text-center mb-10">
                     <p className="ue-mono text-[10px] tracking-[0.24em] uppercase text-[var(--ue-accent)] mb-2">{t('guestbook.eyebrow')}</p>
                     <h2 className="ue-serif text-4xl">{s.isNonEmpty(s.gbCfg.guestbook_title) ? s.gbCfg.guestbook_title : t('guestbook.title')}</h2>
+                    {s.isNonEmpty(s.gbCfg.guestbook_subtitle) && (
+                      <p className="text-sm text-[var(--ue-muted)] mt-2">{s.gbCfg.guestbook_subtitle}</p>
+                    )}
                   </div>
-                  <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                    <div className="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4 content-start">
-                      {s.localWishes.length > 0 ? (
-                        s.localWishes.map((w: any, idx: number) => (
+                  <div
+                    className={`grid gap-8 ${
+                      s.localWishes.length === 0 && s.allowWishes
+                        ? 'grid-cols-1 max-w-xl mx-auto'
+                        : !s.allowWishes
+                        ? 'grid-cols-1 max-w-4xl mx-auto'
+                        : 'grid-cols-1 lg:grid-cols-3'
+                    }`}
+                  >
+                    {s.localWishes.length > 0 && (
+                      <div
+                        className={`${s.allowWishes ? 'lg:col-span-2' : ''} grid gap-4 content-start ${
+                          s.localWishes.length === 1 ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'
+                        }`}
+                      >
+                        {s.localWishes.map((w: any, idx: number) => (
                           <article key={w.id || idx} className="bg-[var(--ue-surface)] border border-[var(--ue-border)] p-6">
                             <p className="ue-serif italic text-lg mb-4">&ldquo;{w.message}&rdquo;</p>
                             <div className="flex items-center justify-between">
@@ -766,14 +896,9 @@ export default function UdaipurEditorialTemplate({ data }: { data: TemplateData 
                               )}
                             </div>
                           </article>
-                        ))
-                      ) : (
-                        <div className="sm:col-span-2 bg-[var(--ue-surface)] border border-dashed border-[var(--ue-border)] p-10 text-center">
-                          <p className="ue-serif text-2xl mb-1">Leave the First Editorial Note</p>
-                          <p className="text-xs text-[var(--ue-muted)]">Share your warm wishes for {coupleLine}.</p>
-                        </div>
-                      )}
-                    </div>
+                        ))}
+                      </div>
+                    )}
                     {s.allowWishes && (
                       <div className="bg-[var(--ue-surface)] border border-[var(--ue-border)] p-6">
                         <h3 className="ue-serif text-2xl mb-4">{t('guestbook.leaveTitle')}</h3>
@@ -796,6 +921,11 @@ export default function UdaipurEditorialTemplate({ data }: { data: TemplateData 
           <footer id="section-footer" className="bg-[var(--ue-cover-bg)] text-[#FAF7F2] py-14 px-5 text-center">
             <h2 className="ue-serif text-4xl font-normal mb-2">{s.footerNames}</h2>
             {s.isNonEmpty(s.footerCfg.footer_message) && <p className="ue-serif italic opacity-80 mb-4">&ldquo;{s.footerCfg.footer_message}&rdquo;</p>}
+            <FooterSocialLinks
+              links={s.footerSocialLinks}
+              className="flex items-center justify-center gap-3 my-4"
+              itemClassName="w-9 h-9 rounded-full border border-[#FAF7F2]/35 text-[#FAF7F2] flex items-center justify-center hover:bg-white/10 transition"
+            />
             {s.showBranding && <p className="ue-mono text-[10px] tracking-[0.22em] uppercase opacity-50 pt-4">{t('branding.footerLine')}</p>}
           </footer>
 

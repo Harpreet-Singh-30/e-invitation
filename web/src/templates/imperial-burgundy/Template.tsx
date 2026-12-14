@@ -11,6 +11,7 @@ import api from '../../lib/api';
 import './styles/template.css';
 import royalEvening from './assets/royal-evening.wav';
 import type { TemplateData, TemplateEvent } from './types';
+import FooterSocialLinks, { extractFooterSocialLinks } from '../common/FooterSocialLinks';
 import {
   createTranslator,
   deriveYearFromDate,
@@ -172,8 +173,11 @@ export default function ImperialBurgundyTemplate({ data }: { data: TemplateData 
   const chimeTimerRef = useRef<number | null>(null);
 
   // RSVP & Guestbook state
-  const [rsvpCode, setRsvpCode] = useState('');
   const [rsvpHousehold, setRsvpHousehold] = useState<any>(data.unlockedHousehold || null);
+  const [rsvpGuestName, setRsvpGuestName] = useState<string>(() => data.unlockedHousehold?.householdName || '');
+  const [rsvpEmail, setRsvpEmail] = useState('');
+  const [rsvpPhone, setRsvpPhone] = useState('');
+  const [rsvpAttending, setRsvpAttending] = useState<boolean>(true);
   const [rsvpAttendance, setRsvpAttendance] = useState<Record<string, boolean>>({});
   const [rsvpGuests, setRsvpGuests] = useState(1);
   const [rsvpMeal, setRsvpMeal] = useState('');
@@ -201,6 +205,9 @@ export default function ImperialBurgundyTemplate({ data }: { data: TemplateData 
   useEffect(() => {
     if (data.unlockedHousehold) {
       setRsvpHousehold(data.unlockedHousehold);
+      if (data.unlockedHousehold.householdName && !rsvpGuestName) {
+        setRsvpGuestName(data.unlockedHousehold.householdName);
+      }
       if (data.unlockedHousehold.maxGuests) {
         setRsvpGuests((g) => Math.min(Math.max(1, g), data.unlockedHousehold.maxGuests));
       }
@@ -222,7 +229,7 @@ export default function ImperialBurgundyTemplate({ data }: { data: TemplateData 
     : unicodeInitial(displayName, 'C');
 
   const t = useMemo(() => createTranslator(lang, data.platformBrandName || 'InviteHub', displayName), [lang, data.platformBrandName, displayName]);
-  const rawPreset = data.themePresetKey || heroCfg.theme_preset || 'maroon-gold';
+  const rawPreset = data.themePresetKey || settings.theme_color || heroCfg.theme_preset || 'maroon-gold';
   const themePreset = PRESET_IDS.has(rawPreset) ? rawPreset : 'maroon-gold';
   const visibleMap = (settings.visible_sections && typeof settings.visible_sections === 'object' ? settings.visible_sections : {}) as Record<string, boolean>;
   const isSectionEnabled = (key: string) => visibleMap[key] !== false;
@@ -540,54 +547,40 @@ export default function ImperialBurgundyTemplate({ data }: { data: TemplateData 
     ? `${data.occasionType.replace('_', ' ')} celebration`
     : t('curtain.invitedLine');
 
-  const handleRsvpLookup = async (ev: FormEvent) => {
-    ev.preventDefault();
-    if (previewMode) {
-      setRsvpError('Preview mode is read-only. Publish invitation to test guest RSVP lookups.');
-      return;
-    }
-    if (!data.slug || !rsvpCode.trim()) return;
-    setRsvpBusy(true);
-    setRsvpError('');
-    try {
-      const res = await api.post(
-        `/api/public/invitations/${encodeURIComponent(data.slug)}/rsvp/lookup`,
-        { code: rsvpCode.trim().toUpperCase() },
-        { withCredentials: true }
-      );
-      const hh = res.data.household;
-      setRsvpHousehold(hh);
-      setRsvpGuests(Math.max(1, hh?.maxGuests || 1));
-      const initialAtt: Record<string, boolean> = {};
-      rsvpEvents.forEach(({ e }) => {
-        if (e.id) initialAtt[e.id] = true;
-      });
-      setRsvpAttendance(initialAtt);
-    } catch (err: any) {
-      setRsvpError(err?.response?.data?.message || t('gate.invalidError'));
-    } finally {
-      setRsvpBusy(false);
-    }
-  };
-
   const handleRsvpSubmit = async (ev: FormEvent) => {
     ev.preventDefault();
-    if (previewMode || !data.slug || !rsvpHousehold) return;
+    const resolvedGuestName = (rsvpGuestName || rsvpHousehold?.householdName || '').trim();
+    if (!resolvedGuestName && !rsvpHousehold) {
+      setRsvpError('Please enter your full name to confirm your RSVP.');
+      return;
+    }
+    if (previewMode) {
+      setRsvpError('Preview mode is read-only. Publish invitation to accept live guest RSVPs.');
+      return;
+    }
+    if (!data.slug) return;
     setRsvpBusy(true);
     setRsvpError('');
     try {
       await api.post(
         `/api/public/invitations/${encodeURIComponent(data.slug)}/rsvp`,
         {
-          guestPartyId: rsvpHousehold.id,
-          attendingCount: rsvpGuests,
+          ...(rsvpHousehold?.id ? { guestPartyId: rsvpHousehold.id } : {}),
+          guestName: resolvedGuestName || 'Honored Guest',
+          email: rsvpEmail.trim() || undefined,
+          phone: rsvpPhone.trim() || undefined,
+          attending: rsvpAttending,
+          isAttending: rsvpAttending,
+          attendeeCount: rsvpAttending ? rsvpGuests : 0,
+          attendingCount: rsvpAttending ? rsvpGuests : 0,
           mealPreference: rsvpMeal || undefined,
-          needsAccommodation: rsvpAccom === 'yes',
+          accommodationNeeded: rsvpAccom === 'yes',
           customAnswer: rsvpQuestionAns || undefined,
           message: rsvpMessage || undefined,
           eventAttendance: rsvpEvents.map(({ e }) => ({
             eventId: e.id,
-            attending: e.id ? rsvpAttendance[e.id] !== false : true,
+            isAttending: Boolean(rsvpAttending && (e.id ? rsvpAttendance[e.id] !== false : true)),
+            attendingCount: rsvpGuests,
           })),
           _formToken: data.formChallengeToken || undefined,
           _hp: '',
@@ -639,6 +632,7 @@ export default function ImperialBurgundyTemplate({ data }: { data: TemplateData 
   const footerNames = isNonEmpty(footerCfg.footer_names) ? footerCfg.footer_names : displayName;
   const showBranding = footerCfg.show_platform_branding !== false;
   const footerQuote = isNonEmpty(footerCfg.footer_message || footerCfg.closing_quote) ? (footerCfg.footer_message || footerCfg.closing_quote) : 'With love and gratitude, we look forward to celebrating with you.';
+  const footerSocialLinks = useMemo(() => extractFooterSocialLinks(footerCfg, safeHref), [footerCfg]);
 
   return (
     <div
@@ -700,6 +694,7 @@ export default function ImperialBurgundyTemplate({ data }: { data: TemplateData 
                 </h1>
                 <Divider />
                 {dateRange && <p className="ib-hero-date">{dateRange}</p>}
+                {isNonEmpty(heroCfg.hashtag) && <p className="ib-meta" style={{ color: 'var(--gold)', marginTop: '.35rem' }}>{heroCfg.hashtag}</p>}
                 {isNonEmpty(tagline) && <p className="ib-tagline">{tagline}</p>}
                 {(hasWelcome || hasEvents) && (
                   <button className="ib-btn ghost" onClick={() => go(hasEvents ? 'itinerary' : 'welcome')}>
@@ -759,6 +754,7 @@ export default function ImperialBurgundyTemplate({ data }: { data: TemplateData 
                 </div>
                 <div>
                   <h2 className="ib-h left">{isNonEmpty(storyCfg.story_title || storyCfg.story_heading) ? (storyCfg.story_title || storyCfg.story_heading) : t('story.title')}</h2>
+                  {isNonEmpty(storyCfg.story_subtitle) && <p className="ib-script" style={{ textAlign: 'left', marginBottom: '.8rem' }}>{storyCfg.story_subtitle}</p>}
                   {storyParagraphs.map((p, idx) => (
                     <p key={idx} className="ib-story" style={{ marginTop: idx > 0 ? '.9rem' : undefined }}>{p}</p>
                   ))}
@@ -781,6 +777,7 @@ export default function ImperialBurgundyTemplate({ data }: { data: TemplateData 
           {hasFamily && (
             <Section id="family" dataSection="family">
               <h2 className="ib-h ib-reveal">{isNonEmpty(famCfg.family_section_title || famCfg.family_heading) ? (famCfg.family_section_title || famCfg.family_heading) : t('family.title')}</h2>
+              {isNonEmpty(famCfg.family_section_subtitle) && <p className="ib-script">{famCfg.family_section_subtitle}</p>}
               <Divider />
               {isNonEmpty(famCfg.family_intro || data.familyInfo) && (
                 <p className="ib-msg ib-reveal">{famCfg.family_intro || data.familyInfo}</p>
@@ -800,7 +797,7 @@ export default function ImperialBurgundyTemplate({ data }: { data: TemplateData 
 
           {targetItem && settings.show_countdown !== false && (
             <Section id="countdown" dataSection="countdown" className="ib-countdown">
-              <h2 className="ib-h ib-reveal">{targetItem.name}</h2>
+              <h2 className="ib-h ib-reveal">{isNonEmpty(countdownCfg.countdown_label) ? countdownCfg.countdown_label : targetItem.name}</h2>
               <div className="ib-count ib-reveal" role="timer" aria-label={targetItem.name}>
                 {cd.map(([l, v]) => (
                   <div key={l} className="ib-count-cell"><b>{pad(v)}</b><small>{l}</small></div>
@@ -843,7 +840,7 @@ export default function ImperialBurgundyTemplate({ data }: { data: TemplateData 
                         </p>
                         {isNonEmpty(e.dressCode) && <p className="ib-meta">{t('events.dressCodeLabel')}: {e.dressCode}</p>}
                         {isNonEmpty(e.description) && <p className="ib-event-desc">{e.description}</p>}
-                        {e.eventArtwork === 'custom' && isNonEmpty(e.posterImageUrl) && (
+                        {isNonEmpty(e.posterImageUrl) && safeHref(e.posterImageUrl) !== '#' && (
                           <div className="ib-event-art">
                             <img src={e.posterImageUrl} alt={`${evName} artwork`} loading="lazy" />
                           </div>
@@ -923,6 +920,7 @@ export default function ImperialBurgundyTemplate({ data }: { data: TemplateData 
           {hasGallery && (
             <Section id="gallery" dataSection="gallery" className="ib-gallery">
               <h2 className="ib-h ib-reveal">{isNonEmpty(galCfg.gallery_title || galCfg.gallery_heading) ? (galCfg.gallery_title || galCfg.gallery_heading) : t('gallery.title')}</h2>
+              {isNonEmpty(galCfg.gallery_subtitle) && <p className="ib-script">{galCfg.gallery_subtitle}</p>}
               <Divider />
               {albums.length > 0 && (
                 <div className="ib-album-tabs" role="tablist">
@@ -953,7 +951,17 @@ export default function ImperialBurgundyTemplate({ data }: { data: TemplateData 
                   })}
                 </div>
               )}
-              <div className="ib-grid">
+              <div
+                className={`ib-grid${
+                  filteredGallery.length === 1
+                    ? ' ib-grid--count-1'
+                    : filteredGallery.length === 2
+                    ? ' ib-grid--count-2'
+                    : filteredGallery.length === 3
+                    ? ' ib-grid--count-3'
+                    : ''
+                }`}
+              >
                 {filteredGallery.map((g, i) => (
                   <button key={g.url + i} className={`ib-frame f${i % 4} ib-reveal`} onClick={() => setLightbox(i)} aria-label={`Open photo ${i + 1}${g.alt ? `: ${g.alt}` : ''}`}>
                     <img src={g.url} alt={g.alt ?? ''} loading="lazy" />
@@ -966,6 +974,7 @@ export default function ImperialBurgundyTemplate({ data }: { data: TemplateData 
           {hasVideo && (
             <Section id="video" dataSection="video">
               <h2 className="ib-h ib-reveal">{isNonEmpty(vidCfg.video_section_title || vidCfg.video_heading) ? (vidCfg.video_section_title || vidCfg.video_heading) : t('video.title')}</h2>
+              {isNonEmpty(vidCfg.video_subtitle) && <p className="ib-script">{vidCfg.video_subtitle}</p>}
               <Divider />
               <div className="ib-subgrid">
                 {videos.map((v: any, idx: number) => (
@@ -991,84 +1000,115 @@ export default function ImperialBurgundyTemplate({ data }: { data: TemplateData 
                 <h2 className="ib-h">{isNonEmpty(rsvpCfg.rsvp_title || rsvpCfg.rsvp_heading) ? (rsvpCfg.rsvp_title || rsvpCfg.rsvp_heading) : t('rsvp.title')}</h2>
                 {isNonEmpty(rsvpCfg.rsvp_intro || rsvpCfg.rsvp_subtitle) && <p className="ib-script">{rsvpCfg.rsvp_intro || rsvpCfg.rsvp_subtitle}</p>}
                 <Divider />
-                {!rsvpHousehold ? (
-                  <form onSubmit={handleRsvpLookup} style={{ maxWidth: 420, margin: '0 auto', display: 'grid', gap: '.8rem' }}>
-                    <label className="ib-field-label" htmlFor="ib-rsvp-code">{t('rsvp.codeLabel')}</label>
+                <form onSubmit={handleRsvpSubmit} style={{ maxWidth: 520, margin: '0 auto', display: 'grid', gap: '1rem', textAlign: 'left' }}>
+                  {rsvpHousehold ? (
+                    <p className="ib-script">{rsvpHousehold.householdName}</p>
+                  ) : (
+                    <>
+                      <div>
+                        <label className="ib-field-label" htmlFor="ib-rsvp-name">{t('rsvp.nameLabel')}</label>
+                        <input
+                          id="ib-rsvp-name"
+                          type="text"
+                          required
+                          className="ib-input"
+                          placeholder={t('rsvp.namePlaceholder')}
+                          value={rsvpGuestName}
+                          onChange={(e) => setRsvpGuestName(e.target.value)}
+                        />
+                      </div>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '.75rem' }}>
+                        <input
+                          type="tel"
+                          className="ib-input"
+                          placeholder={t('rsvp.phonePlaceholder')}
+                          value={rsvpPhone}
+                          onChange={(e) => setRsvpPhone(e.target.value)}
+                        />
+                        <input
+                          type="email"
+                          className="ib-input"
+                          placeholder={t('rsvp.emailPlaceholder')}
+                          value={rsvpEmail}
+                          onChange={(e) => setRsvpEmail(e.target.value)}
+                        />
+                      </div>
+                    </>
+                  )}
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '.65rem' }}>
+                    <button
+                      type="button"
+                      className={`ib-btn ib-btn-sm ${rsvpAttending ? '' : 'ghost'}`}
+                      onClick={() => setRsvpAttending(true)}
+                    >
+                      {t('rsvp.attendingLabel')}
+                    </button>
+                    <button
+                      type="button"
+                      className={`ib-btn ib-btn-sm ${!rsvpAttending ? '' : 'ghost'}`}
+                      onClick={() => setRsvpAttending(false)}
+                    >
+                      {t('rsvp.regretsLabel')}
+                    </button>
+                  </div>
+                  <div>
+                    <label className="ib-field-label" htmlFor="ib-rsvp-count">{t('rsvp.guestsLabel')}</label>
                     <input
-                      id="ib-rsvp-code"
-                      type="text"
+                      id="ib-rsvp-count"
+                      type="number"
+                      min={1}
+                      max={rsvpHousehold?.maxGuests || 10}
                       className="ib-input"
-                      value={rsvpCode}
-                      onChange={(e) => setRsvpCode(e.target.value)}
-                      placeholder={t('rsvp.placeholder')}
+                      value={rsvpGuests}
+                      onChange={(e) => setRsvpGuests(Number(e.target.value) || 1)}
                     />
-                    {rsvpError && <p className="ib-meta" style={{ color: '#fda4af' }}>{rsvpError}</p>}
-                    <button type="submit" className="ib-btn" disabled={rsvpBusy}>
-                      {rsvpBusy ? '...' : t('rsvp.unlockBtn')}
-                    </button>
-                  </form>
-                ) : (
-                  <form onSubmit={handleRsvpSubmit} style={{ maxWidth: 520, margin: '0 auto', display: 'grid', gap: '1rem', textAlign: 'left' }}>
-                    <p className="ib-script">{t('rsvp.confirmedTitle')}: {rsvpHousehold.householdName}</p>
+                  </div>
+                  {rsvpAttending && rsvpEvents.length > 0 && (
                     <div>
-                      <label className="ib-field-label" htmlFor="ib-rsvp-count">{t('rsvp.guestsLabel')}</label>
-                      <input
-                        id="ib-rsvp-count"
-                        type="number"
-                        min={1}
-                        max={rsvpHousehold.maxGuests || 10}
-                        className="ib-input"
-                        value={rsvpGuests}
-                        onChange={(e) => setRsvpGuests(Number(e.target.value) || 1)}
-                      />
-                    </div>
-                    {rsvpEvents.length > 0 && (
-                      <div>
-                        <span className="ib-field-label">{t('rsvp.selectEvents')}</span>
-                        <div style={{ display: 'grid', gap: '.45rem' }}>
-                          {rsvpEvents.map(({ e }) => (
-                            <label key={e.id || e.key} style={{ display: 'flex', alignItems: 'center', gap: '.5rem', fontSize: '.92rem' }}>
-                              <input
-                                type="checkbox"
-                                checked={e.id ? rsvpAttendance[e.id] !== false : true}
-                                onChange={(ev) => e.id && setRsvpAttendance((prev) => ({ ...prev, [e.id!]: ev.target.checked }))}
-                              />
-                              <span>{e.name || e.title}</span>
-                            </label>
-                          ))}
-                        </div>
+                      <span className="ib-field-label">{t('rsvp.selectEvents')}</span>
+                      <div style={{ display: 'grid', gap: '.45rem' }}>
+                        {rsvpEvents.map(({ e }) => (
+                          <label key={e.id || e.key} style={{ display: 'flex', alignItems: 'center', gap: '.5rem', fontSize: '.92rem' }}>
+                            <input
+                              type="checkbox"
+                              checked={e.id ? rsvpAttendance[e.id] !== false : true}
+                              onChange={(ev) => e.id && setRsvpAttendance((prev) => ({ ...prev, [e.id!]: ev.target.checked }))}
+                            />
+                            <span>{e.name || e.title}</span>
+                          </label>
+                        ))}
                       </div>
-                    )}
+                    </div>
+                  )}
+                  <div>
+                    <label className="ib-field-label" htmlFor="ib-rsvp-meal">{t('rsvp.mealLabel')}</label>
+                    <input id="ib-rsvp-meal" type="text" className="ib-input" value={rsvpMeal} onChange={(e) => setRsvpMeal(e.target.value)} />
+                  </div>
+                  {rsvpCfg.ask_accommodation && (
                     <div>
-                      <label className="ib-field-label" htmlFor="ib-rsvp-meal">{t('rsvp.mealLabel')}</label>
-                      <input id="ib-rsvp-meal" type="text" className="ib-input" value={rsvpMeal} onChange={(e) => setRsvpMeal(e.target.value)} />
+                      <label className="ib-field-label" htmlFor="ib-rsvp-accom">{t('rsvp.accomLabel')}</label>
+                      <select id="ib-rsvp-accom" className="ib-input" value={rsvpAccom} onChange={(e) => setRsvpAccom(e.target.value)}>
+                        <option value="no">{t('rsvp.accomNo')}</option>
+                        <option value="yes">{t('rsvp.accomYes')}</option>
+                      </select>
                     </div>
-                    {rsvpCfg.ask_accommodation && (
-                      <div>
-                        <label className="ib-field-label" htmlFor="ib-rsvp-accom">{t('rsvp.accomLabel')}</label>
-                        <select id="ib-rsvp-accom" className="ib-input" value={rsvpAccom} onChange={(e) => setRsvpAccom(e.target.value)}>
-                          <option value="no">{t('rsvp.accomNo')}</option>
-                          <option value="yes">{t('rsvp.accomYes')}</option>
-                        </select>
-                      </div>
-                    )}
-                    {isNonEmpty(rsvpCfg.custom_question) && (
-                      <div>
-                        <label className="ib-field-label" htmlFor="ib-rsvp-q">{rsvpCfg.custom_question}</label>
-                        <input id="ib-rsvp-q" type="text" className="ib-input" value={rsvpQuestionAns} onChange={(e) => setRsvpQuestionAns(e.target.value)} />
-                      </div>
-                    )}
+                  )}
+                  {isNonEmpty(rsvpCfg.custom_question) && (
                     <div>
-                      <label className="ib-field-label" htmlFor="ib-rsvp-msg">{t('rsvp.msgLabel')}</label>
-                      <textarea id="ib-rsvp-msg" rows={2} className="ib-input" value={rsvpMessage} onChange={(e) => setRsvpMessage(e.target.value)} />
+                      <label className="ib-field-label" htmlFor="ib-rsvp-q">{rsvpCfg.custom_question}</label>
+                      <input id="ib-rsvp-q" type="text" className="ib-input" value={rsvpQuestionAns} onChange={(e) => setRsvpQuestionAns(e.target.value)} />
                     </div>
-                    {rsvpError && <p className="ib-meta" style={{ color: '#fda4af' }}>{rsvpError}</p>}
-                    {rsvpSubmitted && <p className="ib-meta" style={{ color: '#86efac' }}>{t('rsvp.confirmedTitle')}</p>}
-                    <button type="submit" className="ib-btn" disabled={rsvpBusy}>
-                      {rsvpSubmitted ? t('rsvp.modifyBtn') : t('rsvp.submitBtn')}
-                    </button>
-                  </form>
-                )}
+                  )}
+                  <div>
+                    <label className="ib-field-label" htmlFor="ib-rsvp-msg">{t('rsvp.msgLabel')}</label>
+                    <textarea id="ib-rsvp-msg" rows={2} className="ib-input" value={rsvpMessage} onChange={(e) => setRsvpMessage(e.target.value)} />
+                  </div>
+                  {rsvpError && <p className="ib-meta" style={{ color: '#fda4af' }}>{rsvpError}</p>}
+                  {rsvpSubmitted && <p className="ib-meta" style={{ color: '#86efac' }}>{t('rsvp.confirmedTitle')}</p>}
+                  <button type="submit" className="ib-btn" disabled={rsvpBusy}>
+                    {rsvpSubmitted ? t('rsvp.modifyBtn') : t('rsvp.submitBtn')}
+                  </button>
+                </form>
               </div>
             </Section>
           )}
@@ -1076,6 +1116,7 @@ export default function ImperialBurgundyTemplate({ data }: { data: TemplateData 
           {hasGuestInfo && (
             <Section id="guest_info" dataSection="guest_info">
               <h2 className="ib-h ib-reveal">{isNonEmpty(giCfg.guest_info_title || giCfg.guest_info_heading) ? (giCfg.guest_info_title || giCfg.guest_info_heading) : t('guestInfo.title')}</h2>
+              {isNonEmpty(giCfg.guest_info_subtitle) && <p className="ib-script">{giCfg.guest_info_subtitle}</p>}
               <Divider />
               <div style={{ display: 'grid', gap: '.8rem', maxWidth: 740, margin: '2rem auto 0' }}>
                 {infoBlocks.map((b: any, idx: number) => (
@@ -1094,6 +1135,7 @@ export default function ImperialBurgundyTemplate({ data }: { data: TemplateData 
           {hasContact && (
             <Section id="contact" dataSection="contact">
               <h2 className="ib-h ib-reveal">{isNonEmpty(contactCfg.contact_title || contactCfg.contact_heading) ? (contactCfg.contact_title || contactCfg.contact_heading) : t('contact.title')}</h2>
+              {isNonEmpty(contactCfg.contact_subtitle) && <p className="ib-script">{contactCfg.contact_subtitle}</p>}
               <Divider />
               <div className="ib-subgrid">
                 {contacts.map((c: any, idx: number) => (
@@ -1125,6 +1167,7 @@ export default function ImperialBurgundyTemplate({ data }: { data: TemplateData 
               <div className="ib-card ib-reveal">
                 <Corner className="ib-corner tl" /><Corner className="ib-corner br" />
                 <h2 className="ib-h">{isNonEmpty(gbCfg.guestbook_title || gbCfg.guestbook_heading) ? (gbCfg.guestbook_title || gbCfg.guestbook_heading) : t('guestbook.title')}</h2>
+                {isNonEmpty(gbCfg.guestbook_subtitle) && <p className="ib-script">{gbCfg.guestbook_subtitle}</p>}
                 <Divider />
                 {allowWishes && (
                   <form onSubmit={handleWishSubmit} style={{ display: 'grid', gap: '.75rem', maxWidth: 500, margin: '0 auto 1.6rem', textAlign: 'left' }}>
@@ -1154,6 +1197,11 @@ export default function ImperialBurgundyTemplate({ data }: { data: TemplateData 
             <Seal initials={initials} className="ib-reveal" />
             <h2 className="ib-closing-names ib-reveal">{footerNames}</h2>
             <p className="ib-script big ib-reveal">{footerQuote}</p>
+            <FooterSocialLinks
+              links={footerSocialLinks}
+              className="flex items-center justify-center gap-3 my-4"
+              itemClassName="w-9 h-9 rounded-full border border-[#c6a56b]/45 text-[#c6a56b] flex items-center justify-center hover:bg-white/10 transition"
+            />
             <Divider />
             <p className="ib-meta" style={{ marginTop: '1.2rem' }}>
               {isNonEmpty(footerCfg.footer_copyright_text) ? footerCfg.footer_copyright_text : `© ${weddingYear} ${footerNames}`}

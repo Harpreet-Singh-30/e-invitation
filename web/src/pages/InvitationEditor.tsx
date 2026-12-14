@@ -125,6 +125,54 @@ function repeaterItemToDbEvent(e: any, idx: number): Record<string, any> {
   };
 }
 
+function replaceSampleCoupleNames(
+  val: unknown,
+  sampleDefault: unknown,
+  sampleHero: Record<string, any> | undefined,
+  liveHero: Record<string, any> | undefined,
+  isPair: boolean
+): any {
+  if (typeof val !== 'string') return val;
+  const sampleP1 = typeof sampleHero?.partner1_name === 'string' ? sampleHero.partner1_name.trim() : '';
+  const sampleP2 = typeof sampleHero?.partner2_name === 'string' ? sampleHero.partner2_name.trim() : '';
+  const liveP1 = typeof liveHero?.partner1_name === 'string' ? liveHero.partner1_name.trim() : '';
+  const liveP2 = typeof liveHero?.partner2_name === 'string' ? liveHero.partner2_name.trim() : '';
+  const sep = isPair ? ' & ' : ' • ';
+  const sampleCouple = [sampleP1, sampleP2].filter(Boolean).join(sep);
+  const liveCouple = [liveP1, liveP2].filter(Boolean).join(sep);
+  if (!liveCouple || !sampleCouple || liveCouple === sampleCouple) {
+    return val;
+  }
+  if (sampleDefault !== undefined && val !== sampleDefault) {
+    return val;
+  }
+  let out = val.split(sampleCouple).join(liveCouple);
+  if (sampleP1 && liveP1) {
+    if (sampleP2 && liveP2) {
+      out = out.split(`${sampleP1}, ${sampleP2}`).join(`${liveP1}, ${liveP2}`);
+    }
+    out = out.split(sampleP1).join(liveP1);
+  }
+  if (sampleP2 && liveP2) {
+    out = out.split(sampleP2).join(liveP2);
+  }
+  return out;
+}
+
+function resolveFullNameIfUntouched(
+  currentFullName: unknown,
+  sampleFullName: unknown,
+  sampleShortName: unknown,
+  liveShortName: unknown
+): any {
+  const sShort = typeof sampleShortName === 'string' ? sampleShortName.trim() : '';
+  const lShort = typeof liveShortName === 'string' ? liveShortName.trim() : '';
+  if (sShort && lShort && lShort !== sShort && currentFullName === sampleFullName) {
+    return lShort;
+  }
+  return currentFullName;
+}
+
 export default function InvitationEditorV2() {
   const { id } = useParams<{ id: string }>();
 
@@ -229,6 +277,55 @@ export default function InvitationEditorV2() {
       const fallbackPresetId = resolvedOccasionPresets[0]?.id || 'maroon-gold';
       // Respect explicitly empty arrays (`[]`) when a host deletes all items; only use samples if unset (undefined/null).
       const resolveArr = (arr: any, fallback: any) => (Array.isArray(arr) ? arr : fallback ?? []);
+      const isPairLoad =
+        normalizedOcc === 'wedding' ||
+        normalizedOcc === 'engagement' ||
+        normalizedOcc === 'anniversary' ||
+        normalizedOcc === 'baby_shower';
+      const loadedHeroNames = {
+        partner1_name: rawCustom.hero?.partner1_name || invitation.groomName || sampleCfLoad.hero?.partner1_name || '',
+        partner2_name: rawCustom.hero?.partner2_name || invitation.brideName || sampleCfLoad.hero?.partner2_name || '',
+      };
+      const adaptLoadStr = (val: unknown, sampleDef?: unknown) =>
+        replaceSampleCoupleNames(val, sampleDef, sampleCfLoad.hero, loadedHeroNames, isPairLoad);
+      const rawWelcomeClosing =
+        rawCustom.welcome?.closing_note !== undefined
+          ? rawCustom.welcome.closing_note
+          : sampleCfLoad.welcome?.closing_note;
+      const rawStoryText =
+        rawCustom.story?.story_text !== undefined
+          ? rawCustom.story.story_text
+          : invitation.storyContent || sampleCfLoad.story?.story_text || '';
+      const rawGuestbookSub =
+        rawCustom.guestbook?.guestbook_subtitle !== undefined
+          ? rawCustom.guestbook.guestbook_subtitle
+          : sampleCfLoad.guestbook?.guestbook_subtitle;
+      const rawVideosLoad = resolveArr(rawCustom.video?.videos, sampleCfLoad.video?.videos).map(
+        (v: any, idx: number) => ({
+          ...v,
+          video_title: adaptLoadStr(v?.video_title, sampleCfLoad.video?.videos?.[idx]?.video_title),
+        })
+      );
+      const loadedFull1 =
+        rawCustom.hero?.partner1_full_name !== undefined
+          ? rawCustom.hero.partner1_full_name
+          : sampleCfLoad.hero?.partner1_full_name;
+      const loadedFull2 =
+        rawCustom.hero?.partner2_full_name !== undefined
+          ? rawCustom.hero.partner2_full_name
+          : sampleCfLoad.hero?.partner2_full_name;
+      const hydratedFull1 = resolveFullNameIfUntouched(
+        loadedFull1,
+        sampleCfLoad.hero?.partner1_full_name,
+        sampleCfLoad.hero?.partner1_name,
+        loadedHeroNames.partner1_name
+      );
+      const hydratedFull2 = resolveFullNameIfUntouched(
+        loadedFull2,
+        sampleCfLoad.hero?.partner2_full_name,
+        sampleCfLoad.hero?.partner2_name,
+        loadedHeroNames.partner2_name
+      );
       const loadedFlatPhotos = resolveArr(rawCustom.gallery?.photos, sampleCfLoad.gallery?.photos);
       const rawAlbums = resolveArr(rawCustom.gallery?.albums, sampleCfLoad.gallery?.albums);
       const hydratedAlbums = rawAlbums.map((alb: any) => {
@@ -272,8 +369,10 @@ export default function InvitationEditorV2() {
         hero: {
           ...(sampleCfLoad.hero || {}),
           ...(rawCustom.hero || {}),
-          partner1_name: rawCustom.hero?.partner1_name || invitation.groomName || sampleCfLoad.hero?.partner1_name || '',
-          partner2_name: rawCustom.hero?.partner2_name || invitation.brideName || sampleCfLoad.hero?.partner2_name || '',
+          partner1_name: loadedHeroNames.partner1_name,
+          partner2_name: loadedHeroNames.partner2_name,
+          partner1_full_name: hydratedFull1,
+          partner2_full_name: hydratedFull2,
           tagline: rawCustom.hero?.tagline || invitation.tagline || sampleCfLoad.hero?.tagline || '',
           hero_photo: rawCustom.hero?.hero_photo || invitation.heroImageUrl || sampleCfLoad.hero?.hero_photo || '',
         },
@@ -285,11 +384,12 @@ export default function InvitationEditorV2() {
           ...(sampleCfLoad.welcome || {}),
           ...(rawCustom.welcome || {}),
           welcome_message: rawCustom.welcome?.welcome_message || invitation.welcomeMessage || sampleCfLoad.welcome?.welcome_message || '',
+          closing_note: adaptLoadStr(rawWelcomeClosing, sampleCfLoad.welcome?.closing_note),
         },
         story: {
           ...(sampleCfLoad.story || {}),
           ...(rawCustom.story || {}),
-          story_text: rawCustom.story?.story_text !== undefined ? rawCustom.story.story_text : (invitation.storyContent || sampleCfLoad.story?.story_text || ''),
+          story_text: adaptLoadStr(rawStoryText, sampleCfLoad.story?.story_text),
           milestones: resolveArr(rawCustom.story?.milestones, sampleCfLoad.story?.milestones),
         },
         family: {
@@ -312,7 +412,7 @@ export default function InvitationEditorV2() {
         video: {
           ...(sampleCfLoad.video || {}),
           ...(rawCustom.video || {}),
-          videos: resolveArr(rawCustom.video?.videos, sampleCfLoad.video?.videos),
+          videos: rawVideosLoad,
         },
         guest_info: {
           ...(sampleCfLoad.guest_info || {}),
@@ -327,11 +427,33 @@ export default function InvitationEditorV2() {
         guestbook: {
           ...(sampleCfLoad.guestbook || {}),
           ...(rawCustom.guestbook || {}),
+          guestbook_subtitle: adaptLoadStr(rawGuestbookSub, sampleCfLoad.guestbook?.guestbook_subtitle),
         },
-        footer: {
-          ...(sampleCfLoad.footer || {}),
-          ...(rawCustom.footer || {}),
-        },
+        footer: (() => {
+          const isPairOcc =
+            normalizedOcc === 'wedding' ||
+            normalizedOcc === 'engagement' ||
+            normalizedOcc === 'anniversary' ||
+            normalizedOcc === 'baby_shower';
+          const loadedP1 =
+            rawCustom.hero?.partner1_name || invitation.groomName || sampleCfLoad.hero?.partner1_name || '';
+          const loadedP2 =
+            rawCustom.hero?.partner2_name || invitation.brideName || sampleCfLoad.hero?.partner2_name || '';
+          const loadedCouple = [loadedP1, loadedP2]
+            .filter((x: unknown) => typeof x === 'string' && x.trim().length > 0)
+            .join(isPairOcc ? ' & ' : ' • ');
+          const sampleFooterNames = sampleCfLoad.footer?.footer_names || '';
+          const rawFooterNames = rawCustom.footer?.footer_names;
+          const hydratedFooterNames =
+            rawFooterNames && rawFooterNames !== sampleFooterNames
+              ? rawFooterNames
+              : loadedCouple || rawFooterNames || sampleFooterNames || '';
+          return {
+            ...(sampleCfLoad.footer || {}),
+            ...(rawCustom.footer || {}),
+            footer_names: hydratedFooterNames,
+          };
+        })(),
         rsvp: {
           ...(sampleCfLoad.rsvp || {}),
           ...(rawCustom.rsvp || {}),
@@ -557,6 +679,7 @@ export default function InvitationEditorV2() {
   const previewVideo = (customFieldsJson.video || {}) as Record<string, any>;
   const previewGuestInfo = (customFieldsJson.guest_info || {}) as Record<string, any>;
   const previewContact = (customFieldsJson.contact || {}) as Record<string, any>;
+  const previewGuestbook = (customFieldsJson.guestbook || {}) as Record<string, any>;
   const previewRsvp = (customFieldsJson.rsvp || {}) as Record<string, any>;
 
   const sampleCf = occasionSample.customFields as Record<string, any>;
@@ -566,12 +689,68 @@ export default function InvitationEditorV2() {
     ? deriveFlattenedAlbumPhotos(previewAlbums)
     : keepExplicitArray(previewGallery.photos, sampleCf.gallery?.photos);
 
+  const previewFooter = (customFieldsJson.footer || {}) as Record<string, any>;
+  const previewIsPair =
+    occasionType === 'wedding' ||
+    occasionType === 'engagement' ||
+    occasionType === 'anniversary' ||
+    occasionType === 'baby_shower';
+  const liveCoupleLabel = [previewHero.partner1_name, previewHero.partner2_name]
+    .filter((v) => typeof v === 'string' && v.trim().length > 0)
+    .join(previewIsPair ? ' & ' : ' • ');
+  const sampleCoupleLabel = [sampleCf.hero?.partner1_name, sampleCf.hero?.partner2_name]
+    .filter((v) => typeof v === 'string' && v.trim().length > 0)
+    .join(previewIsPair ? ' & ' : ' • ');
+  const adaptSampleText = (val: unknown, sampleDefault?: unknown): any =>
+    replaceSampleCoupleNames(val, sampleDefault, sampleCf.hero, previewHero, previewIsPair);
+  const footerWasUntouchedSample =
+    previewFooter.footer_names === sampleCf.footer?.footer_names &&
+    sampleCoupleLabel &&
+    liveCoupleLabel &&
+    liveCoupleLabel !== sampleCoupleLabel;
+  const resolvedHeroFullName1 = resolveFullNameIfUntouched(
+    previewHero.partner1_full_name,
+    sampleCf.hero?.partner1_full_name,
+    sampleCf.hero?.partner1_name,
+    previewHero.partner1_name
+  );
+  const resolvedHeroFullName2 = resolveFullNameIfUntouched(
+    previewHero.partner2_full_name,
+    sampleCf.hero?.partner2_full_name,
+    sampleCf.hero?.partner2_name,
+    previewHero.partner2_name
+  );
+
   const previewCustomFields = {
     ...customFieldsJson,
+    hero: {
+      ...(sampleCf.hero || {}),
+      ...previewHero,
+      partner1_full_name: resolvedHeroFullName1,
+      partner2_full_name: resolvedHeroFullName2,
+    },
+    welcome: {
+      ...(sampleCf.welcome || {}),
+      ...previewWelcome,
+      closing_note: adaptSampleText(previewWelcome.closing_note, sampleCf.welcome?.closing_note),
+    },
+    footer: {
+      ...(sampleCf.footer || {}),
+      ...previewFooter,
+      footer_names: footerWasUntouchedSample
+        ? liveCoupleLabel
+        : previewFooter.footer_names || liveCoupleLabel,
+    },
     story: {
       ...(sampleCf.story || {}),
       ...previewStory,
+      story_text: adaptSampleText(previewStory.story_text, sampleCf.story?.story_text),
       milestones: keepExplicitArray(previewStory.milestones, sampleCf.story?.milestones),
+    },
+    guestbook: {
+      ...(sampleCf.guestbook || {}),
+      ...previewGuestbook,
+      guestbook_subtitle: adaptSampleText(previewGuestbook.guestbook_subtitle, sampleCf.guestbook?.guestbook_subtitle),
     },
     family: {
       ...(sampleCf.family || {}),
@@ -591,7 +770,10 @@ export default function InvitationEditorV2() {
     video: {
       ...(sampleCf.video || {}),
       ...previewVideo,
-      videos: keepExplicitArray(previewVideo.videos, sampleCf.video?.videos),
+      videos: keepExplicitArray(previewVideo.videos, sampleCf.video?.videos).map((v: any, idx: number) => ({
+        ...v,
+        video_title: adaptSampleText(v?.video_title, sampleCf.video?.videos?.[idx]?.video_title),
+      })),
     },
     guest_info: {
       ...(sampleCf.guest_info || {}),
@@ -616,7 +798,12 @@ export default function InvitationEditorV2() {
       : ([...occasionSample.events] as any[]);
 
   const previewWishes =
-    guestbookWishes.length > 0 ? guestbookWishes : ([...occasionSample.wishes] as any[]);
+    guestbookWishes.length > 0
+      ? guestbookWishes
+      : occasionSample.wishes.map((w: any) => ({
+          ...w,
+          message: adaptSampleText(String(w.message || '')),
+        }));
 
   const previewData = adaptInvitationToTemplateData({
     id,

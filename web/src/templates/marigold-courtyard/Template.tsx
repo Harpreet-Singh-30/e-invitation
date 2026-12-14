@@ -1,6 +1,14 @@
 import { useState, useEffect, useRef } from 'react';
 import { format } from 'date-fns';
 import { createAmbientPlayer } from '../common/audio';
+import FooterSocialLinks, { extractFooterSocialLinks } from '../common/FooterSocialLinks';
+import { safeHref } from '../common/invitationRuntime';
+
+const MC_THEMES: Record<string, { primary: string; secondary: string; dark: string; softBg: string }> = {
+  'royal-blue-silver': { primary: '#1e3a8a', secondary: '#475569', dark: '#0f172a', softBg: '#f1f5f9' },
+  'emerald-champagne': { primary: '#0f5132', secondary: '#b45309', dark: '#082c1b', softBg: '#ecfdf5' },
+  'blush-rosegold': { primary: '#9d174d', secondary: '#c0566b', dark: '#4c0519', softBg: '#fff1f2' },
+};
 
 interface TemplateProps {
   data: {
@@ -153,13 +161,55 @@ export default function MarigoldCourtyardTemplate({ data }: TemplateProps) {
     return () => clearInterval(interval);
   }, [mainEvent.date]);
 
+  const cleanStr = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : '');
+  const custom = ((data as any)?.customFieldsJson || {}) as Record<string, any>;
+  const rawTheme = String((data as any)?.themePresetKey || custom.settings?.theme_color || '');
+  const palette = MC_THEMES[rawTheme];
+  const heroCfg = custom.hero || {};
+  const countdownCfg = custom.countdown || {};
+  const welcomeCfg = custom.welcome || {};
+  const eventsCfg = custom.events_section || {};
+  const galleryCfg = custom.gallery || {};
+  const footerCfg = custom.footer || {};
+  const socialLinks = extractFooterSocialLinks(footerCfg, safeHref);
+  const hashtagText = cleanStr(heroCfg.hashtag);
+  const heroEyebrow = cleanStr(heroCfg.blessing_line) || cleanStr(heroCfg.greeting);
+  const rawGalleryList: any[] =
+    Array.isArray(custom.gallery?.photos) && custom.gallery.photos.length > 0
+      ? custom.gallery.photos
+      : Array.isArray(data.gallery)
+      ? data.gallery
+      : [];
+  const galleryUrls = rawGalleryList
+    .map((g: any) => (typeof g === 'string' ? g : g?.src || g?.url || g?.image || ''))
+    .filter((s): s is string => typeof s === 'string' && s.trim().length > 0);
+  const galleryGridCls =
+    galleryUrls.length === 1
+      ? 'grid grid-cols-1 max-w-sm mx-auto gap-4'
+      : galleryUrls.length === 2
+      ? 'grid grid-cols-1 sm:grid-cols-2 max-w-2xl mx-auto gap-4'
+      : 'grid grid-cols-2 md:grid-cols-3 gap-4';
+
+  const mcOverrideStyle = palette ? (
+    <style>{`
+      .ih-marigold-themed [class*="text-[#7c2d12]"],
+      .ih-marigold-themed [class*="text-[#ea580c]"] { color: ${palette.primary} !important; }
+      .ih-marigold-themed [class*="bg-[#ea580c]"] { background-color: ${palette.primary} !important; }
+      .ih-marigold-themed [class*="border-[#fed7aa]"],
+      .ih-marigold-themed [class*="border-[#ea580c]"] { border-color: ${palette.primary}44 !important; }
+      .ih-marigold-themed [class*="bg-[#fff7ed]"] { background-color: ${palette.softBg} !important; }
+      .ih-marigold-themed footer { background: linear-gradient(to bottom, ${palette.primary}, ${palette.dark}) !important; }
+    `}</style>
+  ) : null;
+
   // Opening screen
   if (!opened) {
     return (
-      <div 
-        className="min-h-screen h-screen max-h-screen bg-gradient-to-b from-[#fff7ed] via-[#fef3c7]/60 to-[#fff7ed] flex items-center justify-center p-3 sm:p-4 relative overflow-hidden select-none"
+      <div
+        className={`min-h-screen h-screen max-h-screen bg-gradient-to-b from-[#fff7ed] via-[#fef3c7]/60 to-[#fff7ed] flex items-center justify-center p-3 sm:p-4 relative overflow-hidden select-none${palette ? ' ih-marigold-themed' : ''}`}
         style={{ fontFamily: "'Playfair Display', 'Lora', serif" }}
       >
+        {mcOverrideStyle}
         {/* Decorative Marigold Garland Toran at Top */}
         <div className="absolute top-0 left-0 right-0 h-12 sm:h-20 flex justify-around pointer-events-none opacity-90 overflow-hidden">
           {Array.from({ length: 12 }).map((_, i) => (
@@ -220,10 +270,11 @@ export default function MarigoldCourtyardTemplate({ data }: TemplateProps) {
   }
 
   return (
-    <div 
-      className="min-h-screen bg-[#fffdfa] text-[#431407] selection:bg-[#ea580c]/20 selection:text-[#7c2d12]"
+    <div
+      className={`min-h-screen bg-[#fffdfa] text-[#431407] selection:bg-[#ea580c]/20 selection:text-[#7c2d12]${palette ? ' ih-marigold-themed' : ''}`}
       style={{ fontFamily: "'Playfair Display', 'Lora', serif" }}
     >
+      {mcOverrideStyle}
       {/* Sticky Header with Festive Controls */}
       <nav className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-[#fed7aa] px-4 py-3">
         <div className="max-w-5xl mx-auto flex items-center justify-between">
@@ -281,7 +332,7 @@ export default function MarigoldCourtyardTemplate({ data }: TemplateProps) {
 
         <div className="max-w-3xl mx-auto">
           <p className="text-xs sm:text-sm font-sans font-bold tracking-[0.3em] uppercase text-[#ea580c] mb-3">
-            Celebrate With Us
+            {heroEyebrow || 'Celebrate With Us'}
           </p>
 
           <h1 className="text-4xl sm:text-6xl md:text-7xl font-bold text-[#7c2d12] tracking-tight leading-tight mb-2">
@@ -299,9 +350,16 @@ export default function MarigoldCourtyardTemplate({ data }: TemplateProps) {
           </h1>
 
           {data.couple.tagline && (
-            <p className="text-lg sm:text-xl text-[#9a3412] italic font-serif max-w-xl mx-auto mb-8">
+            <p className="text-lg sm:text-xl text-[#9a3412] italic font-serif max-w-xl mx-auto mb-6">
               "{data.couple.tagline}"
             </p>
+          )}
+          {hashtagText && (
+            <div className="mb-6">
+              <span className="inline-block px-4 py-1 rounded-full bg-white border border-[#fed7aa] text-xs font-sans font-bold tracking-wider text-[#7c2d12]">
+                {hashtagText}
+              </span>
+            </div>
           )}
 
           {/* Main Wedding Date Pill */}
@@ -331,7 +389,7 @@ export default function MarigoldCourtyardTemplate({ data }: TemplateProps) {
       <section className="py-12 px-4 bg-[#fef3c7]/40 border-y border-[#fde68a]">
         <div className="max-w-xl mx-auto text-center">
           <p className="text-xs font-sans font-bold uppercase tracking-widest text-[#b45309] mb-5">
-            The Festivities Begin In
+            {cleanStr(countdownCfg.countdown_label) || 'The Festivities Begin In'}
           </p>
 
           <div className="grid grid-cols-4 gap-2 sm:gap-3">
@@ -360,13 +418,16 @@ export default function MarigoldCourtyardTemplate({ data }: TemplateProps) {
           <div className="max-w-2xl mx-auto text-center">
             <span className="text-3xl mb-4 block">🙏</span>
             <h2 className="text-2xl sm:text-3xl font-bold text-[#7c2d12] mb-4">
-              With Love & Family Blessings
+              {cleanStr(welcomeCfg.welcome_title) || 'With Love & Family Blessings'}
             </h2>
             <div className="w-16 h-1 bg-[#ea580c] mx-auto rounded-full mb-6" />
 
             <div className="text-base sm:text-lg text-[#7c2d12]/80 leading-relaxed whitespace-pre-line font-serif">
               {data.message}
             </div>
+            {cleanStr(welcomeCfg.closing_note) && (
+              <p className="text-sm italic text-[#9a3412] mt-5 font-serif">{cleanStr(welcomeCfg.closing_note)}</p>
+            )}
           </div>
         </section>
       )}
@@ -379,10 +440,10 @@ export default function MarigoldCourtyardTemplate({ data }: TemplateProps) {
               Function Itinerary
             </span>
             <h2 className="text-3xl sm:text-4xl font-bold text-[#7c2d12]">
-              The Wedding Celebrations
+              {cleanStr(eventsCfg.events_title) || 'The Wedding Celebrations'}
             </h2>
             <p className="text-sm text-[#9a3412] mt-2 font-sans">
-              Join us for every colorful moment, ritual, and celebration
+              {cleanStr(eventsCfg.events_subtitle) || 'Join us for every colorful moment, ritual, and celebration'}
             </p>
           </div>
 
@@ -414,7 +475,7 @@ export default function MarigoldCourtyardTemplate({ data }: TemplateProps) {
           )}
 
           {/* Event Cards Grid / List */}
-          <div className="grid md:grid-cols-2 gap-6">
+          <div className={data.events.length === 1 ? 'grid grid-cols-1 max-w-lg mx-auto gap-6' : 'grid md:grid-cols-2 gap-6'}>
             {data.events.map((event, idx) => {
               let evDate = new Date();
               try {
@@ -437,6 +498,14 @@ export default function MarigoldCourtyardTemplate({ data }: TemplateProps) {
                   }`}
                 >
                   <div>
+                    {cleanStr((event as any).posterImageUrl) && (
+                      <img
+                        src={cleanStr((event as any).posterImageUrl)}
+                        alt={event.title}
+                        className="w-full h-44 object-cover rounded-2xl mb-4 border border-[#fed7aa]"
+                        loading="lazy"
+                      />
+                    )}
                     {/* Header: Badge & Function index */}
                     <div className="flex items-center justify-between mb-3">
                       <span className={`px-3 py-1 rounded-full text-xs font-sans font-bold border ${theme.badge}`}>
@@ -507,15 +576,15 @@ export default function MarigoldCourtyardTemplate({ data }: TemplateProps) {
       <section className="py-16 px-4 bg-white">
         <div className="max-w-4xl mx-auto text-center">
           <span className="text-xs font-sans font-bold uppercase tracking-[0.25em] text-[#ea580c] block mb-2">
-            Captured Moments
+            {cleanStr(galleryCfg.gallery_subtitle) || 'Captured Moments'}
           </span>
           <h2 className="text-3xl font-bold text-[#7c2d12] mb-8">
-            Moments of Laughter & Love
+            {cleanStr(galleryCfg.gallery_title) || 'Moments of Laughter & Love'}
           </h2>
 
-          {data.gallery && data.gallery.length > 0 ? (
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-              {data.gallery.map((url, i) => (
+          {galleryUrls.length > 0 ? (
+            <div className={galleryGridCls}>
+              {galleryUrls.map((url, i) => (
                 <div key={i} className="aspect-square rounded-2xl overflow-hidden shadow-md border-2 border-[#fed7aa] hover:rotate-1 transition-transform">
                   <img src={url} alt="Wedding gallery" className="w-full h-full object-cover" />
                 </div>
@@ -583,11 +652,16 @@ export default function MarigoldCourtyardTemplate({ data }: TemplateProps) {
         <div className="max-w-md mx-auto">
           <div className="text-3xl mb-3">🌼 🪕 🌼</div>
           <h3 className="text-2xl font-bold text-white mb-2">
-            {data.couple.groom} & {data.couple.bride}
+            {cleanStr(footerCfg.footer_names) || `${data.couple.groom} & ${data.couple.bride}`}
           </h3>
           <p className="text-sm italic text-[#fed7aa]/90 font-serif mb-6">
-            Dhol, dhamaka, and heartfelt memories await! We cannot celebrate without your presence.
+            {cleanStr(footerCfg.footer_message) || 'Dhol, dhamaka, and heartfelt memories await! We cannot celebrate without your presence.'}
           </p>
+          <FooterSocialLinks
+            links={socialLinks}
+            className="flex flex-wrap items-center justify-center gap-3 mb-6"
+            itemClassName="w-9 h-9 rounded-full border border-[#fed7aa]/40 text-[#fed7aa] flex items-center justify-center hover:bg-white/10 transition"
+          />
           <div className="h-px w-20 bg-[#fed7aa]/30 mx-auto mb-6" />
           <p className="text-[11px] font-sans uppercase tracking-widest text-[#fed7aa]/60">
             Powered with joy by InviteHub

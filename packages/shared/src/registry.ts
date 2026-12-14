@@ -196,6 +196,7 @@ export const FIELD_REGISTRY: readonly RegistryFieldSpec[] = [
   { key: 'welcome.closing_note', section: 'welcome', label: 'Closing Sign-off', type: 'short_text', required: false, defaultValue: '', uiGroup: 'welcome', orderIndex: 52, limits: { maxLength: 120 }, visibilityOnPublicApi: 'public' },
 
   { key: 'family.family_section_title', section: 'family', label: 'Family Section Title', type: 'short_text', required: false, defaultValue: 'Our Families', uiGroup: 'family', orderIndex: 60, limits: { maxLength: 80 }, visibilityOnPublicApi: 'public' },
+  { key: 'family.family_section_subtitle', section: 'family', label: 'Family Section Subtitle', type: 'short_text', required: false, defaultValue: '', uiGroup: 'family', orderIndex: 60.5, limits: { maxLength: 200 }, visibilityOnPublicApi: 'public' },
   { key: 'family.side1_heading', section: 'family', label: 'Side 1 Heading', type: 'short_text', required: false, defaultValue: "Groom's Side", uiGroup: 'family', orderIndex: 61, limits: { maxLength: 60 }, visibilityOnPublicApi: 'public' },
   { key: 'family.partner1_family_name', section: 'family', label: 'Side 1 Family Name', type: 'short_text', required: false, defaultValue: '', uiGroup: 'family', orderIndex: 62, limits: { maxLength: 100 }, visibilityOnPublicApi: 'public' },
   { key: 'family.partner1_family_city', section: 'family', label: 'Side 1 Family City', type: 'short_text', required: false, defaultValue: '', uiGroup: 'family', orderIndex: 63, limits: { maxLength: 100 }, visibilityOnPublicApi: 'public' },
@@ -212,6 +213,7 @@ export const FIELD_REGISTRY: readonly RegistryFieldSpec[] = [
   { key: 'family.family_members', section: 'family', label: 'Family Members', type: 'repeater', required: false, defaultValue: [], uiGroup: 'family', orderIndex: 74, quotaKey: 'maxFamilyMembers', visibilityOnPublicApi: 'public' },
 
   { key: 'story.story_title', section: 'story', label: 'Story Title', type: 'short_text', required: false, defaultValue: 'Our Story', uiGroup: 'story', orderIndex: 70, limits: { maxLength: 80 }, visibilityOnPublicApi: 'public' },
+  { key: 'story.story_subtitle', section: 'story', label: 'Story Subtitle', type: 'short_text', required: false, defaultValue: '', uiGroup: 'story', orderIndex: 70.5, limits: { maxLength: 200 }, visibilityOnPublicApi: 'public' },
   { key: 'story.story_text', section: 'story', label: 'Our Story Narrative', helpText: 'Separate paragraphs with a blank line.', type: 'long_text', required: false, defaultValue: '', uiGroup: 'story', orderIndex: 71, limits: { maxLength: 3000 }, visibilityOnPublicApi: 'public' },
   { key: 'story.milestones_heading', section: 'story', label: 'Milestones Heading', type: 'short_text', required: false, defaultValue: 'Our Milestones', uiGroup: 'story', orderIndex: 72, limits: { maxLength: 80 }, visibilityOnPublicApi: 'public' },
   { key: 'story.milestones', section: 'story', label: 'Story Milestones', type: 'repeater', required: false, defaultValue: [], uiGroup: 'story', orderIndex: 73, quotaKey: 'maxMilestones', visibilityOnPublicApi: 'public' },
@@ -247,6 +249,7 @@ export const FIELD_REGISTRY: readonly RegistryFieldSpec[] = [
   { key: 'guest_info.info_blocks', section: 'guest_info', label: 'Info Cards', type: 'repeater', required: false, defaultValue: [], uiGroup: 'guest_info', orderIndex: 132, quotaKey: 'maxInfoBlocks', visibilityOnPublicApi: 'public' },
 
   { key: 'contact.contact_title', section: 'contact', label: 'Contacts Section Title', type: 'short_text', required: false, defaultValue: 'Hospitality & Contacts', uiGroup: 'contact', orderIndex: 140, limits: { maxLength: 80 }, visibilityOnPublicApi: 'public' },
+  { key: 'contact.contact_subtitle', section: 'contact', label: 'Contacts Section Subtitle', type: 'short_text', required: false, defaultValue: '', uiGroup: 'contact', orderIndex: 140.5, limits: { maxLength: 200 }, visibilityOnPublicApi: 'public' },
   { key: 'contact.contacts', section: 'contact', label: 'Hospitality Contacts', type: 'repeater', required: false, defaultValue: [], uiGroup: 'contact', orderIndex: 141, quotaKey: 'maxContacts', visibilityOnPublicApi: 'public' },
 
   { key: 'guestbook.guestbook_title', section: 'guestbook', label: 'Guestbook Title', type: 'short_text', required: false, defaultValue: 'Wishes & Blessings', uiGroup: 'guestbook', orderIndex: 150, limits: { maxLength: 80 }, visibilityOnPublicApi: 'public' },
@@ -256,7 +259,11 @@ export const FIELD_REGISTRY: readonly RegistryFieldSpec[] = [
 
   { key: 'footer.footer_names', section: 'footer', label: 'Footer Display Names', type: 'short_text', required: false, defaultValue: '', uiGroup: 'footer', orderIndex: 160, limits: { maxLength: 100 }, visibilityOnPublicApi: 'public' },
   { key: 'footer.footer_message', section: 'footer', label: 'Footer Tagline', type: 'short_text', required: false, defaultValue: '', uiGroup: 'footer', orderIndex: 161, limits: { maxLength: 160 }, visibilityOnPublicApi: 'public' },
-  { key: 'footer.show_platform_branding', section: 'footer', label: 'Show Platform Branding Footer', type: 'boolean', required: false, defaultValue: true, uiGroup: 'footer', orderIndex: 162, visibilityOnPublicApi: 'public' },
+  { key: 'footer.instagram_url', section: 'footer', label: 'Instagram Link (Optional)', type: 'url', required: false, defaultValue: '', uiGroup: 'footer', orderIndex: 162, limits: { maxLength: 300 }, helpText: 'Optional Instagram profile or wedding highlight reel link.', visibilityOnPublicApi: 'public' },
+  { key: 'footer.facebook_url', section: 'footer', label: 'Facebook Link (Optional)', type: 'url', required: false, defaultValue: '', uiGroup: 'footer', orderIndex: 163, limits: { maxLength: 300 }, visibilityOnPublicApi: 'public' },
+  { key: 'footer.youtube_url', section: 'footer', label: 'YouTube Link (Optional)', type: 'url', required: false, defaultValue: '', uiGroup: 'footer', orderIndex: 164, limits: { maxLength: 300 }, visibilityOnPublicApi: 'public' },
+  { key: 'footer.location_url', section: 'footer', label: 'Venue Map / Location Link (Optional)', type: 'url', required: false, defaultValue: '', uiGroup: 'footer', orderIndex: 165, limits: { maxLength: 300 }, helpText: 'Optional Google Maps link or event venue website shown as the location pin in the footer.', visibilityOnPublicApi: 'public' },
+  { key: 'footer.show_platform_branding', section: 'footer', label: 'Show Platform Branding Footer', type: 'boolean', required: false, defaultValue: true, uiGroup: 'footer', orderIndex: 166, visibilityOnPublicApi: 'public' },
 ];
 
 export const registryEventSchema = z.object({
@@ -338,6 +345,7 @@ export function buildInvitationContentSchema(quotas: InvitationQuotas = DEFAULT_
     }).optional(),
     family: z.object({
       family_section_title: z.string().trim().max(80).optional().nullable(),
+      family_section_subtitle: z.string().trim().max(200).optional().nullable(),
       side1_heading: z.string().trim().max(60).optional().nullable(),
       side2_heading: z.string().trim().max(60).optional().nullable(),
       compliments_heading: z.string().trim().max(80).optional().nullable(),
@@ -364,7 +372,9 @@ export function buildInvitationContentSchema(quotas: InvitationQuotas = DEFAULT_
     }).optional(),
     story: z.object({
       story_title: z.string().trim().max(80).optional().nullable(),
+      story_subtitle: z.string().trim().max(200).optional().nullable(),
       story_text: z.union([z.string().max(3000), z.array(z.string().max(1500)).max(10)]).optional().nullable(),
+      story_closing: z.string().trim().max(200).optional().nullable(),
       milestones_heading: z.string().trim().max(80).optional().nullable(),
       milestones: z.array(z.object({
         id: z.string().uuid().optional(),
@@ -418,6 +428,7 @@ export function buildInvitationContentSchema(quotas: InvitationQuotas = DEFAULT_
     rsvp: z.object({
       rsvp_title: z.string().trim().max(100).optional().nullable(),
       rsvp_intro: z.string().trim().max(320).optional().nullable(),
+      rsvp_subtitle: z.string().trim().max(320).optional().nullable(),
       rsvp_deadline: z.string().trim().max(32).optional().nullable(),
       ask_guest_count: z.boolean().optional(),
       ask_meal_preference: z.boolean().optional(),
@@ -441,6 +452,7 @@ export function buildInvitationContentSchema(quotas: InvitationQuotas = DEFAULT_
     }).optional(),
     contact: z.object({
       contact_title: z.string().trim().max(80).optional().nullable(),
+      contact_subtitle: z.string().trim().max(200).optional().nullable(),
       contacts: z.array(z.object({
         id: z.string().uuid().optional(),
         label: z.string().trim().max(60),
@@ -459,6 +471,10 @@ export function buildInvitationContentSchema(quotas: InvitationQuotas = DEFAULT_
     footer: z.object({
       footer_names: z.string().trim().max(100).optional().nullable(),
       footer_message: z.string().trim().max(160).optional().nullable(),
+      instagram_url: z.string().trim().max(300).optional().nullable(),
+      facebook_url: z.string().trim().max(300).optional().nullable(),
+      youtube_url: z.string().trim().max(300).optional().nullable(),
+      location_url: z.string().trim().max(300).optional().nullable(),
       show_platform_branding: z.boolean().optional(),
     }).optional(),
   });

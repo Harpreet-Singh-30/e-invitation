@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion';
 import { useCelebrationState } from './useMasterWeddingState';
 import FloatingMusicButton from './FloatingMusicButton';
+import FooterSocialLinks from './FooterSocialLinks';
 import { SharedLightboxModal, SharedVideoModal } from './MediaModals';
 import {
   CelebrationEventPoster3D,
@@ -158,6 +159,11 @@ export function OccasionBodySections({
             <h2 className="ih-stage-display text-3xl sm:text-4xl font-semibold text-[var(--occ-ink)] mt-1">
               {s.familyCfg.family_section_title || labels.familyTitle || t('family.title')}
             </h2>
+            {isNonEmpty(s.familyCfg.family_section_subtitle) && (
+              <p className="text-sm text-[var(--occ-muted)] max-w-2xl mx-auto mt-2">
+                {s.familyCfg.family_section_subtitle}
+              </p>
+            )}
             {isNonEmpty(s.familyCfg.request_line) && (
               <p className="text-sm text-[var(--occ-muted)] max-w-2xl mx-auto mt-2">
                 {s.familyCfg.request_line}
@@ -166,7 +172,11 @@ export function OccasionBodySections({
           </div>
 
           {(s.hasP1 || s.hasP2) && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+            <div
+              className={`grid gap-6 mb-8 ${
+                s.hasP1 && s.hasP2 ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1 max-w-xl mx-auto'
+              }`}
+            >
               {s.hasP1 && (
                 <CelebrationTiltCard3D className="rounded-3xl border border-[var(--occ-border)] bg-[var(--occ-card)] p-6 text-center">
                   <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[var(--occ-accent)] mb-2">
@@ -211,7 +221,15 @@ export function OccasionBodySections({
           )}
 
           {s.familyMembers.length > 0 && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 mb-6">
+            <div
+              className={`grid gap-5 mb-6 ${
+                s.familyMembers.length === 1
+                  ? 'grid-cols-1 max-w-md mx-auto'
+                  : s.familyMembers.length === 2
+                  ? 'grid-cols-1 sm:grid-cols-2 max-w-3xl mx-auto'
+                  : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'
+              }`}
+            >
               {s.familyMembers.map((member, idx) => (
                 <CelebrationTiltCard3D
                   key={member.id || idx}
@@ -283,6 +301,11 @@ export function OccasionBodySections({
             <h2 className="ih-stage-display text-3xl sm:text-4xl font-semibold text-[var(--occ-ink)] mt-1">
               {s.storyCfg.story_title || labels.storyTitle || t('story.title')}
             </h2>
+            {isNonEmpty(s.storyCfg.story_subtitle) && (
+              <p className="text-sm text-[var(--occ-muted)] mt-2">
+                {s.storyCfg.story_subtitle}
+              </p>
+            )}
           </div>
 
           {s.storyParas.length > 0 && (
@@ -294,47 +317,62 @@ export function OccasionBodySections({
           )}
 
           {s.milestones.length > 0 && (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {s.milestones.map((ms, idx) => (
-                <CelebrationTiltCard3D
-                  key={ms.id || idx}
-                  className="rounded-3xl overflow-hidden border border-[var(--occ-border)] bg-[var(--occ-card)] h-full flex flex-col"
-                >
-                  {ms.photo && (
-                    <div className="h-44 overflow-hidden">
-                      <img
-                        src={ms.photo}
-                        alt={ms.label || `Milestone ${idx + 1}`}
-                        className="w-full h-full object-cover"
-                        style={{
-                          objectPosition: s.getImagePosition(
-                            `story.milestones.${idx}.photo`,
-                            ms.photo
-                          ),
-                        }}
-                      />
+            <>
+              {isNonEmpty(s.storyCfg.milestones_heading) && (
+                <p className="text-xs font-bold uppercase tracking-[0.22em] text-[var(--occ-accent)] text-center mb-5">
+                  {s.storyCfg.milestones_heading}
+                </p>
+              )}
+              <div
+                className={`grid gap-6 ${
+                  s.milestones.length === 1
+                    ? 'grid-cols-1 max-w-md mx-auto'
+                    : s.milestones.length === 2
+                    ? 'grid-cols-1 md:grid-cols-2 max-w-3xl mx-auto'
+                    : 'grid-cols-1 md:grid-cols-3'
+                }`}
+              >
+                {s.milestones.map((ms, idx) => (
+                  <CelebrationTiltCard3D
+                    key={ms.id || idx}
+                    className="rounded-3xl overflow-hidden border border-[var(--occ-border)] bg-[var(--occ-card)] h-full flex flex-col"
+                  >
+                    {ms.photo && (
+                      <div className="h-44 overflow-hidden">
+                        <img
+                          src={ms.photo}
+                          alt={ms.label || `Milestone ${idx + 1}`}
+                          className="w-full h-full object-cover"
+                          style={{
+                            objectPosition: s.getImagePosition(
+                              `story.milestones.${idx}.photo`,
+                              ms.photo
+                            ),
+                          }}
+                        />
+                      </div>
+                    )}
+                    <div className="p-5 flex-1">
+                      {ms.date && (
+                        <span className="text-[11px] font-bold uppercase tracking-widest text-[var(--occ-accent)]">
+                          {ms.date}
+                        </span>
+                      )}
+                      {ms.label && (
+                        <h3 className="ih-stage-display text-lg font-semibold text-[var(--occ-ink)] mt-1 mb-2">
+                          {ms.label}
+                        </h3>
+                      )}
+                      {ms.description && (
+                        <p className="text-xs sm:text-sm text-[var(--occ-muted)] leading-relaxed">
+                          {ms.description}
+                        </p>
+                      )}
                     </div>
-                  )}
-                  <div className="p-5 flex-1">
-                    {ms.date && (
-                      <span className="text-[11px] font-bold uppercase tracking-widest text-[var(--occ-accent)]">
-                        {ms.date}
-                      </span>
-                    )}
-                    {ms.label && (
-                      <h3 className="ih-stage-display text-lg font-semibold text-[var(--occ-ink)] mt-1 mb-2">
-                        {ms.label}
-                      </h3>
-                    )}
-                    {ms.description && (
-                      <p className="text-xs sm:text-sm text-[var(--occ-muted)] leading-relaxed">
-                        {ms.description}
-                      </p>
-                    )}
-                  </div>
-                </CelebrationTiltCard3D>
-              ))}
-            </div>
+                  </CelebrationTiltCard3D>
+                ))}
+              </div>
+            </>
           )}
             </motion.section>
           )
@@ -445,7 +483,15 @@ export function OccasionBodySections({
             )}
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div
+            className={`grid gap-5 ${
+              s.filteredPhotos.length === 1
+                ? 'grid-cols-1 max-w-md mx-auto'
+                : s.filteredPhotos.length === 2
+                ? 'grid-cols-1 sm:grid-cols-2 max-w-3xl mx-auto'
+                : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'
+            }`}
+          >
             {s.filteredPhotos.map((ph, idx) => (
               <CelebrationTiltCard3D
                 key={ph.id || idx}
@@ -492,11 +538,20 @@ export function OccasionBodySections({
             <h2 className="ih-stage-display text-3xl sm:text-4xl font-semibold text-[var(--occ-ink)] mt-1">
               {s.videoCfg.video_section_title || t('video.title')}
             </h2>
+            {isNonEmpty(s.videoCfg.video_subtitle) && (
+              <p className="text-sm text-[var(--occ-muted)] mt-2">
+                {s.videoCfg.video_subtitle}
+              </p>
+            )}
           </div>
 
           <div
             className={`grid gap-6 justify-items-center ${
-              s.rawVideos.length === 1 ? 'grid-cols-1 max-w-3xl mx-auto' : 'grid-cols-1 md:grid-cols-2'
+              s.rawVideos.length === 1
+                ? 'grid-cols-1 max-w-3xl mx-auto'
+                : s.rawVideos.length === 2
+                ? 'grid-cols-1 md:grid-cols-2 max-w-4xl mx-auto'
+                : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3'
             }`}
           >
             {s.rawVideos.map((vid, idx) => (
@@ -575,42 +630,72 @@ export function OccasionBodySections({
                   {t('rsvp.modifyBtn')}
                 </button>
               </div>
-            ) : !s.rsvpHousehold ? (
-              <form onSubmit={s.handleRsvpLookup} className="space-y-4">
-                <label className="block text-xs uppercase tracking-wider text-[var(--occ-accent)]">
-                  {t('rsvp.codeLabel')}
-                </label>
-                <div className="flex flex-col sm:flex-row gap-2.5">
-                  <input
-                    type="text"
-                    value={s.rsvpCode}
-                    onChange={(e) => s.setRsvpCode(e.target.value)}
-                    placeholder={t('rsvp.placeholder')}
-                    className="flex-1 px-4 py-2.5 rounded-xl bg-[var(--occ-bg)] border border-[var(--occ-border)] text-sm text-[var(--occ-ink)] uppercase"
-                  />
-                  <button
-                    type="submit"
-                    disabled={s.rsvpBusy}
-                    className="px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider cursor-pointer"
-                    style={{ background: 'var(--occ-btn-bg)', color: 'var(--occ-btn-ink)' }}
-                  >
-                    {t('rsvp.unlockBtn')}
-                  </button>
-                </div>
-                {s.rsvpError && <p className="text-xs text-rose-500 font-medium">{s.rsvpError}</p>}
-              </form>
             ) : (
               <form onSubmit={s.handleRsvpSubmit} className="space-y-4">
-                <div className="p-3.5 rounded-xl bg-[var(--occ-bg)] border border-[var(--occ-border)] flex items-center justify-between text-xs">
-                  <span className="font-semibold text-[var(--occ-ink)]">
-                    {s.rsvpHousehold.householdName || 'Guest Party'}
-                  </span>
-                  <span className="text-[var(--occ-accent)]">
-                    Max {s.rsvpHousehold.maxGuests || s.rsvpGuests} {t('rsvp.guestPlural')}
-                  </span>
+                {s.rsvpHousehold ? (
+                  <div className="p-3.5 rounded-xl bg-[var(--occ-bg)] border border-[var(--occ-border)] flex items-center justify-between text-xs">
+                    <span className="font-semibold text-[var(--occ-ink)]">
+                      {s.rsvpHousehold.householdName || 'Guest Party'}
+                    </span>
+                    <span className="text-[var(--occ-accent)]">
+                      Max {s.rsvpHousehold.maxGuests || s.rsvpGuests} {t('rsvp.guestPlural')}
+                    </span>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    <input
+                      type="text"
+                      required
+                      value={s.rsvpGuestName}
+                      onChange={(e) => s.setRsvpGuestName(e.target.value)}
+                      placeholder={t('rsvp.namePlaceholder')}
+                      className="w-full px-4 py-2.5 rounded-xl bg-[var(--occ-bg)] border border-[var(--occ-border)] text-sm text-[var(--occ-ink)]"
+                    />
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <input
+                        type="tel"
+                        value={s.rsvpPhone}
+                        onChange={(e) => s.setRsvpPhone(e.target.value)}
+                        placeholder={t('rsvp.phonePlaceholder')}
+                        className="w-full px-4 py-2.5 rounded-xl bg-[var(--occ-bg)] border border-[var(--occ-border)] text-sm text-[var(--occ-ink)]"
+                      />
+                      <input
+                        type="email"
+                        value={s.rsvpEmail}
+                        onChange={(e) => s.setRsvpEmail(e.target.value)}
+                        placeholder={t('rsvp.emailPlaceholder')}
+                        className="w-full px-4 py-2.5 rounded-xl bg-[var(--occ-bg)] border border-[var(--occ-border)] text-sm text-[var(--occ-ink)]"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => s.setRsvpAttending(true)}
+                    className={`py-2.5 px-3 rounded-xl text-xs font-bold border transition cursor-pointer ${
+                      s.rsvpAttending
+                        ? 'border-[var(--occ-accent)] bg-[var(--occ-surface)] text-[var(--occ-ink)]'
+                        : 'border-[var(--occ-border)] bg-[var(--occ-bg)] text-[var(--occ-muted)]'
+                    }`}
+                  >
+                    ✓ {t('rsvp.attendingLabel')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => s.setRsvpAttending(false)}
+                    className={`py-2.5 px-3 rounded-xl text-xs font-bold border transition cursor-pointer ${
+                      !s.rsvpAttending
+                        ? 'border-[var(--occ-accent)] bg-[var(--occ-surface)] text-[var(--occ-ink)]'
+                        : 'border-[var(--occ-border)] bg-[var(--occ-bg)] text-[var(--occ-muted)]'
+                    }`}
+                  >
+                    ✕ {t('rsvp.regretsLabel')}
+                  </button>
                 </div>
 
-                {s.rsvpEvents.length > 0 && (
+                {s.rsvpAttending && s.rsvpEvents.length > 0 && (
                   <div className="space-y-2">
                     {s.rsvpEvents.map((ev) => {
                       const evId = ev.id || ev.name || '';
@@ -731,6 +816,11 @@ export function OccasionBodySections({
             <h2 className="ih-stage-display text-3xl font-semibold text-[var(--occ-ink)] mt-1">
               {s.giCfg.guest_info_title || t('guestInfo.title')}
             </h2>
+            {isNonEmpty(s.giCfg.guest_info_subtitle) && (
+              <p className="text-sm text-[var(--occ-muted)] mt-2">
+                {s.giCfg.guest_info_subtitle}
+              </p>
+            )}
           </div>
 
           <div className="space-y-3">
@@ -777,9 +867,18 @@ export function OccasionBodySections({
             <h2 className="ih-stage-display text-3xl font-semibold text-[var(--occ-ink)] mt-1">
               {s.contactCfg.contact_title || t('contact.title')}
             </h2>
+            {isNonEmpty(s.contactCfg.contact_subtitle) && (
+              <p className="text-sm text-[var(--occ-muted)] mt-2">
+                {s.contactCfg.contact_subtitle}
+              </p>
+            )}
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <div
+            className={`grid gap-5 ${
+              s.contacts.length === 1 ? 'grid-cols-1 max-w-md mx-auto' : 'grid-cols-1 sm:grid-cols-2'
+            }`}
+          >
             {s.contacts.map((c, idx) => (
               <div
                 key={c.id || idx}
@@ -835,10 +934,19 @@ export function OccasionBodySections({
             <h2 className="ih-stage-display text-3xl sm:text-4xl font-semibold text-[var(--occ-ink)] mt-1">
               {s.gbCfg.guestbook_title || labels.guestbookTitle || t('guestbook.title')}
             </h2>
+            {isNonEmpty(s.gbCfg.guestbook_subtitle) && (
+              <p className="text-sm text-[var(--occ-muted)] mt-2">
+                {s.gbCfg.guestbook_subtitle}
+              </p>
+            )}
           </div>
 
           {s.localWishes.length > 0 && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mb-8">
+            <div
+              className={`grid gap-5 mb-8 ${
+                s.localWishes.length === 1 ? 'grid-cols-1 max-w-xl mx-auto' : 'grid-cols-1 md:grid-cols-2'
+              }`}
+            >
               {s.localWishes.map((w, idx) => (
                 <CelebrationTiltCard3D
                   key={w.id || idx}
@@ -930,6 +1038,11 @@ export function OccasionBodySections({
         <p className="ih-stage-serif italic text-sm text-[var(--occ-muted)] mb-3">
           {s.footerCfg.footer_message || labels.closingQuote || ''}
         </p>
+        <FooterSocialLinks
+          links={s.footerSocialLinks}
+          className="flex items-center justify-center gap-3 my-4"
+          itemClassName="w-9 h-9 rounded-full border border-[var(--occ-border)] text-[var(--occ-accent)] flex items-center justify-center hover:opacity-80 transition"
+        />
         {s.showBranding && (
           <p className="text-[11px] uppercase tracking-widest text-[var(--occ-muted)]/70">
             Crafted on {s.brandName}

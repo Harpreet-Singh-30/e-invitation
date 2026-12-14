@@ -12,6 +12,8 @@ import { Frond, Monogram, Pearl, PearlStrand, ShellFan, Sprig, Waves } from './O
 import heroFallback from './assets/hero.svg';
 import storyFallback from './assets/story.svg';
 import venueFallback from './assets/venue.svg';
+import FooterSocialLinks, { extractFooterSocialLinks } from '../common/FooterSocialLinks';
+import { safeHref } from '../common/invitationRuntime';
 
 export type { TemplateData } from './types';
 
@@ -265,8 +267,24 @@ export function CoastalPearlTemplate({ data }: { data: TemplateData }) {
   const heroImg = clean(data.heroImage) || heroFallback;
   const place = venues[0] ? clean(venues[0].venueName) : '';
 
+  const custom = ((data as any)?.customFieldsJson || {}) as Record<string, any>;
+  const rawTheme = String((data as any)?.themePresetKey || custom.settings?.theme_color || '');
+  const themeAttr = ['royal-blue-silver', 'emerald-champagne', 'blush-rosegold'].includes(rawTheme)
+    ? rawTheme
+    : undefined;
+  const heroCfg = custom.hero || {};
+  const countdownCfg = custom.countdown || {};
+  const welcomeCfg = custom.welcome || {};
+  const storyCfg = custom.story || {};
+  const eventsCfg = custom.events_section || {};
+  const galleryCfg = custom.gallery || {};
+  const footerCfg = custom.footer || {};
+  const socialLinks = extractFooterSocialLinks(footerCfg, safeHref);
+  const hashtagText = clean(heroCfg.hashtag);
+  const heroKicker = clean(heroCfg.greeting) || clean(heroCfg.blessing_line) || occasionLabel;
+
   return (
-    <div ref={rootRef} className={`ih-coastal-pearl${jsReady ? ' ih-js' : ''}${intro !== 'done' ? ' ih-intro-active' : ''}`}>
+    <div ref={rootRef} className={`ih-coastal-pearl${jsReady ? ' ih-js' : ''}${intro !== 'done' ? ' ih-intro-active' : ''}`} data-theme={themeAttr}>
       {/* 1 — animated opening */}
       {intro !== 'done' && (
         <div className={`ih-intro ih-intro--${intro}`} role="presentation" onClick={() => setIntro('leave')}>
@@ -339,7 +357,7 @@ export function CoastalPearlTemplate({ data }: { data: TemplateData }) {
           <Frond className="ih-hero__frond ih-hero__frond--l" />
           <Frond className="ih-hero__frond ih-hero__frond--r" />
           <div className="ih-hero__content">
-            <p className="ih-eyebrow ih-hero__eyebrow capitalize">{occasionLabel}</p>
+            <p className="ih-eyebrow ih-hero__eyebrow capitalize">{heroKicker}</p>
             <h1 className="ih-names">
               {hasCouple ? (
                 <>
@@ -352,6 +370,7 @@ export function CoastalPearlTemplate({ data }: { data: TemplateData }) {
               )}
             </h1>
             {tagline && <p className="ih-hero__tagline">{tagline}</p>}
+            {hashtagText && <p className="ih-eyebrow" style={{ marginTop: '0.5rem' }}>{hashtagText}</p>}
             {(firstDate || place) && (
               <div className="ih-hero__meta">
                 {firstDate && <span>{heroDate(firstDate)}</span>}
@@ -371,11 +390,12 @@ export function CoastalPearlTemplate({ data }: { data: TemplateData }) {
           <section id="ih-cp-welcome" className="ih-section ih-welcome ih-pattern--light">
             <div className="ih-welcome__card" data-reveal>
               <ShellFan className="ih-welcome__fan" />
-              <p className="ih-eyebrow">You are invited</p>
+              <p className="ih-eyebrow">{clean(welcomeCfg.welcome_title) || 'You are invited'}</p>
               <div className="ih-welcome__text">
                 {welcome.map((p, i) => (
                   <p key={i}>{p}</p>
                 ))}
+                {clean(welcomeCfg.closing_note) && <p style={{ fontStyle: 'italic' }}>{clean(welcomeCfg.closing_note)}</p>}
               </div>
               <div className="ih-signoff">
                 <PearlStrand count={7} />
@@ -404,8 +424,8 @@ export function CoastalPearlTemplate({ data }: { data: TemplateData }) {
                 <Sprig className="ih-story__sprig" />
               </div>
               <div className="ih-story__copy" data-reveal style={{ ['--d' as string]: '120ms' }}>
-                <p className="ih-eyebrow">Our story</p>
-                <h2 className="ih-h2">{clean(data.story?.title) || (hasCouple ? `${bride} & ${groom}` : (groom || bride))}</h2>
+                <p className="ih-eyebrow">{clean(storyCfg.story_subtitle) || 'Our story'}</p>
+                <h2 className="ih-h2">{clean(storyCfg.story_title) || clean(data.story?.title) || (hasCouple ? `${bride} & ${groom}` : (groom || bride))}</h2>
                 {storyParas.map((p, i) => (
                   <p key={i}>{p}</p>
                 ))}
@@ -419,7 +439,7 @@ export function CoastalPearlTemplate({ data }: { data: TemplateData }) {
           <section id="ih-cp-countdown" className="ih-section ih-countdown ih-pattern--dark">
             <Waves tone="ivory" className="ih-countdown__top" />
             <div className="ih-countdown__inner" data-reveal>
-              <p className="ih-eyebrow ih-eyebrow--light">Until we celebrate</p>
+              <p className="ih-eyebrow ih-eyebrow--light">{clean(countdownCfg.countdown_label) || 'Until we celebrate'}</p>
               <div className="ih-countdown__grid" role="timer" aria-label="Countdown to celebration">
                 {(
                   [
@@ -447,7 +467,8 @@ export function CoastalPearlTemplate({ data }: { data: TemplateData }) {
             <div className="ih-container">
               <header className="ih-sechead" data-reveal>
                 <p className="ih-eyebrow">The celebrations</p>
-                <h2 className="ih-h2">Event itinerary</h2>
+                <h2 className="ih-h2">{clean(eventsCfg.events_title) || 'Event itinerary'}</h2>
+                {clean(eventsCfg.events_subtitle) && <p style={{ marginTop: '0.65rem', opacity: 0.8 }}>{clean(eventsCfg.events_subtitle)}</p>}
               </header>
               <div className="ih-timeline">
                 {grouped.map(([date, list]) => {
@@ -463,6 +484,14 @@ export function CoastalPearlTemplate({ data }: { data: TemplateData }) {
                         {list.map((e, i) => (
                           <li className="ih-event" key={i}>
                             <Pearl size={16} className="ih-event__pearl" />
+                            {clean((e as any).posterImageUrl) && (
+                              <img
+                                src={clean((e as any).posterImageUrl)}
+                                alt={clean(e.title) || 'Event'}
+                                style={{ width: '100%', maxWidth: '18rem', aspectRatio: '16 / 9', objectFit: 'cover', borderRadius: '14px', marginBottom: '0.75rem' }}
+                                loading="lazy"
+                              />
+                            )}
                             {(clean(e.startTime) || clean(e.endTime)) && (
                               <p className="ih-event__time">
                                 {fmtTime(e.startTime)}
@@ -540,10 +569,10 @@ export function CoastalPearlTemplate({ data }: { data: TemplateData }) {
           <section id="ih-cp-gallery" className="ih-section ih-gallery">
             <div className="ih-container">
               <header className="ih-sechead" data-reveal>
-                <p className="ih-eyebrow">Moments</p>
-                <h2 className="ih-h2">Gallery</h2>
+                <p className="ih-eyebrow">{clean(galleryCfg.gallery_subtitle) || 'Moments'}</p>
+                <h2 className="ih-h2">{clean(galleryCfg.gallery_title) || 'Gallery'}</h2>
               </header>
-              <div className="ih-gallery__grid">
+              <div className={`ih-gallery__grid${gallery.length === 1 ? ' ih-gallery__grid--1' : gallery.length === 2 ? ' ih-gallery__grid--2' : ''}`}>
                 {gallery.map((g, i) => (
                   <button key={i} className="ih-tile" onClick={() => setLb(i)} data-reveal style={{ ['--d' as string]: `${(i % 3) * 90}ms` }} aria-label={`Open photo ${i + 1}${g.alt ? `: ${g.alt}` : ''}`}>
                     <img src={g.src} alt={g.alt ?? ''} loading="lazy" />
@@ -559,18 +588,23 @@ export function CoastalPearlTemplate({ data }: { data: TemplateData }) {
           <Waves tone="sand" className="ih-closing__waves" />
           <div className="ih-closing__inner" data-reveal>
             <Monogram a={initials[0]} b={initials[1]} />
-            <p className="ih-eyebrow">With love &amp; gratitude</p>
+            <p className="ih-eyebrow">{clean(footerCfg.footer_message) || 'With love & gratitude'}</p>
             <p className="ih-closing__names">
-              {hasCouple ? (
+              {clean(footerCfg.footer_names) || (hasCouple ? (
                 <>
                   {bride} <em>&amp;</em> {groom}
                 </>
               ) : (
                 <span>{groom || bride}</span>
-              )}
+              ))}
             </p>
             {tagline && <p className="ih-closing__tagline">{tagline}</p>}
             {firstDate && <p className="ih-closing__date">{longDate(firstDate)}</p>}
+            <FooterSocialLinks
+              links={socialLinks}
+              className="flex flex-wrap items-center justify-center gap-3 my-4"
+              itemClassName="w-9 h-9 rounded-full border border-[var(--ih-deep)]/40 text-[var(--ih-deep)] flex items-center justify-center hover:bg-black/5 transition"
+            />
             <PearlStrand count={9} />
           </div>
         </section>

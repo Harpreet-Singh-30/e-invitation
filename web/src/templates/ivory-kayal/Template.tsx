@@ -1,6 +1,14 @@
 import { useState, useEffect, useRef } from 'react';
 import { format } from 'date-fns';
 import { createAmbientPlayer } from '../common/audio';
+import FooterSocialLinks, { extractFooterSocialLinks } from '../common/FooterSocialLinks';
+import { safeHref } from '../common/invitationRuntime';
+
+const IK_THEMES: Record<string, { primary: string; dark: string; accent: string; bg: string; cream: string }> = {
+  'royal-blue-silver': { primary: '#1e3a5f', dark: '#142844', accent: '#94a3b8', bg: '#f6f8fc', cream: '#e9eff7' },
+  'emerald-champagne': { primary: '#14533c', dark: '#0d3a2a', accent: '#d4af37', bg: '#f7faf7', cream: '#ebf2eb' },
+  'blush-rosegold': { primary: '#7c2d40', dark: '#591e2c', accent: '#d69f8f', bg: '#fff9f8', cream: '#f8ece9' },
+};
 
 interface TemplateProps {
   data: {
@@ -111,17 +119,60 @@ export default function IvoryKayalTemplate({ data }: TemplateProps) {
     return () => clearInterval(interval);
   }, [mainEvent.date]);
 
+  const cleanStr = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : '');
+  const custom = ((data as any)?.customFieldsJson || {}) as Record<string, any>;
+  const rawTheme = String((data as any)?.themePresetKey || custom.settings?.theme_color || '');
+  const palette = IK_THEMES[rawTheme];
+  const heroCfg = custom.hero || {};
+  const countdownCfg = custom.countdown || {};
+  const welcomeCfg = custom.welcome || {};
+  const eventsCfg = custom.events_section || {};
+  const galleryCfg = custom.gallery || {};
+  const footerCfg = custom.footer || {};
+  const socialLinks = extractFooterSocialLinks(footerCfg, safeHref);
+  const hashtagText = cleanStr(heroCfg.hashtag);
+  const heroEyebrow = cleanStr(heroCfg.blessing_line) || cleanStr(heroCfg.greeting);
+  const rawGalleryList: any[] =
+    Array.isArray(custom.gallery?.photos) && custom.gallery.photos.length > 0
+      ? custom.gallery.photos
+      : Array.isArray(data.gallery)
+      ? data.gallery
+      : [];
+  const galleryUrls = rawGalleryList
+    .map((g: any) => (typeof g === 'string' ? g : g?.src || g?.url || g?.image || ''))
+    .filter((s): s is string => typeof s === 'string' && s.trim().length > 0);
+  const galleryGridCls =
+    galleryUrls.length === 1
+      ? 'grid grid-cols-1 max-w-sm mx-auto gap-4'
+      : galleryUrls.length === 2
+      ? 'grid grid-cols-1 sm:grid-cols-2 max-w-2xl mx-auto gap-4'
+      : 'grid grid-cols-2 md:grid-cols-3 gap-4';
+
   // Clean South Indian initials (e.g. S & A)
   const groomInitial = (data.couple.groom || 'G').charAt(0).toUpperCase();
   const brideInitial = (data.couple.bride || 'B').charAt(0).toUpperCase();
 
+  const themeOverrideStyle = palette ? (
+    <style>{`
+      .ih-ivory-kayal-themed { background-color: ${palette.bg} !important; }
+      .ih-ivory-kayal-themed [class*="bg-[#2a4d45]"] { background-color: ${palette.primary} !important; }
+      .ih-ivory-kayal-themed [class*="text-[#2a4d45]"] { color: ${palette.primary} !important; }
+      .ih-ivory-kayal-themed [class*="border-[#2a4d45]"] { border-color: ${palette.primary} !important; }
+      .ih-ivory-kayal-themed [class*="bg-[#c5a059]"] { background-color: ${palette.accent} !important; }
+      .ih-ivory-kayal-themed [class*="text-[#c5a059]"] { color: ${palette.accent} !important; }
+      .ih-ivory-kayal-themed [class*="bg-[#f5f0e8]"] { background-color: ${palette.cream} !important; }
+      .ih-ivory-kayal-themed [class*="bg-[#faf8f5]"] { background-color: ${palette.bg} !important; }
+    `}</style>
+  ) : null;
+
   // If not opened yet, show opening reveal
   if (!opened) {
     return (
-      <div 
-        className="min-h-screen bg-[#faf8f5] flex items-center justify-center p-4 relative overflow-hidden select-none"
+      <div
+        className={`min-h-screen bg-[#faf8f5] flex items-center justify-center p-4 relative overflow-hidden select-none${palette ? ' ih-ivory-kayal-themed' : ''}`}
         style={{ fontFamily: "'Cormorant Garamond', 'Cinzel', serif" }}
       >
+        {themeOverrideStyle}
         {/* Subtle Kasavu Gold Border */}
         <div className="absolute inset-3 sm:inset-6 border border-[#c5a059]/30 rounded-2xl pointer-events-none" />
         <div className="absolute inset-5 sm:inset-8 border-2 border-[#2a4d45]/20 rounded-xl pointer-events-none" />
@@ -189,10 +240,11 @@ export default function IvoryKayalTemplate({ data }: TemplateProps) {
   }
 
   return (
-    <div 
-      className="min-h-screen bg-[#faf8f5] text-[#2c2520] relative selection:bg-[#2a4d45]/10 selection:text-[#2a4d45]"
+    <div
+      className={`min-h-screen bg-[#faf8f5] text-[#2c2520] relative selection:bg-[#2a4d45]/10 selection:text-[#2a4d45]${palette ? ' ih-ivory-kayal-themed' : ''}`}
       style={{ fontFamily: "'Cormorant Garamond', 'Cinzel', serif" }}
     >
+      {themeOverrideStyle}
       {/* Top Floating Control Bar */}
       <header className="sticky top-0 z-40 bg-[#faf8f5]/90 backdrop-blur-md border-b border-[#c5a059]/20 px-4 py-3">
         <div className="max-w-4xl mx-auto flex items-center justify-between">
@@ -253,7 +305,7 @@ export default function IvoryKayalTemplate({ data }: TemplateProps) {
           <div className="flex items-center justify-center space-x-4 mb-4 text-[#c5a059]">
             <span className="h-px w-12 bg-[#c5a059]/40" />
             <span className="text-xs uppercase tracking-[0.35em] text-[#2a4d45] font-semibold">
-              शुभम् • Divine Union
+              {heroEyebrow || 'शुभम् • Divine Union'}
             </span>
             <span className="h-px w-12 bg-[#c5a059]/40" />
           </div>
@@ -279,9 +331,16 @@ export default function IvoryKayalTemplate({ data }: TemplateProps) {
 
           {/* Tagline */}
           {data.couple.tagline && (
-            <p className="text-base sm:text-lg italic text-[#5c5248] max-w-xl mx-auto mb-8 font-serif">
+            <p className="text-base sm:text-lg italic text-[#5c5248] max-w-xl mx-auto mb-6 font-serif">
               "{data.couple.tagline}"
             </p>
+          )}
+          {hashtagText && (
+            <div className="mb-6">
+              <span className="inline-block px-4 py-1 rounded-full bg-white border border-[#c5a059]/40 text-xs tracking-widest uppercase text-[#2a4d45] font-semibold">
+                {hashtagText}
+              </span>
+            </div>
           )}
 
           {/* Key Date Badge */}
@@ -305,7 +364,7 @@ export default function IvoryKayalTemplate({ data }: TemplateProps) {
       <section className="py-10 bg-[#f5f0e8]/60 border-y border-[#c5a059]/20 px-4">
         <div className="max-w-2xl mx-auto text-center">
           <p className="text-xs uppercase tracking-[0.25em] text-[#5c5248] font-medium mb-5">
-            Counting Down to the Sacred Muhurtham
+            {cleanStr(countdownCfg.countdown_label) || 'Counting Down to the Sacred Muhurtham'}
           </p>
 
           <div className="grid grid-cols-4 gap-2 sm:gap-4 max-w-md mx-auto">
@@ -345,13 +404,16 @@ export default function IvoryKayalTemplate({ data }: TemplateProps) {
               <JasmineFlowerIcon />
             </div>
             <h2 className="text-2xl sm:text-3xl font-serif font-semibold text-[#2c2520] mb-4">
-              Our Celebration & Blessings
+              {cleanStr(welcomeCfg.welcome_title) || 'Our Celebration & Blessings'}
             </h2>
             <div className="w-16 h-0.5 bg-[#c5a059] mx-auto mb-6" />
 
             <div className="text-base sm:text-lg text-[#5c5248] leading-relaxed whitespace-pre-line font-serif">
               {data.message}
             </div>
+            {cleanStr(welcomeCfg.closing_note) && (
+              <p className="text-sm italic text-[#2a4d45] mt-5 font-serif">{cleanStr(welcomeCfg.closing_note)}</p>
+            )}
           </div>
         </section>
       )}
@@ -364,8 +426,11 @@ export default function IvoryKayalTemplate({ data }: TemplateProps) {
               Wedding Itinerary
             </p>
             <h2 className="text-3xl sm:text-4xl font-serif font-bold text-[#2c2520]">
-              Sacred Ceremonies & Celebrations
+              {cleanStr(eventsCfg.events_title) || 'Sacred Ceremonies & Celebrations'}
             </h2>
+            {cleanStr(eventsCfg.events_subtitle) && (
+              <p className="text-sm text-[#5c5248] mt-2 font-serif italic">{cleanStr(eventsCfg.events_subtitle)}</p>
+            )}
             <div className="w-20 h-0.5 bg-[#c5a059] mx-auto mt-4" />
           </div>
 
@@ -392,6 +457,14 @@ export default function IvoryKayalTemplate({ data }: TemplateProps) {
                     <div className="absolute top-0 right-0 bg-[#2a4d45] text-[#faf8f5] text-[10px] uppercase tracking-widest font-semibold px-4 py-1 rounded-bl-xl">
                       Main Muhurtham
                     </div>
+                  )}
+                  {cleanStr((event as any).posterImageUrl) && (
+                    <img
+                      src={cleanStr((event as any).posterImageUrl)}
+                      alt={event.title}
+                      className="w-full h-48 object-cover rounded-xl mb-5 border border-[#c5a059]/25"
+                      loading="lazy"
+                    />
                   )}
 
                   <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
@@ -469,15 +542,15 @@ export default function IvoryKayalTemplate({ data }: TemplateProps) {
       <section className="py-16 px-4 bg-white">
         <div className="max-w-4xl mx-auto text-center">
           <p className="text-xs uppercase tracking-[0.25em] text-[#2a4d45] font-semibold mb-2">
-            Moments of Joy
+            {cleanStr(galleryCfg.gallery_subtitle) || 'Moments of Joy'}
           </p>
           <h2 className="text-3xl font-serif font-bold text-[#2c2520] mb-8">
-            Cherished Memories
+            {cleanStr(galleryCfg.gallery_title) || 'Cherished Memories'}
           </h2>
 
-          {data.gallery && data.gallery.length > 0 ? (
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-              {data.gallery.map((imgUrl, i) => (
+          {galleryUrls.length > 0 ? (
+            <div className={galleryGridCls}>
+              {galleryUrls.map((imgUrl, i) => (
                 <div key={i} className="aspect-square rounded-xl overflow-hidden shadow-sm border border-[#c5a059]/20">
                   <img src={imgUrl} alt="Couple memory" className="w-full h-full object-cover hover:scale-105 transition duration-500" />
                 </div>
@@ -548,14 +621,19 @@ export default function IvoryKayalTemplate({ data }: TemplateProps) {
             <TempleLotusIcon />
           </div>
           <h3 className="text-2xl font-serif font-semibold text-[#faf8f5] mb-2">
-            {data.couple.groom} & {data.couple.bride}
+            {cleanStr(footerCfg.footer_names) || `${data.couple.groom} & ${data.couple.bride}`}
           </h3>
           <p className="text-xs uppercase tracking-[0.25em] text-[#c5a059] mb-6">
             Loka Samasta Sukhino Bhavantu
           </p>
-          <p className="text-sm text-[#faf8f5]/80 font-serif italic mb-8">
-            Your heartfelt presence, prayers, and blessings are the greatest gifts we could ever ask for.
+          <p className="text-sm text-[#faf8f5]/80 font-serif italic mb-6">
+            {cleanStr(footerCfg.footer_message) || 'Your heartfelt presence, prayers, and blessings are the greatest gifts we could ever ask for.'}
           </p>
+          <FooterSocialLinks
+            links={socialLinks}
+            className="flex flex-wrap items-center justify-center gap-3 mb-6"
+            itemClassName="w-9 h-9 rounded-full border border-[#c5a059]/50 text-[#faf8f5] flex items-center justify-center hover:bg-white/10 transition"
+          />
           <div className="h-px w-24 bg-[#c5a059]/40 mx-auto mb-6" />
           <p className="text-[11px] text-[#faf8f5]/60 tracking-widest uppercase">
             Crafted with warmth on InviteHub

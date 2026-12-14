@@ -3,6 +3,8 @@ import './fonts';
 import './styles.css';
 import type { EventItem, GalleryItem, TemplateData } from './types';
 import { ArtDefs, Bloom, Divider, Monogram, Sprig } from './art';
+import FooterSocialLinks, { extractFooterSocialLinks } from '../common/FooterSocialLinks';
+import { safeHref } from '../common/invitationRuntime';
 
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 const has = (s?: string) => typeof s === 'string' && s.trim().length > 0;
@@ -183,8 +185,25 @@ export function BotanicalRomanceTemplate({ data }: { data: TemplateData }) {
   const mapUrl = (v: { address: string; name: string; mapLink?: string }) => (has(v.mapLink) ? v.mapLink! : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${v.name} ${v.address}`)}`);
   const Dot = ({ children, id, d }: { children: React.ReactNode; id?: string; d?: number }) => <div id={id} data-reveal style={{ ['--d' as string]: `${d ?? 0}ms` }}>{children}</div>;
 
+  const custom = ((data as any)?.customFieldsJson || {}) as Record<string, any>;
+  const rawTheme = String((data as any)?.themePresetKey || custom.settings?.theme_color || '');
+  const themeAttr = ['royal-blue-silver', 'emerald-champagne', 'blush-rosegold'].includes(rawTheme) ? rawTheme : undefined;
+  const heroCfg = custom.hero || {};
+  const countdownCfg = custom.countdown || {};
+  const welcomeCfg = custom.welcome || {};
+  const storyCfg = custom.story || {};
+  const eventsCfg = custom.events_section || {};
+  const galleryCfg = custom.gallery || {};
+  const footerCfg = custom.footer || {};
+  const socialLinks = extractFooterSocialLinks(footerCfg, safeHref);
+  const hashtagText = typeof heroCfg.hashtag === 'string' && heroCfg.hashtag.trim() ? heroCfg.hashtag.trim() : '';
+  const heroKicker = (typeof heroCfg.greeting === 'string' && heroCfg.greeting.trim())
+    || (typeof heroCfg.blessing_line === 'string' && heroCfg.blessing_line.trim())
+    || occasionLabel;
+  const galCountCls = gallery.length === 1 ? ' br-gal__g--1' : gallery.length === 2 ? ' br-gal__g--2' : gallery.length === 3 ? ' br-gal__g--3' : '';
+
   return (
-    <div className="ih-botanical-romance" ref={root}>
+    <div className="ih-botanical-romance" ref={root} data-theme={themeAttr}>
       <ArtDefs />
       <nav className={`br-nav${scrolled ? ' is-on' : ''}`} aria-label="Invitation sections">
         <a href="#br-top" className="br-nav__mono" onClick={go('top')}>{hasBoth ? `${ini(bride)} & ${ini(groom)}` : (ini(groom) || ini(bride))}</a>
@@ -210,7 +229,7 @@ export function BotanicalRomanceTemplate({ data }: { data: TemplateData }) {
       {/* 2 — hero */}
       <section className="br-hero" id="br-couple">
         <div className="br-hero__t">
-          <p className="br-small capitalize" data-reveal>{occasionLabel}</p>
+          <p className="br-small capitalize" data-reveal>{heroKicker}</p>
           <h1 data-reveal style={{ ['--d' as string]: '120ms' }}>
             {hasBoth ? (
               <>
@@ -223,6 +242,7 @@ export function BotanicalRomanceTemplate({ data }: { data: TemplateData }) {
             )}
           </h1>
           {has(couple.tagline) && <p className="br-tag" data-reveal style={{ ['--d' as string]: '240ms' }}>{couple.tagline}</p>}
+          {hashtagText && <p className="br-small" data-reveal style={{ ['--d' as string]: '280ms', color: 'var(--olive)' }}>{hashtagText}</p>}
           {first && <p className="br-when" data-reveal style={{ ['--d' as string]: '320ms' }}>{fmtDate(first.eventDate)}<br />{first.venueName}</p>}
         </div>
         <div className="br-hero__p" data-reveal style={{ ['--d' as string]: '200ms' }}>
@@ -242,8 +262,9 @@ export function BotanicalRomanceTemplate({ data }: { data: TemplateData }) {
         <section className="br-sec br-welcome" id="br-welcome">
           <Sprig seed={7} className="br-side br-side--l" leaves={9} />
           <div className="br-welcome__b">
-            <Dot><Divider className="br-div" /><h2 className="br-h">A note from us</h2></Dot>
+            <Dot><Divider className="br-div" /><h2 className="br-h">{has(welcomeCfg.welcome_title) ? welcomeCfg.welcome_title : 'A note from us'}</h2></Dot>
             {paragraphs.map((p, i) => <p key={i} className={i === 0 ? 'br-lede' : 'br-p'} data-reveal>{p}</p>)}
+            {has(welcomeCfg.closing_note) && <p className="br-p" style={{ fontStyle: 'italic' }} data-reveal>{welcomeCfg.closing_note}</p>}
             <p className="br-sign" data-reveal>{displayName}</p>
           </div>
         </section>
@@ -252,7 +273,10 @@ export function BotanicalRomanceTemplate({ data }: { data: TemplateData }) {
       {/* 4 — story */}
       {story.length > 0 && (
         <section className="br-sec br-story" id="br-story">
-          <Dot><h2 className="br-h br-h--c">How we got here</h2></Dot>
+          <Dot>
+            <h2 className="br-h br-h--c">{has(storyCfg.story_title) ? storyCfg.story_title : 'How we got here'}</h2>
+            {has(storyCfg.story_subtitle) && <p className="br-p" style={{ textAlign: 'center', marginTop: '0.5rem' }}>{storyCfg.story_subtitle}</p>}
+          </Dot>
           <ol className="br-tl">
             {story.map((s, i) => (
               <li key={i} data-reveal>
@@ -270,7 +294,7 @@ export function BotanicalRomanceTemplate({ data }: { data: TemplateData }) {
         <section className="br-sec br-count" id="br-countdown" aria-label="Countdown to the wedding">
           <Bloom hue="blush" seed={31} className="br-sway br-count__b1" />
           <Bloom hue="sage" seed={32} className="br-sway br-count__b2" />
-          <Dot><p className="br-small">Until we celebrate</p></Dot>
+          <Dot><p className="br-small">{has(countdownCfg.countdown_label) ? countdownCfg.countdown_label : 'Until we celebrate'}</p></Dot>
           <div className="br-count__g" role="timer">
             {([['days', cd.days], ['hours', cd.hours], ['minutes', cd.minutes], ['seconds', cd.seconds]] as const).map(([l, v]) => (
               <div key={l}><span className="br-count__n">{String(v).padStart(2, '0')}</span><span className="br-count__l">{l}</span></div>
@@ -282,7 +306,11 @@ export function BotanicalRomanceTemplate({ data }: { data: TemplateData }) {
       {/* 6 — chapters */}
       {events.length > 0 && (
         <section className="br-sec br-chs" id="br-chapters">
-          <Dot><Divider className="br-div" /><h2 className="br-h br-h--c">The days we’ll share</h2></Dot>
+          <Dot>
+            <Divider className="br-div" />
+            <h2 className="br-h br-h--c">{has(eventsCfg.events_title) ? eventsCfg.events_title : 'The days we’ll share'}</h2>
+            {has(eventsCfg.events_subtitle) && <p className="br-p" style={{ textAlign: 'center', marginTop: '0.5rem' }}>{eventsCfg.events_subtitle}</p>}
+          </Dot>
           {events.map((e, i) => (
             <article key={e.key || i} className={`br-ch${i % 2 ? ' is-r' : ''}`} id={`br-ev-${e.key}`}>
               <div className="br-ch__t" data-reveal>
@@ -295,11 +323,17 @@ export function BotanicalRomanceTemplate({ data }: { data: TemplateData }) {
                 </dl>
                 {has(e.description) && <p className="br-p">{e.description}</p>}
               </div>
-              <div className="br-ch__a" data-reveal style={{ ['--d' as string]: '150ms' }} aria-hidden="true">
-                <Bloom hue={(['blush', 'champagne', 'sage'] as const)[i % 3]} seed={40 + i} className="br-sway c1" />
-                <Bloom hue={(['sage', 'blush', 'champagne'] as const)[i % 3]} seed={50 + i} className="br-sway c2" />
-                <Sprig seed={60 + i} className="c3" flip={i % 2 === 1} leaves={8} />
-              </div>
+              {(e as any).posterImageUrl ? (
+                <div className="br-ch__a" data-reveal style={{ ['--d' as string]: '150ms' }}>
+                  <img src={(e as any).posterImageUrl} alt={e.title || e.name} style={{ width: '100%', height: '100%', objectFit: 'cover', inset: 0 }} loading="lazy" />
+                </div>
+              ) : (
+                <div className="br-ch__a" data-reveal style={{ ['--d' as string]: '150ms' }} aria-hidden="true">
+                  <Bloom hue={(['blush', 'champagne', 'sage'] as const)[i % 3]} seed={40 + i} className="br-sway c1" />
+                  <Bloom hue={(['sage', 'blush', 'champagne'] as const)[i % 3]} seed={50 + i} className="br-sway c2" />
+                  <Sprig seed={60 + i} className="c3" flip={i % 2 === 1} leaves={8} />
+                </div>
+              )}
             </article>
           ))}
         </section>
@@ -308,8 +342,11 @@ export function BotanicalRomanceTemplate({ data }: { data: TemplateData }) {
       {/* 7 — gallery */}
       {gallery.length > 0 && (
         <section className="br-sec br-gal" id="br-gallery">
-          <Dot><h2 className="br-h br-h--c">Moments</h2></Dot>
-          <div className="br-gal__g">
+          <Dot>
+            <h2 className="br-h br-h--c">{has(galleryCfg.gallery_title) ? galleryCfg.gallery_title : 'Moments'}</h2>
+            {has(galleryCfg.gallery_subtitle) && <p className="br-p" style={{ textAlign: 'center', marginTop: '0.5rem' }}>{galleryCfg.gallery_subtitle}</p>}
+          </Dot>
+          <div className={`br-gal__g${galCountCls}`}>
             {gallery.map((g, i) => (
               <button key={i} className={`br-ph br-ph--${i % 6}`} onClick={() => setLb(i)} data-reveal aria-label={`Open photograph ${i + 1}${g.alt ? `: ${g.alt}` : ''}`}>
                 <img src={g.url} alt={g.alt ?? ''} loading="lazy" />
@@ -346,8 +383,13 @@ export function BotanicalRomanceTemplate({ data }: { data: TemplateData }) {
         <Sprig seed={75} className="k5" leaves={9} /><Sprig seed={76} className="k6" leaves={9} flip />
         <div className="br-close__c" data-reveal>
           <Monogram a={ini(bride)} b={ini(groom)} />
-          <p className="br-close__t">{has(couple.tagline) ? couple.tagline : 'With love and gratitude'}</p>
-          <p className="br-close__n">{displayName}</p>
+          <p className="br-close__t">{has(footerCfg.footer_message) ? footerCfg.footer_message : has(couple.tagline) ? couple.tagline : 'With love and gratitude'}</p>
+          <p className="br-close__n">{has(footerCfg.footer_names) ? footerCfg.footer_names : displayName}</p>
+          <FooterSocialLinks
+            links={socialLinks}
+            className="flex flex-wrap items-center justify-center gap-3 mt-2"
+            itemClassName="w-9 h-9 rounded-full border border-[var(--olive)]/40 text-[var(--olive)] flex items-center justify-center hover:bg-black/5 transition"
+          />
         </div>
       </footer>
 

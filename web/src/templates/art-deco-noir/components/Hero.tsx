@@ -4,6 +4,8 @@ import { CornerStep, Sunburst } from './Deco';
 interface HeroProps {
   first: string;
   second: string;
+  eyebrow?: string;
+  hashtag?: string;
   tagline?: string;
   image?: string;
   dateLine?: string;
@@ -15,7 +17,7 @@ function nameScale(...names: string[]): number {
   return Math.min(1, 8 / longest);
 }
 
-export function Hero({ first, second, tagline, image, dateLine, venueLine }: HeroProps) {
+export function Hero({ first, second, eyebrow, hashtag, tagline, image, dateLine, venueLine }: HeroProps) {
   const style = { '--ih-name-scale': nameScale(first, second) } as CSSProperties;
   return (
     <section className="adn-hero" data-section="top" aria-labelledby="adn-hero-title" style={style}>
@@ -24,7 +26,7 @@ export function Hero({ first, second, tagline, image, dateLine, venueLine }: Her
       <CornerStep className="adn-hero__corner adn-hero__corner--bl" />
       <CornerStep className="adn-hero__corner adn-hero__corner--br" />
 
-      <p className="adn-label adn-hero__intro">The wedding of</p>
+      <p className="adn-label adn-hero__intro">{eyebrow || 'The wedding of'}</p>
 
       <div className="adn-arch">
         <span className="adn-arch__line adn-arch__line--3" aria-hidden="true" />
@@ -50,6 +52,12 @@ export function Hero({ first, second, tagline, image, dateLine, venueLine }: Her
       </div>
 
       {tagline ? <p className="adn-hero__tagline">{tagline}</p> : null}
+
+      {hashtag ? (
+        <p className="adn-label" style={{ marginTop: '0.75rem', color: 'var(--gold)', letterSpacing: '0.24em' }}>
+          {hashtag}
+        </p>
+      ) : null}
 
       {dateLine || venueLine ? (
         <div className="adn-hero__facts">

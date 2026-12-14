@@ -6,6 +6,18 @@
   position: relative; background: var(--ivory); color: var(--char); font-family: var(--serif);
   font-size: clamp(19px, .5vw + 16px, 22px); line-height: 1.6; overflow-x: clip; -webkit-font-smoothing: antialiased;
 }
+.ih-botanical-romance[data-theme="royal-blue-silver"] {
+  --ivory: #F7F9FC; --sage: #8DA2B9; --olive: #1E3A5F; --blush: #D6E1EE; --champ: #B4C3D5; --char: #1C2738;
+  --line: rgba(30, 58, 95, .28);
+}
+.ih-botanical-romance[data-theme="emerald-champagne"] {
+  --ivory: #F8FAF6; --sage: #7A9F89; --olive: #184E3B; --blush: #E4DBC7; --champ: #D4B475; --char: #1C2B24;
+  --line: rgba(24, 78, 59, .28);
+}
+.ih-botanical-romance[data-theme="blush-rosegold"] {
+  --ivory: #FFF9F7; --sage: #C4979D; --olive: #7D3B49; --blush: #F3D5D2; --champ: #DDB09D; --char: #3B2328;
+  --line: rgba(125, 59, 73, .28);
+}
 .ih-botanical-romance *, .ih-botanical-romance *::before, .ih-botanical-romance *::after { box-sizing: border-box; }
 .ih-botanical-romance::after { /* translucent paper grain */
   content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 60; opacity: .5; mix-blend-mode: multiply;
@@ -132,6 +144,12 @@
 /* gallery */
 .ih-botanical-romance .br-gal { padding-inline: clamp(.8rem, 3vw, 3rem); }
 .ih-botanical-romance .br-gal__g { margin-top: clamp(2.5rem, 5vw, 4rem); display: grid; grid-template-columns: repeat(6, 1fr); gap: clamp(.6rem, 1.6vw, 1.6rem); align-items: start; }
+.ih-botanical-romance .br-gal__g--1 { grid-template-columns: 1fr; max-width: 28rem; margin-inline: auto; }
+.ih-botanical-romance .br-gal__g--1 .br-ph { grid-column: 1 / -1; margin-top: 0; aspect-ratio: 4 / 5; }
+.ih-botanical-romance .br-gal__g--2 { grid-template-columns: repeat(2, 1fr); max-width: 50rem; margin-inline: auto; }
+.ih-botanical-romance .br-gal__g--2 .br-ph { grid-column: span 1; margin-top: 0; aspect-ratio: 4 / 5; border-radius: 999px 999px 0 0; }
+.ih-botanical-romance .br-gal__g--3 { grid-template-columns: repeat(3, 1fr); max-width: 68rem; margin-inline: auto; }
+.ih-botanical-romance .br-gal__g--3 .br-ph { grid-column: span 1; margin-top: 0; aspect-ratio: 4 / 5; }
 .ih-botanical-romance .br-ph { appearance: none; border: 0; padding: 0; background: var(--blush); cursor: zoom-in; overflow: hidden; position: relative; }
 .ih-botanical-romance .br-ph img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 1.4s cubic-bezier(.2, .7, .2, 1); }
 .ih-botanical-romance .br-ph:hover img { transform: scale(1.04); }
@@ -151,8 +169,8 @@
 .ih-botanical-romance .br-lb__x { top: 1rem; right: 1rem; } .ih-botanical-romance .br-lb__p { left: .8rem; top: 50%; } .ih-botanical-romance .br-lb__nx { right: .8rem; top: 50%; }
 
 /* venue */
-.ih-botanical-romance .br-venue { display: grid; gap: 3rem; max-width: 76rem; margin: 0 auto; }
-.ih-botanical-romance .br-v { display: grid; gap: 1.2rem; padding: clamp(1.6rem, 4vw, 3.2rem); max-width: 44rem; border: 1px solid var(--line); background: rgba(255, 255, 255, .5); border-radius: 4px 160px 4px 4px; position: relative; }
+.ih-botanical-romance .br-venue { display: grid; gap: 3rem; max-width: 76rem; margin: 0 auto; justify-items: center; }
+.ih-botanical-romance .br-v { display: grid; gap: 1.2rem; padding: clamp(1.6rem, 4vw, 3.2rem); width: 100%; max-width: 44rem; border: 1px solid var(--line); background: rgba(255, 255, 255, .5); border-radius: 4px 160px 4px 4px; position: relative; }
 .ih-botanical-romance .br-v::before { content: ''; position: absolute; inset: 7px; border: 1px solid var(--line); border-radius: 2px 154px 2px 2px; pointer-events: none; }
 .ih-botanical-romance .br-v h3 { font-size: clamp(2rem, 4vw, 3.2rem); line-height: 1.05; }
 .ih-botanical-romance .br-v address { font-style: normal; font-size: 1.2rem; color: var(--olive); }

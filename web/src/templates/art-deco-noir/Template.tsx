@@ -17,6 +17,8 @@ import {
 import type { VenueInfo } from './components/Sections';
 import { usePrefersReducedMotion, useScrollLock, useSmoothScroll } from './lib/hooks';
 import { resolveTrack } from './lib/tracks';
+import { extractFooterSocialLinks } from '../common/FooterSocialLinks';
+import { safeHref } from '../common/invitationRuntime';
 import {
   formatClock,
   formatLongDate,
@@ -123,8 +125,21 @@ export default function ArtDecoNoirTemplate({ data }: TemplateProps) {
   if (phase === 'open') classes.push('is-open');
   if (reduced) classes.push('is-reduced');
 
+  const custom = ((data as any)?.customFieldsJson || {}) as Record<string, any>;
+  const rawTheme = String((data as any)?.themePresetKey || custom.settings?.theme_color || 'maroon-gold');
+  const adnTheme = ['royal-blue-silver', 'emerald-champagne', 'blush-rosegold'].includes(rawTheme) ? rawTheme : undefined;
+  const heroCfg = custom.hero || {};
+  const countdownCfg = custom.countdown || {};
+  const welcomeCfg = custom.welcome || {};
+  const storyCfg = custom.story || {};
+  const eventsCfg = custom.events_section || {};
+  const galleryCfg = custom.gallery || {};
+  const footerCfg = custom.footer || {};
+  const socialLinks = extractFooterSocialLinks(footerCfg, safeHref);
+  const footerDisplayNames = clean(footerCfg.footer_names) || `${model.first} & ${model.second}`;
+
   return (
-    <div ref={root} className={classes.join(' ')} data-phase={phase}>
+    <div ref={root} className={classes.join(' ')} data-phase={phase} data-theme={adnTheme}>
       {phase !== 'open' ? (
         <Gate initials={model.initials} dateLabel={model.gateDate} opening={phase === 'opening'} onOpen={open} />
       ) : null}
@@ -149,22 +164,56 @@ export default function ArtDecoNoirTemplate({ data }: TemplateProps) {
         <Hero
           first={model.first}
           second={model.second}
+          eyebrow={clean(heroCfg.greeting) || clean(heroCfg.blessing_line) || undefined}
+          hashtag={clean(heroCfg.hashtag) || undefined}
           tagline={model.tagline}
           image={model.heroImage}
           dateLine={model.heroDate}
           venueLine={model.heroVenue}
         />
-        {model.message ? <MessageSection message={model.message} /> : null}
-        {data.story && Array.isArray(data.story.chapters) && data.story.chapters.length > 0 ? <StorySection story={data.story} /> : null}
-        {model.countdown ? (
-          <CountdownSection target={model.countdown.at} eventLabel={model.countdown.label} whenLabel={model.countdown.when} />
+        {model.message ? (
+          <MessageSection
+            message={model.message}
+            title={clean(welcomeCfg.welcome_title) || undefined}
+            closingNote={clean(welcomeCfg.closing_note) || undefined}
+          />
         ) : null}
-        <ItinerarySection groups={model.groups} />
-        <GallerySection images={model.gallery} />
+        {data.story && Array.isArray(data.story.chapters) && data.story.chapters.length > 0 ? (
+          <StorySection
+            story={data.story}
+            title={clean(storyCfg.story_title) || undefined}
+            subtitle={clean(storyCfg.story_subtitle) || undefined}
+          />
+        ) : null}
+        {model.countdown ? (
+          <CountdownSection
+            target={model.countdown.at}
+            eventLabel={model.countdown.label}
+            whenLabel={model.countdown.when}
+            heading={clean(countdownCfg.countdown_label) || undefined}
+            afterMessage={clean(countdownCfg.after_event_message) || undefined}
+          />
+        ) : null}
+        <ItinerarySection
+          groups={model.groups}
+          title={clean(eventsCfg.events_title) || undefined}
+          subtitle={clean(eventsCfg.events_subtitle) || undefined}
+        />
+        <GallerySection
+          images={model.gallery}
+          title={clean(galleryCfg.gallery_title) || undefined}
+          subtitle={clean(galleryCfg.gallery_subtitle) || undefined}
+        />
         <VenueSection venues={model.venues} />
       </main>
 
-      <ClosingSection initials={model.initials} names={`${model.first} & ${model.second}`} dateLabel={model.closingDate} />
+      <ClosingSection
+        initials={model.initials}
+        names={footerDisplayNames}
+        dateLabel={model.closingDate}
+        message={clean(footerCfg.footer_message) || undefined}
+        socialLinks={socialLinks}
+      />
     </div>
   );
 }

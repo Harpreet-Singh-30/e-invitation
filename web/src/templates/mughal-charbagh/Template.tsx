@@ -3,6 +3,7 @@ import type { TemplateData } from '../adapter';
 import { useMasterWeddingState } from '../common/useMasterWeddingState';
 import { SharedLightboxModal, SharedVideoModal } from '../common/MediaModals';
 import FloatingMusicButton from '../common/FloatingMusicButton';
+import FooterSocialLinks from '../common/FooterSocialLinks';
 import { EVENT_DEFAULT_ARTWORK_PHOTOS } from '../royal-jaipur/RoyalOrnaments';
 import { FanoosLantern, MeenakariStarDivider } from './CharbaghArt';
 import './template.css';
@@ -239,10 +240,16 @@ export default function MughalCharbaghTemplate({ data }: { data: TemplateData })
                   <div className="text-center mb-10">
                     <p className="mc-cinzel text-[10px] tracking-[0.26em] uppercase text-[var(--mc-gold)]">{t('family.eyebrow')}</p>
                     <h2 className="mc-serif text-4xl text-[var(--mc-ink)]">{s.isNonEmpty(s.familyCfg.family_section_title) ? s.familyCfg.family_section_title : t('family.title')}</h2>
+                    {s.isNonEmpty(s.familyCfg.family_section_subtitle || s.familyCfg.hosted_by) && (
+                      <p className="text-sm text-[var(--mc-muted)] mt-2">{s.familyCfg.family_section_subtitle || s.familyCfg.hosted_by}</p>
+                    )}
+                    {s.isNonEmpty(s.familyCfg.request_line) && (
+                      <p className="text-xs sm:text-sm text-[var(--mc-muted)] italic max-w-2xl mx-auto mt-1">{s.familyCfg.request_line}</p>
+                    )}
                     <MeenakariStarDivider className="mt-3" />
                   </div>
                   {(s.hasP1 || s.hasP2) && (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                    <div className={`grid gap-6 mb-8 ${s.hasP1 && s.hasP2 ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1 max-w-xl mx-auto'}`}>
                       {s.hasP1 && (
                         <div className="mc-card rounded-2xl p-6 text-center">
                           <p className="mc-cinzel text-[10px] text-[var(--mc-gold)] uppercase">{s.isNonEmpty(s.familyCfg.side1_heading) ? s.familyCfg.side1_heading : t('family.side1')}</p>
@@ -262,7 +269,15 @@ export default function MughalCharbaghTemplate({ data }: { data: TemplateData })
                     </div>
                   )}
                   {s.familyMembers.length > 0 && (
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 mb-6">
+                    <div
+                      className={`grid gap-5 mb-6 ${
+                        s.familyMembers.length === 1
+                          ? 'grid-cols-1 max-w-sm mx-auto'
+                          : s.familyMembers.length === 2
+                          ? 'grid-cols-1 sm:grid-cols-2 max-w-3xl mx-auto'
+                          : 'grid-cols-1 sm:grid-cols-3'
+                      }`}
+                    >
                       {s.familyMembers.map((m, i) => (
                         <div key={m.id || i} className="mc-card rounded-2xl p-5 text-center">
                           {s.isNonEmpty(m.photo) && <img src={m.photo} alt={m.name} className="w-20 h-20 rounded-full object-cover mx-auto mb-3 border-2 border-[var(--mc-gold)]" style={{ objectPosition: s.getImagePosition(`family.family_members.${i}.photo`, m.photo, '50% 20%') }} />}
@@ -273,7 +288,12 @@ export default function MughalCharbaghTemplate({ data }: { data: TemplateData })
                     </div>
                   )}
                   {s.compliments.length > 0 && (
-                    <div className="mc-card rounded-xl p-4 text-center text-sm text-[var(--mc-muted)]">{s.compliments.join(' • ')}</div>
+                    <div className="mc-card rounded-xl p-4 text-center text-sm text-[var(--mc-muted)]">
+                      <p className="mc-cinzel text-[10px] tracking-[0.2em] uppercase text-[var(--mc-gold)] mb-1">
+                        {s.isNonEmpty(s.familyCfg.compliments_heading) ? s.familyCfg.compliments_heading : t('family.compliments')}
+                      </p>
+                      {s.compliments.join(' • ')}
+                    </div>
                   )}
                 </div>
               </motion.section>
@@ -286,6 +306,9 @@ export default function MughalCharbaghTemplate({ data }: { data: TemplateData })
                   <div className="text-center mb-10">
                     <p className="mc-cinzel text-[10px] tracking-[0.26em] uppercase text-[var(--mc-gold)]">{t('story.eyebrow')}</p>
                     <h2 className="mc-serif text-4xl text-[var(--mc-ink)]">{s.isNonEmpty(s.storyCfg.story_title) ? s.storyCfg.story_title : t('story.title')}</h2>
+                    {s.isNonEmpty(s.storyCfg.story_subtitle) && (
+                      <p className="text-sm text-[var(--mc-muted)] mt-2">{s.storyCfg.story_subtitle}</p>
+                    )}
                     <MeenakariStarDivider className="mt-3" />
                   </div>
                   {s.storyParas.length > 0 && (
@@ -294,18 +317,31 @@ export default function MughalCharbaghTemplate({ data }: { data: TemplateData })
                     </div>
                   )}
                   {s.milestones.length > 0 && (
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                      {s.milestones.map((m, i) => (
-                        <div key={m.id || i} className="mc-card rounded-2xl overflow-hidden">
-                          {s.isNonEmpty(m.photo) && <img src={m.photo} alt={m.label || 'Milestone'} className="w-full h-44 object-cover" style={{ objectPosition: s.getImagePosition(`story.milestones.${i}.photo`, m.photo, '50% 25%') }} />}
-                          <div className="p-5">
-                            <p className="mc-cinzel text-[10px] uppercase text-[var(--mc-gold)]">{m.date}</p>
-                            <h3 className="mc-serif text-2xl my-1">{m.label}</h3>
-                            <p className="text-xs text-[var(--mc-muted)]">{m.description}</p>
+                    <>
+                      {s.isNonEmpty(s.storyCfg.milestones_heading) && (
+                        <p className="mc-cinzel text-[10px] tracking-[0.26em] uppercase text-[var(--mc-gold)] text-center mb-5">{s.storyCfg.milestones_heading}</p>
+                      )}
+                      <div
+                        className={`grid gap-6 ${
+                          s.milestones.length === 1
+                            ? 'grid-cols-1 max-w-md mx-auto'
+                            : s.milestones.length === 2
+                            ? 'grid-cols-1 md:grid-cols-2 max-w-3xl mx-auto'
+                            : 'grid-cols-1 md:grid-cols-3'
+                        }`}
+                      >
+                        {s.milestones.map((m, i) => (
+                          <div key={m.id || i} className="mc-card rounded-2xl overflow-hidden">
+                            {s.isNonEmpty(m.photo) && <img src={m.photo} alt={m.label || 'Milestone'} className="w-full h-44 object-cover" style={{ objectPosition: s.getImagePosition(`story.milestones.${i}.photo`, m.photo, '50% 25%') }} />}
+                            <div className="p-5">
+                              <p className="mc-cinzel text-[10px] uppercase text-[var(--mc-gold)]">{m.date}</p>
+                              <h3 className="mc-serif text-2xl my-1">{m.label}</h3>
+                              <p className="text-xs text-[var(--mc-muted)]">{m.description}</p>
+                            </div>
                           </div>
-                        </div>
-                      ))}
-                    </div>
+                        ))}
+                      </div>
+                    </>
                   )}
                 </div>
               </motion.section>
@@ -318,6 +354,9 @@ export default function MughalCharbaghTemplate({ data }: { data: TemplateData })
                   <div className="text-center mb-12">
                     <p className="mc-cinzel text-[10px] tracking-[0.26em] uppercase text-[var(--mc-gold)]">{t('events.eyebrow')}</p>
                     <h2 className="mc-serif text-4xl text-[var(--mc-ink)]">{s.isNonEmpty(s.custom.events_section?.events_title) ? s.custom.events_section.events_title : t('events.title')}</h2>
+                    {s.isNonEmpty(s.custom.events_section?.events_subtitle) && (
+                      <p className="text-sm text-[var(--mc-muted)] mt-2">{s.custom.events_section.events_subtitle}</p>
+                    )}
                     <MeenakariStarDivider className="mt-3" />
                   </div>
                   <div className="space-y-8">
@@ -366,6 +405,9 @@ export default function MughalCharbaghTemplate({ data }: { data: TemplateData })
                 <div className="max-w-5xl mx-auto">
                   <div className="text-center mb-8">
                     <h2 className="mc-serif text-4xl text-[var(--mc-ink)]">{s.isNonEmpty(s.galleryCfg.gallery_title) ? s.galleryCfg.gallery_title : t('gallery.title')}</h2>
+                    {s.isNonEmpty(s.galleryCfg.gallery_subtitle) && (
+                      <p className="text-sm text-[var(--mc-muted)] mt-2">{s.galleryCfg.gallery_subtitle}</p>
+                    )}
                   </div>
                   {s.rawAlbums.length > 0 && (
                     <div className="flex flex-wrap justify-center gap-2 mb-8">
@@ -375,7 +417,15 @@ export default function MughalCharbaghTemplate({ data }: { data: TemplateData })
                       ))}
                     </div>
                   )}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                  <div
+                    className={`grid gap-5 ${
+                      s.filteredPhotos.length === 1
+                        ? 'grid-cols-1 max-w-md mx-auto'
+                        : s.filteredPhotos.length === 2
+                        ? 'grid-cols-1 sm:grid-cols-2 max-w-3xl mx-auto'
+                        : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'
+                    }`}
+                  >
                     {s.filteredPhotos.map((p, idx) => (
                       <figure key={p.id || idx} tabIndex={0} role="button" onClick={() => s.setLightboxIdx(idx)} className="cursor-pointer mc-card p-2.5 rounded-t-full overflow-hidden">
                         <img src={p.image} alt={p.caption || 'Memory'} className="w-full h-64 object-cover rounded-t-full" loading="lazy" />
@@ -391,13 +441,16 @@ export default function MughalCharbaghTemplate({ data }: { data: TemplateData })
             {s.hasVideo && (
               <motion.section id="section-video" className="py-14 px-4 bg-[var(--mc-bg-alt)]" {...NOCTURNAL_REVEAL}>
                 <div className="max-w-5xl mx-auto">
-                  <h2 className="mc-serif text-4xl text-center mb-8">{s.isNonEmpty(s.videoCfg.video_section_title) ? s.videoCfg.video_section_title : t('video.title')}</h2>
+                  <h2 className="mc-serif text-4xl text-center mb-2">{s.isNonEmpty(s.videoCfg.video_section_title) ? s.videoCfg.video_section_title : t('video.title')}</h2>
+                  {s.isNonEmpty(s.videoCfg.video_subtitle) && (
+                    <p className="text-sm text-[var(--mc-muted)] text-center mb-8">{s.videoCfg.video_subtitle}</p>
+                  )}
                   <div
-                    className={
+                    className={`${s.isNonEmpty(s.videoCfg.video_subtitle) ? '' : 'mt-6 '} ${
                       s.rawVideos.length === 1
                         ? 'max-w-xl mx-auto'
                         : 'grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto'
-                    }
+                    }`}
                   >
                     {s.rawVideos.map((vid, idx) => (
                       <div key={vid.id || idx} className="mc-card rounded-2xl overflow-hidden">
@@ -435,24 +488,76 @@ export default function MughalCharbaghTemplate({ data }: { data: TemplateData })
                       <p className="mc-serif text-2xl text-[var(--mc-gold)]">{t('rsvp.confirmedTitle')}</p>
                       <button type="button" onClick={() => s.setRsvpSubmitted(false)} className="mc-btn mc-btn-outline">{t('rsvp.modifyBtn')}</button>
                     </div>
-                  ) : !s.rsvpHousehold ? (
-                    <form onSubmit={s.handleRsvpLookup} className="space-y-3">
-                      <input type="text" value={s.rsvpCode} onChange={(e) => s.setRsvpCode(e.target.value)} placeholder={t('rsvp.placeholder')} className="w-full px-4 py-2.5 rounded-full border border-[var(--mc-border)] bg-[#071019] text-white uppercase" required />
-                      <button type="submit" disabled={s.rsvpBusy} className="mc-btn mc-btn-gold w-full">{t('rsvp.unlockBtn')} →</button>
-                      {s.rsvpError && <p className="text-xs text-rose-400">{s.rsvpError}</p>}
-                    </form>
                   ) : (
                     <form onSubmit={s.handleRsvpSubmit} className="space-y-3 text-left">
-                      <div className="p-3 rounded-xl bg-white/5 font-semibold text-[var(--mc-gold)]">{s.rsvpHousehold.householdName}</div>
-                      {s.rsvpEvents.map((ev) => (
-                        <div key={ev.id || ev.key} className="flex items-center justify-between p-2.5 rounded-xl border border-[var(--mc-border)] text-xs">
-                          <span>{ev.name || ev.title}</span>
-                          <div className="flex gap-3">
-                            <label><input type="radio" checked={ev.id ? s.rsvpAttendance[ev.id] !== false : true} onChange={() => ev.id && s.setRsvpAttendance((p) => ({ ...p, [ev.id!]: true }))} /> {t('rsvp.attending')}</label>
-                            <label><input type="radio" checked={ev.id ? s.rsvpAttendance[ev.id] === false : false} onChange={() => ev.id && s.setRsvpAttendance((p) => ({ ...p, [ev.id!]: false }))} /> {t('rsvp.unable')}</label>
+                      {s.rsvpHousehold ? (
+                        <div className="p-3 rounded-xl bg-white/5 font-semibold text-[var(--mc-gold)]">{s.rsvpHousehold.householdName}</div>
+                      ) : (
+                        <div className="space-y-2.5">
+                          <input
+                            type="text"
+                            required
+                            value={s.rsvpGuestName}
+                            onChange={(e) => s.setRsvpGuestName(e.target.value)}
+                            placeholder={t('rsvp.namePlaceholder')}
+                            className="w-full px-4 py-2.5 rounded-xl border border-[var(--mc-border)] bg-[#071019] text-white text-sm"
+                          />
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <input
+                              type="tel"
+                              value={s.rsvpPhone}
+                              onChange={(e) => s.setRsvpPhone(e.target.value)}
+                              placeholder={t('rsvp.phonePlaceholder')}
+                              className="w-full px-4 py-2.5 rounded-xl border border-[var(--mc-border)] bg-[#071019] text-white text-sm"
+                            />
+                            <input
+                              type="email"
+                              value={s.rsvpEmail}
+                              onChange={(e) => s.setRsvpEmail(e.target.value)}
+                              placeholder={t('rsvp.emailPlaceholder')}
+                              className="w-full px-4 py-2.5 rounded-xl border border-[var(--mc-border)] bg-[#071019] text-white text-sm"
+                            />
                           </div>
                         </div>
-                      ))}
+                      )}
+                      <div className="grid grid-cols-2 gap-2 text-xs font-semibold">
+                        <button
+                          type="button"
+                          onClick={() => s.setRsvpAttending(true)}
+                          className={`py-2 px-3 rounded-xl border transition cursor-pointer ${
+                            s.rsvpAttending
+                              ? 'border-[var(--mc-gold)] bg-[var(--mc-gold)] text-[#0B1622]'
+                              : 'border-[var(--mc-border)] bg-[#071019] text-[var(--mc-ink)]'
+                          }`}
+                        >
+                          ✦ {t('rsvp.attendingLabel')}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => s.setRsvpAttending(false)}
+                          className={`py-2 px-3 rounded-xl border transition cursor-pointer ${
+                            !s.rsvpAttending
+                              ? 'border-[var(--mc-gold)] bg-[var(--mc-gold)] text-[#0B1622]'
+                              : 'border-[var(--mc-border)] bg-[#071019] text-[var(--mc-ink)]'
+                          }`}
+                        >
+                          ✕ {t('rsvp.regretsLabel')}
+                        </button>
+                      </div>
+                      {s.rsvpAttending &&
+                        s.rsvpEvents.map((ev) => (
+                          <div key={ev.id || ev.key} className="flex items-center justify-between p-2.5 rounded-xl border border-[var(--mc-border)] text-xs">
+                            <span>{ev.name || ev.title}</span>
+                            <div className="flex gap-3">
+                              <label><input type="radio" checked={ev.id ? s.rsvpAttendance[ev.id] !== false : true} onChange={() => ev.id && s.setRsvpAttendance((p) => ({ ...p, [ev.id!]: true }))} /> {t('rsvp.attending')}</label>
+                              <label><input type="radio" checked={ev.id ? s.rsvpAttendance[ev.id] === false : false} onChange={() => ev.id && s.setRsvpAttendance((p) => ({ ...p, [ev.id!]: false }))} /> {t('rsvp.unable')}</label>
+                            </div>
+                          </div>
+                        ))}
+                      {s.rsvpCfg.ask_message_to_couple !== false && (
+                        <textarea rows={2} value={s.rsvpMessage} onChange={(e) => s.setRsvpMessage(e.target.value)} placeholder={t('rsvp.msgLabel')} className="w-full p-2.5 rounded-xl border border-[var(--mc-border)] bg-[#071019] text-white text-sm" />
+                      )}
+                      {s.rsvpError && <p className="text-xs text-rose-400">{s.rsvpError}</p>}
                       <button type="submit" disabled={s.rsvpBusy} className="mc-btn mc-btn-gold w-full">{t('rsvp.submitBtn')}</button>
                     </form>
                   )}
@@ -463,10 +568,11 @@ export default function MughalCharbaghTemplate({ data }: { data: TemplateData })
             {/* Guest Info & Contacts */}
             {(s.hasGuestInfo || s.hasContact) && (
               <section id="section-guest_info" className="py-16 px-4 bg-[var(--mc-bg-alt)]">
-                <div className="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div className={`grid gap-8 ${s.hasGuestInfo && s.hasContact ? 'max-w-5xl mx-auto grid-cols-1 lg:grid-cols-2' : 'max-w-2xl mx-auto grid-cols-1'}`}>
                   {s.hasGuestInfo && (
                     <div>
-                      <h2 className="mc-serif text-3xl text-[var(--mc-gold)] mb-4">{s.isNonEmpty(s.giCfg.guest_info_title) ? s.giCfg.guest_info_title : t('guestInfo.title')}</h2>
+                      <h2 className="mc-serif text-3xl text-[var(--mc-gold)] mb-2">{s.isNonEmpty(s.giCfg.guest_info_title) ? s.giCfg.guest_info_title : t('guestInfo.title')}</h2>
+                      {s.isNonEmpty(s.giCfg.guest_info_subtitle) && <p className="text-sm text-[var(--mc-muted)] mb-4">{s.giCfg.guest_info_subtitle}</p>}
                       <div className="space-y-3">
                         {s.infoBlocks.map((b, idx) => (
                           <div key={b.id || idx} className="mc-card rounded-xl overflow-hidden">
@@ -482,7 +588,8 @@ export default function MughalCharbaghTemplate({ data }: { data: TemplateData })
                   )}
                   {s.hasContact && (
                     <div id="section-contact">
-                      <h2 className="mc-serif text-3xl text-[var(--mc-gold)] mb-4">{s.isNonEmpty(s.contactCfg.contact_title) ? s.contactCfg.contact_title : t('contact.title')}</h2>
+                      <h2 className="mc-serif text-3xl text-[var(--mc-gold)] mb-2">{s.isNonEmpty(s.contactCfg.contact_title) ? s.contactCfg.contact_title : t('contact.title')}</h2>
+                      {s.isNonEmpty(s.contactCfg.contact_subtitle) && <p className="text-sm text-[var(--mc-muted)] mb-4">{s.contactCfg.contact_subtitle}</p>}
                       <div className="space-y-3">
                         {s.contacts.map((ct, i) => {
                           const tel = String(ct.phone || '').replace(/[^+\d]/g, '');
@@ -512,11 +619,22 @@ export default function MughalCharbaghTemplate({ data }: { data: TemplateData })
             {s.hasGuestbook && (
               <section id="section-guestbook" className="py-16 px-4">
                 <div className="max-w-5xl mx-auto">
-                  <h2 className="mc-serif text-4xl text-center mb-8">{s.isNonEmpty(s.gbCfg.guestbook_title) ? s.gbCfg.guestbook_title : t('guestbook.title')}</h2>
-                  <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    <div className="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4 content-start">
-                      {s.localWishes.length > 0 ? (
-                        s.localWishes.map((w: any, idx: number) => (
+                  <div className="text-center mb-8">
+                    <h2 className="mc-serif text-4xl">{s.isNonEmpty(s.gbCfg.guestbook_title) ? s.gbCfg.guestbook_title : t('guestbook.title')}</h2>
+                    {s.isNonEmpty(s.gbCfg.guestbook_subtitle) && <p className="text-sm text-[var(--mc-muted)] mt-2">{s.gbCfg.guestbook_subtitle}</p>}
+                  </div>
+                  <div
+                    className={`grid gap-6 ${
+                      s.localWishes.length === 0 && s.allowWishes
+                        ? 'grid-cols-1 max-w-xl mx-auto'
+                        : !s.allowWishes
+                        ? 'grid-cols-1 max-w-4xl mx-auto'
+                        : 'grid-cols-1 lg:grid-cols-3'
+                    }`}
+                  >
+                    {s.localWishes.length > 0 && (
+                      <div className={`${s.allowWishes ? 'lg:col-span-2' : ''} grid gap-4 content-start ${s.localWishes.length === 1 ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'}`}>
+                        {s.localWishes.map((w: any, idx: number) => (
                           <article key={w.id || idx} className="mc-card rounded-2xl p-5">
                             <p className="text-sm mb-3">&ldquo;{w.message}&rdquo;</p>
                             <div className="flex items-center justify-between">
@@ -524,14 +642,9 @@ export default function MughalCharbaghTemplate({ data }: { data: TemplateData })
                               {w.pendingApproval && <span className="text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-[var(--mc-gold)]">Pending</span>}
                             </div>
                           </article>
-                        ))
-                      ) : (
-                        <div className="sm:col-span-2 mc-card rounded-2xl p-8 text-center border-dashed">
-                          <p className="mc-serif text-2xl text-[var(--mc-gold)]">Moonlit Wishes for {coupleLine}</p>
-                          <p className="text-xs text-[var(--mc-muted)] mt-1">Send a note under the starlight sky.</p>
-                        </div>
-                      )}
-                    </div>
+                        ))}
+                      </div>
+                    )}
                     {s.allowWishes && (
                       <div className="mc-card rounded-2xl p-6">
                         <h3 className="mc-serif text-2xl text-[var(--mc-gold)] mb-3">{t('guestbook.leaveTitle')}</h3>
@@ -554,6 +667,11 @@ export default function MughalCharbaghTemplate({ data }: { data: TemplateData })
             <MeenakariStarDivider className="mb-4" />
             <h2 className="mc-serif text-3xl text-[var(--mc-gold)] mb-1">{s.footerNames}</h2>
             {s.isNonEmpty(s.footerCfg.footer_message) && <p className="mc-serif italic opacity-75 mb-2">&ldquo;{s.footerCfg.footer_message}&rdquo;</p>}
+            <FooterSocialLinks
+              links={s.footerSocialLinks}
+              className="flex items-center justify-center gap-3 my-4"
+              itemClassName="w-9 h-9 rounded-full border border-[var(--mc-gold)]/40 text-[var(--mc-gold)] flex items-center justify-center hover:bg-white/10 transition"
+            />
             {s.showBranding && <p className="text-[11px] opacity-50">{t('branding.footerLine')}</p>}
           </footer>
 

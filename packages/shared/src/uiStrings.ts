@@ -56,6 +56,12 @@ export type UiStringKey =
   | 'video.playPreview'
   | 'video.pausePreview'
   | 'rsvp.title'
+  | 'rsvp.nameLabel'
+  | 'rsvp.namePlaceholder'
+  | 'rsvp.emailPlaceholder'
+  | 'rsvp.phonePlaceholder'
+  | 'rsvp.attendingLabel'
+  | 'rsvp.regretsLabel'
   | 'rsvp.codeLabel'
   | 'rsvp.placeholder'
   | 'rsvp.unlockBtn'
@@ -170,6 +176,12 @@ export const RAW_UI_STRINGS: Record<SupportedInvitationLanguage, UiStringDiction
     'video.playPreview': 'Play Preview',
     'video.pausePreview': 'Pause Preview',
     'rsvp.title': 'RSVP',
+    'rsvp.nameLabel': 'Your Full Name',
+    'rsvp.namePlaceholder': 'Enter your full name',
+    'rsvp.emailPlaceholder': 'Email (optional)',
+    'rsvp.phonePlaceholder': 'Phone / WhatsApp (optional)',
+    'rsvp.attendingLabel': 'Joyfully Accepting',
+    'rsvp.regretsLabel': 'Regretfully Declining',
     'rsvp.codeLabel': 'Household Invitation Code',
     'rsvp.placeholder': 'Enter household invitation code',
     'rsvp.unlockBtn': 'Find Invitation',
@@ -274,6 +286,12 @@ export const RAW_UI_STRINGS: Record<SupportedInvitationLanguage, UiStringDiction
     'video.playPreview': 'प्रीव्यू चलाएं',
     'video.pausePreview': 'रोकें',
     'rsvp.title': 'RSVP',
+    'rsvp.nameLabel': 'आपका पूरा नाम',
+    'rsvp.namePlaceholder': 'अपना पूरा नाम लिखें',
+    'rsvp.emailPlaceholder': 'ईमेल (वैकल्पिक)',
+    'rsvp.phonePlaceholder': 'फ़ोन / WhatsApp (वैकल्पिक)',
+    'rsvp.attendingLabel': 'सादर शामिल होंगे',
+    'rsvp.regretsLabel': 'असमर्थ रहेंगे',
     'rsvp.codeLabel': 'परिवार निमंत्रण कोड',
     'rsvp.placeholder': 'अपना निमंत्रण कोड दर्ज करें',
     'rsvp.unlockBtn': 'निमंत्रण खोजें',
@@ -378,6 +396,12 @@ export const RAW_UI_STRINGS: Record<SupportedInvitationLanguage, UiStringDiction
     'video.playPreview': 'ਪ੍ਰੀਵਿਊ ਚਲਾਓ',
     'video.pausePreview': 'ਰੋਕੋ',
     'rsvp.title': 'RSVP',
+    'rsvp.nameLabel': 'ਤੁਹਾਡਾ ਪੂਰਾ ਨਾਮ',
+    'rsvp.namePlaceholder': 'ਆਪਣਾ ਪੂਰਾ ਨਾਮ ਲਿਖੋ',
+    'rsvp.emailPlaceholder': 'ਈਮੇਲ (ਵਿਕਲਪਿਕ)',
+    'rsvp.phonePlaceholder': 'ਫ਼ੋਨ / WhatsApp (ਵਿਕਲਪਿਕ)',
+    'rsvp.attendingLabel': 'ਖ਼ੁਸ਼ੀ ਨਾਲ ਸ਼ਾਮਲ ਹੋਵਾਂਗੇ',
+    'rsvp.regretsLabel': 'ਸ਼ਾਮਲ ਹੋਣ ਵਿੱਚ ਅਸਮਰੱਥ',
     'rsvp.codeLabel': 'ਪਰਿਵਾਰ ਸੱਦਾ ਕੋਡ',
     'rsvp.placeholder': 'ਆਪਣਾ ਸੱਦਾ ਕੋਡ ਦਰਜ ਕਰੋ',
     'rsvp.unlockBtn': 'ਸੱਦਾ ਲੱਭੋ',

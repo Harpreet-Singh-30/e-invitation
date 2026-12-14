@@ -6,9 +6,9 @@ import './template.css';
 
 const GULAB_PRESETS = [
   'maroon-gold',
-  'rose-blush',
-  'ivory-sage',
-  'crimson-champagne',
+  'royal-blue-silver',
+  'emerald-champagne',
+  'blush-rosegold',
 ] as const;
 
 const GULAB_DEFAULTS = {
@@ -192,7 +192,6 @@ function AccordionTypeIcon({ type }: { type?: string }) {
  */
 export default function GulabMahalTemplate({ data }: { data: TemplateData }) {
   const rootRef = useRef<HTMLDivElement>(null);
-  const codeInputRef = useRef<HTMLInputElement>(null);
   const isThumbnail = Boolean((data as any)?._isThumbnail);
 
   const s = useMasterWeddingState(data, {
@@ -208,7 +207,6 @@ export default function GulabMahalTemplate({ data }: { data: TemplateData }) {
   const [mobileWelcomeExpanded, setMobileWelcomeExpanded] = useState(false);
   const [mobileStoryExpanded, setMobileStoryExpanded] = useState(false);
   const [allPhotosOpen, setAllPhotosOpen] = useState(false);
-  const [attendingChoice, setAttendingChoice] = useState<'yes' | 'no'>('yes');
   const [localRsvpNote, setLocalRsvpNote] = useState('');
 
   const p1Initial = s.unicodeInitial(p1, 'A');
@@ -247,7 +245,12 @@ export default function GulabMahalTemplate({ data }: { data: TemplateData }) {
   const tagline = heroCfg.tagline || 'Two Hearts... One Beautiful Journey...';
   const inviteLine =
     heroCfg.invite_line || 'We cordially invite you to celebrate our wedding';
-  const hashtag = heroCfg.wedding_hashtag || `#${p1}${p2}Forever`;
+  const hashtag =
+    heroCfg.hashtag !== undefined
+      ? heroCfg.hashtag
+      : heroCfg.wedding_hashtag !== undefined
+      ? heroCfg.wedding_hashtag
+      : `#${p1}${p2}Forever`;
   const friendlyDate = s.weddingDate
     ? s.formatFriendlyDate(s.weddingDate) || s.weddingDate
     : '';
@@ -283,9 +286,8 @@ export default function GulabMahalTemplate({ data }: { data: TemplateData }) {
       ? 'gm-contact-grid--count-2'
       : '';
 
-  // Support clicking either Attending or Regrets in preview/unlocked RSVP form
   const handleAttendanceToggle = (choice: 'yes' | 'no') => {
-    setAttendingChoice(choice);
+    s.setRsvpAttending(choice === 'yes');
     const next: Record<string, boolean> = {};
     s.rsvpEvents.forEach((ev) => {
       if (ev.id) next[ev.id] = choice === 'yes';
@@ -294,17 +296,6 @@ export default function GulabMahalTemplate({ data }: { data: TemplateData }) {
   };
 
   const onRsvpSubmitClick = (e: React.FormEvent) => {
-    if (!s.rsvpHousehold && !data.isPreview) {
-      e.preventDefault();
-      setLocalRsvpNote('Please enter your Guest Code and click "Find My Details" first.');
-      codeInputRef.current?.focus();
-      return;
-    }
-    if (data.isPreview) {
-      e.preventDefault();
-      setLocalRsvpNote('Preview mode: on your published invite, guest RSVPs save directly to your dashboard.');
-      return;
-    }
     setLocalRsvpNote('');
     s.handleRsvpSubmit(e);
   };
@@ -703,7 +694,8 @@ export default function GulabMahalTemplate({ data }: { data: TemplateData }) {
                       <div className="gm-countdown-heading">
                         <GoldSprig />
                         <h2>
-                          {s.countdownCfg.countdown_title ||
+                          {s.countdownCfg.countdown_label ||
+                            s.countdownCfg.countdown_title ||
                             (s.countdownParts.isPast
                               ? 'Forever Begins Today'
                               : 'Our Big Day is Almost Here!')}
@@ -839,106 +831,137 @@ export default function GulabMahalTemplate({ data }: { data: TemplateData }) {
 
           /* ---------------- 4. OUR FAMILIES ---------------- */
           if (secKey === 'family' && s.hasFamily) {
+            const p1City = s.familyCfg.partner1_family_city || s.familyCfg.partner1_city;
+            const p2City = s.familyCfg.partner2_family_city || s.familyCfg.partner2_city;
+            const familyRowClass =
+              s.hasP1 && s.hasP2 && s.compliments.length > 0
+                ? ''
+                : s.hasP1 && s.hasP2
+                ? 'gm-families-row--two'
+                : (s.hasP1 || s.hasP2) && s.compliments.length > 0
+                ? 'gm-families-row--two-asym'
+                : 'gm-families-row--single';
             return (
               <section key="family" id="section-family" className="gm-families">
                 <div className="gm-container">
                   <div className="gm-sec-head">
                     <h2 className="gm-sec-title">
-                      {s.familyCfg.section_title || 'Our Families'}
+                      {s.familyCfg.family_section_title || s.familyCfg.section_title || 'Our Families'}
                     </h2>
-                    <p className="gm-sec-sub">
-                      {s.familyCfg.section_subtitle || 'With blessings and best wishes'}
-                    </p>
+                    {(s.familyCfg.family_section_subtitle !== undefined
+                      ? s.isNonEmpty(s.familyCfg.family_section_subtitle)
+                      : true) && (
+                      <p className="gm-sec-sub">
+                        {s.familyCfg.family_section_subtitle ||
+                          s.familyCfg.section_subtitle ||
+                          'With blessings and best wishes'}
+                      </p>
+                    )}
+                    {s.isNonEmpty(s.familyCfg.request_line) && (
+                      <p className="gm-family-request">{s.familyCfg.request_line}</p>
+                    )}
                   </div>
 
-                  <div className="gm-families-row">
-                    {s.hasP1 && (
-                      <article className="gm-family-card">
-                        <div className="gm-family-photo">
-                          <img
-                            src={side1Photo}
-                            alt={s.familyCfg.partner1_family_name || `${p1} Family`}
-                          />
-                        </div>
-                        <div className="gm-family-info">
-                          <h3>
-                            {s.familyCfg.partner1_family_name || `${p1}'s Family`}
-                          </h3>
-                          {s.isNonEmpty(s.familyCfg.partner1_city) && (
-                            <div className="gm-family-city">
-                              {s.familyCfg.partner1_city}
-                            </div>
-                          )}
-                          <p className="gm-family-parents">
-                            {s.isNonEmpty(s.familyCfg.partner1_mother_name) && (
-                              <span className="block">
-                                <strong>Mother:</strong> {s.familyCfg.partner1_mother_name}
+                  {(s.hasP1 || s.hasP2 || s.compliments.length > 0) && (
+                    <div className={`gm-families-row ${familyRowClass}`}>
+                      {s.hasP1 && (
+                        <article className="gm-family-card">
+                          <div className="gm-family-photo">
+                            <img
+                              src={side1Photo}
+                              alt={s.familyCfg.partner1_family_name || `${p1} Family`}
+                            />
+                          </div>
+                          <div className="gm-family-info">
+                            {s.isNonEmpty(s.familyCfg.side1_heading) && (
+                              <span className="gm-family-side-tag">
+                                {s.familyCfg.side1_heading}
                               </span>
                             )}
-                            {s.isNonEmpty(s.familyCfg.partner1_father_name) && (
-                              <span className="block">
-                                <strong>Father:</strong> {s.familyCfg.partner1_father_name}
-                              </span>
+                            <h3>
+                              {s.familyCfg.partner1_family_name || `${p1}'s Family`}
+                            </h3>
+                            {s.isNonEmpty(p1City) && (
+                              <div className="gm-family-city">{p1City}</div>
                             )}
-                          </p>
-                        </div>
-                      </article>
-                    )}
+                            <p className="gm-family-parents">
+                              {s.isNonEmpty(s.familyCfg.partner1_mother_name) && (
+                                <span className="block">
+                                  <strong>Mother:</strong> {s.familyCfg.partner1_mother_name}
+                                </span>
+                              )}
+                              {s.isNonEmpty(s.familyCfg.partner1_father_name) && (
+                                <span className="block">
+                                  <strong>Father:</strong> {s.familyCfg.partner1_father_name}
+                                </span>
+                              )}
+                            </p>
+                          </div>
+                        </article>
+                      )}
 
-                    {s.hasP1 && s.hasP2 && (
-                      <div className="gm-vert-ornament" aria-hidden="true" />
-                    )}
-
-                    {s.hasP2 && (
-                      <article className="gm-family-card">
-                        <div className="gm-family-photo">
-                          <img
-                            src={side2Photo}
-                            alt={s.familyCfg.partner2_family_name || `${p2} Family`}
-                          />
-                        </div>
-                        <div className="gm-family-info">
-                          <h3>
-                            {s.familyCfg.partner2_family_name || `${p2}'s Family`}
-                          </h3>
-                          {s.isNonEmpty(s.familyCfg.partner2_city) && (
-                            <div className="gm-family-city">
-                              {s.familyCfg.partner2_city}
-                            </div>
-                          )}
-                          <p className="gm-family-parents">
-                            {s.isNonEmpty(s.familyCfg.partner2_mother_name) && (
-                              <span className="block">
-                                <strong>Mother:</strong> {s.familyCfg.partner2_mother_name}
-                              </span>
-                            )}
-                            {s.isNonEmpty(s.familyCfg.partner2_father_name) && (
-                              <span className="block">
-                                <strong>Father:</strong> {s.familyCfg.partner2_father_name}
-                              </span>
-                            )}
-                          </p>
-                        </div>
-                      </article>
-                    )}
-
-                    {s.compliments.length > 0 && (
-                      <>
+                      {s.hasP1 && s.hasP2 && (
                         <div className="gm-vert-ornament" aria-hidden="true" />
-                        <div className="gm-compliments-col">
-                          <h4>With Best Compliments From</h4>
-                          <ul className="gm-compliments-list">
-                            {s.compliments.map((cName, ci) => (
-                              <li key={ci}>{cName}</li>
-                            ))}
-                          </ul>
-                          <p className="gm-compliments-note">
-                            and all our well-wishers... ♥
-                          </p>
-                        </div>
-                      </>
-                    )}
-                  </div>
+                      )}
+
+                      {s.hasP2 && (
+                        <article className="gm-family-card">
+                          <div className="gm-family-photo">
+                            <img
+                              src={side2Photo}
+                              alt={s.familyCfg.partner2_family_name || `${p2} Family`}
+                            />
+                          </div>
+                          <div className="gm-family-info">
+                            {s.isNonEmpty(s.familyCfg.side2_heading) && (
+                              <span className="gm-family-side-tag">
+                                {s.familyCfg.side2_heading}
+                              </span>
+                            )}
+                            <h3>
+                              {s.familyCfg.partner2_family_name || `${p2}'s Family`}
+                            </h3>
+                            {s.isNonEmpty(p2City) && (
+                              <div className="gm-family-city">{p2City}</div>
+                            )}
+                            <p className="gm-family-parents">
+                              {s.isNonEmpty(s.familyCfg.partner2_mother_name) && (
+                                <span className="block">
+                                  <strong>Mother:</strong> {s.familyCfg.partner2_mother_name}
+                                </span>
+                              )}
+                              {s.isNonEmpty(s.familyCfg.partner2_father_name) && (
+                                <span className="block">
+                                  <strong>Father:</strong> {s.familyCfg.partner2_father_name}
+                                </span>
+                              )}
+                            </p>
+                          </div>
+                        </article>
+                      )}
+
+                      {s.compliments.length > 0 && (
+                        <>
+                          {(s.hasP1 || s.hasP2) && (
+                            <div className="gm-vert-ornament" aria-hidden="true" />
+                          )}
+                          <div className="gm-compliments-col">
+                            <h4>
+                              {s.familyCfg.compliments_heading || 'With Best Compliments From'}
+                            </h4>
+                            <ul className="gm-compliments-list">
+                              {s.compliments.map((cName, ci) => (
+                                <li key={ci}>{cName}</li>
+                              ))}
+                            </ul>
+                            <p className="gm-compliments-note">
+                              and all our well-wishers... ♥
+                            </p>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  )}
 
                   {s.familyMembers.length > 0 && (
                     <div className="gm-vip-row">
@@ -969,6 +992,25 @@ export default function GulabMahalTemplate({ data }: { data: TemplateData }) {
           /* ---------------- 5. OUR STORY & MILESTONES ---------------- */
           if (secKey === 'story' && s.hasStory) {
             const paras = s.storyParas;
+            const hasProse = paras.length > 0 || s.isNonEmpty(s.storyCfg.story_closing);
+            const hasMilestones = milestoneList.length > 0;
+            const storyGridClass = !hasMilestones
+              ? 'gm-story-grid--no-milestones'
+              : !hasProse
+              ? 'gm-story-grid--milestones-only'
+              : '';
+            const milestoneCountClass =
+              milestoneList.length === 1
+                ? 'gm-milestones-track--count-1'
+                : milestoneList.length === 2
+                ? 'gm-milestones-track--count-2'
+                : milestoneList.length === 3
+                ? 'gm-milestones-track--count-3'
+                : '';
+            const storySubText =
+              s.storyCfg.story_subtitle !== undefined
+                ? s.storyCfg.story_subtitle
+                : 'From strangers to soulmates...';
             return (
               <section key="story" id="section-story" className="gm-story">
                 <div className="gm-container">
@@ -976,12 +1018,12 @@ export default function GulabMahalTemplate({ data }: { data: TemplateData }) {
                     <h2 className="gm-sec-title">
                       {s.storyCfg.story_title || 'Our Story'}
                     </h2>
-                    <p className="gm-sec-sub">
-                      {s.storyCfg.story_subtitle || 'From strangers to soulmates...'}
-                    </p>
+                    {s.isNonEmpty(storySubText) && (
+                      <p className="gm-sec-sub">{storySubText}</p>
+                    )}
                   </div>
 
-                  <div className="gm-story-grid">
+                  <div className={`gm-story-grid ${storyGridClass}`}>
                     <div className="gm-story-photo-wrap">
                       <img
                         src={storyPhoto}
@@ -996,31 +1038,35 @@ export default function GulabMahalTemplate({ data }: { data: TemplateData }) {
                       />
                     </div>
 
-                    <div className="gm-story-prose">
-                      {(mobileStoryExpanded ? paras : paras.slice(0, 2)).map(
-                        (para, pi) => (
-                          <p key={pi}>{para}</p>
-                        )
-                      )}
-                      {paras.length > 2 && !mobileStoryExpanded && (
-                        <button
-                          type="button"
-                          className="gm-pill-outline"
-                          style={{ padding: '5px 14px', fontSize: '11.5px', marginTop: 6 }}
-                          onClick={() => setMobileStoryExpanded(true)}
-                        >
-                          Read More →
-                        </button>
-                      )}
-                      {s.isNonEmpty(s.storyCfg.story_closing) && (
-                        <p className="gm-story-closing">{s.storyCfg.story_closing}</p>
-                      )}
-                    </div>
+                    {hasProse && (
+                      <div className="gm-story-prose">
+                        {(mobileStoryExpanded ? paras : paras.slice(0, 2)).map(
+                          (para, pi) => (
+                            <p key={pi}>{para}</p>
+                          )
+                        )}
+                        {paras.length > 2 && !mobileStoryExpanded && (
+                          <button
+                            type="button"
+                            className="gm-pill-outline"
+                            style={{ padding: '5px 14px', fontSize: '11.5px', marginTop: 6 }}
+                            onClick={() => setMobileStoryExpanded(true)}
+                          >
+                            Read More →
+                          </button>
+                        )}
+                        {s.isNonEmpty(s.storyCfg.story_closing) && (
+                          <p className="gm-story-closing">{s.storyCfg.story_closing}</p>
+                        )}
+                      </div>
+                    )}
 
-                    {milestoneList.length > 0 && (
+                    {hasMilestones && (
                       <div className="gm-milestones-col">
-                        <h3 className="gm-milestones-heading">Our Milestones</h3>
-                        <div className="gm-milestones-track">
+                        <h3 className="gm-milestones-heading">
+                          {s.storyCfg.milestones_heading || 'Our Milestones'}
+                        </h3>
+                        <div className={`gm-milestones-track ${milestoneCountClass}`}>
                           {milestoneList.map((ms, mi) => {
                             const fallbackMs =
                               s.rawGalleryPhotos[mi]?.image ||
@@ -1057,12 +1103,20 @@ export default function GulabMahalTemplate({ data }: { data: TemplateData }) {
 
           /* ---------------- 6. WEDDING CELEBRATIONS / EVENTS ---------------- */
           if (secKey === 'events' && s.hasEvents) {
+            const eventsSecTitle =
+              s.custom.events_section?.events_title || 'Wedding Celebrations';
+            const eventsSecSubtitle =
+              s.custom.events_section?.events_subtitle !== undefined
+                ? s.custom.events_section.events_subtitle
+                : 'Join us for the festivities';
             return (
               <section key="events" id="section-events" className="gm-events">
                 <div className="gm-container">
                   <div className="gm-sec-head">
-                    <h2 className="gm-sec-title">Wedding Celebrations</h2>
-                    <p className="gm-sec-sub">Join us for the festivities</p>
+                    <h2 className="gm-sec-title">{eventsSecTitle}</h2>
+                    {s.isNonEmpty(eventsSecSubtitle) && (
+                      <p className="gm-sec-sub">{eventsSecSubtitle}</p>
+                    )}
                   </div>
 
                   <div className={`gm-events-grid ${eventsCountClass}`}>
@@ -1168,16 +1222,24 @@ export default function GulabMahalTemplate({ data }: { data: TemplateData }) {
 
           /* ---------------- 7. PHOTO GALLERY ---------------- */
           if (secKey === 'gallery' && s.hasGallery) {
+            const galleryTitle =
+              s.galleryCfg.gallery_title || s.galleryCfg.section_title || 'Our Gallery';
+            const gallerySubtitle =
+              s.galleryCfg.gallery_subtitle !== undefined
+                ? s.galleryCfg.gallery_subtitle
+                : s.galleryCfg.section_subtitle || 'Moments that matter';
+            const galleryCountClass =
+              galleryPreviewPhotos.length > 0 && galleryPreviewPhotos.length < 6
+                ? `gm-gallery-strip--count-${galleryPreviewPhotos.length}`
+                : '';
             return (
               <section key="gallery" id="section-gallery" className="gm-gallery">
                 <div className="gm-container">
                   <div className="gm-sec-head">
-                    <h2 className="gm-sec-title">
-                      {s.galleryCfg.section_title || 'Our Gallery'}
-                    </h2>
-                    <p className="gm-sec-sub">
-                      {s.galleryCfg.section_subtitle || 'Moments that matter'}
-                    </p>
+                    <h2 className="gm-sec-title">{galleryTitle}</h2>
+                    {s.isNonEmpty(gallerySubtitle) && (
+                      <p className="gm-sec-sub">{gallerySubtitle}</p>
+                    )}
                   </div>
 
                   {s.rawAlbums.length > 1 && (
@@ -1207,7 +1269,7 @@ export default function GulabMahalTemplate({ data }: { data: TemplateData }) {
                   )}
 
                   <div className="gm-gallery-wrap">
-                    <div className="gm-gallery-strip">
+                    <div className={`gm-gallery-strip ${galleryCountClass}`}>
                       {galleryPreviewPhotos.map((ph, idx) => (
                         <button
                           key={ph.id || idx}
@@ -1221,13 +1283,17 @@ export default function GulabMahalTemplate({ data }: { data: TemplateData }) {
                       ))}
                     </div>
 
-                    <button
-                      type="button"
-                      className="gm-gallery-viewall"
-                      onClick={() => setAllPhotosOpen(true)}
-                    >
-                      View All Photos →
-                    </button>
+                    {s.filteredPhotos.length > 0 && (
+                      <div className="gm-gallery-actions">
+                        <button
+                          type="button"
+                          className="gm-gallery-viewall gm-gallery-viewall--inline"
+                          onClick={() => setAllPhotosOpen(true)}
+                        >
+                          View All Photos ({s.filteredPhotos.length}) →
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </div>
               </section>
@@ -1236,16 +1302,20 @@ export default function GulabMahalTemplate({ data }: { data: TemplateData }) {
 
           /* ---------------- 8. OUR WEDDING FILMS ---------------- */
           if (secKey === 'video' && s.hasVideo) {
+            const videoTitle =
+              s.videoCfg.video_section_title || s.videoCfg.section_title || 'Our Wedding Films';
+            const videoSubtitle =
+              s.videoCfg.video_subtitle !== undefined
+                ? s.videoCfg.video_subtitle
+                : s.videoCfg.section_subtitle || 'Relive the magic';
             return (
               <section key="video" id="section-video" className="gm-videos">
                 <div className="gm-container">
                   <div className="gm-sec-head">
-                    <h2 className="gm-sec-title">
-                      {s.videoCfg.section_title || 'Our Wedding Films'}
-                    </h2>
-                    <p className="gm-sec-sub">
-                      {s.videoCfg.section_subtitle || 'Relive the magic'}
-                    </p>
+                    <h2 className="gm-sec-title">{videoTitle}</h2>
+                    {s.isNonEmpty(videoSubtitle) && (
+                      <p className="gm-sec-sub">{videoSubtitle}</p>
+                    )}
                   </div>
 
                   <div className={`gm-video-grid ${videoCountClass}`}>
@@ -1287,6 +1357,8 @@ export default function GulabMahalTemplate({ data }: { data: TemplateData }) {
 
           /* ---------------- 9. RSVP BAND ---------------- */
           if (secKey === 'rsvp' && s.hasRsvp) {
+            const rsvpIntroText =
+              s.rsvpCfg.rsvp_intro || s.rsvpCfg.rsvp_subtitle || "We'd love to hear from you!";
             return (
               <section key="rsvp" id="section-rsvp" className="gm-rsvp">
                 <img
@@ -1298,17 +1370,15 @@ export default function GulabMahalTemplate({ data }: { data: TemplateData }) {
                 />
 
                 <div className="gm-container">
-                  <div className="gm-rsvp-grid">
+                  <form className="gm-rsvp-grid" onSubmit={onRsvpSubmitClick}>
                     {/* Col 1: Ornate Blush Cartouche Heading */}
                     <div className="gm-rsvp-cartouche">
                       <h2>{s.rsvpCfg.rsvp_title || 'RSVP'}</h2>
-                      <p>
-                        {s.rsvpCfg.rsvp_subtitle || "We'd love to hear from you!"}
-                      </p>
+                      {s.isNonEmpty(rsvpIntroText) && <p>{rsvpIntroText}</p>}
                     </div>
 
-                    {/* Col 2: Deadline & Guest Code Lookup */}
-                    <form className="gm-rsvp-code-col" onSubmit={s.handleRsvpLookup}>
+                    {/* Col 2: Deadline & Direct Guest Details */}
+                    <div className="gm-rsvp-code-col">
                       {friendlyDeadline && (
                         <>
                           <p className="gm-rsvp-deadline-kicker">
@@ -1323,26 +1393,37 @@ export default function GulabMahalTemplate({ data }: { data: TemplateData }) {
                           Welcome, {s.rsvpHousehold.householdName || s.rsvpHousehold.name}!
                         </div>
                       ) : (
-                        <div className="gm-code-input-row">
+                        <div className="space-y-2 text-left">
                           <input
-                            ref={codeInputRef}
                             type="text"
+                            required
                             className="gm-input"
-                            placeholder="Enter Guest Code"
-                            value={s.rsvpCode}
-                            onChange={(e) => s.setRsvpCode(e.target.value)}
-                            aria-label="Guest Code"
+                            placeholder={t('rsvp.namePlaceholder')}
+                            value={s.rsvpGuestName}
+                            onChange={(e) => s.setRsvpGuestName(e.target.value)}
+                            aria-label={t('rsvp.nameLabel')}
                           />
-                          <button
-                            type="submit"
-                            className="gm-pill-primary gm-pill-primary--sm"
-                            disabled={s.rsvpBusy}
-                          >
-                            Find My Details
-                          </button>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <input
+                              type="tel"
+                              className="gm-input"
+                              placeholder={t('rsvp.phonePlaceholder')}
+                              value={s.rsvpPhone}
+                              onChange={(e) => s.setRsvpPhone(e.target.value)}
+                              aria-label="Phone"
+                            />
+                            <input
+                              type="email"
+                              className="gm-input"
+                              placeholder={t('rsvp.emailPlaceholder')}
+                              value={s.rsvpEmail}
+                              onChange={(e) => s.setRsvpEmail(e.target.value)}
+                              aria-label="Email"
+                            />
+                          </div>
                         </div>
                       )}
-                    </form>
+                    </div>
 
                     {/* Col 3: Attending / Regrets & Event Checkboxes */}
                     <div className="gm-rsvp-events-col">
@@ -1351,84 +1432,114 @@ export default function GulabMahalTemplate({ data }: { data: TemplateData }) {
                           <input
                             type="radio"
                             name="gm-attending"
-                            checked={attendingChoice === 'yes'}
+                            checked={s.rsvpAttending}
                             onChange={() => handleAttendanceToggle('yes')}
                           />
-                          <span>Attending</span>
+                          <span>{t('rsvp.attending')}</span>
                         </label>
                         <label className="gm-radio-label">
                           <input
                             type="radio"
                             name="gm-attending"
-                            checked={attendingChoice === 'no'}
+                            checked={!s.rsvpAttending}
                             onChange={() => handleAttendanceToggle('no')}
                           />
-                          <span>Regrets</span>
+                          <span>{t('rsvp.unable')}</span>
                         </label>
                       </div>
 
-                      {s.rsvpEvents.slice(0, 4).map((ev) => {
-                        const evId = ev.id || ev.name;
-                        const checked = evId ? Boolean(s.rsvpAttendance[evId]) : true;
-                        return (
-                          <label key={evId} className="gm-check-label">
-                            <input
-                              type="checkbox"
-                              checked={checked}
-                              onChange={(e) => {
-                                if (!evId) return;
-                                s.setRsvpAttendance({
-                                  ...s.rsvpAttendance,
-                                  [evId]: e.target.checked,
-                                });
-                              }}
-                            />
-                            <span>{ev.name || ev.title}</span>
-                          </label>
-                        );
-                      })}
+                      {s.rsvpAttending &&
+                        s.rsvpEvents.slice(0, 4).map((ev) => {
+                          const evId = ev.id || ev.name;
+                          const checked = evId ? s.rsvpAttendance[evId] !== false : true;
+                          return (
+                            <label key={evId} className="gm-check-label">
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={(e) => {
+                                  if (!evId) return;
+                                  s.setRsvpAttendance({
+                                    ...s.rsvpAttendance,
+                                    [evId]: e.target.checked,
+                                  });
+                                }}
+                              />
+                              <span>{ev.name || ev.title}</span>
+                            </label>
+                          );
+                        })}
                     </div>
 
-                    {/* Col 4: Message + Submit */}
-                    <form className="gm-rsvp-msg-col" onSubmit={onRsvpSubmitClick}>
-                      <p className="gm-rsvp-msg-label">Your Message (Optional):</p>
-                      <textarea
-                        rows={3}
-                        className="gm-input"
-                        style={{ resize: 'vertical' }}
-                        placeholder="Share your best wishes..."
-                        value={s.rsvpMessage}
-                        onChange={(e) => s.setRsvpMessage(e.target.value)}
-                      />
-
-                      {s.rsvpHousehold && (
+                    {/* Col 4: Preferences, Message + Submit */}
+                    <div className="gm-rsvp-msg-col">
+                      {(s.rsvpCfg.ask_guest_count !== false ||
+                        (s.rsvpCfg.ask_meal_preference !== false && mealOptions.length > 0)) && (
                         <div className="gm-guests-count">
-                          <span>Guests:</span>
-                          <select
-                            value={s.rsvpGuests}
-                            onChange={(e) => s.setRsvpGuests(Number(e.target.value))}
-                          >
-                            {Array.from(
-                              { length: Math.max(1, s.rsvpHousehold.maxGuests || 4) },
-                              (_, n) => n + 1
-                            ).map((num) => (
-                              <option key={num} value={num}>
-                                {num}
-                              </option>
-                            ))}
-                          </select>
-                          <select
-                            value={s.rsvpMeal}
-                            onChange={(e) => s.setRsvpMeal(e.target.value)}
-                          >
-                            <option value="">Meal Pref.</option>
-                            {mealOptions.map((m) => (
-                              <option key={m} value={m}>
-                                {m}
-                              </option>
-                            ))}
-                          </select>
+                          {s.rsvpCfg.ask_guest_count !== false && (
+                            <>
+                              <span>Guests:</span>
+                              <select
+                                value={s.rsvpGuests}
+                                onChange={(e) => s.setRsvpGuests(Number(e.target.value))}
+                              >
+                                {Array.from(
+                                  { length: Math.max(1, s.rsvpHousehold?.maxGuests || 6) },
+                                  (_, n) => n + 1
+                                ).map((num) => (
+                                  <option key={num} value={num}>
+                                    {num}
+                                  </option>
+                                ))}
+                              </select>
+                            </>
+                          )}
+                          {s.rsvpCfg.ask_meal_preference !== false && mealOptions.length > 0 && (
+                            <select
+                              value={s.rsvpMeal}
+                              onChange={(e) => s.setRsvpMeal(e.target.value)}
+                            >
+                              <option value="">{t('rsvp.mealLabel')}</option>
+                              {mealOptions.map((m) => (
+                                <option key={m} value={m}>
+                                  {m}
+                                </option>
+                              ))}
+                            </select>
+                          )}
                         </div>
+                      )}
+
+                      {s.rsvpCfg.ask_accommodation && (
+                        <select
+                          className="gm-input"
+                          value={s.rsvpAccom}
+                          onChange={(e) => s.setRsvpAccom(e.target.value === 'yes' ? 'yes' : 'no')}
+                        >
+                          <option value="no">{t('rsvp.accomNo')}</option>
+                          <option value="yes">{t('rsvp.accomYes')}</option>
+                        </select>
+                      )}
+
+                      {s.isNonEmpty(s.rsvpCfg.custom_question) && (
+                        <input
+                          type="text"
+                          className="gm-input"
+                          placeholder={s.rsvpCfg.custom_question}
+                          value={s.rsvpQuestionAns}
+                          onChange={(e) => s.setRsvpQuestionAns(e.target.value)}
+                        />
+                      )}
+
+                      {s.rsvpCfg.ask_message_to_couple !== false && (
+                        <textarea
+                          rows={2}
+                          className="gm-input"
+                          style={{ resize: 'vertical' }}
+                          placeholder="Share your best wishes (Optional)..."
+                          value={s.rsvpMessage}
+                          onChange={(e) => s.setRsvpMessage(e.target.value)}
+                        />
                       )}
 
                       <div className="gm-rsvp-msg-footer" style={{ justifyContent: 'flex-end' }}>
@@ -1448,11 +1559,11 @@ export default function GulabMahalTemplate({ data }: { data: TemplateData }) {
                       )}
                       {s.rsvpSubmitted && (
                         <p className="gm-rsvp-feedback">
-                          Thank you! Your RSVP has been saved.
+                          {s.rsvpCfg.confirmation_message || 'Thank you! Your RSVP has been saved.'}
                         </p>
                       )}
-                    </form>
-                  </div>
+                    </div>
+                  </form>
                 </div>
               </section>
             );
@@ -1460,18 +1571,32 @@ export default function GulabMahalTemplate({ data }: { data: TemplateData }) {
 
           /* ---------------- 10. GUEST INFO & CONTACT US ---------------- */
           if (secKey === 'guest_info' && (s.hasGuestInfo || s.hasContact)) {
+            const giTitle = s.giCfg.guest_info_title || 'Guest Information';
+            const giSubtitle =
+              s.giCfg.guest_info_subtitle !== undefined
+                ? s.giCfg.guest_info_subtitle
+                : 'Helpful details for your visit';
+            const contactTitle = s.contactCfg.contact_title || 'Contact Us';
+            const contactSubtitle =
+              s.contactCfg.contact_subtitle !== undefined
+                ? s.contactCfg.contact_subtitle
+                : 'Need any assistance?';
+            const splitClass =
+              s.hasGuestInfo && s.hasContact ? '' : 'gm-split-row--single';
             return (
               <section key="guest_info" id="section-guest_info" className="gm-info-contact">
                 <div className="gm-container">
-                  <div className="gm-split-row">
+                  <div className={`gm-split-row ${splitClass}`}>
                     {/* Left: Guest Information */}
                     {s.hasGuestInfo && (
                       <div>
                         <div className="gm-sec-head" style={{ marginBottom: 16 }}>
                           <h2 className="gm-sec-title" style={{ fontSize: 30 }}>
-                            Guest Information
+                            {giTitle}
                           </h2>
-                          <p className="gm-sec-sub">Helpful details for your visit</p>
+                          {s.isNonEmpty(giSubtitle) && (
+                            <p className="gm-sec-sub">{giSubtitle}</p>
+                          )}
                         </div>
 
                         <div className="gm-accordion-list">
@@ -1523,9 +1648,11 @@ export default function GulabMahalTemplate({ data }: { data: TemplateData }) {
                       <div id="section-contact">
                         <div className="gm-sec-head" style={{ marginBottom: 16 }}>
                           <h2 className="gm-sec-title" style={{ fontSize: 30 }}>
-                            Contact Us
+                            {contactTitle}
                           </h2>
-                          <p className="gm-sec-sub">Need any assistance?</p>
+                          {s.isNonEmpty(contactSubtitle) && (
+                            <p className="gm-sec-sub">{contactSubtitle}</p>
+                          )}
                         </div>
 
                         <div className={`gm-contact-grid ${contactCountClass}`}>
@@ -1590,6 +1717,24 @@ export default function GulabMahalTemplate({ data }: { data: TemplateData }) {
 
           /* ---------------- 11. WISHES & GUESTBOOK ---------------- */
           if (secKey === 'guestbook' && s.hasGuestbook) {
+            const gbTitle = s.gbCfg.guestbook_title || 'Wishes & Guestbook';
+            const gbSubtitle =
+              s.gbCfg.guestbook_subtitle !== undefined
+                ? s.gbCfg.guestbook_subtitle
+                : 'Your kind wishes mean the world to us!';
+            const wishesVisibleCount = Math.min(6, s.localWishes.length);
+            const wishesLayoutClass =
+              wishesVisibleCount === 0
+                ? 'gm-wishes-layout--form-only'
+                : !s.allowWishes
+                ? 'gm-wishes-layout--wishes-only'
+                : '';
+            const wishesCardsCountClass =
+              wishesVisibleCount === 1
+                ? 'gm-wishes-cards--count-1'
+                : wishesVisibleCount === 2
+                ? 'gm-wishes-cards--count-2'
+                : '';
             return (
               <section key="guestbook" id="section-guestbook" className="gm-wishes">
                 <img
@@ -1609,39 +1754,45 @@ export default function GulabMahalTemplate({ data }: { data: TemplateData }) {
 
                 <div className="gm-container">
                   <div className="gm-sec-head">
-                    <h2 className="gm-sec-title">Wishes &amp; Guestbook</h2>
-                    <p className="gm-sec-sub">Your kind wishes mean the world to us!</p>
+                    <h2 className="gm-sec-title">{gbTitle}</h2>
+                    {s.isNonEmpty(gbSubtitle) && (
+                      <p className="gm-sec-sub">{gbSubtitle}</p>
+                    )}
                   </div>
 
-                  <div className="gm-wishes-layout">
-                    <div className="gm-wishes-cards">
-                      {s.localWishes.slice(0, 6).map((w, wi) => {
-                        const fallbackPortrait =
-                          wi === 0
-                            ? side1Photo
-                            : wi === 1
-                            ? side2Photo
-                            : s.rawGalleryPhotos[0]?.image || welcomePhoto;
-                        return (
-                          <article key={w.id || wi} className="gm-wish-card">
-                            <div className="gm-wish-avatar">
-                              {fallbackPortrait ? (
-                                <img src={fallbackPortrait} alt={w.name} />
-                              ) : (
-                                s.unicodeInitial(w.name, 'G')
-                              )}
-                            </div>
-                            <div>
-                              <p className="gm-wish-quote">{w.message}</p>
-                              <p className="gm-wish-author">
-                                — {w.name}
-                                {s.isNonEmpty(w.relationship) ? ` (${w.relationship})` : ''}
-                              </p>
-                            </div>
-                          </article>
-                        );
-                      })}
-                    </div>
+                  <div className={`gm-wishes-layout ${wishesLayoutClass}`}>
+                    {wishesVisibleCount > 0 && (
+                      <div className={`gm-wishes-cards ${wishesCardsCountClass}`}>
+                        {s.localWishes.slice(0, 6).map((w, wi) => {
+                          const fallbackPortrait =
+                            wi === 0
+                              ? side1Photo
+                              : wi === 1
+                              ? side2Photo
+                              : s.rawGalleryPhotos[0]?.image || welcomePhoto;
+                          return (
+                            <article key={w.id || wi} className="gm-wish-card">
+                              <div className="gm-wish-avatar">
+                                {fallbackPortrait ? (
+                                  <img src={fallbackPortrait} alt={w.name} />
+                                ) : (
+                                  s.unicodeInitial(w.name, 'G')
+                                )}
+                              </div>
+                              <div>
+                                <p className="gm-wish-quote">{w.message}</p>
+                                <p className="gm-wish-author">
+                                  — {w.name}
+                                  {s.isNonEmpty(w.relationship || w.relation)
+                                    ? ` (${w.relationship || w.relation})`
+                                    : ''}
+                                </p>
+                              </div>
+                            </article>
+                          );
+                        })}
+                      </div>
+                    )}
 
                     {s.allowWishes && (
                       <form className="gm-leave-wish-card" onSubmit={s.handleWishSubmit}>
@@ -1708,33 +1859,46 @@ export default function GulabMahalTemplate({ data }: { data: TemplateData }) {
           />
 
           <div className="gm-container">
-            <div className="gm-footer-grid">
-              <div className="gm-footer-socials">
-                {[
-                  { label: 'Instagram', path: 'M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4Zm5 5a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm5.2-.8a1 1 0 1 0 0 2 1 1 0 0 0 0-2Z' },
-                  { label: 'Facebook', path: 'M14 8h2.5V4.5H14c-2.2 0-3.5 1.3-3.5 3.5v2H8v3h2.5v7H14v-7h2.5l.5-3H14V8Z' },
-                  { label: 'YouTube', path: 'M21 8.2a2.5 2.5 0 0 0-1.8-1.8C17.6 6 12 6 12 6s-5.6 0-7.2.4A2.5 2.5 0 0 0 3 8.2 26 26 0 0 0 2.6 12a26 26 0 0 0 .4 3.8 2.5 2.5 0 0 0 1.8 1.8c1.6.4 7.2.4 7.2.4s5.6 0 7.2-.4a2.5 2.5 0 0 0 1.8-1.8A26 26 0 0 0 21.4 12a26 26 0 0 0-.4-3.8ZM10 15V9l5 3-5 3Z' },
-                  { label: 'Location', path: 'M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10Zm0-8a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z' },
-                ].map((soc) => (
-                  <a
-                    key={soc.label}
-                    href="#section-hero"
-                    aria-label={soc.label}
-                    className="gm-social-circle"
-                  >
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
-                      <path d={soc.path} />
-                    </svg>
-                  </a>
-                ))}
-              </div>
+            <div className={`gm-footer-grid ${s.footerSocialLinks.length === 0 ? 'gm-footer-grid--no-social' : ''}`}>
+              {s.footerSocialLinks.length > 0 && (
+                <>
+                  <div className="gm-footer-socials">
+                    {[
+                      { key: 'instagram', label: 'Instagram', path: 'M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4Zm5 5a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm5.2-.8a1 1 0 1 0 0 2 1 1 0 0 0 0-2Z' },
+                      { key: 'facebook', label: 'Facebook', path: 'M14 8h2.5V4.5H14c-2.2 0-3.5 1.3-3.5 3.5v2H8v3h2.5v7H14v-7h2.5l.5-3H14V8Z' },
+                      { key: 'youtube', label: 'YouTube', path: 'M21 8.2a2.5 2.5 0 0 0-1.8-1.8C17.6 6 12 6 12 6s-5.6 0-7.2.4A2.5 2.5 0 0 0 3 8.2 26 26 0 0 0 2.6 12a26 26 0 0 0 .4 3.8 2.5 2.5 0 0 0 1.8 1.8c1.6.4 7.2.4 7.2.4s5.6 0 7.2-.4a2.5 2.5 0 0 0 1.8-1.8A26 26 0 0 0 21.4 12a26 26 0 0 0-.4-3.8ZM10 15V9l5 3-5 3Z' },
+                      { key: 'location', label: 'Venue Map', path: 'M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10Zm0-8a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z' },
+                    ]
+                      .filter((icon) => s.footerSocialLinks.some((sl) => sl.key === icon.key))
+                      .map((icon) => {
+                        const match = s.footerSocialLinks.find((sl) => sl.key === icon.key)!;
+                        return (
+                          <a
+                            key={icon.key}
+                            href={match.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label={icon.label}
+                            title={icon.label}
+                            className="gm-social-circle"
+                          >
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
+                              <path d={icon.path} />
+                            </svg>
+                          </a>
+                        );
+                      })}
+                  </div>
 
-              <div className="gm-footer-vline" aria-hidden="true" />
+                  <div className="gm-footer-vline" aria-hidden="true" />
+                </>
+              )}
 
               <div className="gm-footer-center">
                 <h2 className="gm-footer-script">{s.footerNames || coupleLine}</h2>
                 <p className="gm-footer-thanks">
-                  {s.footerCfg.footer_text ||
+                  {s.footerCfg.footer_message ||
+                    s.footerCfg.footer_text ||
                     'Thank you for being a part of our special day!'}
                 </p>
                 {(friendlyDate || s.weddingCity) && (
@@ -1788,7 +1952,7 @@ export default function GulabMahalTemplate({ data }: { data: TemplateData }) {
           >
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-xl font-bold text-[#731426]" style={{ fontFamily: 'Cormorant Garamond, serif' }}>
-                {s.galleryCfg.section_title || 'Our Gallery'} ({s.filteredPhotos.length})
+                {s.galleryCfg.gallery_title || s.galleryCfg.section_title || 'Our Gallery'} ({s.filteredPhotos.length})
               </h3>
               <button
                 type="button"

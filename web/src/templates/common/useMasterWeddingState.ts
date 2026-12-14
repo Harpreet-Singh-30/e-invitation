@@ -400,6 +400,10 @@ export function useMasterWeddingState(data: TemplateData, opts: UseMasterWedding
   const [rsvpError, setRsvpError] = useState('');
   const [rsvpBusy, setRsvpBusy] = useState(false);
   const [rsvpHousehold, setRsvpHousehold] = useState<any>(() => data.unlockedHousehold || null);
+  const [rsvpGuestName, setRsvpGuestName] = useState<string>(() => data.unlockedHousehold?.householdName || '');
+  const [rsvpEmail, setRsvpEmail] = useState('');
+  const [rsvpPhone, setRsvpPhone] = useState('');
+  const [rsvpAttending, setRsvpAttending] = useState<boolean>(true);
   const [rsvpAttendance, setRsvpAttendance] = useState<Record<string, boolean>>({});
   const [rsvpGuests, setRsvpGuests] = useState<number>(1);
   const [rsvpMeal, setRsvpMeal] = useState<string>('');
@@ -413,8 +417,29 @@ export function useMasterWeddingState(data: TemplateData, opts: UseMasterWedding
   const rsvpEvents = useMemo(() => visibleEvents.filter((ev) => ev.rsvpRequiredForEvent !== false), [visibleEvents]);
 
   useEffect(() => {
-    if (data.unlockedHousehold) setRsvpHousehold(data.unlockedHousehold);
+    if (data.unlockedHousehold) {
+      setRsvpHousehold(data.unlockedHousehold);
+      if (data.unlockedHousehold.householdName && !rsvpGuestName) {
+        setRsvpGuestName(data.unlockedHousehold.householdName);
+      }
+    }
   }, [data.unlockedHousehold]);
+
+  useEffect(() => {
+    if (!rsvpEvents.length) return;
+    setRsvpAttendance((prev) => {
+      let changed = false;
+      const next = { ...prev };
+      rsvpEvents.forEach((ev) => {
+        const k = ev.id || ev.name;
+        if (k && next[k] === undefined) {
+          next[k] = true;
+          changed = true;
+        }
+      });
+      return changed ? next : prev;
+    });
+  }, [rsvpEvents]);
 
   const handleRsvpLookup = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -446,20 +471,36 @@ export function useMasterWeddingState(data: TemplateData, opts: UseMasterWedding
 
   const handleRsvpSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (previewMode || !data.slug || !rsvpHousehold) return;
+    const resolvedGuestName = (rsvpGuestName || rsvpHousehold?.householdName || '').trim();
+    if (!resolvedGuestName && !rsvpHousehold) {
+      setRsvpError('Please enter your full name to confirm your RSVP.');
+      return;
+    }
+    if (previewMode) {
+      setRsvpError('Preview mode is read-only. Publish your invitation to accept live guest RSVPs.');
+      return;
+    }
+    if (!data.slug) return;
     setRsvpBusy(true);
     setRsvpError('');
     try {
       await api.post(`/api/public/invitations/${encodeURIComponent(data.slug)}/rsvp`, {
-        guestPartyId: rsvpHousehold.id,
-        attendingCount: rsvpGuests,
+        ...(rsvpHousehold?.id ? { guestPartyId: rsvpHousehold.id } : {}),
+        guestName: resolvedGuestName || 'Honored Guest',
+        email: rsvpEmail.trim() || undefined,
+        phone: rsvpPhone.trim() || undefined,
+        attending: rsvpAttending,
+        isAttending: rsvpAttending,
+        attendeeCount: rsvpAttending ? rsvpGuests : 0,
+        attendingCount: rsvpAttending ? rsvpGuests : 0,
         mealPreference: rsvpMeal || undefined,
-        needsAccommodation: rsvpAccom === 'yes',
+        accommodationNeeded: rsvpAccom === 'yes',
         customAnswer: rsvpQuestionAns || undefined,
         message: rsvpMessage || undefined,
         eventAttendance: rsvpEvents.map((ev) => ({
           eventId: ev.id,
-          attending: ev.id ? rsvpAttendance[ev.id] !== false : true,
+          isAttending: Boolean(rsvpAttending && (ev.id ? rsvpAttendance[ev.id] !== false : true)),
+          attendingCount: rsvpGuests,
         })),
         _formToken: data.formChallengeToken || undefined,
         _hp: '',
@@ -555,6 +596,12 @@ export function useMasterWeddingState(data: TemplateData, opts: UseMasterWedding
   const footerCfg = (custom.footer || {}) as Record<string, any>;
   const footerNames = isNonEmpty(footerCfg.footer_names) ? footerCfg.footer_names : coupleLine;
   const showBranding = footerCfg.show_platform_branding !== false;
+  const footerSocialLinks = [
+    { key: 'instagram', label: 'Instagram', url: safeHref(footerCfg.instagram_url) },
+    { key: 'facebook', label: 'Facebook', url: safeHref(footerCfg.facebook_url) },
+    { key: 'youtube', label: 'YouTube', url: safeHref(footerCfg.youtube_url) },
+    { key: 'location', label: 'Venue Map', url: safeHref(footerCfg.location_url) },
+  ].filter((item) => item.url !== '#');
 
   const baseNavItems = [
     hasWelcome ? { key: 'welcome', id: 'section-welcome', label: t('nav.welcome') } : null,
@@ -680,8 +727,17 @@ export function useMasterWeddingState(data: TemplateData, opts: UseMasterWedding
     rsvpCode,
     setRsvpCode,
     rsvpError,
+    setRsvpError,
     rsvpBusy,
     rsvpHousehold,
+    rsvpGuestName,
+    setRsvpGuestName,
+    rsvpEmail,
+    setRsvpEmail,
+    rsvpPhone,
+    setRsvpPhone,
+    rsvpAttending,
+    setRsvpAttending,
     rsvpAttendance,
     setRsvpAttendance,
     rsvpGuests,
@@ -721,6 +777,7 @@ export function useMasterWeddingState(data: TemplateData, opts: UseMasterWedding
     footerCfg,
     footerNames,
     showBranding,
+    footerSocialLinks,
     navItems,
     downloadIcs,
     formatFriendlyDate,

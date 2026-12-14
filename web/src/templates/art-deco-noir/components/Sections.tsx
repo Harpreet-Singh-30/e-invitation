@@ -13,12 +13,14 @@ import {
   pad,
 } from '../lib/time';
 import { FanDivider, Monogram, Skyline, Sunburst } from './Deco';
+import FooterSocialLinks from '../../common/FooterSocialLinks';
+import type { FooterSocialLinkItem } from '../../common/FooterSocialLinks';
 
 /* ------------------------------------------------------------------ */
 /* Invitation message                                                  */
 /* ------------------------------------------------------------------ */
 
-export function MessageSection({ message }: { message: string }) {
+export function MessageSection({ message, title, closingNote }: { message: string; title?: string; closingNote?: string }) {
   const [ref, seen] = useInView<HTMLElement>(0.2);
   const paragraphs = message
     .split(/\n\s*\n/)
@@ -28,13 +30,14 @@ export function MessageSection({ message }: { message: string }) {
   return (
     <section ref={ref} className={`adn-section adn-message${seen ? ' is-visible' : ''}`} data-section="invitation" aria-labelledby="adn-message-title">
       <FanDivider className="adn-message__rule" />
-      <h2 id="adn-message-title" className="adn-sr">You are invited</h2>
+      <h2 id="adn-message-title" className={title ? 'adn-title' : 'adn-sr'}>{title || 'You are invited'}</h2>
       <div className="adn-message__body">
         {paragraphs.map((p, i) => (
           <p key={i} className={i === 0 ? 'adn-message__lead' : 'adn-message__text'}>
             {p}
           </p>
         ))}
+        {closingNote ? <p className="adn-message__text" style={{ color: 'var(--gold)', marginTop: '1.25rem', fontStyle: 'italic' }}>{closingNote}</p> : null}
       </div>
     </section>
   );
@@ -44,12 +47,17 @@ export function MessageSection({ message }: { message: string }) {
 /* Couple story                                                        */
 /* ------------------------------------------------------------------ */
 
-export function StorySection({ story }: { story: CoupleStory }) {
+export function StorySection({ story, title, subtitle }: { story: CoupleStory; title?: string; subtitle?: string }) {
   const chapters = story.chapters.filter((c) => c.title || c.text);
   if (chapters.length === 0) return null;
   return (
     <section className="adn-section adn-story" data-section="story" aria-labelledby="adn-story-title">
-      <h2 id="adn-story-title" className="adn-title">{story.title || 'Our story'}</h2>
+      <h2 id="adn-story-title" className="adn-title">{title || story.title || 'Our story'}</h2>
+      {(subtitle || story.subtitle) ? (
+        <p className="adn-hero__tagline" style={{ textAlign: 'center', margin: '0.75rem auto 2rem', maxWidth: '38rem' }}>
+          {subtitle || story.subtitle}
+        </p>
+      ) : null}
       <ol className="adn-story__list">
         {chapters.map((chapter, i) => {
           const flip = i % 2 === 1;
@@ -77,7 +85,7 @@ export function StorySection({ story }: { story: CoupleStory }) {
 /* Countdown                                                           */
 /* ------------------------------------------------------------------ */
 
-export function CountdownSection({ target, eventLabel, whenLabel }: { target: number; eventLabel: string; whenLabel: string }) {
+export function CountdownSection({ target, eventLabel, whenLabel, heading, afterMessage }: { target: number; eventLabel: string; whenLabel: string; heading?: string; afterMessage?: string }) {
   const left = useCountdown(target);
   const [ref, seen] = useInView<HTMLElement>(0.2);
   if (!left) return null;
@@ -88,11 +96,11 @@ export function CountdownSection({ target, eventLabel, whenLabel }: { target: nu
     ['Seconds', pad(left.seconds)],
   ];
   const elapsed = Date.now() - target;
-  const doneText = elapsed < 36 * 3600 * 1000 ? 'The celebration is underway.' : 'Thank you for celebrating with us.';
+  const doneText = afterMessage || (elapsed < 36 * 3600 * 1000 ? 'The celebration is underway.' : 'Thank you for celebrating with us.');
   return (
     <section ref={ref} className={`adn-section adn-countdown${seen ? ' is-visible' : ''}`} data-section="countdown" aria-labelledby="adn-countdown-title">
       <Skyline />
-      <h2 id="adn-countdown-title" className="adn-title">Until the day</h2>
+      <h2 id="adn-countdown-title" className="adn-title">{heading || 'Until the day'}</h2>
       <div className="adn-display" role="timer" aria-label={`${left.days} days, ${left.hours} hours and ${left.minutes} minutes until ${eventLabel}`}>
         <span className="adn-display__crown" aria-hidden="true">
           <Sunburst rays={13} rings={[10, 30, 60, 92]} innerRadius={10} />
@@ -130,11 +138,16 @@ interface DayGroup {
   events: WeddingEvent[];
 }
 
-export function ItinerarySection({ groups }: { groups: DayGroup[] }) {
+export function ItinerarySection({ groups, title, subtitle }: { groups: DayGroup[]; title?: string; subtitle?: string }) {
   if (groups.length === 0) return null;
   return (
     <section className="adn-section adn-itinerary" data-section="itinerary" aria-labelledby="adn-itinerary-title">
-      <h2 id="adn-itinerary-title" className="adn-title">Itinerary</h2>
+      <h2 id="adn-itinerary-title" className="adn-title">{title || 'Itinerary'}</h2>
+      {subtitle ? (
+        <p className="adn-hero__tagline" style={{ textAlign: 'center', margin: '0.75rem auto 2rem', maxWidth: '38rem' }}>
+          {subtitle}
+        </p>
+      ) : null}
       <div className="adn-itinerary__days">
         {groups.map((group) => (
           <article className="adn-day" key={group.date} aria-label={formatLongDate(group.date)}>
@@ -151,6 +164,14 @@ export function ItinerarySection({ groups }: { groups: DayGroup[] }) {
                 <li className="adn-row" key={`${event.startTime}-${event.venueName}-${i}`}>
                   <time className="adn-row__time">{formatClock(event.startTime)}</time>
                   <div className="adn-row__main">
+                    {event.posterImageUrl ? (
+                      <img
+                        src={event.posterImageUrl}
+                        alt={event.title || event.venueName}
+                        style={{ width: '100%', maxWidth: '18rem', aspectRatio: '16 / 9', objectFit: 'cover', borderRadius: '4px', marginBottom: '0.75rem', border: '1px solid var(--rule)' }}
+                        loading="lazy"
+                      />
+                    ) : null}
                     <h3 className="adn-row__title">{event.title || event.venueName}</h3>
                     {event.description ? <p className="adn-row__text">{event.description}</p> : null}
                   </div>
@@ -256,14 +277,36 @@ export function VenueSection({ venues }: { venues: VenueInfo[] }) {
 /* Closing monogram                                                    */
 /* ------------------------------------------------------------------ */
 
-export function ClosingSection({ initials, names, dateLabel }: { initials: [string, string]; names: string; dateLabel: string }) {
+export function ClosingSection({
+  initials,
+  names,
+  dateLabel,
+  message,
+  socialLinks = [],
+}: {
+  initials: [string, string];
+  names: string;
+  dateLabel: string;
+  message?: string;
+  socialLinks?: FooterSocialLinkItem[];
+}) {
   const [ref, seen] = useInView<HTMLElement>(0.35);
   return (
     <footer ref={ref} className={`adn-section adn-closing${seen ? ' is-visible' : ''}`} data-section="closing">
       <FanDivider className="adn-closing__rule" />
       <Monogram initials={initials} animate className="adn-closing__monogram" />
       <p className="adn-closing__names">{names}</p>
+      {message ? (
+        <p className="adn-message__text" style={{ maxWidth: '34rem', margin: '0.75rem auto 0', textAlign: 'center', fontStyle: 'italic' }}>
+          {message}
+        </p>
+      ) : null}
       {dateLabel ? <p className="adn-label adn-closing__date">{dateLabel}</p> : null}
+      <FooterSocialLinks
+        links={socialLinks}
+        className="flex flex-wrap items-center justify-center gap-3 mt-5"
+        itemClassName="w-9 h-9 rounded-full border border-[var(--rule)] text-[var(--gold)] flex items-center justify-center hover:bg-white/10 transition"
+      />
     </footer>
   );
 }

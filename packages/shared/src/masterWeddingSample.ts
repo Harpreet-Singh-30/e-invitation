@@ -217,7 +217,7 @@ export const MASTER_WEDDING_CUSTOM_FIELDS = {
   },
   rsvp: {
     rsvp_title: 'Kindly Respond (RSVP)',
-    rsvp_intro: 'Enter your household code from your WhatsApp or SMS invite to confirm your attendance for each ceremony.',
+    rsvp_intro: 'Please confirm your attendance and event preferences below.',
     rsvp_deadline: '2027-01-25',
     ask_guest_count: true,
     ask_meal_preference: true,

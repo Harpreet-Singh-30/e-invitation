@@ -159,6 +159,18 @@ export const REPEATER_FIELD_SCHEMAS: Record<string, RegistryFieldSpec[]> = {
       visibilityOnPublicApi: 'public',
     },
     {
+      key: 'event_poster_image',
+      section: 'events',
+      label: 'Event Image (Optional)',
+      type: 'media_image',
+      required: false,
+      defaultValue: '',
+      uiGroup: 'events',
+      orderIndex: 13.5,
+      helpText: 'Optional custom photo or poster for this celebration card. Uses the template artwork if left blank.',
+      visibilityOnPublicApi: 'public',
+    },
+    {
       key: 'show_event',
       section: 'events',
       label: 'Show Event',

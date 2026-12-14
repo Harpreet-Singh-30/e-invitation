@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { EventItem, TemplateData } from './types';
 import { EVENT_TILE, PAL, stitch, tile, uri, type EventStyle } from './patterns';
+import FooterSocialLinks, { extractFooterSocialLinks } from '../common/FooterSocialLinks';
+import { safeHref } from '../common/invitationRuntime';
 import './styles.css';
 
 const parseT = (t?: string): [number, number] | null => {
@@ -130,8 +132,29 @@ export function PhulkariCelebrationTemplate({ data }: { data: TemplateData }) {
     venues.length && ['venue', 'Venue'], pics.length && ['gallery', 'Gallery'],
   ].filter(Boolean) as [string, string][];
 
+  const custom = ((data as any)?.customFieldsJson || {}) as Record<string, any>;
+  const rawTheme = String((data as any)?.themePresetKey || custom.settings?.theme_color || '');
+  const themeAttr = ['maroon-gold', 'royal-blue-silver', 'emerald-champagne', 'blush-rosegold'].includes(rawTheme)
+    ? rawTheme
+    : undefined;
+  const heroCfg = custom.hero || {};
+  const countdownCfg = custom.countdown || {};
+  const welcomeCfg = custom.welcome || {};
+  const storyCfg = custom.story || {};
+  const eventsCfg = custom.events_section || {};
+  const galleryCfg = custom.gallery || {};
+  const footerCfg = custom.footer || {};
+  const socialLinks = extractFooterSocialLinks(footerCfg, safeHref);
+  const hashtagText = typeof heroCfg.hashtag === 'string' && heroCfg.hashtag.trim() ? heroCfg.hashtag.trim() : '';
+  const heroKicker =
+    (typeof heroCfg.greeting === 'string' && heroCfg.greeting.trim()) ||
+    (typeof heroCfg.blessing_line === 'string' && heroCfg.blessing_line.trim()) ||
+    ((data as any)?.occasionType ? `${(data as any).occasionType.replace('_', ' ')} celebration` : hasBoth ? 'The wedding of' : 'Celebration of');
+  const coupleDisplay = hasBoth ? `${first(couple.bride)} and ${first(couple.groom)}` : displayName;
+  const cleanStr = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : '');
+
   return (
-    <div ref={root} className="ih-phulkari-celebration" style={css({ '--t-field': T.field, '--t-rani': T.rani, '--t-indigo': T.indigo, '--t-stitch': T.stitch, '--t-stitch-pink': T.stitchPink })} data-phase={phase}>
+    <div ref={root} className="ih-phulkari-celebration" style={css({ '--t-field': T.field, '--t-rani': T.rani, '--t-indigo': T.indigo, '--t-stitch': T.stitch, '--t-stitch-pink': T.stitchPink })} data-phase={phase} data-theme={themeAttr}>
       {phase !== 'open' && (
         <div className="ihpc-cover" aria-hidden={phase === 'opening'}>
           <div className="ihpc-curtain ihpc-curtain-l" /><div className="ihpc-curtain ihpc-curtain-r" />
@@ -155,10 +178,11 @@ export function PhulkariCelebrationTemplate({ data }: { data: TemplateData }) {
       <section id="ihpc-home" className="ihpc-hero">
         <div className="ihpc-hero-in">
           <div className="ihpc-hero-text">
-            <p className="ihpc-kicker">{(data as any)?.occasionType ? `${(data as any).occasionType.replace('_', ' ')} celebration` : hasBoth ? 'The wedding of' : 'Celebration of'}</p>
+            <p className="ihpc-kicker">{heroKicker}</p>
             <h1>{hasBoth ? (<><span>{couple.bride}</span><em>and</em><span>{couple.groom}</span></>) : (<span>{displayName}</span>)}</h1>
             {mainDate && <p className="ihpc-date">{longDate(mainDate)}{main?.startTime ? `, ${fmtT(main.startTime)}` : ''}</p>}
             {couple.tagline && <p className="ihpc-tagline">{couple.tagline}</p>}
+            {hashtagText && <p className="ihpc-kicker" style={{ marginTop: '0.6rem' }}>{hashtagText}</p>}
             {main?.venueName && <p className="ihpc-where">{main.venueName}</p>}
           </div>
           <div className="ihpc-hero-art" aria-hidden={heroImage ? undefined : true}>
@@ -171,10 +195,11 @@ export function PhulkariCelebrationTemplate({ data }: { data: TemplateData }) {
       {(message || family) && (
         <section id="ihpc-invitation" className="ihpc-sec ihpc-invite">
           <div className="ihpc-narrow">
-            <h2>You are invited</h2>
+            <h2>{cleanStr(welcomeCfg.welcome_title) || 'You are invited'}</h2>
             {family && <p className="ihpc-family">{family}</p>}
             {family && <p className="ihpc-request">{hasBoth ? 'request the pleasure of your company at the wedding of their children' : 'request the pleasure of your company to celebrate this joyous occasion'}</p>}
             {message && <p className="ihpc-message">{message}</p>}
+            {cleanStr(welcomeCfg.closing_note) && <p className="ihpc-message" style={{ fontStyle: 'italic', marginTop: '1rem' }}>{cleanStr(welcomeCfg.closing_note)}</p>}
           </div>
         </section>
       )}
@@ -182,7 +207,8 @@ export function PhulkariCelebrationTemplate({ data }: { data: TemplateData }) {
       {story.length > 0 && (
         <section id="ihpc-story" className="ihpc-sec ihpc-story">
           <div className="ihpc-narrow">
-            <h2>How it began</h2>
+            <h2>{cleanStr(storyCfg.story_title) || 'How it began'}</h2>
+            {cleanStr(storyCfg.story_subtitle) && <p style={{ fontStyle: 'italic', marginBottom: '1rem', fontSize: '1.1rem' }}>{cleanStr(storyCfg.story_subtitle)}</p>}
             {story.map((p, i) => <p key={i}>{p}</p>)}
           </div>
         </section>
@@ -190,7 +216,11 @@ export function PhulkariCelebrationTemplate({ data }: { data: TemplateData }) {
 
       {mainDate && (
         <section id="ihpc-countdown" className="ihpc-sec ihpc-count">
-          <h2>{left > 0 ? `Until ${main?.name ?? 'the wedding'}` : 'The celebrations have begun'}</h2>
+          <h2>
+            {left > 0
+              ? (cleanStr(countdownCfg.countdown_label) || `Until ${main?.name ?? 'the wedding'}`)
+              : (cleanStr(countdownCfg.after_event_message) || 'The celebrations have begun')}
+          </h2>
           {left > 0 && (
             <div className="ihpc-clock" role="timer" aria-live="off">
               {cd.map(([l, v]) => <div key={l}><b>{String(v).padStart(2, '0')}</b><span>{l}</span></div>)}
@@ -201,13 +231,18 @@ export function PhulkariCelebrationTemplate({ data }: { data: TemplateData }) {
 
       {events.length > 0 && (
         <section id="ihpc-events" className="ihpc-sec ihpc-events">
-          <h2>The celebrations</h2>
-          <div className="ihpc-grid">
+          <h2>{cleanStr(eventsCfg.events_title) || 'The celebrations'}</h2>
+          {cleanStr(eventsCfg.events_subtitle) && <p style={{ textAlign: 'center', marginTop: '-1rem', marginBottom: '1.5rem', fontStyle: 'italic' }}>{cleanStr(eventsCfg.events_subtitle)}</p>}
+          <div className={events.length === 1 ? 'ihpc-grid ihpc-grid--1' : 'ihpc-grid'}>
             {events.map((e, i) => {
               const d = toDate(e); const s = styleOf(e); const url = mapsUrl(e);
+              const posterUrl = cleanStr((e as any).posterImageUrl);
               return (
                 <article key={e.id ?? i} className="ihpc-card" data-ev={s} style={css({ '--ev-tile': uri(EVENT_TILE[s]) })}>
                   <div className="ihpc-card-band" aria-hidden="true" />
+                  {posterUrl && (
+                    <img src={posterUrl} alt={e.name} style={{ width: '100%', height: '11rem', objectFit: 'cover', borderBottom: '2px solid var(--ev-c, var(--fuchsia))' }} loading="lazy" />
+                  )}
                   <div className="ihpc-card-body">
                     {d && <div className="ihpc-badge"><b>{d.getDate()}</b><span>{d.toLocaleDateString('en-GB', { month: 'short' })}</span></div>}
                     <div className="ihpc-card-main">
@@ -259,8 +294,9 @@ export function PhulkariCelebrationTemplate({ data }: { data: TemplateData }) {
 
       {pics.length > 0 && (
         <section id="ihpc-gallery" className="ihpc-sec ihpc-gallery">
-          <h2>Moments</h2>
-          <div className="ihpc-masonry">
+          <h2>{cleanStr(galleryCfg.gallery_title) || 'Moments'}</h2>
+          {cleanStr(galleryCfg.gallery_subtitle) && <p style={{ textAlign: 'center', marginTop: '-1rem', marginBottom: '1.5rem', fontStyle: 'italic' }}>{cleanStr(galleryCfg.gallery_subtitle)}</p>}
+          <div className={`ihpc-masonry${pics.length === 1 ? ' ihpc-masonry--1' : pics.length === 2 ? ' ihpc-masonry--2' : ''}`}>
             {pics.map((p, i) => (
               <button key={i} onClick={() => setLight(i)} aria-label={`Open photo ${i + 1} of ${pics.length}`}><img src={p.src} alt={p.alt ?? ''} /></button>
             ))}
@@ -271,8 +307,13 @@ export function PhulkariCelebrationTemplate({ data }: { data: TemplateData }) {
       <section id="ihpc-closing" className="ihpc-closing">
         <div className="ihpc-frame ihpc-frame-ivory">
           <div className="ihpc-mono" aria-hidden="true"><span>{initials}</span></div>
-          <h2>See you soon</h2>
-          <p>{hasBoth ? `${first(couple.bride)} and ${first(couple.groom)}` : displayName}{mainDate ? `, ${longDate(mainDate)}` : ''}</p>
+          <h2>{cleanStr(footerCfg.footer_message) || 'See you soon'}</h2>
+          <p>{cleanStr(footerCfg.footer_names) || coupleDisplay}{mainDate ? `, ${longDate(mainDate)}` : ''}</p>
+          <FooterSocialLinks
+            links={socialLinks}
+            className="flex flex-wrap items-center justify-center gap-3 mt-4"
+            itemClassName="w-9 h-9 rounded-full border-2 border-[var(--mustard)] text-[var(--ivory)] flex items-center justify-center hover:bg-white/10 transition"
+          />
         </div>
       </section>
 

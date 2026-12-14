@@ -28,6 +28,8 @@ export interface WeddingEvent {
   description?: string;
   /** Short event name, e.g. "Ceremony". Falls back to the venue name. */
   title?: string;
+  /** Optional custom poster/image uploaded for this event. */
+  posterImageUrl?: string;
   /** IANA time zone of the venue, e.g. "America/Chicago". Falls back to the viewer's zone. */
   timeZone?: string;
 }
@@ -47,6 +49,7 @@ export interface StoryChapter {
 
 export interface CoupleStory {
   title?: string;
+  subtitle?: string;
   chapters: StoryChapter[];
 }
 

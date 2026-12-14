@@ -1060,11 +1060,45 @@
   border-bottom: 1px solid rgba(200, 155, 75, 0.16);
 }
 
+.gm-family-request {
+  max-width: 640px;
+  margin: 8px auto 0;
+  font-family: var(--gm-font-body);
+  font-style: italic;
+  font-size: 13px;
+  color: #5b4544;
+}
+
 .gm-families-row {
   display: grid;
   grid-template-columns: 1fr auto 1fr auto 0.72fr;
   align-items: center;
   gap: 20px;
+}
+
+.gm-families-row--single {
+  grid-template-columns: minmax(280px, 500px);
+  justify-content: center;
+}
+
+.gm-families-row--two {
+  grid-template-columns: minmax(280px, 440px) auto minmax(280px, 440px);
+  justify-content: center;
+}
+
+.gm-families-row--two-asym {
+  grid-template-columns: minmax(280px, 460px) auto minmax(240px, 340px);
+  justify-content: center;
+}
+
+.gm-family-side-tag {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gm-gold);
+  margin-bottom: 3px;
 }
 
 .gm-family-card {
@@ -1203,6 +1237,16 @@
   gap: 20px;
 }
 
+.gm-story-grid--no-milestones {
+  grid-template-columns: minmax(260px, 440px) minmax(280px, 520px);
+  justify-content: center;
+}
+
+.gm-story-grid--milestones-only {
+  grid-template-columns: minmax(240px, 380px) minmax(300px, 580px);
+  justify-content: center;
+}
+
 .gm-story-photo-wrap {
   position: relative;
   border-radius: 10px;
@@ -1258,6 +1302,21 @@
   align-items: start;
 }
 
+.gm-milestones-track--count-1 {
+  grid-template-columns: minmax(120px, 180px);
+  justify-content: center;
+}
+
+.gm-milestones-track--count-2 {
+  grid-template-columns: repeat(2, minmax(110px, 170px));
+  justify-content: center;
+}
+
+.gm-milestones-track--count-3 {
+  grid-template-columns: repeat(3, minmax(84px, 140px));
+  justify-content: center;
+}
+
 .gm-milestones-track::before {
   content: '';
   position: absolute;
@@ -1267,6 +1326,20 @@
   height: 1.5px;
   background: linear-gradient(90deg, rgba(200, 155, 75, 0.25), rgba(200, 155, 75, 0.8), rgba(200, 155, 75, 0.25));
   z-index: 0;
+}
+
+.gm-milestones-track--count-1::before {
+  display: none;
+}
+
+.gm-milestones-track--count-2::before {
+  left: 25%;
+  right: 25%;
+}
+
+.gm-milestones-track--count-3::before {
+  left: 16%;
+  right: 16%;
 }
 
 .gm-milestone-node {
@@ -1499,6 +1572,41 @@
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 12px;
+}
+
+.gm-gallery-strip--count-1 {
+  grid-template-columns: minmax(220px, 340px);
+  justify-content: center;
+}
+
+.gm-gallery-strip--count-2 {
+  grid-template-columns: repeat(2, minmax(180px, 290px));
+  justify-content: center;
+}
+
+.gm-gallery-strip--count-3 {
+  grid-template-columns: repeat(3, minmax(170px, 260px));
+  justify-content: center;
+}
+
+.gm-gallery-strip--count-4 {
+  grid-template-columns: repeat(4, minmax(150px, 225px));
+  justify-content: center;
+}
+
+.gm-gallery-strip--count-5 {
+  grid-template-columns: repeat(5, minmax(130px, 200px));
+  justify-content: center;
+}
+
+.gm-gallery-actions {
+  display: flex;
+  justify-content: center;
+  margin-top: 16px;
+}
+
+.gm-gallery-viewall--inline {
+  position: static;
 }
 
 .gm-gallery-tile {
@@ -1841,6 +1949,11 @@
   gap: 28px;
 }
 
+.gm-split-row--single {
+  grid-template-columns: minmax(300px, 680px);
+  justify-content: center;
+}
+
 .gm-split-divider {
   width: 1px;
   align-self: stretch;
@@ -1902,12 +2015,12 @@
 }
 
 .gm-contact-grid--count-1 {
-  grid-template-columns: minmax(180px, 260px);
+  grid-template-columns: minmax(220px, 320px);
   justify-content: center;
 }
 
 .gm-contact-grid--count-2 {
-  grid-template-columns: repeat(2, minmax(170px, 230px));
+  grid-template-columns: repeat(2, minmax(210px, 290px));
   justify-content: center;
 }
 
@@ -2017,11 +2130,30 @@
   gap: 20px;
 }
 
+.gm-wishes-layout--form-only {
+  grid-template-columns: minmax(280px, 440px);
+  justify-content: center;
+}
+
+.gm-wishes-layout--wishes-only {
+  grid-template-columns: 1fr;
+}
+
 .gm-wishes-cards {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 14px;
   align-items: center;
+}
+
+.gm-wishes-cards--count-1 {
+  grid-template-columns: minmax(240px, 420px);
+  justify-content: center;
+}
+
+.gm-wishes-cards--count-2 {
+  grid-template-columns: repeat(2, minmax(220px, 360px));
+  justify-content: center;
 }
 
 .gm-wish-card {
@@ -2134,6 +2266,11 @@
   gap: 20px;
 }
 
+.gm-footer-grid--no-social {
+  grid-template-columns: minmax(260px, 520px) auto minmax(200px, 340px);
+  justify-content: center;
+}
+
 .gm-footer-socials {
   display: flex;
   align-items: center;
@@ -2240,8 +2377,14 @@
     gap: 26px;
   }
 
-  .gm-families-row {
+  .gm-families-row,
+  .gm-families-row--two,
+  .gm-families-row--two-asym {
     grid-template-columns: 1fr 1fr;
+  }
+
+  .gm-families-row--single {
+    grid-template-columns: minmax(260px, 460px);
   }
 
   .gm-families-row .gm-vert-ornament {
@@ -2252,7 +2395,9 @@
     grid-column: 1 / -1;
   }
 
-  .gm-story-grid {
+  .gm-story-grid,
+  .gm-story-grid--no-milestones,
+  .gm-story-grid--milestones-only {
     grid-template-columns: 1fr;
     gap: 22px;
   }
@@ -2270,6 +2415,14 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
+  .gm-gallery-strip--count-1 {
+    grid-template-columns: minmax(200px, 320px);
+  }
+
+  .gm-gallery-strip--count-2 {
+    grid-template-columns: repeat(2, minmax(0, 260px));
+  }
+
   .gm-video-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -2278,7 +2431,8 @@
     grid-template-columns: 1fr 1fr;
   }
 
-  .gm-split-row {
+  .gm-split-row,
+  .gm-split-row--single {
     grid-template-columns: 1fr;
   }
 
@@ -2286,11 +2440,14 @@
     display: none;
   }
 
-  .gm-wishes-layout {
+  .gm-wishes-layout,
+  .gm-wishes-layout--form-only,
+  .gm-wishes-layout--wishes-only {
     grid-template-columns: 1fr;
   }
 
-  .gm-footer-grid {
+  .gm-footer-grid,
+  .gm-footer-grid--no-social {
     grid-template-columns: 1fr;
     gap: 14px;
   }
@@ -2376,9 +2533,22 @@
     font-size: 10px;
   }
 
-  .gm-families-row {
+  .gm-families-row,
+  .gm-families-row--two,
+  .gm-families-row--two-asym {
     grid-template-columns: 1fr 1fr;
     gap: 10px;
+  }
+
+  .gm-families-row--single {
+    grid-template-columns: minmax(220px, 340px);
+    justify-content: center;
+  }
+
+  .gm-gallery-strip--count-3,
+  .gm-gallery-strip--count-4,
+  .gm-gallery-strip--count-5 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .gm-family-card {
@@ -2397,6 +2567,11 @@
     gap: 14px;
   }
 
+  .gm-milestones-track--count-1 {
+    grid-template-columns: minmax(120px, 180px);
+    justify-content: center;
+  }
+
   .gm-milestones-track::before {
     display: none;
   }
@@ -2406,6 +2581,11 @@
   .gm-events-grid--count-2 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
+  }
+
+  .gm-events-grid--count-1 {
+    grid-template-columns: minmax(220px, 340px);
+    justify-content: center;
   }
 
   .gm-event-card {
@@ -2422,7 +2602,9 @@
 
   .gm-video-grid,
   .gm-wishes-cards,
+  .gm-wishes-cards--count-2,
   .gm-contact-grid,
+  .gm-contact-grid--count-2,
   .gm-rsvp-grid {
     grid-template-columns: 1fr;
   }

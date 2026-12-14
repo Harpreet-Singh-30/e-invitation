@@ -170,13 +170,20 @@ function GalleryRow({ row, onOpen }: { row: Row; onOpen: (index: number) => void
   );
 }
 
-export function GallerySection({ images }: { images: GalleryImage[] }) {
+export function GallerySection({ images, title, subtitle }: { images: GalleryImage[]; title?: string; subtitle?: string }) {
   const [open, setOpen] = useState<number | null>(null);
   if (images.length === 0) return null;
   const rows = buildRows(images);
   return (
     <section className="adn-gallery" data-section="gallery" aria-labelledby="adn-gallery-title">
-      <h2 id="adn-gallery-title" className="adn-title adn-gallery__title">Gallery</h2>
+      <h2 id="adn-gallery-title" className="adn-title adn-gallery__title" style={subtitle ? { paddingBottom: '0.75rem' } : undefined}>
+        {title || 'Gallery'}
+      </h2>
+      {subtitle ? (
+        <p className="adn-hero__tagline" style={{ textAlign: 'center', margin: '0 auto 2.5rem', paddingInline: '1.25rem', maxWidth: '38rem' }}>
+          {subtitle}
+        </p>
+      ) : null}
       {rows.map((row) => (
         <GalleryRow key={row.start} row={row} onOpen={setOpen} />
       ))}

@@ -3,6 +3,7 @@ import type { TemplateData } from '../adapter';
 import { useMasterWeddingState } from '../common/useMasterWeddingState';
 import { SharedLightboxModal, SharedVideoModal } from '../common/MediaModals';
 import FloatingMusicButton from '../common/FloatingMusicButton';
+import FooterSocialLinks from '../common/FooterSocialLinks';
 import { EVENT_DEFAULT_ARTWORK_PHOTOS } from '../royal-jaipur/RoyalOrnaments';
 import { BrassKuthuvilakku, JasmineMangoToran, KanjeevaramZariBorder } from './TempleSanctuaryArt';
 import './template.css';
@@ -183,6 +184,7 @@ export default function TempleKanjeevaramTemplate({ data }: { data: TemplateData
                 <div className="flex flex-wrap justify-center gap-2 text-xs font-semibold mb-5">
                   {s.isNonEmpty(s.weddingDate) && <span className="px-3.5 py-1.5 rounded bg-[var(--tk-bg-alt)] border border-[var(--tk-border)]">📅 {s.formatFriendlyDate(s.weddingDate, s.lang)}</span>}
                   {s.isNonEmpty(s.weddingCity) && <span className="px-3.5 py-1.5 rounded bg-[var(--tk-bg-alt)] border border-[var(--tk-border)] text-[var(--tk-leaf)]">📍 {s.weddingCity}</span>}
+                  {s.isNonEmpty(heroCfg.hashtag) && <span className="px-3.5 py-1.5 rounded bg-[var(--tk-bg-alt)] border border-[var(--tk-zari)] text-[var(--tk-primary)]">{heroCfg.hashtag}</span>}
                 </div>
                 <div className="flex flex-wrap justify-center gap-3">
                   {s.hasEvents && <a href="#section-events" className="tk-btn tk-btn-zari">{t('hero.exploreCta')}</a>}
@@ -238,10 +240,16 @@ export default function TempleKanjeevaramTemplate({ data }: { data: TemplateData
                   <div className="text-center mb-10">
                     <p className="tk-cinzel text-[11px] tracking-[0.22em] uppercase text-[var(--tk-zari)]">{t('family.eyebrow')}</p>
                     <h2 className="tk-serif text-4xl text-[var(--tk-primary)]">{s.isNonEmpty(s.familyCfg.family_section_title) ? s.familyCfg.family_section_title : t('family.title')}</h2>
+                    {s.isNonEmpty(s.familyCfg.family_section_subtitle || s.familyCfg.hosted_by) && (
+                      <p className="text-sm text-[var(--tk-muted)] mt-2">{s.familyCfg.family_section_subtitle || s.familyCfg.hosted_by}</p>
+                    )}
+                    {s.isNonEmpty(s.familyCfg.request_line) && (
+                      <p className="text-xs sm:text-sm text-[var(--tk-muted)] italic max-w-2xl mx-auto mt-1">{s.familyCfg.request_line}</p>
+                    )}
                     <JasmineMangoToran className="mt-3" />
                   </div>
                   {(s.hasP1 || s.hasP2) && (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                    <div className={`grid gap-6 mb-8 ${s.hasP1 && s.hasP2 ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1 max-w-xl mx-auto'}`}>
                       {s.hasP1 && (
                         <div className="bg-[var(--tk-surface)] border border-[var(--tk-border)] rounded-2xl p-6 text-center">
                           <KanjeevaramZariBorder className="mb-4" />
@@ -263,7 +271,15 @@ export default function TempleKanjeevaramTemplate({ data }: { data: TemplateData
                     </div>
                   )}
                   {s.familyMembers.length > 0 && (
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 mb-6">
+                    <div
+                      className={`grid gap-5 mb-6 ${
+                        s.familyMembers.length === 1
+                          ? 'grid-cols-1 max-w-sm mx-auto'
+                          : s.familyMembers.length === 2
+                          ? 'grid-cols-1 sm:grid-cols-2 max-w-3xl mx-auto'
+                          : 'grid-cols-1 sm:grid-cols-3'
+                      }`}
+                    >
                       {s.familyMembers.map((m, i) => (
                         <div key={m.id || i} className="bg-[var(--tk-surface)] border border-[var(--tk-border)] rounded-xl p-5 text-center">
                           {s.isNonEmpty(m.photo) && <img src={m.photo} alt={m.name} className="w-20 h-20 rounded-full object-cover mx-auto mb-3 border-2 border-[var(--tk-zari)]" style={{ objectPosition: s.getImagePosition(`family.family_members.${i}.photo`, m.photo, '50% 20%') }} />}
@@ -275,6 +291,9 @@ export default function TempleKanjeevaramTemplate({ data }: { data: TemplateData
                   )}
                   {s.compliments.length > 0 && (
                     <div className="bg-[var(--tk-surface)] border border-[var(--tk-border)] rounded-xl p-4 text-center text-sm text-[var(--tk-muted)]">
+                      <p className="tk-cinzel text-[10px] tracking-[0.2em] uppercase text-[var(--tk-zari)] mb-1">
+                        {s.isNonEmpty(s.familyCfg.compliments_heading) ? s.familyCfg.compliments_heading : t('family.compliments')}
+                      </p>
                       {s.compliments.join(' • ')}
                     </div>
                   )}
@@ -289,6 +308,9 @@ export default function TempleKanjeevaramTemplate({ data }: { data: TemplateData
                   <div className="text-center mb-10">
                     <p className="tk-cinzel text-[11px] tracking-[0.22em] uppercase text-[var(--tk-zari)]">{t('story.eyebrow')}</p>
                     <h2 className="tk-serif text-4xl text-[var(--tk-primary)]">{s.isNonEmpty(s.storyCfg.story_title) ? s.storyCfg.story_title : t('story.title')}</h2>
+                    {s.isNonEmpty(s.storyCfg.story_subtitle) && (
+                      <p className="text-sm text-[var(--tk-muted)] mt-2">{s.storyCfg.story_subtitle}</p>
+                    )}
                     <JasmineMangoToran className="mt-3" />
                   </div>
                   {s.storyParas.length > 0 && (
@@ -297,18 +319,31 @@ export default function TempleKanjeevaramTemplate({ data }: { data: TemplateData
                     </div>
                   )}
                   {s.milestones.length > 0 && (
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                      {s.milestones.map((m, i) => (
-                        <div key={m.id || i} className="bg-[var(--tk-surface)] border border-[var(--tk-border)] rounded-2xl overflow-hidden shadow-sm">
-                          {s.isNonEmpty(m.photo) && <img src={m.photo} alt={m.label || 'Milestone'} className="w-full h-44 object-cover" style={{ objectPosition: s.getImagePosition(`story.milestones.${i}.photo`, m.photo, '50% 25%') }} />}
-                          <div className="p-5">
-                            <p className="tk-cinzel text-[10px] tracking-[0.18em] uppercase text-[var(--tk-zari)]">{m.date}</p>
-                            <h3 className="tk-serif text-2xl text-[var(--tk-primary)] my-1">{m.label}</h3>
-                            <p className="text-xs text-[var(--tk-muted)]">{m.description}</p>
+                    <>
+                      {s.isNonEmpty(s.storyCfg.milestones_heading) && (
+                        <p className="tk-cinzel text-xs tracking-[0.22em] uppercase text-[var(--tk-zari)] text-center mb-5">{s.storyCfg.milestones_heading}</p>
+                      )}
+                      <div
+                        className={`grid gap-6 ${
+                          s.milestones.length === 1
+                            ? 'grid-cols-1 max-w-md mx-auto'
+                            : s.milestones.length === 2
+                            ? 'grid-cols-1 md:grid-cols-2 max-w-3xl mx-auto'
+                            : 'grid-cols-1 md:grid-cols-3'
+                        }`}
+                      >
+                        {s.milestones.map((m, i) => (
+                          <div key={m.id || i} className="bg-[var(--tk-surface)] border border-[var(--tk-border)] rounded-2xl overflow-hidden shadow-sm">
+                            {s.isNonEmpty(m.photo) && <img src={m.photo} alt={m.label || 'Milestone'} className="w-full h-44 object-cover" style={{ objectPosition: s.getImagePosition(`story.milestones.${i}.photo`, m.photo, '50% 25%') }} />}
+                            <div className="p-5">
+                              <p className="tk-cinzel text-[10px] tracking-[0.18em] uppercase text-[var(--tk-zari)]">{m.date}</p>
+                              <h3 className="tk-serif text-2xl text-[var(--tk-primary)] my-1">{m.label}</h3>
+                              <p className="text-xs text-[var(--tk-muted)]">{m.description}</p>
+                            </div>
                           </div>
-                        </div>
-                      ))}
-                    </div>
+                        ))}
+                      </div>
+                    </>
                   )}
                 </div>
               </motion.section>
@@ -321,6 +356,9 @@ export default function TempleKanjeevaramTemplate({ data }: { data: TemplateData
                   <div className="text-center mb-12">
                     <p className="tk-cinzel text-[11px] tracking-[0.22em] uppercase text-[var(--tk-zari)]">{t('events.eyebrow')}</p>
                     <h2 className="tk-serif text-4xl text-[var(--tk-primary)]">{s.isNonEmpty(s.custom.events_section?.events_title) ? s.custom.events_section.events_title : t('events.title')}</h2>
+                    {s.isNonEmpty(s.custom.events_section?.events_subtitle) && (
+                      <p className="text-sm text-[var(--tk-muted)] mt-2">{s.custom.events_section.events_subtitle}</p>
+                    )}
                     <JasmineMangoToran className="mt-3" />
                   </div>
 
@@ -376,6 +414,9 @@ export default function TempleKanjeevaramTemplate({ data }: { data: TemplateData
                   <div className="text-center mb-8">
                     <p className="tk-cinzel text-[11px] tracking-[0.22em] uppercase text-[var(--tk-zari)]">{t('gallery.eyebrow')}</p>
                     <h2 className="tk-serif text-4xl text-[var(--tk-primary)]">{s.isNonEmpty(s.galleryCfg.gallery_title) ? s.galleryCfg.gallery_title : t('gallery.title')}</h2>
+                    {s.isNonEmpty(s.galleryCfg.gallery_subtitle) && (
+                      <p className="text-sm text-[var(--tk-muted)] mt-2">{s.galleryCfg.gallery_subtitle}</p>
+                    )}
                   </div>
                   {s.rawAlbums.length > 0 && (
                     <div className="flex flex-wrap justify-center gap-2 mb-8">
@@ -385,7 +426,15 @@ export default function TempleKanjeevaramTemplate({ data }: { data: TemplateData
                       ))}
                     </div>
                   )}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                  <div
+                    className={`grid gap-5 ${
+                      s.filteredPhotos.length === 1
+                        ? 'grid-cols-1 max-w-md mx-auto'
+                        : s.filteredPhotos.length === 2
+                        ? 'grid-cols-1 sm:grid-cols-2 max-w-3xl mx-auto'
+                        : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'
+                    }`}
+                  >
                     {s.filteredPhotos.map((p, idx) => (
                       <figure key={p.id || idx} tabIndex={0} role="button" onClick={() => s.setLightboxIdx(idx)} className="cursor-pointer bg-[var(--tk-surface)] p-2.5 border-2 border-[var(--tk-zari)]/45 rounded-xl">
                         <img src={p.image} alt={p.caption || 'Photo'} className="w-full aspect-square object-cover rounded-lg" loading="lazy" />
@@ -401,13 +450,16 @@ export default function TempleKanjeevaramTemplate({ data }: { data: TemplateData
             {s.hasVideo && (
               <motion.section id="section-video" className="py-14 px-4 bg-[var(--tk-bg-alt)]" {...SANCTUARY_REVEAL}>
                 <div className="max-w-5xl mx-auto">
-                  <h2 className="tk-serif text-4xl text-[var(--tk-primary)] text-center mb-8">{s.isNonEmpty(s.videoCfg.video_section_title) ? s.videoCfg.video_section_title : t('video.title')}</h2>
+                  <h2 className="tk-serif text-4xl text-[var(--tk-primary)] text-center mb-2">{s.isNonEmpty(s.videoCfg.video_section_title) ? s.videoCfg.video_section_title : t('video.title')}</h2>
+                  {s.isNonEmpty(s.videoCfg.video_subtitle) && (
+                    <p className="text-sm text-[var(--tk-muted)] text-center mb-8">{s.videoCfg.video_subtitle}</p>
+                  )}
                   <div
-                    className={
+                    className={`${s.isNonEmpty(s.videoCfg.video_subtitle) ? '' : 'mt-6 '} ${
                       s.rawVideos.length === 1
                         ? 'max-w-xl mx-auto'
                         : 'grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto'
-                    }
+                    }`}
                   >
                     {s.rawVideos.map((vid, idx) => (
                       <div key={vid.id || idx} className="bg-[var(--tk-surface)] rounded-xl overflow-hidden border border-[var(--tk-border)]">
@@ -445,24 +497,76 @@ export default function TempleKanjeevaramTemplate({ data }: { data: TemplateData
                       <p className="tk-serif text-2xl text-[var(--tk-leaf)]">{t('rsvp.confirmedTitle')}</p>
                       <button type="button" onClick={() => s.setRsvpSubmitted(false)} className="tk-btn tk-btn-outline">{t('rsvp.modifyBtn')}</button>
                     </div>
-                  ) : !s.rsvpHousehold ? (
-                    <form onSubmit={s.handleRsvpLookup} className="space-y-3">
-                      <input type="text" value={s.rsvpCode} onChange={(e) => s.setRsvpCode(e.target.value)} placeholder={t('rsvp.placeholder')} className="w-full px-4 py-2.5 rounded border border-[var(--tk-border)] bg-[var(--tk-bg)] uppercase" required />
-                      <button type="submit" disabled={s.rsvpBusy} className="tk-btn tk-btn-zari w-full">{t('rsvp.unlockBtn')} →</button>
-                      {s.rsvpError && <p className="text-xs text-red-700 font-semibold">{s.rsvpError}</p>}
-                    </form>
                   ) : (
                     <form onSubmit={s.handleRsvpSubmit} className="space-y-3 text-left">
-                      <div className="p-3 bg-[var(--tk-bg-alt)] rounded font-semibold">{s.rsvpHousehold.householdName}</div>
-                      {s.rsvpEvents.map((ev) => (
-                        <div key={ev.id || ev.key} className="flex items-center justify-between p-2.5 border border-[var(--tk-border)] rounded text-xs">
-                          <span>{ev.name || ev.title}</span>
-                          <div className="flex gap-3">
-                            <label><input type="radio" checked={ev.id ? s.rsvpAttendance[ev.id] !== false : true} onChange={() => ev.id && s.setRsvpAttendance((p) => ({ ...p, [ev.id!]: true }))} /> {t('rsvp.attending')}</label>
-                            <label><input type="radio" checked={ev.id ? s.rsvpAttendance[ev.id] === false : false} onChange={() => ev.id && s.setRsvpAttendance((p) => ({ ...p, [ev.id!]: false }))} /> {t('rsvp.unable')}</label>
+                      {s.rsvpHousehold ? (
+                        <div className="p-3 bg-[var(--tk-bg-alt)] rounded font-semibold">{s.rsvpHousehold.householdName}</div>
+                      ) : (
+                        <div className="space-y-2.5">
+                          <input
+                            type="text"
+                            required
+                            value={s.rsvpGuestName}
+                            onChange={(e) => s.setRsvpGuestName(e.target.value)}
+                            placeholder={t('rsvp.namePlaceholder')}
+                            className="w-full px-4 py-2.5 rounded border border-[var(--tk-border)] bg-[var(--tk-bg)] text-sm"
+                          />
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <input
+                              type="tel"
+                              value={s.rsvpPhone}
+                              onChange={(e) => s.setRsvpPhone(e.target.value)}
+                              placeholder={t('rsvp.phonePlaceholder')}
+                              className="w-full px-4 py-2.5 rounded border border-[var(--tk-border)] bg-[var(--tk-bg)] text-sm"
+                            />
+                            <input
+                              type="email"
+                              value={s.rsvpEmail}
+                              onChange={(e) => s.setRsvpEmail(e.target.value)}
+                              placeholder={t('rsvp.emailPlaceholder')}
+                              className="w-full px-4 py-2.5 rounded border border-[var(--tk-border)] bg-[var(--tk-bg)] text-sm"
+                            />
                           </div>
                         </div>
-                      ))}
+                      )}
+                      <div className="grid grid-cols-2 gap-2 text-xs font-semibold">
+                        <button
+                          type="button"
+                          onClick={() => s.setRsvpAttending(true)}
+                          className={`py-2 px-3 rounded border transition cursor-pointer ${
+                            s.rsvpAttending
+                              ? 'border-[var(--tk-primary)] bg-[var(--tk-primary)] text-white'
+                              : 'border-[var(--tk-border)] bg-[var(--tk-bg)] text-[var(--tk-ink)]'
+                          }`}
+                        >
+                          ✓ {t('rsvp.attendingLabel')}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => s.setRsvpAttending(false)}
+                          className={`py-2 px-3 rounded border transition cursor-pointer ${
+                            !s.rsvpAttending
+                              ? 'border-[var(--tk-primary)] bg-[var(--tk-primary)] text-white'
+                              : 'border-[var(--tk-border)] bg-[var(--tk-bg)] text-[var(--tk-ink)]'
+                          }`}
+                        >
+                          ✕ {t('rsvp.regretsLabel')}
+                        </button>
+                      </div>
+                      {s.rsvpAttending &&
+                        s.rsvpEvents.map((ev) => (
+                          <div key={ev.id || ev.key} className="flex items-center justify-between p-2.5 border border-[var(--tk-border)] rounded text-xs">
+                            <span>{ev.name || ev.title}</span>
+                            <div className="flex gap-3">
+                              <label><input type="radio" checked={ev.id ? s.rsvpAttendance[ev.id] !== false : true} onChange={() => ev.id && s.setRsvpAttendance((p) => ({ ...p, [ev.id!]: true }))} /> {t('rsvp.attending')}</label>
+                              <label><input type="radio" checked={ev.id ? s.rsvpAttendance[ev.id] === false : false} onChange={() => ev.id && s.setRsvpAttendance((p) => ({ ...p, [ev.id!]: false }))} /> {t('rsvp.unable')}</label>
+                            </div>
+                          </div>
+                        ))}
+                      {s.rsvpCfg.ask_message_to_couple !== false && (
+                        <textarea rows={2} value={s.rsvpMessage} onChange={(e) => s.setRsvpMessage(e.target.value)} placeholder={t('rsvp.msgLabel')} className="w-full p-2.5 rounded border border-[var(--tk-border)] bg-[var(--tk-bg)] text-sm" />
+                      )}
+                      {s.rsvpError && <p className="text-xs text-red-700 font-semibold">{s.rsvpError}</p>}
                       <button type="submit" disabled={s.rsvpBusy} className="tk-btn tk-btn-kumkum w-full">{t('rsvp.submitBtn')}</button>
                     </form>
                   )}
@@ -473,10 +577,11 @@ export default function TempleKanjeevaramTemplate({ data }: { data: TemplateData
             {/* Guest Info & Contacts */}
             {(s.hasGuestInfo || s.hasContact) && (
               <section id="section-guest_info" className="py-16 px-4 bg-[var(--tk-bg-alt)]">
-                <div className="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div className={`grid gap-8 ${s.hasGuestInfo && s.hasContact ? 'max-w-5xl mx-auto grid-cols-1 lg:grid-cols-2' : 'max-w-2xl mx-auto grid-cols-1'}`}>
                   {s.hasGuestInfo && (
                     <div>
-                      <h2 className="tk-serif text-3xl text-[var(--tk-primary)] mb-4">{s.isNonEmpty(s.giCfg.guest_info_title) ? s.giCfg.guest_info_title : t('guestInfo.title')}</h2>
+                      <h2 className="tk-serif text-3xl text-[var(--tk-primary)] mb-2">{s.isNonEmpty(s.giCfg.guest_info_title) ? s.giCfg.guest_info_title : t('guestInfo.title')}</h2>
+                      {s.isNonEmpty(s.giCfg.guest_info_subtitle) && <p className="text-sm text-[var(--tk-muted)] mb-4">{s.giCfg.guest_info_subtitle}</p>}
                       <div className="space-y-3">
                         {s.infoBlocks.map((b, idx) => (
                           <div key={b.id || idx} className="bg-[var(--tk-surface)] border border-[var(--tk-border)] rounded-xl overflow-hidden">
@@ -492,7 +597,8 @@ export default function TempleKanjeevaramTemplate({ data }: { data: TemplateData
                   )}
                   {s.hasContact && (
                     <div id="section-contact">
-                      <h2 className="tk-serif text-3xl text-[var(--tk-primary)] mb-4">{s.isNonEmpty(s.contactCfg.contact_title) ? s.contactCfg.contact_title : t('contact.title')}</h2>
+                      <h2 className="tk-serif text-3xl text-[var(--tk-primary)] mb-2">{s.isNonEmpty(s.contactCfg.contact_title) ? s.contactCfg.contact_title : t('contact.title')}</h2>
+                      {s.isNonEmpty(s.contactCfg.contact_subtitle) && <p className="text-sm text-[var(--tk-muted)] mb-4">{s.contactCfg.contact_subtitle}</p>}
                       <div className="space-y-3">
                         {s.contacts.map((ct, i) => {
                           const tel = String(ct.phone || '').replace(/[^+\d]/g, '');
@@ -522,11 +628,22 @@ export default function TempleKanjeevaramTemplate({ data }: { data: TemplateData
             {s.hasGuestbook && (
               <section id="section-guestbook" className="py-16 px-4">
                 <div className="max-w-5xl mx-auto">
-                  <h2 className="tk-serif text-4xl text-[var(--tk-primary)] text-center mb-8">{s.isNonEmpty(s.gbCfg.guestbook_title) ? s.gbCfg.guestbook_title : t('guestbook.title')}</h2>
-                  <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    <div className="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4 content-start">
-                      {s.localWishes.length > 0 ? (
-                        s.localWishes.map((w: any, idx: number) => (
+                  <div className="text-center mb-8">
+                    <h2 className="tk-serif text-4xl text-[var(--tk-primary)]">{s.isNonEmpty(s.gbCfg.guestbook_title) ? s.gbCfg.guestbook_title : t('guestbook.title')}</h2>
+                    {s.isNonEmpty(s.gbCfg.guestbook_subtitle) && <p className="text-sm text-[var(--tk-muted)] mt-2">{s.gbCfg.guestbook_subtitle}</p>}
+                  </div>
+                  <div
+                    className={`grid gap-6 ${
+                      s.localWishes.length === 0 && s.allowWishes
+                        ? 'grid-cols-1 max-w-xl mx-auto'
+                        : !s.allowWishes
+                        ? 'grid-cols-1 max-w-4xl mx-auto'
+                        : 'grid-cols-1 lg:grid-cols-3'
+                    }`}
+                  >
+                    {s.localWishes.length > 0 && (
+                      <div className={`${s.allowWishes ? 'lg:col-span-2' : ''} grid gap-4 content-start ${s.localWishes.length === 1 ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'}`}>
+                        {s.localWishes.map((w: any, idx: number) => (
                           <article key={w.id || idx} className="bg-[var(--tk-surface)] border border-[var(--tk-border)] rounded-xl p-5">
                             <p className="text-sm mb-3">&ldquo;{w.message}&rdquo;</p>
                             <div className="flex items-center justify-between">
@@ -534,14 +651,9 @@ export default function TempleKanjeevaramTemplate({ data }: { data: TemplateData
                               {w.pendingApproval && <span className="text-[10px] px-2 py-0.5 rounded bg-amber-100 text-amber-800">Pending</span>}
                             </div>
                           </article>
-                        ))
-                      ) : (
-                        <div className="sm:col-span-2 bg-[var(--tk-surface)] border border-dashed border-[var(--tk-zari)] rounded-xl p-8 text-center">
-                          <p className="tk-serif text-2xl text-[var(--tk-primary)]">Blessings for {coupleLine}</p>
-                          <p className="text-xs text-[var(--tk-muted)] mt-1">Share your sacred wishes on the right.</p>
-                        </div>
-                      )}
-                    </div>
+                        ))}
+                      </div>
+                    )}
                     {s.allowWishes && (
                       <div className="bg-[var(--tk-surface)] border border-[var(--tk-border)] rounded-xl p-6">
                         <h3 className="tk-serif text-2xl text-[var(--tk-primary)] mb-3">{t('guestbook.leaveTitle')}</h3>
@@ -564,6 +676,11 @@ export default function TempleKanjeevaramTemplate({ data }: { data: TemplateData
             <KanjeevaramZariBorder className="mb-6" />
             <h2 className="tk-serif text-3xl text-[#F4D88A] mb-1">{s.footerNames}</h2>
             {s.isNonEmpty(s.footerCfg.footer_message) && <p className="tk-serif italic opacity-80 mb-2">&ldquo;{s.footerCfg.footer_message}&rdquo;</p>}
+            <FooterSocialLinks
+              links={s.footerSocialLinks}
+              className="flex items-center justify-center gap-3 my-4"
+              itemClassName="w-9 h-9 rounded-full border border-[#F4D88A]/40 text-[#F4D88A] flex items-center justify-center hover:bg-white/10 transition"
+            />
             {s.showBranding && <p className="text-[11px] opacity-60">{t('branding.footerLine')}</p>}
           </footer>
 
