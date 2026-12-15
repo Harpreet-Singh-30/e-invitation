@@ -8,7 +8,7 @@ import cookieParser from 'cookie-parser';
 import rateLimit from 'express-rate-limit';
 import multer from 'multer';
 import { FORBIDDEN_UPLOAD_EXTENSIONS } from '@invitehub/shared';
-import { prisma, isTransientDbError } from './lib/prisma';
+import { prisma, isTransientDbError, withDbRetry } from './lib/prisma';
 import { getEnvConfig, EnvConfig } from './config/env';
 import { createCorsOptions, isOriginAllowed } from './config/cors';
 import { MediaValidationError } from './lib/mediaValidation';
@@ -366,40 +366,42 @@ export function createApp(
         }
       }
 
-      const inv = await prisma.invitation.findUnique({
-        where: { slug },
-        select: {
-          id: true,
-          title: true,
-          slug: true,
-          status: true,
-          deletedAt: true,
-          visibilityMode: true,
-          language: true,
-          expiresAt: true,
-          tagline: true,
-          welcomeMessage: true,
-          allowSearchIndexing: true,
-          customFieldsJson: true,
-          publishedThemeId: true,
-          draftThemeId: true,
-          publishedTheme: { select: { previewImageUrl: true } },
-          draftTheme: { select: { previewImageUrl: true } },
-          contentType: { select: { name: true } },
-          mediaAssets: {
-            orderBy: { orderIndex: 'asc' },
-            take: 50,
-            select: {
-              slot: true,
-              mediaAsset: { select: { cdnUrl: true, mimeType: true, variantsJson: true } },
+      const inv = await withDbRetry(() =>
+        prisma.invitation.findUnique({
+          where: { slug },
+          select: {
+            id: true,
+            title: true,
+            slug: true,
+            status: true,
+            deletedAt: true,
+            visibilityMode: true,
+            language: true,
+            expiresAt: true,
+            tagline: true,
+            welcomeMessage: true,
+            allowSearchIndexing: true,
+            customFieldsJson: true,
+            publishedThemeId: true,
+            draftThemeId: true,
+            publishedTheme: { select: { previewImageUrl: true } },
+            draftTheme: { select: { previewImageUrl: true } },
+            contentType: { select: { name: true } },
+            mediaAssets: {
+              orderBy: { orderIndex: 'asc' },
+              take: 50,
+              select: {
+                slot: true,
+                mediaAsset: { select: { cdnUrl: true, mimeType: true, variantsJson: true } },
+              },
+            },
+            entitlements: {
+              where: { status: EntitlementStatus.ACTIVE },
+              select: { id: true, themeId: true },
             },
           },
-          entitlements: {
-            where: { status: EntitlementStatus.ACTIVE },
-            select: { id: true, themeId: true },
-          },
-        },
-      });
+        })
+      );
 
       if (!inv || inv.deletedAt || inv.status !== InvitationStatus.PUBLISHED || isInvitationExpired(inv)) {
         return next();
@@ -409,14 +411,16 @@ export function createApp(
       const activeEnt = Array.isArray(inv.entitlements)
         ? inv.entitlements.some((ent) => ent.themeId === activeThemeId)
         : Boolean(
-            await prisma.invitationEntitlement.findFirst({
-              where: {
-                invitationId: inv.id,
-                themeId: activeThemeId,
-                status: EntitlementStatus.ACTIVE,
-              },
-              select: { id: true },
-            })
+            await withDbRetry(() =>
+              prisma.invitationEntitlement.findFirst({
+                where: {
+                  invitationId: inv.id,
+                  themeId: activeThemeId,
+                  status: EntitlementStatus.ACTIVE,
+                },
+                select: { id: true },
+              })
+            )
           );
       if (!activeEnt) return next();
 

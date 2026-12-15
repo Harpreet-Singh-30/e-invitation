@@ -1,5 +1,6 @@
 import { InvitationStatus, PrismaClient, TemplateAvailability, VisibilityMode } from '@prisma/client';
 import { getBrandingPolicy, isInvitationExpired } from '../modules/entitlements/quotaService';
+import { withDbRetry } from './prisma';
 
 export interface SeoMetaPayload {
   title: string;
@@ -24,7 +25,7 @@ async function resolveCachedBrandName(prisma: PrismaClient): Promise<string> {
   }
   let brandName = 'InviteHub';
   try {
-    const branding = await getBrandingPolicy(prisma);
+    const branding = await withDbRetry(() => getBrandingPolicy(prisma), 1, 150);
     brandName = branding.brandName;
   } catch {
     // Use fallback when DB unavailable in static/unit contexts
@@ -118,7 +119,7 @@ function summarizeDescription(raw: string | null | undefined, fallback: string):
  * Rejects dangerous schemes (`javascript:`, `data:`, `vbscript:`) and resolves relative paths against `origin`.
  */
 export function sanitizeMetaImageUrl(candidate: string | null | undefined, origin: string): string {
-  const fallback = `${origin}/favicon.svg`;
+  const fallback = `${origin}/assets/social/social-banner.jpg`;
   if (!candidate || typeof candidate !== 'string') return fallback;
   const trimmed = candidate.trim();
   if (!trimmed) return fallback;
@@ -228,32 +229,37 @@ export async function resolveRouteSeoMeta(
     try {
       const invitation =
         options?.preloadedInvitation ??
-        (await prisma.invitation.findUnique({
-          where: { slug },
-          select: {
-            title: true,
-            slug: true,
-            status: true,
-            visibilityMode: true,
-            expiresAt: true,
-            deletedAt: true,
-            tagline: true,
-            welcomeMessage: true,
-            allowSearchIndexing: true,
-            customFieldsJson: true,
-            publishedTheme: { select: { previewImageUrl: true } },
-            draftTheme: { select: { previewImageUrl: true } },
-            mediaAssets: {
-              orderBy: { orderIndex: 'asc' },
-              take: 50,
+        (await withDbRetry(
+          () =>
+            prisma.invitation.findUnique({
+              where: { slug },
               select: {
-                slot: true,
-                mediaAsset: { select: { cdnUrl: true, mimeType: true, variantsJson: true } },
+                title: true,
+                slug: true,
+                status: true,
+                visibilityMode: true,
+                expiresAt: true,
+                deletedAt: true,
+                tagline: true,
+                welcomeMessage: true,
+                allowSearchIndexing: true,
+                customFieldsJson: true,
+                publishedTheme: { select: { previewImageUrl: true } },
+                draftTheme: { select: { previewImageUrl: true } },
+                mediaAssets: {
+                  orderBy: { orderIndex: 'asc' },
+                  take: 50,
+                  select: {
+                    slot: true,
+                    mediaAsset: { select: { cdnUrl: true, mimeType: true, variantsJson: true } },
+                  },
+                },
+                contentType: { select: { name: true } },
               },
-            },
-            contentType: { select: { name: true } },
-          },
-        }));
+            }),
+          1,
+          150
+        ));
 
       const isPublicOpen =
         invitation &&
@@ -476,22 +482,27 @@ export async function buildSitemapXml(prisma: PrismaClient, origin: string): Pro
   ];
 
   try {
-    const [themes, publicInvitations] = await Promise.all([
-      prisma.theme.findMany({
-        where: { availability: TemplateAvailability.AVAILABLE, deletedAt: null },
-        select: { slug: true },
-        orderBy: [{ isFeatured: 'desc' }, { slug: 'asc' }],
-      }),
-      prisma.invitation.findMany({
-        where: {
-          status: InvitationStatus.PUBLISHED,
-          allowSearchIndexing: true,
-          deletedAt: null,
-        },
-        select: { slug: true },
-        take: 1000,
-      }),
-    ]);
+    const [themes, publicInvitations] = await withDbRetry(
+      () =>
+        Promise.all([
+          prisma.theme.findMany({
+            where: { availability: TemplateAvailability.AVAILABLE, deletedAt: null },
+            select: { slug: true },
+            orderBy: [{ isFeatured: 'desc' }, { slug: 'asc' }],
+          }),
+          prisma.invitation.findMany({
+            where: {
+              status: InvitationStatus.PUBLISHED,
+              allowSearchIndexing: true,
+              deletedAt: null,
+            },
+            select: { slug: true },
+            take: 1000,
+          }),
+        ]),
+      1,
+      150
+    );
 
     for (const theme of themes) {
       urls.push({

@@ -1912,34 +1912,23 @@ export default function GulabMahalTemplate({ data }: { data: TemplateData }) {
                   <div className={`gm-wishes-layout ${wishesLayoutClass}`}>
                     {wishesVisibleCount > 0 && (
                       <div className={`gm-wishes-cards ${wishesCardsCountClass}`}>
-                        {s.localWishes.slice(0, 6).map((w, wi) => {
-                          const fallbackPortrait =
-                            wi === 0
-                              ? side1Photo
-                              : wi === 1
-                              ? side2Photo
-                              : s.rawGalleryPhotos[0]?.image || welcomePhoto;
-                          return (
-                            <article key={w.id || wi} className="gm-wish-card">
-                              <div className="gm-wish-avatar">
-                                {fallbackPortrait ? (
-                                  <img src={fallbackPortrait} alt={w.name} />
-                                ) : (
-                                  s.unicodeInitial(w.name, 'G')
-                                )}
-                              </div>
-                              <div>
-                                <p className="gm-wish-quote">{w.message}</p>
-                                <p className="gm-wish-author">
-                                  — {w.name}
-                                  {s.isNonEmpty(w.relationship || w.relation)
-                                    ? ` (${w.relationship || w.relation})`
-                                    : ''}
-                                </p>
-                              </div>
-                            </article>
-                          );
-                        })}
+                        {s.localWishes.slice(0, 6).map((w, wi) => (
+                          <article key={w.id || wi} className="gm-wish-card">
+                            <span className="gm-wish-mark" aria-hidden="true">
+                              &ldquo;
+                            </span>
+                            <p className="gm-wish-quote">{w.message}</p>
+                            <div className="gm-wish-footer">
+                              <span className="gm-wish-rule" aria-hidden="true" />
+                              <p className="gm-wish-author">
+                                &mdash; {w.name}
+                                {s.isNonEmpty(w.relationship || w.relation)
+                                  ? ` (${w.relationship || w.relation})`
+                                  : ''}
+                              </p>
+                            </div>
+                          </article>
+                        ))}
                       </div>
                     )}
 

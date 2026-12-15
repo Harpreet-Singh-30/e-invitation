@@ -71,7 +71,7 @@ test('SEO helpers sanitize dangerous URLs and escape HTML attributes cleanly', (
   assert.equal(escapeHtml('<script>"alert"</script>'), '&lt;script&gt;&quot;alert&quot;&lt;/script&gt;');
   assert.equal(
     sanitizeMetaImageUrl('javascript:alert(1)', 'https://invitehub.example'),
-    'https://invitehub.example/favicon.svg'
+    'https://invitehub.example/assets/social/social-banner.jpg'
   );
   assert.equal(
     sanitizeMetaImageUrl('/uploads/hero.jpg', 'https://invitehub.example'),
@@ -307,6 +307,46 @@ test('resolveRouteSeoMeta prefers JPEG variantsJson.og over WebP and emits Whats
   assert.match(html, /<meta property="og:image:width" content="1200">/);
   assert.match(html, /<meta property="og:image:height" content="630">/);
   assert.ok(html.indexOf('og:image') < html.indexOf('<script src="/app.js">'));
+});
+
+test('resolveRouteSeoMeta retries transient pooler disconnects so WhatsApp OG metadata still resolves', async () => {
+  let calls = 0;
+  const flakyPrisma = {
+    invitation: {
+      findUnique: async () => {
+        calls += 1;
+        if (calls === 1) {
+          const err: any = new Error("Can't reach database server");
+          err.code = 'P1001';
+          throw err;
+        }
+        return {
+          slug: 'trending-wed',
+          title: 'Trending Wedding',
+          tagline: 'Warm celebrations in Jaipur',
+          welcomeMessage: null,
+          status: InvitationStatus.PUBLISHED,
+          deletedAt: null,
+          expiresAt: null,
+          allowSearchIndexing: false,
+          customFieldsJson: {
+            settings: {
+              share_image: '/images/royal-jaipur/hero-couple.jpg',
+            },
+          },
+          publishedTheme: null,
+          draftTheme: null,
+          mediaAssets: [],
+          contentType: { name: 'Wedding' },
+        };
+      },
+    },
+  } as any;
+
+  const meta = await resolveRouteSeoMeta(flakyPrisma, '/i/trending-wed', 'https://invitehub.example');
+  assert.equal(calls, 2);
+  assert.match(meta.title, /Trending Wedding/);
+  assert.equal(meta.imageUrl, 'https://invitehub.example/images/royal-jaipur/hero-couple.jpg');
 });
 
 test('Express HTTP serves OG meta & X-Robots-Tag headers alongside robots.txt and sitemap.xml', async () => {
