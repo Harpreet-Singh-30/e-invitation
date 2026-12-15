@@ -1,4 +1,8 @@
 import {
+  isLegacyDefaultAudioUrl,
+  pickDefaultBackgroundMusic,
+} from './backgroundMusic.js';
+import {
   MASTER_WEDDING_CUSTOM_FIELDS,
   MASTER_WEDDING_EVENTS,
   MASTER_WEDDING_WISHES,
@@ -3666,9 +3670,18 @@ export function getOccasionSampleData(
   themeSlug?: string | null
 ): OccasionSampleDataset {
   const key = normalizeOccasionKey(occasionType);
+  const cleanSlug = (themeSlug || '').toLowerCase().trim();
+  const assignedTrack = pickDefaultBackgroundMusic(cleanSlug || key);
+
   if (key === 'wedding') {
+    const customFields = JSON.parse(JSON.stringify(MASTER_WEDDING_CUSTOM_FIELDS));
+    if (!customFields.settings) customFields.settings = {};
+    customFields.settings.music_url = assignedTrack.url;
+    if (!customFields.settings.music_title) {
+      customFields.settings.music_title = assignedTrack.title;
+    }
     return {
-      customFields: JSON.parse(JSON.stringify(MASTER_WEDDING_CUSTOM_FIELDS)),
+      customFields,
       events: JSON.parse(JSON.stringify(MASTER_WEDDING_EVENTS)),
       wishes: JSON.parse(JSON.stringify(MASTER_WEDDING_WISHES)),
     };
@@ -3676,7 +3689,6 @@ export function getOccasionSampleData(
 
   const base = OCCASION_BASE_SAMPLES[key];
   const cloned: OccasionSampleDataset = JSON.parse(JSON.stringify(base));
-  const cleanSlug = (themeSlug || '').toLowerCase().trim();
   const patch = cleanSlug ? THEME_SAMPLE_PATCHES[cleanSlug] : undefined;
 
   if (patch) {
@@ -3713,6 +3725,17 @@ export function getOccasionSampleData(
         }
       }
     }
+  }
+
+  if (!cloned.customFields.settings) cloned.customFields.settings = {};
+  if (
+    !cloned.customFields.settings.music_url ||
+    isLegacyDefaultAudioUrl(cloned.customFields.settings.music_url)
+  ) {
+    cloned.customFields.settings.music_url = assignedTrack.url;
+  }
+  if (!cloned.customFields.settings.music_title) {
+    cloned.customFields.settings.music_title = assignedTrack.title;
   }
 
   return cloned;

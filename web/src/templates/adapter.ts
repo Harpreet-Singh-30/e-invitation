@@ -1,3 +1,5 @@
+import { resolveMusicUrlWithDefault } from '@invitehub/shared';
+
 export interface TemplateCouple {
   groom: string;
   bride: string;
@@ -423,15 +425,26 @@ export function adaptInvitationToTemplateData(input: AdaptInvitationInput): Temp
     events,
     derivedRsvpEventIds: input.derivedRsvpEventIds || undefined,
     gallery: adaptedGallery as any[],
-    music: (input.musicUrl || custom.settings?.music_url)
-      ? {
-          enabled: true,
-          trackId: input.musicUrl || custom.settings?.music_url,
-          url: input.musicUrl || custom.settings?.music_url,
-          title: custom.settings?.music_title || undefined,
-          autoplay: Boolean(custom.settings?.music_autoplay),
-        }
-      : { enabled: false },
+    music: (() => {
+      const hasExplicitEmpty =
+        input.musicUrl === '' ||
+        (custom.settings && 'music_url' in custom.settings && !custom.settings.music_url && !input.musicUrl);
+      const rawMusic = input.musicUrl ?? custom.settings?.music_url;
+      const url = resolveMusicUrlWithDefault(
+        rawMusic,
+        input.slug || input.themePresetKey,
+        { fillEmpty: !hasExplicitEmpty }
+      );
+      return url
+        ? {
+            enabled: true,
+            trackId: url,
+            url,
+            title: custom.settings?.music_title || undefined,
+            autoplay: Boolean(custom.settings?.music_autoplay),
+          }
+        : { enabled: false };
+    })(),
     message,
     family: input.familyInfo?.trim() || undefined,
     familyInfo: input.familyInfo?.trim() || undefined,

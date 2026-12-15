@@ -119,7 +119,7 @@ export function BotanicalRomanceTemplate({ data }: { data: TemplateData }) {
     events.forEach((e) => { if (!has(e.venueName) && !has(e.venueAddress)) return; const k = `${e.venueName}|${e.venueAddress}`; const v = m.get(k) ?? { name: e.venueName, address: e.venueAddress, mapLink: e.mapLink, events: [] }; v.events.push(e); m.set(k, v); });
     return [...m.values()];
   }, [events]);
-  const music = useMusic(!!data?.music?.enabled, data?.music?.trackId);
+  const music = useMusic(!!data?.music?.enabled, data?.music?.url || data?.music?.trackId);
 
   const nav = [
     paragraphs.length && { id: 'welcome', label: 'Welcome' },

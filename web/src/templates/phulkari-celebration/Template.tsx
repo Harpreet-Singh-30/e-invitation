@@ -368,12 +368,16 @@ export function PhulkariCelebrationTemplate({ data }: { data: TemplateData }) {
         </div>
       </section>
 
-      {music?.src && (
-        <>
-          <audio ref={audio} src={music.src} loop preload="none" onEnded={() => setPlaying(false)} />
-          <button className="ihpc-music" onClick={toggleMusic} aria-pressed={playing}>{playing ? 'Pause music' : music.title ? `Play: ${music.title}` : 'Play music'}</button>
-        </>
-      )}
+      {(() => {
+        const musicSrc = cleanStr((music as any)?.src || music?.url || music?.trackId);
+        if (!musicSrc) return null;
+        return (
+          <>
+            <audio ref={audio} src={musicSrc} loop preload="none" onEnded={() => setPlaying(false)} />
+            <button className="ihpc-music" onClick={toggleMusic} aria-pressed={playing}>{playing ? 'Pause music' : music?.title ? `Play: ${music.title}` : 'Play music'}</button>
+          </>
+        );
+      })()}
       {toast && <div className="ihpc-toast" role="status">{toast}</div>}
 
       {light !== null && pics[light] && (

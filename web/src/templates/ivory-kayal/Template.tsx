@@ -30,6 +30,7 @@ interface TemplateProps {
     music?: {
       enabled: boolean;
       trackId?: string;
+      url?: string;
     };
     message?: string;
     previewOpened?: boolean;
@@ -70,7 +71,7 @@ export default function IvoryKayalTemplate({ data }: TemplateProps) {
 
   const toggleMusic = () => {
     if (!playerRef.current) return;
-    const playing = playerRef.current.toggle('temple', data.music?.trackId);
+    const playing = playerRef.current.toggle('temple', data.music?.url || data.music?.trackId);
     setIsPlayingMusic(playing);
   };
 

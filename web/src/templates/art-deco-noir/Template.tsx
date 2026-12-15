@@ -296,7 +296,7 @@ function buildModel(data: TemplateData) {
         '50% 25%'
       ),
     }));
-  const track = data.music?.enabled ? resolveTrack(data.music.trackId) : null;
+  const track = data.music?.enabled ? resolveTrack(data.music.url || data.music.trackId) : null;
 
   const nav: Array<{ key: string; label: string }> = [];
   if (clean(data.message)) nav.push({ key: 'invitation', label: 'Invitation' });

@@ -33,6 +33,9 @@ import {
   upiIdSchema,
   promoCodeSchema,
   suggestPartnerPromoCode,
+  DEFAULT_BACKGROUND_MUSIC_TRACKS,
+  pickDefaultBackgroundMusic,
+  resolveMusicUrlWithDefault,
 } from '../dist/cjs/index.js';
 
 test('@invitehub/shared currency & GST integer arithmetic', () => {
@@ -324,4 +327,44 @@ test('@invitehub/shared partner role isolation & UPI/promo helpers', () => {
   assert.equal(promoCodeSchema.safeParse('an').success, false);
   assert.equal(suggestPartnerPromoCode('Ansh Verma', 20), 'ANSH20');
   assert.equal(suggestPartnerPromoCode('Priya Sharma', 15), 'PRIYA15');
+});
+
+test('@invitehub/shared randomized default background MP3 picker & resolver', () => {
+  assert.equal(DEFAULT_BACKGROUND_MUSIC_TRACKS.length, 4);
+  const sampleSlugs = [
+    'gulab-mahal',
+    'royal-jaipur',
+    'udaipur-editorial',
+    'bhangra-mela',
+    'temple-kanjeevaram',
+    'mughal-charbagh',
+    'kalamkari-atelier',
+    'velvet-ring-exchange',
+    'roka-marigold-courtyard',
+    'starlight-rooftop-soiree',
+    'botanical-promise-garden',
+    'emerald-pearl-sagai',
+    'art-deco-noir',
+    'imperial-burgundy',
+    'coastal-pearl',
+    'phulkari-celebration',
+    'golden-milestone',
+    'silver-jubilee',
+  ];
+  const pickedUrls = new Set(sampleSlugs.map((s) => pickDefaultBackgroundMusic(s).url));
+  assert.equal(pickedUrls.size, 4, 'All 4 background MP3 tracks must be distributed across templates');
+  assert.equal(pickDefaultBackgroundMusic('gulab-mahal').url, pickDefaultBackgroundMusic('gulab-mahal').url);
+  assert.equal(
+    resolveMusicUrlWithDefault('https://cdn.example.com/custom.mp3', 'gulab-mahal'),
+    'https://cdn.example.com/custom.mp3'
+  );
+  assert.equal(resolveMusicUrlWithDefault('', 'gulab-mahal'), '');
+  assert.equal(
+    resolveMusicUrlWithDefault('/audio/gulab-mahal-ambient.wav', 'gulab-mahal'),
+    pickDefaultBackgroundMusic('gulab-mahal').url
+  );
+  const wedSample = getOccasionSampleData('wedding', 'gulab-mahal');
+  assert.ok(wedSample.customFields.settings?.music_url?.startsWith('/audio/atlasaudio-wedding-'));
+  const engSample = getOccasionSampleData('engagement', 'velvet-ring-exchange');
+  assert.ok(engSample.customFields.settings?.music_url?.startsWith('/audio/atlasaudio-wedding-'));
 });

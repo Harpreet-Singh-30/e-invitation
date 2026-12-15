@@ -8,6 +8,8 @@ import {
   MASTER_WEDDING_CUSTOM_FIELDS,
   MASTER_WEDDING_EVENTS,
   MASTER_WEDDING_WISHES,
+  pickDefaultBackgroundMusic,
+  resolveMusicUrlWithDefault,
 } from '@invitehub/shared';
 import { isPartnerRole } from '@invitehub/shared';
 import { useAuth } from '../contexts/AuthContext';
@@ -56,6 +58,10 @@ export const DEMO_DATA: Record<string, any> = {
     heroImageUrl: '/images/royal-jaipur/amber-fort-portrait.jpg',
     customFieldsJson: {
       ...MASTER_WEDDING_CUSTOM_FIELDS,
+      settings: {
+        ...MASTER_WEDDING_CUSTOM_FIELDS.settings,
+        music_url: pickDefaultBackgroundMusic('udaipur-editorial').url,
+      },
       hero: { ...MASTER_WEDDING_CUSTOM_FIELDS.hero, hero_photo: '/images/royal-jaipur/amber-fort-portrait.jpg', wedding_city: 'Udaipur, Rajasthan' },
     },
     events: MASTER_WEDDING_EVENTS.map((e, idx) => ({ id: `ue-ev-${idx + 1}`, ...e })),
@@ -80,6 +86,10 @@ export const DEMO_DATA: Record<string, any> = {
     heroImageUrl: '/images/royal-jaipur/sangeet-palace.jpg',
     customFieldsJson: {
       ...MASTER_WEDDING_CUSTOM_FIELDS,
+      settings: {
+        ...MASTER_WEDDING_CUSTOM_FIELDS.settings,
+        music_url: pickDefaultBackgroundMusic('bhangra-mela').url,
+      },
       hero: { ...MASTER_WEDDING_CUSTOM_FIELDS.hero, hero_photo: '/images/royal-jaipur/sangeet-palace.jpg', wedding_city: 'Patiala & Chandigarh' },
     },
     events: MASTER_WEDDING_EVENTS.map((e, idx) => ({ id: `bm-ev-${idx + 1}`, ...e })),
@@ -104,6 +114,10 @@ export const DEMO_DATA: Record<string, any> = {
     heroImageUrl: '/images/royal-jaipur/family-blessings.jpg',
     customFieldsJson: {
       ...MASTER_WEDDING_CUSTOM_FIELDS,
+      settings: {
+        ...MASTER_WEDDING_CUSTOM_FIELDS.settings,
+        music_url: pickDefaultBackgroundMusic('temple-kanjeevaram').url,
+      },
       hero: { ...MASTER_WEDDING_CUSTOM_FIELDS.hero, hero_photo: '/images/royal-jaipur/family-blessings.jpg', wedding_city: 'Chennai & Mahabalipuram' },
     },
     events: MASTER_WEDDING_EVENTS.map((e, idx) => ({ id: `tk-ev-${idx + 1}`, ...e })),
@@ -128,6 +142,10 @@ export const DEMO_DATA: Record<string, any> = {
     heroImageUrl: '/images/royal-jaipur/reception-ballroom.jpg',
     customFieldsJson: {
       ...MASTER_WEDDING_CUSTOM_FIELDS,
+      settings: {
+        ...MASTER_WEDDING_CUSTOM_FIELDS.settings,
+        music_url: pickDefaultBackgroundMusic('mughal-charbagh').url,
+      },
       hero: { ...MASTER_WEDDING_CUSTOM_FIELDS.hero, hero_photo: '/images/royal-jaipur/reception-ballroom.jpg', wedding_city: 'Agra & Lucknow' },
     },
     events: MASTER_WEDDING_EVENTS.map((e, idx) => ({ id: `mc-ev-${idx + 1}`, ...e })),
@@ -152,6 +170,10 @@ export const DEMO_DATA: Record<string, any> = {
     heroImageUrl: '/images/royal-jaipur/udaipur-proposal.jpg',
     customFieldsJson: {
       ...MASTER_WEDDING_CUSTOM_FIELDS,
+      settings: {
+        ...MASTER_WEDDING_CUSTOM_FIELDS.settings,
+        music_url: pickDefaultBackgroundMusic('kalamkari-atelier').url,
+      },
       hero: { ...MASTER_WEDDING_CUSTOM_FIELDS.hero, hero_photo: '/images/royal-jaipur/udaipur-proposal.jpg', wedding_city: 'Udaipur & Nathdwara' },
     },
     events: MASTER_WEDDING_EVENTS.map((e, idx) => ({ id: `ka-ev-${idx + 1}`, ...e })),
@@ -180,7 +202,7 @@ export const DEMO_DATA: Record<string, any> = {
       ...MASTER_WEDDING_CUSTOM_FIELDS,
       settings: {
         ...MASTER_WEDDING_CUSTOM_FIELDS.settings,
-        music_url: '/audio/gulab-mahal-ambient.wav',
+        music_url: pickDefaultBackgroundMusic('gulab-mahal').url,
         music_title: 'Wedding Vibes',
         theme_color: 'maroon-gold',
       },
@@ -2612,9 +2634,43 @@ export default function TemplatePreview() {
       } as React.CSSProperties)
     : {};
 
+  const templateSlugSeed = slug || templateDef.slug;
+  const defaultMusicTrack = pickDefaultBackgroundMusic(templateSlugSeed);
+  const resolvedDemoMusicUrl = resolveMusicUrlWithDefault(
+    demoData.music?.url || demoData.customFieldsJson?.settings?.music_url,
+    templateSlugSeed,
+    { fillEmpty: true }
+  );
+  const resolvedDemoMusicTitle =
+    demoData.music?.title ||
+    demoData.customFieldsJson?.settings?.music_title ||
+    defaultMusicTrack.title;
+  const finalDemoData = {
+    ...demoData,
+    music: {
+      ...(demoData.music || {}),
+      enabled: true,
+      url: resolvedDemoMusicUrl,
+      trackId: resolvedDemoMusicUrl,
+      title: resolvedDemoMusicTitle,
+    },
+    ...(demoData.customFieldsJson
+      ? {
+          customFieldsJson: {
+            ...demoData.customFieldsJson,
+            settings: {
+              ...(demoData.customFieldsJson.settings || {}),
+              music_url: resolvedDemoMusicUrl,
+              music_title: resolvedDemoMusicTitle,
+            },
+          },
+        }
+      : {}),
+  };
+
   const renderedTemplate = (
     <Suspense fallback={<div className="p-10 text-center text-xs text-[#4A5B78]">Loading template...</div>}>
-      <TemplateComponent data={demoData} />
+      <TemplateComponent data={finalDemoData} />
     </Suspense>
   );
 

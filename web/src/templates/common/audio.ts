@@ -24,10 +24,20 @@ class AmbientPlayer {
   public play(style: AmbientMusicStyle, customUrl?: string) {
     if (this.isPlaying) return;
 
-    if (customUrl && customUrl !== '#' && customUrl.startsWith('http')) {
+    const cleanUrl = typeof customUrl === 'string' ? customUrl.trim() : '';
+    const isPlayableAudioUrl =
+      cleanUrl.length > 0 &&
+      cleanUrl !== '#' &&
+      (/^(https?:)?\/\//i.test(cleanUrl) || cleanUrl.startsWith('/') || cleanUrl.startsWith('./'));
+
+    if (isPlayableAudioUrl) {
       try {
         if (!this.audioElement) {
-          this.audioElement = new Audio(customUrl);
+          this.audioElement = new Audio(cleanUrl);
+          this.audioElement.loop = true;
+        } else if (this.audioElement.getAttribute('src') !== cleanUrl) {
+          this.audioElement.pause();
+          this.audioElement = new Audio(cleanUrl);
           this.audioElement.loop = true;
         }
         this.audioElement.play().catch(() => {});

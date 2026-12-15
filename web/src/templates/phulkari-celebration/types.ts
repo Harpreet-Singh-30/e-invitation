@@ -29,7 +29,7 @@ export interface TemplateData {
   /** Host line, e.g. "Mr. and Mrs. Gill together with Mr. and Mrs. Sandhu" */
   family?: string;
   /** Optional instrumental track. Never autoplays. */
-  music?: { src: string; title?: string };
+  music?: { src?: string; url?: string; trackId?: string; title?: string };
   gallery?: { src: string; alt?: string }[];
   heroImage?: string;
 }

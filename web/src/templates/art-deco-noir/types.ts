@@ -65,6 +65,7 @@ export interface MusicSettings {
    * to an audio file.
    */
   trackId?: string;
+  url?: string;
 }
 
 export interface TemplateData {

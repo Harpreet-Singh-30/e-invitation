@@ -204,6 +204,9 @@ router.post('/', requireHostAccess, async (req: Request, res: Response, next: Ne
 
     const starterCustom: Record<string, any> = {
       ...starter.customFields,
+      ...(starter.customFields.settings?.music_url
+        ? { musicUrl: starter.customFields.settings.music_url }
+        : {}),
       settings: {
         ...(starter.customFields.settings || {}),
         invitation_title: title,

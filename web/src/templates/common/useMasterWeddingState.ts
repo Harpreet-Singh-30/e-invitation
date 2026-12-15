@@ -288,6 +288,7 @@ export function useMasterWeddingState(data: TemplateData, opts: UseMasterWedding
   // Audio player state
   const [musicPlaying, setMusicPlaying] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const activeAudioUrlRef = useRef<string>('');
   const audioCtxRef = useRef<AudioContext | null>(null);
   const chimeTimerRef = useRef<number | null>(null);
 
@@ -326,8 +327,11 @@ export function useMasterWeddingState(data: TemplateData, opts: UseMasterWedding
         if (!audioRef.current) {
           audioRef.current = new Audio(safeAudioUrl);
           audioRef.current.loop = true;
-        } else if (audioRef.current.src !== safeAudioUrl) {
+          activeAudioUrlRef.current = safeAudioUrl;
+        } else if (activeAudioUrlRef.current !== safeAudioUrl) {
+          audioRef.current.pause();
           audioRef.current.src = safeAudioUrl;
+          activeAudioUrlRef.current = safeAudioUrl;
         }
         audioRef.current.play().catch(() => setMusicPlaying(false));
       } else if (previewMode) {

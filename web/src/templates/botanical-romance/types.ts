@@ -17,7 +17,7 @@ export interface TemplateData {
   couple: { groom: string; bride: string; tagline?: string };
   events?: EventItem[];
   message?: string;
-  music?: { enabled: boolean; trackId?: string };
+  music?: { enabled: boolean; trackId?: string; url?: string };
   gallery?: GalleryItem[];
   heroImageUrl?: string;
   /** Optional extension: powers the editorial timeline. Hidden when absent. */

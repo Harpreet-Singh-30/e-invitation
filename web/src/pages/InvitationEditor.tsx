@@ -16,6 +16,7 @@ import {
   getOccasionSectionConfig,
   getOccasionThemePresets,
   normalizeOccasionKey,
+  resolveMusicUrlWithDefault,
 } from '@invitehub/shared';
 import { resolveTemplate, resolveDefaultTemplateForCategory } from '../templates/registry';
 import { adaptInvitationToTemplateData } from '../templates/adapter';
@@ -364,7 +365,10 @@ export default function InvitationEditorV2() {
             rawCustom.settings?.allow_search_indexing ?? Boolean(invitation.allowSearchIndexing),
           theme_color:
             rawCustom.settings?.theme_color || invitation.themePresetKey || fallbackPresetId,
-          music_url: rawCustom.settings?.music_url ?? invitation.musicUrl ?? '',
+          music_url: resolveMusicUrlWithDefault(
+            rawCustom.settings?.music_url ?? invitation.musicUrl ?? sampleCfLoad.settings?.music_url,
+            resolvedThemeSlug || normalizedOcc
+          ),
         },
         hero: {
           ...(sampleCfLoad.hero || {}),

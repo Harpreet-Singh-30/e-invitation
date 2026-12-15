@@ -1,3 +1,5 @@
+import { pickDefaultBackgroundMusic } from './backgroundMusic.js';
+
 export const MASTER_WEDDING_THEME_ID = '9a4f3b20-1c8d-4e7a-9b52-8c6d1e0f4a10';
 export const MASTER_WEDDING_THEME_SLUG = 'royal-jaipur';
 
@@ -24,7 +26,7 @@ export const MASTER_WEDDING_CUSTOM_FIELDS = {
     timezone: 'Asia/Kolkata',
     theme_color: 'maroon-gold',
     music_title: 'Shehnai & Sitar Royal Suite',
-    music_url: '',
+    music_url: pickDefaultBackgroundMusic(MASTER_WEDDING_THEME_SLUG).url,
     music_autoplay: false,
     share_image: '/images/royal-jaipur/hero-couple.jpg',
     share_description: 'Join us in celebrating the wedding of Aarav & Meera at Rambagh Palace, Jaipur.',
