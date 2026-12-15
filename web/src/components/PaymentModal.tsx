@@ -260,8 +260,12 @@ export default function PaymentModal({
               }
               setRazorpayTestMode(Boolean(fallbackRes.data.razorpayTestMode));
               setIdempotencyKey(createIdempotencyKey());
-            } catch {
-              // Ignore secondary quote error; primary error is shown
+            } catch (fallbackErr: any) {
+              setError(
+                fallbackErr?.response?.data?.message ||
+                  fallbackErr?.message ||
+                  'Unable to load pricing quote. Please retry.'
+              );
             }
           } else {
             setCouponError(msg);
@@ -453,7 +457,7 @@ export default function PaymentModal({
             invitationId,
           },
           theme: {
-            color: '#f59e0b',
+            color: '#0F2D56',
           },
         });
 
@@ -521,21 +525,26 @@ export default function PaymentModal({
     : 0;
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
-      <div className="relative w-full max-w-xl bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl text-slate-100 overflow-hidden animate-scaleIn">
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-96 h-28 bg-gradient-to-b from-amber-500/20 via-rose-500/10 to-transparent blur-2xl pointer-events-none" />
+    <div
+      className="fixed inset-0 z-50 overflow-y-auto bg-[#0F2D56]/45 backdrop-blur-sm flex items-center justify-center p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label={paymentSuccess ? 'Celebration Website Activated' : 'Publish Celebration Website'}
+    >
+      <div className="relative w-full max-w-xl bg-[#FFFDF9] border border-[#D4AF37]/45 rounded-3xl shadow-[0_24px_60px_-15px_rgba(15,45,86,0.28)] text-[#0F2D56] overflow-hidden animate-scaleIn my-auto">
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-96 h-28 bg-gradient-to-b from-[#D4AF37]/18 via-[#F7CBD3]/20 to-transparent blur-2xl pointer-events-none" />
 
         {/* Modal Header */}
-        <div className="px-6 pt-6 pb-4 border-b border-slate-800 flex justify-between items-center relative z-10">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-500 to-rose-600 flex items-center justify-center text-lg shadow-lg">
+        <div className="px-6 pt-5 pb-4 border-b border-[#D4AF37]/25 bg-[#FAF9F6]/75 flex justify-between items-center relative z-10">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#DFBA52] to-[#B58E24] text-[#0F2D56] border border-[#F3E5AB] flex items-center justify-center text-lg shadow-xs shrink-0">
               ✨
             </div>
-            <div>
-              <h2 className="text-base font-bold text-white">
+            <div className="min-w-0">
+              <h2 className="text-base sm:text-lg font-serif font-bold text-[#0F2D56] truncate">
                 {paymentSuccess ? 'Celebration Website Activated!' : 'Publish Celebration Website'}
               </h2>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-[#4A5B78] truncate">
                 {paymentSuccess
                   ? 'Your custom invitation link is now live'
                   : quote?.themeName
@@ -546,8 +555,10 @@ export default function PaymentModal({
           </div>
 
           <button
+            type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center text-sm transition"
+            aria-label="Close payment modal"
+            className="w-8 h-8 rounded-full bg-white hover:bg-[#FAF9F6] border border-[#D4AF37]/40 text-[#4A5B78] hover:text-[#0F2D56] flex items-center justify-center text-sm transition cursor-pointer shrink-0"
           >
             ✕
           </button>
@@ -556,7 +567,7 @@ export default function PaymentModal({
         {/* Modal Body */}
         <div className="p-6 relative z-10">
           {error && (
-            <div className="mb-4 p-3 bg-red-500/10 border border-red-500/30 text-red-300 rounded-xl text-xs flex items-center gap-2">
+            <div className="mb-4 p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs flex items-center gap-2 font-medium">
               <span>⚠️</span>
               <span>{error}</span>
             </div>
@@ -564,26 +575,26 @@ export default function PaymentModal({
 
           {paymentSuccess ? (
             <div className="space-y-6 text-center">
-              <div className="w-16 h-16 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-400 flex items-center justify-center text-3xl mx-auto shadow-[0_0_30px_rgba(16,185,129,0.3)] animate-bounce">
+              <div className="w-16 h-16 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center text-3xl mx-auto shadow-[0_8px_24px_rgba(16,185,129,0.16)] animate-bounce">
                 🎉
               </div>
 
               <div>
-                <span className="px-3 py-1 bg-emerald-500/10 text-emerald-300 border border-emerald-500/30 rounded-full text-xs font-semibold uppercase tracking-wider">
+                <span className="px-3 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full text-xs font-bold uppercase tracking-wider">
                   {quote && quote.totalPayableMinor > 0
                     ? `Payment Verified (${fmt(quote.totalPayableMinor)})`
                     : 'Entitlement Verified & Published'}
                 </span>
-                <h3 className="text-xl font-bold text-white mt-2">
+                <h3 className="text-xl font-serif font-bold text-[#0F2D56] mt-2.5">
                   {invitationTitle} is Officially Live!
                 </h3>
-                <p className="text-xs text-slate-400 mt-1 font-mono">
+                <p className="text-xs text-[#4A5B78] mt-1 font-mono">
                   Ref: {paymentSuccess.payment?.transactionId || 'PUBLISHED'}
                 </p>
               </div>
 
-              <div className="p-4 bg-slate-950 border border-amber-500/30 rounded-2xl text-left">
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-amber-400 mb-1.5">
+              <div className="p-4 bg-[#FAF9F6] border border-[#D4AF37]/40 rounded-2xl text-left">
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-[#B58E24] mb-1.5">
                   Your Public Shareable Invitation Link:
                 </label>
                 <div className="flex items-center gap-2">
@@ -591,14 +602,15 @@ export default function PaymentModal({
                     type="text"
                     readOnly
                     value={publicUrl}
-                    className="w-full bg-slate-900 border border-slate-700 text-white font-mono text-xs px-3 py-2.5 rounded-xl select-all focus:outline-none"
+                    className="w-full bg-white border border-[#D4AF37]/35 text-[#0F2D56] font-mono text-xs px-3 py-2.5 rounded-xl select-all focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/40"
                   />
                   <button
+                    type="button"
                     onClick={handleCopyLink}
-                    className={`px-4 py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 whitespace-nowrap ${
+                    className={`px-4 py-2.5 rounded-full text-xs font-bold transition flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
                       copied
                         ? 'bg-emerald-600 text-white'
-                        : 'bg-amber-500 text-slate-950 hover:bg-amber-400'
+                        : 'bg-[#0F2D56] text-[#F3E5AB] hover:bg-[#1E4276]'
                     }`}
                   >
                     <span>{copied ? '✓ Copied!' : '📋 Copy Link'}</span>
@@ -606,12 +618,12 @@ export default function PaymentModal({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                 <a
                   href={publicUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="py-3 px-4 bg-gradient-to-r from-amber-500 to-rose-600 hover:from-amber-400 hover:to-rose-500 text-slate-950 font-bold rounded-xl text-xs transition shadow-lg flex items-center justify-center gap-2"
+                  className="py-3 px-4 bg-gradient-to-r from-[#DFBA52] via-[#D4AF37] to-[#B58E24] hover:brightness-105 text-[#0F2D56] font-bold rounded-full text-xs border border-[#F3E5AB] transition shadow-[0_8px_22px_-6px_rgba(212,175,55,0.45)] flex items-center justify-center gap-2"
                 >
                   <span>🌐 Open Live Website</span>
                   <span>↗</span>
@@ -623,16 +635,17 @@ export default function PaymentModal({
                   )}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="py-3 px-4 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs transition shadow-lg flex items-center justify-center gap-2"
+                  className="py-3 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-full text-xs transition shadow-sm flex items-center justify-center gap-2"
                 >
                   <span>💬 Share on WhatsApp</span>
                 </a>
               </div>
 
-              <div className="pt-2">
+              <div className="pt-1">
                 <button
+                  type="button"
                   onClick={onClose}
-                  className="text-xs text-slate-400 hover:text-white transition"
+                  className="text-xs font-semibold text-[#4A5B78] hover:text-[#0F2D56] transition cursor-pointer"
                 >
                   Done, return to editor
                 </button>
@@ -640,63 +653,65 @@ export default function PaymentModal({
             </div>
           ) : loadingQuote && !quote ? (
             <div className="py-12 text-center space-y-3">
-              <div className="animate-spin rounded-full h-8 w-8 border-2 border-amber-400 border-t-transparent mx-auto" />
-              <p className="text-xs text-slate-400">Calculating pricing, credits &amp; GST...</p>
+              <div className="animate-spin rounded-full h-8 w-8 border-2 border-[#D4AF37] border-t-transparent mx-auto" />
+              <p className="text-xs font-medium text-[#4A5B78]">Calculating pricing, credits &amp; GST...</p>
             </div>
           ) : quote ? (
-            <div className="space-y-5">
+            <div className="space-y-4">
               {/* Authoritative Quote Summary */}
-              <div className="bg-slate-950/80 border border-slate-800 rounded-2xl p-4 space-y-3">
+              <div className="bg-[#FAF9F6] border border-[#D4AF37]/30 rounded-2xl p-4 space-y-3">
                 <div className="flex justify-between items-start gap-3">
-                  <div>
+                  <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-bold text-white text-sm">{invitationTitle}</span>
-                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300 uppercase">
+                      <span className="font-serif font-bold text-[#0F2D56] text-base">
+                        {invitationTitle}
+                      </span>
+                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#F3E5AB]/60 border border-[#D4AF37]/40 text-[#8A6410] uppercase tracking-wider">
                         {occasionType}
                       </span>
                     </div>
-                    <p className="text-xs text-slate-400 mt-1 font-mono">
+                    <p className="text-xs text-[#4A5B78] mt-1 font-mono truncate">
                       Slug: /i/{invitationSlug}
                     </p>
                   </div>
 
                   <div className="text-right shrink-0">
                     {discountTotalMinor > 0 && (
-                      <div className="text-xs text-slate-500 line-through">
+                      <div className="text-xs text-[#4A5B78]/70 line-through">
                         {fmt(quote.subtotalMinor)}
                       </div>
                     )}
-                    <div className="text-lg font-extrabold text-white">
+                    <div className="text-lg font-extrabold text-[#0F2D56]">
                       {fmt(quote.totalPayableMinor)}
                     </div>
-                    <span className="text-[10px] text-emerald-400 font-semibold">
+                    <span className="text-[10px] text-emerald-700 font-bold uppercase tracking-wider">
                       {quote.action.replace(/_/g, ' ')}
                     </span>
                   </div>
                 </div>
 
                 {/* Financial Breakdown */}
-                <div className="border-t border-slate-800/80 pt-2.5 space-y-1.5 text-xs">
+                <div className="border-t border-[#D4AF37]/20 pt-2.5 space-y-1.5 text-xs">
                   {quote.subtotalMinor > 0 && (
-                    <div className="flex justify-between text-slate-400">
+                    <div className="flex justify-between text-[#4A5B78]">
                       <span>Original Price</span>
-                      <span>{fmt(quote.subtotalMinor)}</span>
+                      <span className="font-medium text-[#0F2D56]">{fmt(quote.subtotalMinor)}</span>
                     </div>
                   )}
                   {quote.templatePromoDiscountMinor > 0 && (
-                    <div className="flex justify-between text-emerald-400">
+                    <div className="flex justify-between text-emerald-700 font-medium">
                       <span>Template Promo Discount</span>
                       <span>-{fmt(quote.templatePromoDiscountMinor)}</span>
                     </div>
                   )}
                   {quote.campaignDiscountMinor > 0 && (
-                    <div className="flex justify-between text-emerald-400">
+                    <div className="flex justify-between text-emerald-700 font-medium">
                       <span>Promotional Campaign</span>
                       <span>-{fmt(quote.campaignDiscountMinor)}</span>
                     </div>
                   )}
                   {quote.couponDiscountMinor > 0 && (
-                    <div className="flex justify-between text-emerald-400 font-medium">
+                    <div className="flex justify-between text-emerald-700 font-semibold">
                       <span>
                         {quote.appliedCoupon?.isPartnerPromo
                           ? `Partner Promo (${quote.appliedCoupon.code}${
@@ -710,33 +725,33 @@ export default function PaymentModal({
                     </div>
                   )}
                   {quote.creditAppliedMinor > 0 && (
-                    <div className="flex justify-between text-amber-300">
+                    <div className="flex justify-between text-[#8A6410] font-medium">
                       <span>Applied Purchase Credit</span>
                       <span>-{fmt(quote.creditAppliedMinor)}</span>
                     </div>
                   )}
                   {quote.switchFeeMinor > 0 && (
-                    <div className="flex justify-between text-slate-300">
+                    <div className="flex justify-between text-[#0F2D56]">
                       <span>Post-Allowance Design Switch Fee</span>
-                      <span>{fmt(quote.switchFeeMinor)}</span>
+                      <span className="font-medium">{fmt(quote.switchFeeMinor)}</span>
                     </div>
                   )}
                   {quote.totalPayableMinor > 0 && (
-                    <div className="flex justify-between text-slate-400">
+                    <div className="flex justify-between text-[#4A5B78]">
                       <span>
                         GST ({(quote.taxRateBps / 100).toFixed(0)}%, SAC {quote.gstSacCode},{' '}
                         {quote.taxMode === 'TAX_INCLUSIVE' ? 'incl.' : 'excl.'})
                       </span>
-                      <span>{fmt(quote.taxInvoiceMinor)}</span>
+                      <span className="font-medium text-[#0F2D56]">{fmt(quote.taxInvoiceMinor)}</span>
                     </div>
                   )}
-                  <div className="border-t border-slate-800 pt-2 mt-1 flex justify-between text-sm font-bold text-white">
+                  <div className="border-t border-[#D4AF37]/25 pt-2 mt-1 flex justify-between text-sm font-bold text-[#0F2D56]">
                     <span>Final Payable Amount</span>
-                    <span className="text-amber-300">{fmt(quote.totalPayableMinor)}</span>
+                    <span className="text-[#8A6410]">{fmt(quote.totalPayableMinor)}</span>
                   </div>
                 </div>
 
-                <p className="text-[11px] text-slate-300 bg-slate-900/90 border border-slate-800 rounded-xl px-3 py-2">
+                <p className="text-[11px] text-[#4A5B78] bg-white border border-[#D4AF37]/25 rounded-xl px-3 py-2 leading-relaxed">
                   {quote.explanationSummary}
                 </p>
               </div>
@@ -750,17 +765,17 @@ export default function PaymentModal({
                       value={couponInput}
                       onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
                       placeholder="Promo / Coupon code (optional)"
-                      className="flex-1 min-w-0 px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white placeholder-slate-500 font-mono focus:outline-none focus:ring-1 focus:ring-amber-500"
+                      className="flex-1 min-w-0 px-3.5 py-2.5 bg-white border border-[#D4AF37]/40 rounded-xl text-xs text-[#0F2D56] placeholder-[#4A5B78]/60 font-mono font-semibold focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/40 focus:border-[#B58E24]"
                     />
                     {activeCouponCode && couponBusyAction !== 'apply' ? (
                       <button
                         type="button"
                         onClick={handleClearCoupon}
                         disabled={loadingQuote || couponBusyAction !== null}
-                        className="shrink-0 px-3.5 py-2 bg-slate-800 hover:bg-slate-700 disabled:opacity-60 text-slate-200 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5"
+                        className="shrink-0 px-4 py-2.5 bg-white hover:bg-[#FAF9F6] border border-[#D4AF37]/40 disabled:opacity-60 text-[#0F2D56] rounded-full text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer"
                       >
                         {couponBusyAction === 'remove' && (
-                          <span className="w-3 h-3 border-2 border-slate-200 border-t-transparent rounded-full animate-spin" />
+                          <span className="w-3 h-3 border-2 border-[#0F2D56] border-t-transparent rounded-full animate-spin" />
                         )}
                         <span>{couponBusyAction === 'remove' ? 'Removing...' : 'Remove'}</span>
                       </button>
@@ -769,52 +784,68 @@ export default function PaymentModal({
                         type="button"
                         onClick={handleApplyCoupon}
                         disabled={loadingQuote || couponBusyAction !== null || !couponInput.trim()}
-                        className="shrink-0 px-3.5 py-2 bg-slate-800 hover:bg-slate-700 disabled:opacity-50 text-amber-300 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5"
+                        className="shrink-0 px-4 py-2.5 bg-[#0F2D56] hover:bg-[#1E4276] disabled:opacity-50 text-[#F3E5AB] rounded-full text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer"
                       >
                         {couponBusyAction === 'apply' && (
-                          <span className="w-3 h-3 border-2 border-amber-300 border-t-transparent rounded-full animate-spin" />
+                          <span className="w-3 h-3 border-2 border-[#F3E5AB] border-t-transparent rounded-full animate-spin" />
                         )}
                         <span>{couponBusyAction === 'apply' ? 'Applying...' : 'Apply'}</span>
                       </button>
                     )}
                   </div>
-                  {couponError && <p className="text-[11px] text-red-400">{couponError}</p>}
+                  {couponError && <p className="text-[11px] text-rose-700 font-medium">{couponError}</p>}
                 </div>
               )}
 
               {/* Payment Method Selector (only when cash checkout > 0 is required) */}
               {quote.requiresOrderPayment && quote.totalPayableMinor > 0 && checkoutMode === 'disabled' && (
-                <div className="p-4 bg-amber-500/10 border border-amber-500/30 rounded-2xl text-xs text-amber-200 space-y-1.5">
-                  <div className="font-bold text-amber-300 flex items-center gap-1.5">
+                <div className="p-4 bg-[#F3E5AB]/30 border border-[#D4AF37]/45 rounded-2xl text-xs text-[#0F2D56] space-y-1.5">
+                  <div className="font-bold text-[#8A6410] flex items-center gap-1.5">
                     <span>⚠️</span>
                     <span>Demo Payment Disabled in Production</span>
                   </div>
-                  <p className="text-amber-100/80 leading-relaxed">
-                    Simulated Demo Card / UPI checkout is only active in development mode. To publish in Production without live Razorpay keys, apply a <strong>100% Promo Coupon</strong> above, or configure Razorpay keys on the server.
+                  <p className="text-[#4A5B78] leading-relaxed">
+                    Simulated Demo Card / UPI checkout is only active in development mode. To publish in Production without live Razorpay keys, apply a <strong className="text-[#0F2D56]">100% Promo Coupon</strong> above, or configure Razorpay keys on the server.
                   </p>
                 </div>
               )}
 
               {quote.requiresOrderPayment && quote.totalPayableMinor > 0 && checkoutMode === 'razorpay' && (
-                <div className="p-4 bg-slate-950/80 border border-slate-800 rounded-2xl space-y-2.5">
+                <div className="p-4 bg-[#FAF9F6] border border-[#D4AF37]/30 rounded-2xl space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-white flex items-center gap-2">
+                    <span className="text-xs font-bold text-[#0F2D56] flex items-center gap-2">
                       <span>🔐</span>
                       <span>Razorpay Secure Checkout</span>
                     </span>
                     {razorpayTestMode && (
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#F3E5AB]/60 text-[#8A6410] border border-[#D4AF37]/40">
                         Test Mode Sandbox
                       </span>
                     )}
                   </div>
-                  <p className="text-xs text-slate-400 leading-relaxed">
-                    Clicking below opens Razorpay’s secure popup supporting <strong>UPI / QR</strong>, <strong>Credit &amp; Debit Cards</strong>, <strong>Net Banking</strong>, and <strong>Wallets</strong>.
+                  <p className="text-xs text-[#4A5B78] leading-relaxed">
+                    Clicking below opens Razorpay’s secure popup supporting <strong className="text-[#0F2D56]">UPI / QR</strong>, <strong className="text-[#0F2D56]">Credit &amp; Debit Cards</strong>, <strong className="text-[#0F2D56]">Net Banking</strong>, and <strong className="text-[#0F2D56]">Wallets</strong>.
                   </p>
                   {razorpayTestMode && (
-                    <div className="text-[11px] text-amber-200/90 bg-amber-500/10 border border-amber-500/25 rounded-xl px-3 py-2 space-y-0.5">
-                      <div><strong>Sandbox UPI:</strong> <code>success@razorpay</code> (or <code>failure@razorpay</code>)</div>
-                      <div><strong>Sandbox Card:</strong> <code>4100 2800 0000 1007</code> · any future expiry/CVV · 4–10 digit OTP</div>
+                    <div className="text-[11px] text-[#4A5B78] bg-white border border-[#D4AF37]/35 rounded-xl px-3 py-2 space-y-0.5">
+                      <div>
+                        <strong className="text-[#0F2D56]">Sandbox UPI:</strong>{' '}
+                        <code className="px-1.5 py-0.5 rounded bg-[#FAF9F6] border border-[#D4AF37]/25 text-[#0F2D56] font-mono">
+                          success@razorpay
+                        </code>{' '}
+                        (or{' '}
+                        <code className="px-1.5 py-0.5 rounded bg-[#FAF9F6] border border-[#D4AF37]/25 text-[#0F2D56] font-mono">
+                          failure@razorpay
+                        </code>
+                        )
+                      </div>
+                      <div>
+                        <strong className="text-[#0F2D56]">Sandbox Card:</strong>{' '}
+                        <code className="px-1.5 py-0.5 rounded bg-[#FAF9F6] border border-[#D4AF37]/25 text-[#0F2D56] font-mono">
+                          4100 2800 0000 1007
+                        </code>{' '}
+                        · any future expiry/CVV · 4–10 digit OTP
+                      </div>
                     </div>
                   )}
                 </div>
@@ -823,7 +854,7 @@ export default function PaymentModal({
               {quote.requiresOrderPayment && quote.totalPayableMinor > 0 && checkoutMode === 'simulated' && (
                 <>
                   <div>
-                    <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">
+                    <label className="block text-xs font-bold uppercase tracking-wider text-[#4A5B78] mb-2">
                       Select Payment Method:
                     </label>
                     <div className="grid grid-cols-3 gap-1.5 sm:gap-2.5">
@@ -832,10 +863,10 @@ export default function PaymentModal({
                           key={method}
                           type="button"
                           onClick={() => setPaymentMethod(method)}
-                          className={`py-2.5 px-2 sm:px-3 rounded-xl border text-[11px] sm:text-xs font-semibold transition flex flex-col items-center gap-1 min-w-0 ${
+                          className={`py-2.5 px-2 sm:px-3 rounded-xl border text-[11px] sm:text-xs font-semibold transition flex flex-col items-center gap-1 min-w-0 cursor-pointer ${
                             paymentMethod === method
-                              ? 'bg-amber-500/10 border-amber-500/60 text-amber-300 shadow-sm'
-                              : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
+                              ? 'bg-[#F3E5AB]/45 border-[#B58E24] text-[#0F2D56] shadow-xs ring-2 ring-[#D4AF37]/25'
+                              : 'bg-white border-[#D4AF37]/30 text-[#4A5B78] hover:text-[#0F2D56] hover:bg-[#FAF9F6]'
                           }`}
                         >
                           <span className="text-base">
@@ -850,13 +881,13 @@ export default function PaymentModal({
                   </div>
 
                   {paymentMethod === 'card' && (
-                    <div className="space-y-3 p-4 bg-slate-950/70 border border-slate-800 rounded-2xl">
+                    <div className="space-y-3 p-4 bg-[#FAF9F6] border border-[#D4AF37]/30 rounded-2xl">
                       <div className="flex justify-between items-center mb-1">
-                        <span className="text-xs font-bold text-slate-300">Credit / Debit Card</span>
+                        <span className="text-xs font-bold text-[#0F2D56]">Credit / Debit Card</span>
                         <button
                           type="button"
                           onClick={handleFillDemoCard}
-                          className="text-[11px] text-amber-400 hover:underline flex items-center gap-1"
+                          className="text-[11px] font-semibold text-[#8A6410] hover:text-[#0F2D56] hover:underline flex items-center gap-1 cursor-pointer"
                         >
                           <span>🔑 Fill Demo Card</span>
                         </button>
@@ -866,14 +897,14 @@ export default function PaymentModal({
                         placeholder="Cardholder Name"
                         value={cardName}
                         onChange={(e) => setCardName(e.target.value)}
-                        className="w-full px-3.5 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-amber-500"
+                        className="w-full px-3.5 py-2 bg-white border border-[#D4AF37]/40 rounded-xl text-xs text-[#0F2D56] placeholder-[#4A5B78]/60 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/40 focus:border-[#B58E24]"
                       />
                       <input
                         type="text"
                         placeholder="Card Number"
                         value={cardNumber}
                         onChange={(e) => setCardNumber(e.target.value)}
-                        className="w-full px-3.5 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-amber-500 font-mono"
+                        className="w-full px-3.5 py-2 bg-white border border-[#D4AF37]/40 rounded-xl text-xs text-[#0F2D56] placeholder-[#4A5B78]/60 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/40 focus:border-[#B58E24] font-mono"
                       />
                       <div className="grid grid-cols-2 gap-3">
                         <input
@@ -881,7 +912,7 @@ export default function PaymentModal({
                           placeholder="MM / YY"
                           value={cardExpiry}
                           onChange={(e) => setCardExpiry(e.target.value)}
-                          className="w-full px-3.5 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-amber-500 font-mono"
+                          className="w-full px-3.5 py-2 bg-white border border-[#D4AF37]/40 rounded-xl text-xs text-[#0F2D56] placeholder-[#4A5B78]/60 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/40 focus:border-[#B58E24] font-mono"
                         />
                         <input
                           type="password"
@@ -889,20 +920,20 @@ export default function PaymentModal({
                           maxLength={4}
                           value={cardCvv}
                           onChange={(e) => setCardCvv(e.target.value)}
-                          className="w-full px-3.5 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-amber-500 font-mono"
+                          className="w-full px-3.5 py-2 bg-white border border-[#D4AF37]/40 rounded-xl text-xs text-[#0F2D56] placeholder-[#4A5B78]/60 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/40 focus:border-[#B58E24] font-mono"
                         />
                       </div>
                     </div>
                   )}
 
                   {paymentMethod === 'upi' && (
-                    <div className="space-y-3 p-4 bg-slate-950/70 border border-slate-800 rounded-2xl">
+                    <div className="space-y-3 p-4 bg-[#FAF9F6] border border-[#D4AF37]/30 rounded-2xl">
                       <div className="flex justify-between items-center mb-1">
-                        <span className="text-xs font-bold text-slate-300">Virtual Payment Address (VPA)</span>
+                        <span className="text-xs font-bold text-[#0F2D56]">Virtual Payment Address (VPA)</span>
                         <button
                           type="button"
                           onClick={handleFillDemoUpi}
-                          className="text-[11px] text-amber-400 hover:underline flex items-center gap-1"
+                          className="text-[11px] font-semibold text-[#8A6410] hover:text-[#0F2D56] hover:underline flex items-center gap-1 cursor-pointer"
                         >
                           <span>⚡ Fill Demo VPA</span>
                         </button>
@@ -912,19 +943,19 @@ export default function PaymentModal({
                         placeholder="e.g. yourname@okhdfcbank"
                         value={upiId}
                         onChange={(e) => setUpiId(e.target.value)}
-                        className="w-full px-3.5 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-amber-500 font-mono"
+                        className="w-full px-3.5 py-2 bg-white border border-[#D4AF37]/40 rounded-xl text-xs text-[#0F2D56] placeholder-[#4A5B78]/60 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/40 focus:border-[#B58E24] font-mono"
                       />
                     </div>
                   )}
 
                   {paymentMethod === 'netbanking' && (
-                    <div className="p-4 bg-slate-950/70 border border-slate-800 rounded-2xl space-y-2">
-                      <span className="text-xs font-bold text-slate-300">Popular Indian Banks</span>
+                    <div className="p-4 bg-[#FAF9F6] border border-[#D4AF37]/30 rounded-2xl space-y-2">
+                      <span className="text-xs font-bold text-[#0F2D56]">Popular Indian Banks</span>
                       <div className="grid grid-cols-2 gap-2 text-xs">
                         {['HDFC Bank', 'ICICI Bank', 'State Bank of India', 'Axis Bank'].map((bank) => (
                           <div
                             key={bank}
-                            className="p-2.5 bg-slate-900 border border-slate-800 rounded-xl text-slate-300 flex items-center gap-2"
+                            className="p-2.5 bg-white border border-[#D4AF37]/25 rounded-xl text-[#0F2D56] font-medium flex items-center gap-2"
                           >
                             <span>🏛️</span>
                             <span className="truncate">{bank}</span>
@@ -945,11 +976,11 @@ export default function PaymentModal({
                   loadingQuote ||
                   (quote.requiresOrderPayment && quote.totalPayableMinor > 0 && checkoutMode === 'disabled')
                 }
-                className="w-full py-3.5 px-4 bg-gradient-to-r from-amber-500 via-amber-600 to-rose-600 hover:from-amber-400 hover:to-rose-500 text-slate-950 font-bold rounded-xl text-sm transition shadow-[0_0_25px_rgba(245,158,11,0.3)] disabled:opacity-50 flex items-center justify-center gap-2"
+                className="w-full py-3.5 px-5 bg-gradient-to-r from-[#DFBA52] via-[#D4AF37] to-[#B58E24] hover:brightness-105 text-[#0F2D56] font-bold rounded-full text-sm border border-[#F3E5AB] transition shadow-[0_8px_22px_-6px_rgba(212,175,55,0.45)] disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
               >
                 {isProcessing ? (
                   <>
-                    <div className="animate-spin rounded-full h-4 w-4 border-2 border-slate-950 border-t-transparent" />
+                    <div className="animate-spin rounded-full h-4 w-4 border-2 border-[#0F2D56] border-t-transparent" />
                     <span>{processingStep || 'Processing...'}</span>
                   </>
                 ) : quote.requiresOrderPayment && quote.totalPayableMinor === 0 ? (
@@ -970,7 +1001,20 @@ export default function PaymentModal({
                 )}
               </button>
             </div>
-          ) : null}
+          ) : (
+            <div className="py-8 text-center space-y-3">
+              <p className="text-xs text-[#4A5B78]">
+                {error || couponError || 'Unable to load pricing details right now.'}
+              </p>
+              <button
+                type="button"
+                onClick={() => void fetchAuthoritativeQuote(activeCouponCode || null)}
+                className="px-5 py-2.5 bg-[#0F2D56] hover:bg-[#1E4276] text-[#F3E5AB] rounded-full text-xs font-bold transition cursor-pointer"
+              >
+                Retry Quote
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </div>

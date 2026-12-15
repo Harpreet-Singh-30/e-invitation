@@ -1237,14 +1237,29 @@ export default function AdminDashboard() {
 
       {/* Theme Pricing & Promo Modal */}
       {pricingDraft && (
-        <div className="fixed inset-0 z-50 bg-[#0F2D56]/55 backdrop-blur-xs flex items-center justify-center p-4">
+        <div
+          className="fixed inset-0 z-50 bg-[#0F2D56]/45 backdrop-blur-sm flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Pricing and Promo for ${pricingDraft.name}`}
+        >
           <form
             onSubmit={handleSaveThemePricing}
-            className="bg-[#FFFDF9] border border-[#D4AF37]/45 rounded-2xl p-6 w-full max-w-md space-y-4 shadow-2xl"
+            className="bg-[#FFFDF9] border border-[#D4AF37]/45 rounded-3xl p-6 w-full max-w-md space-y-4 shadow-[0_24px_60px_-15px_rgba(15,45,86,0.28)] animate-scaleIn"
           >
-            <h3 className="font-serif text-lg font-bold text-[#0F2D56]">
-              Pricing &amp; Promo — {pricingDraft.name}
-            </h3>
+            <div className="flex items-center justify-between border-b border-[#D4AF37]/25 pb-3">
+              <h3 className="font-serif text-lg font-bold text-[#0F2D56]">
+                Pricing &amp; Promo — {pricingDraft.name}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setPricingDraft(null)}
+                aria-label="Close pricing modal"
+                className="w-8 h-8 rounded-full bg-white hover:bg-[#FAF9F6] border border-[#D4AF37]/40 text-[#4A5B78] hover:text-[#0F2D56] flex items-center justify-center text-sm transition cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
             <div>
               <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#4A5B78] mb-1">
                 Base Price INR (Paise — e.g. 49900 = ₹499)
@@ -1322,10 +1337,15 @@ export default function AdminDashboard() {
 
       {/* Create User Modal */}
       {createUserModalOpen && (
-        <div className="fixed inset-0 z-50 bg-[#0F2D56]/55 backdrop-blur-xs flex items-center justify-center p-4">
+        <div
+          className="fixed inset-0 z-50 bg-[#0F2D56]/45 backdrop-blur-sm flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Add New Platform User"
+        >
           <form
             onSubmit={handleCreateUser}
-            className="bg-[#FFFDF9] border border-[#D4AF37]/45 rounded-2xl p-6 w-full max-w-lg space-y-4 shadow-2xl"
+            className="bg-[#FFFDF9] border border-[#D4AF37]/45 rounded-3xl p-6 w-full max-w-lg space-y-4 shadow-[0_24px_60px_-15px_rgba(15,45,86,0.28)] animate-scaleIn"
           >
             <div className="flex items-center justify-between border-b border-[#D4AF37]/25 pb-3">
               <div>
@@ -1339,7 +1359,8 @@ export default function AdminDashboard() {
               <button
                 type="button"
                 onClick={() => setCreateUserModalOpen(false)}
-                className="text-[#4A5B78] hover:text-[#0F2D56] text-sm p-1 cursor-pointer"
+                aria-label="Close modal"
+                className="w-8 h-8 rounded-full bg-white hover:bg-[#FAF9F6] border border-[#D4AF37]/40 text-[#4A5B78] hover:text-[#0F2D56] flex items-center justify-center text-sm transition cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>

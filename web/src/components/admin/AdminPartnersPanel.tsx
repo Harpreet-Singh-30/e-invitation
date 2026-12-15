@@ -1241,8 +1241,13 @@ export default function AdminPartnersPanel({ onNotify }: AdminPartnersPanelProps
 
       {/* Partner Activity & Detail Modal */}
       {activityOpen && (
-        <div className="fixed inset-0 z-50 bg-[#0F2D56]/45 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-[#FFFDF9] border border-[#D4AF37]/45 rounded-2xl p-6 w-full max-w-2xl space-y-5 shadow-[0_24px_60px_-15px_rgba(15,45,86,0.28)] my-auto max-h-[90vh] overflow-y-auto">
+        <div
+          className="fixed inset-0 z-50 bg-[#0F2D56]/45 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Partner Profile and Activity"
+        >
+          <div className="bg-[#FFFDF9] border border-[#D4AF37]/45 rounded-3xl p-6 w-full max-w-2xl space-y-5 shadow-[0_24px_60px_-15px_rgba(15,45,86,0.28)] my-auto max-h-[90vh] overflow-y-auto animate-scaleIn">
             <div className="flex items-center justify-between border-b border-[#D4AF37]/25 pb-3">
               <div>
                 <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#B58E24]">
@@ -1361,10 +1366,15 @@ export default function AdminPartnersPanel({ onNotify }: AdminPartnersPanelProps
 
       {/* Create / Edit Partner Modal */}
       {formOpen && (
-        <div className="fixed inset-0 z-50 bg-[#0F2D56]/45 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div
+          className="fixed inset-0 z-50 bg-[#0F2D56]/45 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
+          role="dialog"
+          aria-modal="true"
+          aria-label={editingRow ? `Edit Partner: ${editingRow.name}` : 'Create Partner Account'}
+        >
           <form
             onSubmit={handleSavePartner}
-            className="bg-[#FFFDF9] border border-[#D4AF37]/45 rounded-2xl p-6 w-full max-w-lg space-y-4 shadow-[0_24px_60px_-15px_rgba(15,45,86,0.28)] my-auto"
+            className="bg-[#FFFDF9] border border-[#D4AF37]/45 rounded-3xl p-6 w-full max-w-lg space-y-4 shadow-[0_24px_60px_-15px_rgba(15,45,86,0.28)] my-auto animate-scaleIn"
           >
             <div className="flex items-center justify-between border-b border-[#D4AF37]/25 pb-3">
               <div>
@@ -1579,10 +1589,15 @@ export default function AdminPartnersPanel({ onNotify }: AdminPartnersPanelProps
 
       {/* Mark Paid Modal (GPay UTR & Notes) */}
       {markPaidTarget && (
-        <div className="fixed inset-0 z-50 bg-[#0F2D56]/45 backdrop-blur-sm flex items-center justify-center p-4">
+        <div
+          className="fixed inset-0 z-50 bg-[#0F2D56]/45 backdrop-blur-sm flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Confirm Manual GPay / UPI Payout"
+        >
           <form
             onSubmit={handleConfirmMarkPaid}
-            className="bg-[#FFFDF9] border border-[#D4AF37]/45 rounded-2xl p-6 w-full max-w-md space-y-4 shadow-[0_24px_60px_-15px_rgba(15,45,86,0.28)]"
+            className="bg-[#FFFDF9] border border-[#D4AF37]/45 rounded-3xl p-6 w-full max-w-md space-y-4 shadow-[0_24px_60px_-15px_rgba(15,45,86,0.28)] animate-scaleIn"
           >
             <div className="flex items-center justify-between border-b border-[#D4AF37]/25 pb-3">
               <div>
@@ -1661,10 +1676,15 @@ export default function AdminPartnersPanel({ onNotify }: AdminPartnersPanelProps
 
       {/* Reject Withdrawal Modal */}
       {rejectTarget && (
-        <div className="fixed inset-0 z-50 bg-[#0F2D56]/45 backdrop-blur-sm flex items-center justify-center p-4">
+        <div
+          className="fixed inset-0 z-50 bg-[#0F2D56]/45 backdrop-blur-sm flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Reject Withdrawal Request"
+        >
           <form
             onSubmit={handleConfirmReject}
-            className="bg-[#FFFDF9] border border-[#D4AF37]/45 rounded-2xl p-6 w-full max-w-md space-y-4 shadow-[0_24px_60px_-15px_rgba(15,45,86,0.28)]"
+            className="bg-[#FFFDF9] border border-[#D4AF37]/45 rounded-3xl p-6 w-full max-w-md space-y-4 shadow-[0_24px_60px_-15px_rgba(15,45,86,0.28)] animate-scaleIn"
           >
             <div className="flex items-center justify-between border-b border-[#D4AF37]/25 pb-3">
               <div>

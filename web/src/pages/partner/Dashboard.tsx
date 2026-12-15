@@ -1585,8 +1585,13 @@ export default function PartnerDashboard() {
 
       {/* Request Withdrawal Modal */}
       {withdrawModalOpen && profile && metrics && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="max-w-md w-full rounded-3xl border border-[#D4AF37]/40 bg-[#FFFDF9] p-6 shadow-2xl space-y-4">
+        <div
+          className="fixed inset-0 z-50 bg-[#0F2D56]/45 backdrop-blur-sm flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Request Wallet Withdrawal"
+        >
+          <div className="max-w-md w-full rounded-3xl border border-[#D4AF37]/45 bg-[#FFFDF9] p-6 shadow-[0_24px_60px_-15px_rgba(15,45,86,0.28)] space-y-4 animate-scaleIn text-[#0F2D56]">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#B58E24]">
@@ -1599,7 +1604,8 @@ export default function PartnerDashboard() {
               <button
                 type="button"
                 onClick={() => setWithdrawModalOpen(false)}
-                className="p-1.5 rounded-lg text-[#4A5B78] hover:text-[#0F2D56] hover:bg-[#FAF9F6]"
+                aria-label="Close modal"
+                className="w-8 h-8 rounded-full bg-white hover:bg-[#FAF9F6] border border-[#D4AF37]/40 text-[#4A5B78] hover:text-[#0F2D56] flex items-center justify-center transition cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1677,14 +1683,14 @@ export default function PartnerDashboard() {
                 <button
                   type="button"
                   onClick={() => setWithdrawModalOpen(false)}
-                  className="flex-1 py-2.5 rounded-xl border border-[#0F2D56]/20 text-xs font-bold text-[#0F2D56] hover:bg-[#FAF9F6] cursor-pointer"
+                  className="flex-1 py-2.5 rounded-full bg-white hover:bg-[#FAF9F6] border border-[#D4AF37]/40 text-xs font-bold text-[#0F2D56] cursor-pointer transition"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submittingWithdraw}
-                  className="flex-1 py-2.5 rounded-xl bg-[#0F2D56] text-[#F3E5AB] text-xs font-bold hover:bg-[#193d70] disabled:opacity-50 cursor-pointer"
+                  className="flex-1 py-2.5 rounded-full bg-[#0F2D56] text-[#F3E5AB] text-xs font-bold hover:bg-[#1E4276] disabled:opacity-50 cursor-pointer transition shadow-xs"
                 >
                   {submittingWithdraw ? 'Submitting…' : 'Confirm Withdrawal'}
                 </button>

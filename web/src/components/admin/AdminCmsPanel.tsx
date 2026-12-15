@@ -221,10 +221,15 @@ export default function AdminCmsPanel({ onNotify }: Props) {
       </div>
 
       {newFieldTargetId && (
-        <div className="fixed inset-0 z-50 bg-[#0F2D56]/45 backdrop-blur-sm flex items-center justify-center p-4">
+        <div
+          className="fixed inset-0 z-50 bg-[#0F2D56]/45 backdrop-blur-sm flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Add Schema Field"
+        >
           <form
             onSubmit={handleAddField}
-            className="bg-[#FFFDF9] border border-[#D4AF37]/45 rounded-2xl p-6 w-full max-w-md space-y-4 shadow-[0_24px_60px_-15px_rgba(15,45,86,0.28)]"
+            className="bg-[#FFFDF9] border border-[#D4AF37]/45 rounded-3xl p-6 w-full max-w-md space-y-4 shadow-[0_24px_60px_-15px_rgba(15,45,86,0.28)] animate-scaleIn"
           >
             <h3 className="text-lg font-serif font-bold text-[#0F2D56]">Add Schema Field</h3>
             <input
@@ -264,10 +269,15 @@ export default function AdminCmsPanel({ onNotify }: Props) {
       )}
 
       {newTermTaxId && (
-        <div className="fixed inset-0 z-50 bg-[#0F2D56]/45 backdrop-blur-sm flex items-center justify-center p-4">
+        <div
+          className="fixed inset-0 z-50 bg-[#0F2D56]/45 backdrop-blur-sm flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Add Taxonomy Term"
+        >
           <form
             onSubmit={handleAddTerm}
-            className="bg-[#FFFDF9] border border-[#D4AF37]/45 rounded-2xl p-6 w-full max-w-md space-y-4 shadow-[0_24px_60px_-15px_rgba(15,45,86,0.28)]"
+            className="bg-[#FFFDF9] border border-[#D4AF37]/45 rounded-3xl p-6 w-full max-w-md space-y-4 shadow-[0_24px_60px_-15px_rgba(15,45,86,0.28)] animate-scaleIn"
           >
             <h3 className="text-lg font-serif font-bold text-[#0F2D56]">Add Taxonomy Term</h3>
             <input

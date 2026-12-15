@@ -268,13 +268,29 @@ export default function GuestPartyManagement({
 
       {/* Add Guest Modal */}
       {showAddModal && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-lg bg-white rounded-2xl shadow-2xl p-6">
-            <div className="flex items-center justify-between mb-6">
-              <h3 className="text-xl font-bold text-gray-900">Add Guest Party</h3>
+        <div
+          className="fixed inset-0 z-50 bg-[#0F2D56]/45 backdrop-blur-sm flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Add Guest Party"
+          onClick={() => setShowAddModal(false)}
+        >
+          <div
+            className="w-full max-w-lg bg-[#FFFDF9] border border-[#D4AF37]/45 rounded-3xl shadow-[0_24px_60px_-15px_rgba(15,45,86,0.28)] p-6 text-[#0F2D56] animate-scaleIn"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-[#D4AF37]/25 pb-3.5 mb-5">
+              <div>
+                <h3 className="font-serif text-xl font-bold text-[#0F2D56]">Add Guest Party</h3>
+                <p className="text-xs text-[#4A5B78] mt-0.5">
+                  Create a personalized household invite pass &amp; event permissions
+                </p>
+              </div>
               <button
+                type="button"
                 onClick={() => setShowAddModal(false)}
-                className="text-gray-400 hover:text-gray-600 text-2xl"
+                aria-label="Close modal"
+                className="w-8 h-8 rounded-full bg-white hover:bg-[#FAF9F6] border border-[#D4AF37]/40 text-[#4A5B78] hover:text-[#0F2D56] flex items-center justify-center text-sm transition cursor-pointer"
               >
                 ✕
               </button>
@@ -282,20 +298,20 @@ export default function GuestPartyManagement({
 
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="block text-xs font-semibold text-[#0F2D56] mb-1">
                   Household Name *
                 </label>
                 <input
                   type="text"
                   value={householdName}
                   onChange={(e) => setHouseholdName(e.target.value)}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-rose-500 focus:border-transparent"
+                  className="w-full px-3.5 py-2.5 bg-[#FAF9F6] border border-[#D4AF37]/40 rounded-xl text-sm text-[#0F2D56] placeholder-[#4A5B78]/60 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/40 focus:border-[#B58E24]"
                   placeholder="The Smith Family"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="block text-xs font-semibold text-[#0F2D56] mb-1">
                   Maximum Guests
                 </label>
                 <input
@@ -304,51 +320,53 @@ export default function GuestPartyManagement({
                   max="20"
                   value={maxGuests}
                   onChange={(e) => setMaxGuests(parseInt(e.target.value) || 1)}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-rose-500 focus:border-transparent"
+                  className="w-full px-3.5 py-2.5 bg-[#FAF9F6] border border-[#D4AF37]/40 rounded-xl text-sm text-[#0F2D56] focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/40 focus:border-[#B58E24]"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="block text-xs font-semibold text-[#0F2D56] mb-1">
                   Email (optional)
                 </label>
                 <input
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-rose-500 focus:border-transparent"
+                  className="w-full px-3.5 py-2.5 bg-[#FAF9F6] border border-[#D4AF37]/40 rounded-xl text-sm text-[#0F2D56] placeholder-[#4A5B78]/60 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/40 focus:border-[#B58E24]"
                   placeholder="email@example.com"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="block text-xs font-semibold text-[#0F2D56] mb-1">
                   Phone (optional)
                 </label>
                 <input
                   type="tel"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-rose-500 focus:border-transparent"
+                  className="w-full px-3.5 py-2.5 bg-[#FAF9F6] border border-[#D4AF37]/40 rounded-xl text-sm text-[#0F2D56] placeholder-[#4A5B78]/60 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/40 focus:border-[#B58E24]"
                   placeholder="+91 98765 43210"
                 />
               </div>
 
               {events.length > 0 && (
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-xs font-semibold text-[#0F2D56] mb-2">
                     Invited to Events (optional)
                   </label>
-                  <div className="space-y-2">
+                  <div className="space-y-2 p-3 bg-[#FAF9F6] border border-[#D4AF37]/30 rounded-xl">
                     {events.map((event) => (
-                      <label key={event.id} className="flex items-center gap-2 cursor-pointer">
+                      <label key={event.id} className="flex items-center gap-2.5 cursor-pointer">
                         <input
                           type="checkbox"
                           checked={selectedEventIds.includes(event.id)}
                           onChange={() => toggleEventSelection(event.id)}
-                          className="w-4 h-4 text-rose-600 border-gray-300 rounded focus:ring-rose-500"
+                          className="w-4 h-4 accent-[#0F2D56] border-[#D4AF37]/50 rounded focus:ring-[#D4AF37]"
                         />
-                        <span className="text-sm text-gray-700">{event.name || event.event_name || 'Untitled Event'}</span>
+                        <span className="text-xs font-medium text-[#0F2D56]">
+                          {event.name || event.event_name || 'Untitled Event'}
+                        </span>
                       </label>
                     ))}
                   </div>
@@ -356,17 +374,19 @@ export default function GuestPartyManagement({
               )}
             </div>
 
-            <div className="flex gap-3 mt-6">
+            <div className="flex gap-2.5 mt-6 pt-3 border-t border-[#D4AF37]/25">
               <button
+                type="button"
                 onClick={() => setShowAddModal(false)}
-                className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg font-medium hover:bg-gray-50 transition"
+                className="flex-1 px-4 py-2.5 bg-white hover:bg-[#FAF9F6] border border-[#D4AF37]/40 text-[#0F2D56] rounded-full text-xs font-semibold transition cursor-pointer"
               >
                 Cancel
               </button>
               <button
+                type="button"
                 onClick={handleAddGuest}
                 disabled={!householdName.trim()}
-                className="flex-1 px-4 py-2 bg-rose-600 text-white rounded-lg font-medium hover:bg-rose-700 disabled:opacity-50 disabled:cursor-not-allowed transition"
+                className="flex-1 px-4 py-2.5 bg-gradient-to-r from-[#DFBA52] via-[#D4AF37] to-[#B58E24] hover:brightness-105 text-[#0F2D56] border border-[#F3E5AB] rounded-full text-xs font-bold shadow-xs disabled:opacity-50 disabled:cursor-not-allowed transition cursor-pointer"
               >
                 Add Guest
               </button>

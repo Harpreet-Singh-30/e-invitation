@@ -328,7 +328,12 @@ export default function TemplateImportModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-[#0F2D56]/45 backdrop-blur-sm flex items-center justify-center p-4">
+    <div
+      className="fixed inset-0 z-50 overflow-y-auto bg-[#0F2D56]/45 backdrop-blur-sm flex items-center justify-center p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Template Creation and Import Studio"
+    >
       <div className="relative w-full max-w-3xl bg-[#FFFDF9] border border-[#D4AF37]/45 rounded-3xl shadow-[0_24px_60px_-15px_rgba(15,45,86,0.28)] text-[#0F2D56] overflow-hidden animate-scaleIn">
         
         {/* Glow ambient header */}

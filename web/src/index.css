@@ -204,11 +204,27 @@
   animation: ihMusicPop 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+@keyframes scaleIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.96) translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.animate-scaleIn {
+  animation: scaleIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .tis-float-slow,
   .tis-float-delay,
   .gold-foil-shimmer,
-  .ih-eq-bar {
+  .ih-eq-bar,
+  .animate-scaleIn {
     animation: none !important;
   }
 }

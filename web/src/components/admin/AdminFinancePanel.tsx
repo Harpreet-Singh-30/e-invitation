@@ -518,10 +518,15 @@ export default function AdminFinancePanel({ onNotify }: Props) {
       )}
 
       {refundDraft && (
-        <div className="fixed inset-0 z-50 bg-[#0F2D56]/45 backdrop-blur-sm flex items-center justify-center p-4">
+        <div
+          className="fixed inset-0 z-50 bg-[#0F2D56]/45 backdrop-blur-sm flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Initiate Refund for ${refundDraft.orderNumber}`}
+        >
           <form
             onSubmit={handleSubmitRefund}
-            className="bg-[#FFFDF9] border border-[#D4AF37]/45 rounded-2xl p-6 w-full max-w-md space-y-4 shadow-[0_24px_60px_-15px_rgba(15,45,86,0.28)]"
+            className="bg-[#FFFDF9] border border-[#D4AF37]/45 rounded-3xl p-6 w-full max-w-md space-y-4 shadow-[0_24px_60px_-15px_rgba(15,45,86,0.28)] animate-scaleIn"
           >
             <h3 className="text-lg font-serif font-bold text-[#0F2D56]">
               Initiate Refund — {refundDraft.orderNumber}
@@ -583,10 +588,15 @@ export default function AdminFinancePanel({ onNotify }: Props) {
       )}
 
       {adjustDraft && (
-        <div className="fixed inset-0 z-50 bg-[#0F2D56]/45 backdrop-blur-sm flex items-center justify-center p-4">
+        <div
+          className="fixed inset-0 z-50 bg-[#0F2D56]/45 backdrop-blur-sm flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Entitlement Adjustment for ${adjustDraft.title}`}
+        >
           <form
             onSubmit={handleSubmitAdjustment}
-            className="bg-[#FFFDF9] border border-[#D4AF37]/45 rounded-2xl p-6 w-full max-w-md space-y-4 shadow-[0_24px_60px_-15px_rgba(15,45,86,0.28)]"
+            className="bg-[#FFFDF9] border border-[#D4AF37]/45 rounded-3xl p-6 w-full max-w-md space-y-4 shadow-[0_24px_60px_-15px_rgba(15,45,86,0.28)] animate-scaleIn"
           >
             <h3 className="text-lg font-serif font-bold text-[#0F2D56]">
               Entitlement Adjustment — {adjustDraft.title}

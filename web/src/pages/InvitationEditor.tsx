@@ -1707,80 +1707,107 @@ export default function InvitationEditorV2() {
 
       {/* Share Modal */}
       {shareModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="w-full max-w-lg bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl text-slate-100">
-            <div className="flex justify-between items-center mb-4">
-              <div className="flex items-center gap-2">
-                <span className="text-2xl">💌</span>
-                <h3 className="font-bold text-white text-base">Share Your Invitation</h3>
+        <div
+          className="fixed inset-0 z-50 bg-[#0F2D56]/45 backdrop-blur-sm flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Share Your Invitation"
+          onClick={() => setShareModalOpen(false)}
+        >
+          <div
+            className="relative w-full max-w-lg bg-[#FFFDF9] border border-[#D4AF37]/45 rounded-3xl shadow-[0_24px_60px_-15px_rgba(15,45,86,0.28)] text-[#0F2D56] overflow-hidden animate-scaleIn"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="absolute top-0 left-1/2 -translate-x-1/2 w-80 h-24 bg-gradient-to-b from-[#D4AF37]/15 via-[#F7CBD3]/20 to-transparent blur-2xl pointer-events-none" />
+
+            <div className="px-6 pt-5 pb-4 border-b border-[#D4AF37]/25 bg-[#FAF9F6]/75 flex justify-between items-center relative z-10">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#DFBA52] to-[#B58E24] text-[#0F2D56] border border-[#F3E5AB] flex items-center justify-center text-lg shadow-xs">
+                  💌
+                </div>
+                <div>
+                  <h3 className="font-serif font-bold text-[#0F2D56] text-base sm:text-lg">
+                    Share Your Invitation
+                  </h3>
+                  <p className="text-xs text-[#4A5B78]">
+                    Copy your live URL or preview link card below
+                  </p>
+                </div>
               </div>
               <button
+                type="button"
                 onClick={() => setShareModalOpen(false)}
-                className="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center text-sm"
+                aria-label="Close share modal"
+                className="w-8 h-8 rounded-full bg-white hover:bg-[#FAF9F6] border border-[#D4AF37]/40 text-[#4A5B78] hover:text-[#0F2D56] flex items-center justify-center text-sm transition cursor-pointer"
               >
                 ✕
               </button>
             </div>
 
-            <div className="p-4 bg-slate-950 border border-amber-500/30 rounded-2xl mb-4">
-              <div className="flex items-center gap-2">
-                <input
-                  type="text"
-                  readOnly
-                  value={`${window.location.origin}/i/${urlSlug}`}
-                  className="flex-1 bg-slate-900 border border-slate-700 text-white font-mono text-xs px-3 py-2 rounded-xl focus:outline-none"
-                />
-                <button
-                  type="button"
-                  onClick={() => {
-                    navigator.clipboard.writeText(`${window.location.origin}/i/${urlSlug}`);
-                    setShareCopied(true);
-                    setTimeout(() => setShareCopied(false), 2500);
-                  }}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-bold transition ${
-                    shareCopied
-                      ? 'bg-emerald-600 text-white'
-                      : 'bg-amber-500 text-slate-950 hover:bg-amber-400'
-                  }`}
-                >
-                  {shareCopied ? '✓ Copied' : 'Copy'}
-                </button>
+            <div className="p-6 space-y-4 relative z-10">
+              <div className="p-4 bg-[#FAF9F6] border border-[#D4AF37]/35 rounded-2xl">
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-[#B58E24] mb-1.5">
+                  Public Invitation Link
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    readOnly
+                    value={`${window.location.origin}/i/${urlSlug}`}
+                    className="flex-1 min-w-0 bg-white border border-[#D4AF37]/35 text-[#0F2D56] font-mono text-xs px-3 py-2.5 rounded-xl select-all focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/40"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard.writeText(`${window.location.origin}/i/${urlSlug}`);
+                      setShareCopied(true);
+                      setTimeout(() => setShareCopied(false), 2500);
+                    }}
+                    className={`shrink-0 px-4 py-2.5 rounded-full text-xs font-bold transition cursor-pointer ${
+                      shareCopied
+                        ? 'bg-emerald-600 text-white'
+                        : 'bg-[#0F2D56] text-[#F3E5AB] hover:bg-[#1E4276]'
+                    }`}
+                  >
+                    {shareCopied ? '✓ Copied' : 'Copy'}
+                  </button>
+                </div>
               </div>
-            </div>
 
-            <div className="rounded-2xl overflow-hidden border border-slate-800 bg-slate-950">
-              {customFieldsJson.settings?.share_image || customFieldsJson.hero?.hero_photo ? (
-                <img
-                  src={customFieldsJson.settings?.share_image || customFieldsJson.hero?.hero_photo}
-                  alt="Link share preview"
-                  className="w-full h-36 object-cover bg-slate-900"
-                  style={{
-                    objectPosition: customFieldsJson.settings?.share_image
-                      ? customFieldsJson.image_positions?.['settings.share_image'] ||
-                        customFieldsJson.image_positions?.[customFieldsJson.settings.share_image] ||
-                        '50% 25%'
-                      : customFieldsJson.image_positions?.['hero.hero_photo'] ||
-                        customFieldsJson.image_positions?.[customFieldsJson.hero?.hero_photo] ||
-                        '50% 20%',
-                  }}
-                />
-              ) : (
-                <div className="w-full h-24 bg-slate-900 flex items-center justify-center text-xs text-slate-500">
-                  Upload a Link Share Preview Image in Invitation Settings
-                </div>
-              )}
-              <div className="p-3 space-y-1">
-                <div className="text-[11px] text-amber-400 font-mono truncate">
-                  {window.location.host}/i/{urlSlug}
-                </div>
-                <div className="text-sm font-semibold text-white truncate">
-                  {invitationTitle || 'Your Invitation Title'}
-                </div>
-                <div className="text-xs text-slate-400 line-clamp-2">
-                  {customFieldsJson.settings?.share_description ||
-                    customFieldsJson.hero?.tagline ||
-                    customFieldsJson.welcome?.welcome_message ||
-                    'You are cordially invited to celebrate with us.'}
+              <div className="rounded-2xl overflow-hidden border border-[#D4AF37]/35 bg-[#FAF9F6]">
+                {customFieldsJson.settings?.share_image || customFieldsJson.hero?.hero_photo ? (
+                  <img
+                    src={customFieldsJson.settings?.share_image || customFieldsJson.hero?.hero_photo}
+                    alt="Link share preview"
+                    className="w-full h-36 object-cover bg-[#F4F1EA]"
+                    style={{
+                      objectPosition: customFieldsJson.settings?.share_image
+                        ? customFieldsJson.image_positions?.['settings.share_image'] ||
+                          customFieldsJson.image_positions?.[customFieldsJson.settings.share_image] ||
+                          '50% 25%'
+                        : customFieldsJson.image_positions?.['hero.hero_photo'] ||
+                          customFieldsJson.image_positions?.[customFieldsJson.hero?.hero_photo] ||
+                          '50% 20%',
+                    }}
+                  />
+                ) : (
+                  <div className="w-full h-24 bg-[#F4F1EA] flex items-center justify-center text-xs text-[#4A5B78]">
+                    Upload a Link Share Preview Image in Invitation Settings
+                  </div>
+                )}
+                <div className="p-3.5 space-y-1 bg-white border-t border-[#D4AF37]/20">
+                  <div className="text-[11px] text-[#8A6410] font-mono font-semibold truncate">
+                    {window.location.host}/i/{urlSlug}
+                  </div>
+                  <div className="font-serif text-sm font-bold text-[#0F2D56] truncate">
+                    {invitationTitle || 'Your Invitation Title'}
+                  </div>
+                  <div className="text-xs text-[#4A5B78] line-clamp-2">
+                    {customFieldsJson.settings?.share_description ||
+                      customFieldsJson.hero?.tagline ||
+                      customFieldsJson.welcome?.welcome_message ||
+                      'You are cordially invited to celebrate with us.'}
+                  </div>
                 </div>
               </div>
             </div>
