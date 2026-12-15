@@ -3,6 +3,7 @@ import { useCelebrationState } from './useMasterWeddingState';
 import FloatingMusicButton from './FloatingMusicButton';
 import FooterSocialLinks from './FooterSocialLinks';
 import { SharedLightboxModal, SharedVideoModal } from './MediaModals';
+import { ThemedRsvpForm } from './ThemedRsvpForm';
 import {
   CelebrationEventPoster3D,
   CelebrationTiltCard3D,
@@ -100,10 +101,6 @@ export function OccasionBodySections({
   for (const key of DEFAULT_OCCASION_SECTION_ORDER) {
     if (!orderedSectionKeys.includes(key)) orderedSectionKeys.push(key);
   }
-
-  const mealOptions: string[] = Array.isArray(s.rsvpCfg.meal_options)
-    ? s.rsvpCfg.meal_options
-    : ['Vegetarian', 'Non-Vegetarian', 'Vegan'];
 
   const renderSection = (sectionKey: string): React.ReactNode => {
     switch (sectionKey) {
@@ -602,209 +599,88 @@ export function OccasionBodySections({
               id="section-rsvp"
               className="relative z-10 py-14 px-4 sm:px-8 max-w-2xl mx-auto"
             >
-              <div className={`${cardSurfaceClass} bg-[var(--occ-card)] p-7 sm:p-10 shadow-2xl`}>
-            <div className="text-center mb-6">
-              <p className="text-xs font-bold uppercase tracking-[0.25em] text-[var(--occ-accent)]">
-                {labels.rsvpEyebrow || 'RSVP'}
-              </p>
-              <h2 className="ih-stage-display text-3xl font-semibold text-[var(--occ-ink)] mt-1">
-                {s.rsvpCfg.rsvp_title || labels.rsvpTitle || t('rsvp.title')}
-              </h2>
-              {isNonEmpty(s.rsvpCfg.rsvp_intro) && (
-                <p className="text-sm text-[var(--occ-muted)] mt-2">{s.rsvpCfg.rsvp_intro}</p>
-              )}
-              {s.rsvpDeadline && (
-                <p className="text-xs font-semibold text-[var(--occ-accent)] mt-2">
-                  {t('rsvp.deadlinePrefix')}: {s.formatFriendlyDate(s.rsvpDeadline, s.lang)}
-                </p>
-              )}
-            </div>
-
-            {s.rsvpSubmitted ? (
-              <div className="p-6 rounded-2xl border border-[var(--occ-border)] bg-[var(--occ-surface)] text-center space-y-3">
-                <div className="text-3xl">✨</div>
-                <h3 className="ih-stage-display text-xl font-semibold text-[var(--occ-accent)]">
-                  {t('rsvp.confirmedTitle')}
-                </h3>
-                <p className="text-sm text-[var(--occ-muted)]">
-                  {s.rsvpCfg.confirmation_message || 'Thank you! Your RSVP has been recorded.'}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => s.setRsvpSubmitted(false)}
-                  className="px-4 py-2 rounded-full text-xs font-semibold border border-[var(--occ-border)] text-[var(--occ-accent)] cursor-pointer"
-                >
-                  {t('rsvp.modifyBtn')}
-                </button>
-              </div>
-            ) : (
-              <form onSubmit={s.handleRsvpSubmit} className="space-y-4">
-                {s.rsvpHousehold ? (
-                  <div className="p-3.5 rounded-xl bg-[var(--occ-bg)] border border-[var(--occ-border)] flex items-center justify-between text-xs">
-                    <span className="font-semibold text-[var(--occ-ink)]">
-                      {s.rsvpHousehold.householdName || 'Guest Party'}
-                    </span>
-                    <span className="text-[var(--occ-accent)]">
-                      Max {s.rsvpHousehold.maxGuests || s.rsvpGuests} {t('rsvp.guestPlural')}
-                    </span>
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    <input
-                      type="text"
-                      required
-                      value={s.rsvpGuestName}
-                      onChange={(e) => s.setRsvpGuestName(e.target.value)}
-                      placeholder={t('rsvp.namePlaceholder')}
-                      className="w-full px-4 py-2.5 rounded-xl bg-[var(--occ-bg)] border border-[var(--occ-border)] text-sm text-[var(--occ-ink)]"
-                    />
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <input
-                        type="tel"
-                        value={s.rsvpPhone}
-                        onChange={(e) => s.setRsvpPhone(e.target.value)}
-                        placeholder={t('rsvp.phonePlaceholder')}
-                        className="w-full px-4 py-2.5 rounded-xl bg-[var(--occ-bg)] border border-[var(--occ-border)] text-sm text-[var(--occ-ink)]"
-                      />
-                      <input
-                        type="email"
-                        value={s.rsvpEmail}
-                        onChange={(e) => s.setRsvpEmail(e.target.value)}
-                        placeholder={t('rsvp.emailPlaceholder')}
-                        className="w-full px-4 py-2.5 rounded-xl bg-[var(--occ-bg)] border border-[var(--occ-border)] text-sm text-[var(--occ-ink)]"
-                      />
-                    </div>
-                  </div>
-                )}
-
-                <div className="grid grid-cols-2 gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() => s.setRsvpAttending(true)}
-                    className={`py-2.5 px-3 rounded-xl text-xs font-bold border transition cursor-pointer ${
-                      s.rsvpAttending
-                        ? 'border-[var(--occ-accent)] bg-[var(--occ-surface)] text-[var(--occ-ink)]'
-                        : 'border-[var(--occ-border)] bg-[var(--occ-bg)] text-[var(--occ-muted)]'
-                    }`}
-                  >
-                    ✓ {t('rsvp.attendingLabel')}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => s.setRsvpAttending(false)}
-                    className={`py-2.5 px-3 rounded-xl text-xs font-bold border transition cursor-pointer ${
-                      !s.rsvpAttending
-                        ? 'border-[var(--occ-accent)] bg-[var(--occ-surface)] text-[var(--occ-ink)]'
-                        : 'border-[var(--occ-border)] bg-[var(--occ-bg)] text-[var(--occ-muted)]'
-                    }`}
-                  >
-                    ✕ {t('rsvp.regretsLabel')}
-                  </button>
+              <div className={`${cardSurfaceClass} bg-[var(--occ-card)] p-6 sm:p-10 shadow-2xl`}>
+                <div className="text-center mb-6">
+                  <p className="text-xs font-bold uppercase tracking-[0.25em] text-[var(--occ-accent)]">
+                    {labels.rsvpEyebrow || 'RSVP'}
+                  </p>
+                  <h2 className="ih-stage-display text-3xl font-semibold text-[var(--occ-ink)] mt-1">
+                    {isNonEmpty(s.rsvpCfg.rsvp_title) ? s.rsvpCfg.rsvp_title : labels.rsvpTitle || t('rsvp.title')}
+                  </h2>
+                  {isNonEmpty(s.rsvpCfg.rsvp_intro) && (
+                    <p className="text-sm text-[var(--occ-muted)] mt-2">{s.rsvpCfg.rsvp_intro}</p>
+                  )}
+                  {isNonEmpty(s.rsvpDeadline) && (
+                    <p className="text-xs font-semibold text-[var(--occ-accent)] mt-2">
+                      {t('rsvp.deadlinePrefix')}: {s.formatFriendlyDate(s.rsvpDeadline, s.lang)}
+                    </p>
+                  )}
                 </div>
 
-                {s.rsvpAttending && s.rsvpEvents.length > 0 && (
-                  <div className="space-y-2">
-                    {s.rsvpEvents.map((ev) => {
-                      const evId = ev.id || ev.name || '';
-                      const isAtt = ev.id ? s.rsvpAttendance[ev.id] !== false : true;
-                      return (
-                        <label
-                          key={evId}
-                          className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[var(--occ-bg)] border border-[var(--occ-border)] text-xs text-[var(--occ-ink)] cursor-pointer"
-                        >
-                          <span>{ev.name || ev.title}</span>
-                          <input
-                            type="checkbox"
-                            checked={isAtt}
-                            onChange={(e) => {
-                              if (!ev.id) return;
-                              s.setRsvpAttendance((prev) => ({
-                                ...prev,
-                                [ev.id!]: e.target.checked,
-                              }));
-                            }}
-                          />
-                        </label>
-                      );
-                    })}
-                  </div>
-                )}
-
-                {s.rsvpCfg.ask_guest_count !== false && (
-                  <select
-                    value={s.rsvpGuests}
-                    onChange={(e) => s.setRsvpGuests(Number(e.target.value))}
-                    className="w-full px-4 py-2.5 rounded-xl bg-[var(--occ-bg)] border border-[var(--occ-border)] text-sm text-[var(--occ-ink)]"
-                  >
-                    {Array.from(
-                      { length: Math.max(1, s.rsvpHousehold?.maxGuests || 6) },
-                      (_, i) => i + 1
-                    ).map((n) => (
-                      <option key={n} value={n}>
-                        {n} {n === 1 ? t('rsvp.guestSingular') : t('rsvp.guestPlural')}
-                      </option>
-                    ))}
-                  </select>
-                )}
-
-                {s.rsvpCfg.ask_meal_preference !== false && mealOptions.length > 0 && (
-                  <select
-                    value={s.rsvpMeal}
-                    onChange={(e) => s.setRsvpMeal(e.target.value)}
-                    className="w-full px-4 py-2.5 rounded-xl bg-[var(--occ-bg)] border border-[var(--occ-border)] text-sm text-[var(--occ-ink)]"
-                  >
-                    <option value="">{t('rsvp.mealLabel')}</option>
-                    {mealOptions.map((opt) => (
-                      <option key={opt} value={opt}>
-                        {opt}
-                      </option>
-                    ))}
-                  </select>
-                )}
-
-                {s.rsvpCfg.ask_accommodation && (
-                  <select
-                    value={s.rsvpAccom}
-                    onChange={(e) => s.setRsvpAccom(e.target.value === 'yes' ? 'yes' : 'no')}
-                    className="w-full px-4 py-2.5 rounded-xl bg-[var(--occ-bg)] border border-[var(--occ-border)] text-sm text-[var(--occ-ink)]"
-                  >
-                    <option value="no">{t('rsvp.accomNo')}</option>
-                    <option value="yes">{t('rsvp.accomYes')}</option>
-                  </select>
-                )}
-
-                {s.rsvpCfg.custom_question && (
-                  <input
-                    type="text"
-                    value={s.rsvpQuestionAns}
-                    onChange={(e) => s.setRsvpQuestionAns(e.target.value)}
-                    placeholder={s.rsvpCfg.custom_question}
-                    className="w-full px-4 py-2.5 rounded-xl bg-[var(--occ-bg)] border border-[var(--occ-border)] text-sm text-[var(--occ-ink)]"
-                  />
-                )}
-
-                <textarea
-                  rows={2}
-                  value={s.rsvpMessage}
-                  onChange={(e) => s.setRsvpMessage(e.target.value)}
-                  placeholder={t('rsvp.msgLabel')}
-                  className="w-full px-4 py-2.5 rounded-xl bg-[var(--occ-bg)] border border-[var(--occ-border)] text-sm text-[var(--occ-ink)]"
+                <ThemedRsvpForm
+                  rsvpCfg={s.rsvpCfg}
+                  rsvpHousehold={s.rsvpHousehold}
+                  rsvpEvents={s.rsvpEvents}
+                  rsvpGuestName={s.rsvpGuestName}
+                  setRsvpGuestName={s.setRsvpGuestName}
+                  rsvpPhone={s.rsvpPhone}
+                  setRsvpPhone={s.setRsvpPhone}
+                  rsvpEmail={s.rsvpEmail}
+                  setRsvpEmail={s.setRsvpEmail}
+                  rsvpAttending={s.rsvpAttending}
+                  setRsvpAttending={s.setRsvpAttending}
+                  rsvpAttendance={s.rsvpAttendance}
+                  setRsvpAttendance={s.setRsvpAttendance}
+                  rsvpGuests={s.rsvpGuests}
+                  setRsvpGuests={s.setRsvpGuests}
+                  rsvpMeal={s.rsvpMeal}
+                  setRsvpMeal={s.setRsvpMeal}
+                  rsvpAccom={s.rsvpAccom}
+                  setRsvpAccom={s.setRsvpAccom}
+                  rsvpQuestionAns={s.rsvpQuestionAns}
+                  setRsvpQuestionAns={s.setRsvpQuestionAns}
+                  rsvpMessage={s.rsvpMessage}
+                  setRsvpMessage={s.setRsvpMessage}
+                  rsvpSubmitted={s.rsvpSubmitted}
+                  setRsvpSubmitted={s.setRsvpSubmitted}
+                  rsvpBusy={s.rsvpBusy}
+                  rsvpError={s.rsvpError}
+                  handleRsvpSubmit={s.handleRsvpSubmit}
+                  t={t}
+                  theme={{
+                    inputClass:
+                      'w-full px-4 py-2.5 rounded-xl bg-[var(--occ-bg)] border border-[var(--occ-border)] text-sm text-[var(--occ-ink)] placeholder:text-[var(--occ-muted)]/70 focus:outline-none focus:border-[var(--occ-accent)] transition',
+                    labelClass:
+                      'block text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--occ-muted)] mb-1.5',
+                    cardClass: 'rounded-xl bg-[var(--occ-bg)] border border-[var(--occ-border)]',
+                    householdClass:
+                      'p-3.5 rounded-xl bg-[var(--occ-bg)] border border-[var(--occ-border)] flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--occ-ink)]',
+                    toggleActiveClass:
+                      'rounded-xl border-[var(--occ-accent)] bg-[var(--occ-surface)] text-[var(--occ-ink)] shadow-sm ring-1 ring-[var(--occ-accent)]/35',
+                    toggleInactiveClass:
+                      'rounded-xl border-[var(--occ-border)] bg-[var(--occ-bg)] text-[var(--occ-muted)] hover:border-[var(--occ-accent)]/60',
+                    eventRowClass:
+                      'p-2.5 rounded-xl bg-[var(--occ-bg)] border border-[var(--occ-border)] text-xs text-[var(--occ-ink)]',
+                    eventAccentClass: 'accent-[var(--occ-accent)]',
+                    submitButtonClass:
+                      'w-full py-3.5 rounded-full text-xs sm:text-sm font-bold uppercase tracking-[0.2em] cursor-pointer transition hover:brightness-105 disabled:opacity-60',
+                    submitButtonStyle: {
+                      background: 'var(--occ-btn-bg)',
+                      color: 'var(--occ-btn-ink)',
+                    },
+                    outlineButtonClass:
+                      'px-5 py-2.5 rounded-full text-xs font-semibold border border-[var(--occ-border)] text-[var(--occ-accent)] hover:bg-[var(--occ-bg)] transition cursor-pointer',
+                    errorClass: 'text-xs text-rose-500 font-semibold',
+                    confirmedBoxClass:
+                      'p-6 rounded-2xl border border-[var(--occ-border)] bg-[var(--occ-surface)] text-center space-y-3',
+                    confirmedTitleClass:
+                      'ih-stage-display text-xl font-semibold text-[var(--occ-accent)]',
+                    confirmedBodyClass: 'text-sm text-[var(--occ-muted)]',
+                    eventMode: 'checkbox',
+                  }}
                 />
-
-                {s.rsvpError && <p className="text-xs text-rose-500 font-medium">{s.rsvpError}</p>}
-
-                <button
-                  type="submit"
-                  disabled={s.rsvpBusy}
-                  className="w-full py-3.5 rounded-full text-xs sm:text-sm font-bold uppercase tracking-[0.2em] cursor-pointer"
-                  style={{ background: 'var(--occ-btn-bg)', color: 'var(--occ-btn-ink)' }}
-                >
-                  {t('rsvp.submitBtn')}
-                </button>
-              </form>
-            )}
-          </div>
-        </motion.section>
+              </div>
+            </motion.section>
           )
         );
       case 'guest_info':

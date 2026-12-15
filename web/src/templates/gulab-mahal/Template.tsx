@@ -258,10 +258,11 @@ export default function GulabMahalTemplate({ data }: { data: TemplateData }) {
     ? s.formatFriendlyDate(s.rsvpDeadline) || s.rsvpDeadline
     : '';
 
-  const mealOptions: string[] =
-    Array.isArray(s.rsvpCfg.meal_options) && s.rsvpCfg.meal_options.length > 0
-      ? s.rsvpCfg.meal_options
-      : ['Vegetarian', 'Non-Vegetarian', 'Jain', 'Vegan'];
+  const mealOptions: string[] = Array.isArray(s.rsvpCfg.meal_options)
+    ? s.rsvpCfg.meal_options.filter((m: unknown): m is string => typeof m === 'string' && m.trim().length > 0)
+    : s.rsvpCfg.meal_options === undefined
+    ? ['Vegetarian', 'Non-Vegetarian', 'Jain', 'Vegan']
+    : [];
 
   const eventsCountClass =
     s.visibleEvents.length === 1
@@ -1409,7 +1410,18 @@ export default function GulabMahalTemplate({ data }: { data: TemplateData }) {
           /* ---------------- 9. RSVP BAND ---------------- */
           if (secKey === 'rsvp' && s.hasRsvp) {
             const rsvpIntroText =
-              s.rsvpCfg.rsvp_intro || s.rsvpCfg.rsvp_subtitle || "We'd love to hear from you!";
+              s.rsvpCfg.rsvp_intro !== undefined
+                ? s.rsvpCfg.rsvp_intro
+                : s.rsvpCfg.rsvp_subtitle !== undefined
+                ? s.rsvpCfg.rsvp_subtitle
+                : "We'd love to hear from you!";
+            const showGuestCount = s.rsvpCfg.ask_guest_count !== false;
+            const showMealPref = s.rsvpCfg.ask_meal_preference !== false && mealOptions.length > 0;
+            const showAccom = Boolean(s.rsvpCfg.ask_accommodation);
+            const gmPrefCount = [showGuestCount, showMealPref, showAccom].filter(Boolean).length;
+            const showCustomQuestion = s.isNonEmpty(s.rsvpCfg.custom_question);
+            const showMessageBox = s.rsvpCfg.ask_message_to_couple !== false;
+
             return (
               <section key="rsvp" id="section-rsvp" className="gm-rsvp">
                 <img
@@ -1421,200 +1433,286 @@ export default function GulabMahalTemplate({ data }: { data: TemplateData }) {
                 />
 
                 <div className="gm-container">
-                  <form className="gm-rsvp-grid" onSubmit={onRsvpSubmitClick}>
-                    {/* Col 1: Ornate Blush Cartouche Heading */}
-                    <div className="gm-rsvp-cartouche">
-                      <h2>{s.rsvpCfg.rsvp_title || 'RSVP'}</h2>
-                      {s.isNonEmpty(rsvpIntroText) && <p>{rsvpIntroText}</p>}
-                    </div>
+                  <div className="gm-rsvp-grid">
+                    {/* Left Zone: Ornate Blush Cartouche Heading + Optional Deadline */}
+                    <div className="gm-rsvp-side">
+                      <div className="gm-rsvp-cartouche">
+                        <h2>{s.isNonEmpty(s.rsvpCfg.rsvp_title) ? s.rsvpCfg.rsvp_title : 'RSVP'}</h2>
+                        {s.isNonEmpty(rsvpIntroText) && <p>{rsvpIntroText}</p>}
+                      </div>
 
-                    {/* Col 2: Deadline & Direct Guest Details */}
-                    <div className="gm-rsvp-code-col">
                       {friendlyDeadline && (
-                        <>
+                        <div className="gm-rsvp-deadline-box">
                           <p className="gm-rsvp-deadline-kicker">
-                            Kindly confirm your presence by
+                            {t('rsvp.deadlinePrefix')}
                           </p>
                           <p className="gm-rsvp-deadline-date">{friendlyDeadline}</p>
-                        </>
+                        </div>
                       )}
+                    </div>
 
-                      {s.rsvpHousehold ? (
-                        <div className="text-xs font-semibold text-[#731426] bg-white/80 rounded-lg p-2.5 border border-[#e3c699]">
-                          Welcome, {s.rsvpHousehold.householdName || s.rsvpHousehold.name}!
+                    {/* Right Zone: Adaptive Form Panel / Confirmation View */}
+                    <div className="gm-rsvp-panel">
+                      {s.rsvpSubmitted ? (
+                        <div className="gm-rsvp-confirmed">
+                          <div className="gm-rsvp-confirmed-seal" aria-hidden="true">
+                            ✓
+                          </div>
+                          <h3>{t('rsvp.confirmedTitle')}</h3>
+                          <p>
+                            {s.isNonEmpty(s.rsvpCfg.confirmation_message)
+                              ? s.rsvpCfg.confirmation_message
+                              : 'Thank you! Your RSVP has been saved.'}
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => s.setRsvpSubmitted(false)}
+                            className="gm-pill-outline"
+                          >
+                            {t('rsvp.modifyBtn')}
+                          </button>
                         </div>
                       ) : (
-                        <div className="space-y-2 text-left">
-                          <input
-                            type="text"
-                            required
-                            className="gm-input"
-                            placeholder={t('rsvp.namePlaceholder')}
-                            value={s.rsvpGuestName}
-                            onChange={(e) => s.setRsvpGuestName(e.target.value)}
-                            aria-label={t('rsvp.nameLabel')}
-                          />
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                            <input
-                              type="tel"
-                              className="gm-input"
-                              placeholder={t('rsvp.phonePlaceholder')}
-                              value={s.rsvpPhone}
-                              onChange={(e) => s.setRsvpPhone(e.target.value)}
-                              aria-label="Phone"
-                            />
-                            <input
-                              type="email"
-                              className="gm-input"
-                              placeholder={t('rsvp.emailPlaceholder')}
-                              value={s.rsvpEmail}
-                              onChange={(e) => s.setRsvpEmail(e.target.value)}
-                              aria-label="Email"
-                            />
-                          </div>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Col 3: Attending / Regrets & Event Checkboxes */}
-                    <div className="gm-rsvp-events-col">
-                      <div className="gm-radio-row">
-                        <label className="gm-radio-label">
-                          <input
-                            type="radio"
-                            name="gm-attending"
-                            checked={s.rsvpAttending}
-                            onChange={() => handleAttendanceToggle('yes')}
-                          />
-                          <span>{t('rsvp.attending')}</span>
-                        </label>
-                        <label className="gm-radio-label">
-                          <input
-                            type="radio"
-                            name="gm-attending"
-                            checked={!s.rsvpAttending}
-                            onChange={() => handleAttendanceToggle('no')}
-                          />
-                          <span>{t('rsvp.unable')}</span>
-                        </label>
-                      </div>
-
-                      {s.rsvpAttending &&
-                        s.rsvpEvents.slice(0, 4).map((ev) => {
-                          const evId = ev.id || ev.name;
-                          const checked = evId ? s.rsvpAttendance[evId] !== false : true;
-                          return (
-                            <label key={evId} className="gm-check-label">
-                              <input
-                                type="checkbox"
-                                checked={checked}
-                                onChange={(e) => {
-                                  if (!evId) return;
-                                  s.setRsvpAttendance({
-                                    ...s.rsvpAttendance,
-                                    [evId]: e.target.checked,
-                                  });
-                                }}
-                              />
-                              <span>{ev.name || ev.title}</span>
-                            </label>
-                          );
-                        })}
-                    </div>
-
-                    {/* Col 4: Preferences, Message + Submit */}
-                    <div className="gm-rsvp-msg-col">
-                      {(s.rsvpCfg.ask_guest_count !== false ||
-                        (s.rsvpCfg.ask_meal_preference !== false && mealOptions.length > 0)) && (
-                        <div className="gm-guests-count">
-                          {s.rsvpCfg.ask_guest_count !== false && (
-                            <>
-                              <span>Guests:</span>
-                              <select
-                                value={s.rsvpGuests}
-                                onChange={(e) => s.setRsvpGuests(Number(e.target.value))}
-                              >
-                                {Array.from(
-                                  { length: Math.max(1, s.rsvpHousehold?.maxGuests || 6) },
-                                  (_, n) => n + 1
-                                ).map((num) => (
-                                  <option key={num} value={num}>
-                                    {num}
-                                  </option>
-                                ))}
-                              </select>
-                            </>
+                        <form className="gm-rsvp-form" onSubmit={onRsvpSubmitClick}>
+                          {/* Identity */}
+                          {s.rsvpHousehold ? (
+                            <div className="gm-rsvp-household-badge">
+                              <span>
+                                Welcome, {s.rsvpHousehold.householdName || s.rsvpHousehold.name}!
+                              </span>
+                              {s.rsvpHousehold.maxGuests && (
+                                <span className="opacity-75 font-medium">
+                                  Max {s.rsvpHousehold.maxGuests} {t('rsvp.guestPlural')}
+                                </span>
+                              )}
+                            </div>
+                          ) : (
+                            <div className="space-y-2.5 text-left">
+                              <div>
+                                <label className="gm-rsvp-field-label">
+                                  {t('rsvp.nameLabel')} *
+                                </label>
+                                <input
+                                  type="text"
+                                  required
+                                  className="gm-input"
+                                  placeholder={t('rsvp.namePlaceholder')}
+                                  value={s.rsvpGuestName}
+                                  onChange={(e) => s.setRsvpGuestName(e.target.value)}
+                                />
+                              </div>
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                <input
+                                  type="tel"
+                                  className="gm-input"
+                                  placeholder={t('rsvp.phonePlaceholder')}
+                                  value={s.rsvpPhone}
+                                  onChange={(e) => s.setRsvpPhone(e.target.value)}
+                                  aria-label={t('rsvp.phonePlaceholder')}
+                                />
+                                <input
+                                  type="email"
+                                  className="gm-input"
+                                  placeholder={t('rsvp.emailPlaceholder')}
+                                  value={s.rsvpEmail}
+                                  onChange={(e) => s.setRsvpEmail(e.target.value)}
+                                  aria-label={t('rsvp.emailPlaceholder')}
+                                />
+                              </div>
+                            </div>
                           )}
-                          {s.rsvpCfg.ask_meal_preference !== false && mealOptions.length > 0 && (
-                            <select
-                              value={s.rsvpMeal}
-                              onChange={(e) => s.setRsvpMeal(e.target.value)}
+
+                          {/* Attendance Segmented Toggle */}
+                          <div className="gm-rsvp-toggle-grid">
+                            <button
+                              type="button"
+                              onClick={() => handleAttendanceToggle('yes')}
+                              className={`gm-rsvp-toggle-btn ${
+                                s.rsvpAttending ? 'is-active' : ''
+                              }`}
                             >
-                              <option value="">{t('rsvp.mealLabel')}</option>
-                              {mealOptions.map((m) => (
-                                <option key={m} value={m}>
-                                  {m}
-                                </option>
-                              ))}
-                            </select>
+                              ✓ {t('rsvp.attendingLabel')}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleAttendanceToggle('no')}
+                              className={`gm-rsvp-toggle-btn ${
+                                !s.rsvpAttending ? 'is-active' : ''
+                              }`}
+                            >
+                              ✕ {t('rsvp.regretsLabel')}
+                            </button>
+                          </div>
+
+                          {/* Events Checklist (all RSVP-enabled visible events, adaptive 1/2 col) */}
+                          {s.rsvpAttending && s.rsvpEvents.length > 0 && (
+                            <div className="space-y-1.5 text-left">
+                              <span className="gm-rsvp-field-label">
+                                {t('rsvp.selectEvents')}
+                              </span>
+                              <div
+                                className={`gm-rsvp-events-grid ${
+                                  s.rsvpEvents.length === 1 ? 'gm-rsvp-events-grid--single' : ''
+                                }`}
+                              >
+                                {s.rsvpEvents.map((ev, idx) => {
+                                  const evId = ev.id || ev.name || String(idx);
+                                  const checked = evId ? s.rsvpAttendance[evId] !== false : true;
+                                  const spanFull =
+                                    s.rsvpEvents.length > 2 &&
+                                    s.rsvpEvents.length % 2 === 1 &&
+                                    idx === s.rsvpEvents.length - 1;
+                                  return (
+                                    <label
+                                      key={evId}
+                                      className={`gm-check-card ${
+                                        spanFull ? 'gm-check-card--span' : ''
+                                      }`}
+                                    >
+                                      <span className="min-w-0 break-words">
+                                        {ev.name || ev.title}
+                                      </span>
+                                      <input
+                                        type="checkbox"
+                                        checked={checked}
+                                        onChange={(e) => {
+                                          if (!evId) return;
+                                          s.setRsvpAttendance({
+                                            ...s.rsvpAttendance,
+                                            [evId]: e.target.checked,
+                                          });
+                                        }}
+                                      />
+                                    </label>
+                                  );
+                                })}
+                              </div>
+                            </div>
                           )}
-                        </div>
-                      )}
 
-                      {s.rsvpCfg.ask_accommodation && (
-                        <select
-                          className="gm-input"
-                          value={s.rsvpAccom}
-                          onChange={(e) => s.setRsvpAccom(e.target.value === 'yes' ? 'yes' : 'no')}
-                        >
-                          <option value="no">{t('rsvp.accomNo')}</option>
-                          <option value="yes">{t('rsvp.accomYes')}</option>
-                        </select>
-                      )}
+                          {/* Dynamic Preferences Grid */}
+                          {s.rsvpAttending && gmPrefCount > 0 && (
+                            <div
+                              className={`gm-rsvp-prefs-grid ${
+                                gmPrefCount >= 2 ? 'gm-rsvp-prefs-grid--two' : ''
+                              }`}
+                            >
+                              {showGuestCount && (
+                                <div className="text-left">
+                                  <label className="gm-rsvp-field-label">
+                                    {t('rsvp.guestsLabel')}
+                                  </label>
+                                  <select
+                                    className="gm-input"
+                                    value={s.rsvpGuests}
+                                    onChange={(e) => s.setRsvpGuests(Number(e.target.value))}
+                                  >
+                                    {Array.from(
+                                      { length: Math.max(1, s.rsvpHousehold?.maxGuests || 6) },
+                                      (_, n) => n + 1
+                                    ).map((num) => (
+                                      <option key={num} value={num}>
+                                        {num} {num === 1 ? t('rsvp.guestSingular') : t('rsvp.guestPlural')}
+                                      </option>
+                                    ))}
+                                  </select>
+                                </div>
+                              )}
 
-                      {s.isNonEmpty(s.rsvpCfg.custom_question) && (
-                        <input
-                          type="text"
-                          className="gm-input"
-                          placeholder={s.rsvpCfg.custom_question}
-                          value={s.rsvpQuestionAns}
-                          onChange={(e) => s.setRsvpQuestionAns(e.target.value)}
-                        />
-                      )}
+                              {showMealPref && (
+                                <div className="text-left">
+                                  <label className="gm-rsvp-field-label">
+                                    {t('rsvp.mealLabel')}
+                                  </label>
+                                  <select
+                                    className="gm-input"
+                                    value={mealOptions.includes(s.rsvpMeal) ? s.rsvpMeal : ''}
+                                    onChange={(e) => s.setRsvpMeal(e.target.value)}
+                                  >
+                                    <option value="">{t('rsvp.mealLabel')}</option>
+                                    {mealOptions.map((m) => (
+                                      <option key={m} value={m}>
+                                        {m}
+                                      </option>
+                                    ))}
+                                  </select>
+                                </div>
+                              )}
 
-                      {s.rsvpCfg.ask_message_to_couple !== false && (
-                        <textarea
-                          rows={2}
-                          className="gm-input"
-                          style={{ resize: 'vertical' }}
-                          placeholder="Share your best wishes (Optional)..."
-                          value={s.rsvpMessage}
-                          onChange={(e) => s.setRsvpMessage(e.target.value)}
-                        />
-                      )}
+                              {showAccom && (
+                                <div
+                                  className={`text-left ${
+                                    gmPrefCount === 3 ? 'gm-rsvp-pref-span' : ''
+                                  }`}
+                                >
+                                  <label className="gm-rsvp-field-label">
+                                    {t('rsvp.accomLabel')}
+                                  </label>
+                                  <select
+                                    className="gm-input"
+                                    value={s.rsvpAccom}
+                                    onChange={(e) =>
+                                      s.setRsvpAccom(e.target.value === 'yes' ? 'yes' : 'no')
+                                    }
+                                  >
+                                    <option value="no">{t('rsvp.accomNo')}</option>
+                                    <option value="yes">{t('rsvp.accomYes')}</option>
+                                  </select>
+                                </div>
+                              )}
+                            </div>
+                          )}
 
-                      <div className="gm-rsvp-msg-footer" style={{ justifyContent: 'flex-end' }}>
-                        <button
-                          type="submit"
-                          className="gm-pill-primary gm-pill-primary--sm"
-                          disabled={s.rsvpBusy}
-                        >
-                          {s.rsvpSubmitted ? 'RSVP Received ✓' : 'Submit RSVP →'}
-                        </button>
-                      </div>
+                          {showCustomQuestion && (
+                            <div className="text-left">
+                              <label className="gm-rsvp-field-label">
+                                {s.rsvpCfg.custom_question}
+                              </label>
+                              <input
+                                type="text"
+                                className="gm-input"
+                                placeholder="Your response..."
+                                value={s.rsvpQuestionAns}
+                                onChange={(e) => s.setRsvpQuestionAns(e.target.value)}
+                              />
+                            </div>
+                          )}
 
-                      {(s.rsvpError || localRsvpNote) && (
-                        <p className="gm-rsvp-feedback gm-rsvp-feedback--err">
-                          {s.rsvpError || localRsvpNote}
-                        </p>
-                      )}
-                      {s.rsvpSubmitted && (
-                        <p className="gm-rsvp-feedback">
-                          {s.rsvpCfg.confirmation_message || 'Thank you! Your RSVP has been saved.'}
-                        </p>
+                          {showMessageBox && (
+                            <div className="text-left">
+                              <label className="gm-rsvp-field-label">
+                                {t('rsvp.msgLabel')}
+                              </label>
+                              <textarea
+                                rows={2}
+                                className="gm-input"
+                                style={{ resize: 'vertical' }}
+                                placeholder="Share your best wishes (Optional)..."
+                                value={s.rsvpMessage}
+                                onChange={(e) => s.setRsvpMessage(e.target.value)}
+                              />
+                            </div>
+                          )}
+
+                          {(s.rsvpError || localRsvpNote) && (
+                            <p className="gm-rsvp-feedback gm-rsvp-feedback--err">
+                              {s.rsvpError || localRsvpNote}
+                            </p>
+                          )}
+
+                          <div className="gm-rsvp-msg-footer">
+                            <button
+                              type="submit"
+                              className="gm-pill-primary w-full justify-center"
+                              disabled={s.rsvpBusy}
+                            >
+                              {s.rsvpBusy ? 'Submitting...' : t('rsvp.submitBtn')} →
+                            </button>
+                          </div>
+                        </form>
                       )}
                     </div>
-                  </form>
+                  </div>
                 </div>
               </section>
             );

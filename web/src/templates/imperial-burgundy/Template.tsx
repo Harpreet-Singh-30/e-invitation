@@ -12,6 +12,7 @@ import './styles/template.css';
 import royalEvening from './assets/royal-evening.wav';
 import type { TemplateData, TemplateEvent } from './types';
 import FooterSocialLinks, { extractFooterSocialLinks } from '../common/FooterSocialLinks';
+import { ThemedRsvpForm } from '../common/ThemedRsvpForm';
 import {
   createTranslator,
   deriveYearFromDate,
@@ -1065,116 +1066,68 @@ export default function ImperialBurgundyTemplate({ data }: { data: TemplateData 
                 <Corner className="ib-corner tl" /><Corner className="ib-corner br" />
                 <h2 className="ib-h">{isNonEmpty(rsvpCfg.rsvp_title || rsvpCfg.rsvp_heading) ? (rsvpCfg.rsvp_title || rsvpCfg.rsvp_heading) : t('rsvp.title')}</h2>
                 {isNonEmpty(rsvpCfg.rsvp_intro || rsvpCfg.rsvp_subtitle) && <p className="ib-script">{rsvpCfg.rsvp_intro || rsvpCfg.rsvp_subtitle}</p>}
+                {isNonEmpty(data.rsvpDeadline) && (
+                  <p className="ib-meta mt-2" style={{ color: 'var(--gold)' }}>
+                    {t('rsvp.deadlinePrefix')}: {formatFriendlyDate(data.rsvpDeadline, lang)}
+                  </p>
+                )}
                 <Divider />
-                <form onSubmit={handleRsvpSubmit} style={{ maxWidth: 520, margin: '0 auto', display: 'grid', gap: '1rem', textAlign: 'left' }}>
-                  {rsvpHousehold ? (
-                    <p className="ib-script">{rsvpHousehold.householdName}</p>
-                  ) : (
-                    <>
-                      <div>
-                        <label className="ib-field-label" htmlFor="ib-rsvp-name">{t('rsvp.nameLabel')}</label>
-                        <input
-                          id="ib-rsvp-name"
-                          type="text"
-                          required
-                          className="ib-input"
-                          placeholder={t('rsvp.namePlaceholder')}
-                          value={rsvpGuestName}
-                          onChange={(e) => setRsvpGuestName(e.target.value)}
-                        />
-                      </div>
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '.75rem' }}>
-                        <input
-                          type="tel"
-                          className="ib-input"
-                          placeholder={t('rsvp.phonePlaceholder')}
-                          value={rsvpPhone}
-                          onChange={(e) => setRsvpPhone(e.target.value)}
-                        />
-                        <input
-                          type="email"
-                          className="ib-input"
-                          placeholder={t('rsvp.emailPlaceholder')}
-                          value={rsvpEmail}
-                          onChange={(e) => setRsvpEmail(e.target.value)}
-                        />
-                      </div>
-                    </>
-                  )}
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '.65rem' }}>
-                    <button
-                      type="button"
-                      className={`ib-btn ib-btn-sm ${rsvpAttending ? '' : 'ghost'}`}
-                      onClick={() => setRsvpAttending(true)}
-                    >
-                      {t('rsvp.attendingLabel')}
-                    </button>
-                    <button
-                      type="button"
-                      className={`ib-btn ib-btn-sm ${!rsvpAttending ? '' : 'ghost'}`}
-                      onClick={() => setRsvpAttending(false)}
-                    >
-                      {t('rsvp.regretsLabel')}
-                    </button>
-                  </div>
-                  <div>
-                    <label className="ib-field-label" htmlFor="ib-rsvp-count">{t('rsvp.guestsLabel')}</label>
-                    <input
-                      id="ib-rsvp-count"
-                      type="number"
-                      min={1}
-                      max={rsvpHousehold?.maxGuests || 10}
-                      className="ib-input"
-                      value={rsvpGuests}
-                      onChange={(e) => setRsvpGuests(Number(e.target.value) || 1)}
-                    />
-                  </div>
-                  {rsvpAttending && rsvpEvents.length > 0 && (
-                    <div>
-                      <span className="ib-field-label">{t('rsvp.selectEvents')}</span>
-                      <div style={{ display: 'grid', gap: '.45rem' }}>
-                        {rsvpEvents.map(({ e }) => (
-                          <label key={e.id || e.key} style={{ display: 'flex', alignItems: 'center', gap: '.5rem', fontSize: '.92rem' }}>
-                            <input
-                              type="checkbox"
-                              checked={e.id ? rsvpAttendance[e.id] !== false : true}
-                              onChange={(ev) => e.id && setRsvpAttendance((prev) => ({ ...prev, [e.id!]: ev.target.checked }))}
-                            />
-                            <span>{e.name || e.title}</span>
-                          </label>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                  <div>
-                    <label className="ib-field-label" htmlFor="ib-rsvp-meal">{t('rsvp.mealLabel')}</label>
-                    <input id="ib-rsvp-meal" type="text" className="ib-input" value={rsvpMeal} onChange={(e) => setRsvpMeal(e.target.value)} />
-                  </div>
-                  {rsvpCfg.ask_accommodation && (
-                    <div>
-                      <label className="ib-field-label" htmlFor="ib-rsvp-accom">{t('rsvp.accomLabel')}</label>
-                      <select id="ib-rsvp-accom" className="ib-input" value={rsvpAccom} onChange={(e) => setRsvpAccom(e.target.value)}>
-                        <option value="no">{t('rsvp.accomNo')}</option>
-                        <option value="yes">{t('rsvp.accomYes')}</option>
-                      </select>
-                    </div>
-                  )}
-                  {isNonEmpty(rsvpCfg.custom_question) && (
-                    <div>
-                      <label className="ib-field-label" htmlFor="ib-rsvp-q">{rsvpCfg.custom_question}</label>
-                      <input id="ib-rsvp-q" type="text" className="ib-input" value={rsvpQuestionAns} onChange={(e) => setRsvpQuestionAns(e.target.value)} />
-                    </div>
-                  )}
-                  <div>
-                    <label className="ib-field-label" htmlFor="ib-rsvp-msg">{t('rsvp.msgLabel')}</label>
-                    <textarea id="ib-rsvp-msg" rows={2} className="ib-input" value={rsvpMessage} onChange={(e) => setRsvpMessage(e.target.value)} />
-                  </div>
-                  {rsvpError && <p className="ib-meta" style={{ color: '#fda4af' }}>{rsvpError}</p>}
-                  {rsvpSubmitted && <p className="ib-meta" style={{ color: '#86efac' }}>{t('rsvp.confirmedTitle')}</p>}
-                  <button type="submit" className="ib-btn" disabled={rsvpBusy}>
-                    {rsvpSubmitted ? t('rsvp.modifyBtn') : t('rsvp.submitBtn')}
-                  </button>
-                </form>
+                <div style={{ maxWidth: 560, margin: '0 auto' }}>
+                  <ThemedRsvpForm
+                    rsvpCfg={rsvpCfg}
+                    rsvpHousehold={rsvpHousehold}
+                    rsvpEvents={rsvpEvents.map(({ e }) => e)}
+                    rsvpGuestName={rsvpGuestName}
+                    setRsvpGuestName={setRsvpGuestName}
+                    rsvpPhone={rsvpPhone}
+                    setRsvpPhone={setRsvpPhone}
+                    rsvpEmail={rsvpEmail}
+                    setRsvpEmail={setRsvpEmail}
+                    rsvpAttending={rsvpAttending}
+                    setRsvpAttending={setRsvpAttending}
+                    rsvpAttendance={rsvpAttendance}
+                    setRsvpAttendance={setRsvpAttendance}
+                    rsvpGuests={rsvpGuests}
+                    setRsvpGuests={setRsvpGuests}
+                    rsvpMeal={rsvpMeal}
+                    setRsvpMeal={setRsvpMeal}
+                    rsvpAccom={rsvpAccom === 'yes' ? 'yes' : 'no'}
+                    setRsvpAccom={(val) => setRsvpAccom(val)}
+                    rsvpQuestionAns={rsvpQuestionAns}
+                    setRsvpQuestionAns={setRsvpQuestionAns}
+                    rsvpMessage={rsvpMessage}
+                    setRsvpMessage={setRsvpMessage}
+                    rsvpSubmitted={rsvpSubmitted}
+                    setRsvpSubmitted={setRsvpSubmitted}
+                    rsvpBusy={rsvpBusy}
+                    rsvpError={rsvpError}
+                    handleRsvpSubmit={handleRsvpSubmit}
+                    t={t}
+                    theme={{
+                      containerClass: 'space-y-4 text-left',
+                      inputClass: 'ib-input',
+                      selectClass: 'ib-input [&>option]:bg-[#2a0912] [&>option]:text-[#F8F2E7]',
+                      labelClass: 'ib-field-label',
+                      cardClass: 'rounded border border-[#c6a56b]/40 bg-[#2a0912]/55 text-[#F8F2E7]',
+                      householdClass:
+                        'p-3.5 rounded border border-[#c6a56b]/45 bg-[#2a0912]/60 flex flex-wrap items-center justify-between gap-2 text-sm text-[#F8F2E7]',
+                      toggleActiveClass: 'ib-btn ib-btn-sm',
+                      toggleInactiveClass: 'ib-btn ib-btn-sm ghost',
+                      eventRowClass:
+                        'p-3 rounded border border-[#c6a56b]/40 bg-[#2a0912]/55 text-xs sm:text-sm text-[#F8F2E7]',
+                      eventAccentClass: 'accent-[#C6A56B]',
+                      submitButtonClass: 'ib-btn w-full',
+                      outlineButtonClass: 'ib-btn ib-btn-sm ghost',
+                      errorClass: 'text-xs font-semibold text-[#fda4af]',
+                      confirmedBoxClass:
+                        'p-6 rounded border border-[#c6a56b]/50 bg-[#2a0912]/50 text-center space-y-3',
+                      confirmedTitleClass: 'ib-h text-xl text-[#86efac]',
+                      confirmedBodyClass: 'text-sm text-[#EDE2D0]',
+                      eventMode: 'checkbox',
+                      maxGuestsDefault: 10,
+                    }}
+                  />
+                </div>
               </div>
             </Section>
           )}

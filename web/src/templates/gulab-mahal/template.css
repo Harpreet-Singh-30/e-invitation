@@ -1768,26 +1768,35 @@
 
 .gm-rsvp-grid {
   display: grid;
-  grid-template-columns: 1.05fr 0.95fr 0.78fr 1.08fr;
+  grid-template-columns: minmax(230px, 310px) minmax(0, 1fr);
   align-items: center;
-  gap: 22px;
+  gap: 24px;
+}
+
+.gm-rsvp-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  text-align: center;
 }
 
 /* Etched gold cartouche around RSVP heading matching 09-rsvp.png */
 .gm-rsvp-cartouche {
   position: relative;
-  padding: 20px 26px;
+  width: 100%;
+  padding: 20px 24px;
   text-align: center;
-  border: 1px solid rgba(200, 155, 75, 0.35);
+  border: 1px solid rgba(200, 155, 75, 0.38);
   border-radius: 12px;
-  background: rgba(255, 252, 248, 0.56);
+  background: rgba(255, 252, 248, 0.64);
 }
 
 .gm-rsvp-cartouche::before {
   content: '';
   position: absolute;
   inset: 4px;
-  border: 1px dashed rgba(200, 155, 75, 0.3);
+  border: 1px dashed rgba(200, 155, 75, 0.32);
   border-radius: 9px;
   pointer-events: none;
 }
@@ -1795,11 +1804,11 @@
 .gm-rsvp-cartouche h2 {
   font-family: var(--gm-font-serif);
   font-style: italic;
-  font-size: 38px;
+  font-size: 36px;
   font-weight: 600;
   color: var(--gm-maroon);
   margin: 0;
-  line-height: 1.02;
+  line-height: 1.04;
 }
 
 .gm-rsvp-cartouche p {
@@ -1807,37 +1816,188 @@
   font-style: italic;
   font-size: 13px;
   color: var(--gm-muted);
-  margin: 4px 0 0;
+  margin: 6px 0 0;
+  line-height: 1.45;
 }
 
-.gm-rsvp-code-col {
-  text-align: center;
+.gm-rsvp-deadline-box {
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: rgba(255, 252, 248, 0.58);
+  border: 1px solid rgba(200, 155, 75, 0.3);
+  width: 100%;
 }
 
 .gm-rsvp-deadline-kicker {
-  font-size: 12.5px;
+  font-size: 11.5px;
   color: #54403e;
   margin: 0 0 2px;
 }
 
 .gm-rsvp-deadline-date {
   font-family: var(--gm-font-serif);
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 700;
   color: var(--gm-maroon);
-  margin: 0 0 10px;
+  margin: 0;
 }
 
-.gm-code-input-row {
+.gm-rsvp-panel {
+  background: rgba(255, 252, 248, 0.78);
+  border: 1px solid rgba(200, 155, 75, 0.38);
+  border-radius: 16px;
+  padding: 20px 22px;
+  box-shadow: 0 10px 26px rgba(115, 20, 38, 0.05);
+}
+
+.gm-rsvp-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.gm-rsvp-household-badge {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1px solid rgba(200, 155, 75, 0.4);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--gm-maroon);
+}
+
+.gm-rsvp-field-label {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--gm-muted);
+  margin-bottom: 5px;
+}
+
+.gm-rsvp-toggle-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.gm-rsvp-toggle-btn {
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(186, 148, 102, 0.45);
+  background: #ffffff;
+  color: var(--gm-ink);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-align: center;
+}
+
+.gm-rsvp-toggle-btn.is-active {
+  background: var(--gm-maroon);
+  border-color: var(--gm-maroon);
+  color: #fffaf4;
+  box-shadow: 0 4px 12px rgba(115, 20, 38, 0.16);
+}
+
+.gm-rsvp-events-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.gm-rsvp-events-grid--single {
+  grid-template-columns: 1fr;
+}
+
+.gm-check-card {
   display: flex;
   align-items: center;
-  gap: 8px;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 11px;
+  border-radius: 9px;
+  border: 1px solid rgba(186, 148, 102, 0.4);
+  background: #ffffff;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--gm-ink);
+  cursor: pointer;
+}
+
+.gm-check-card input {
+  accent-color: var(--gm-maroon);
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+.gm-check-card--span {
+  grid-column: 1 / -1;
+}
+
+.gm-rsvp-prefs-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+.gm-rsvp-prefs-grid--two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.gm-rsvp-pref-span {
+  grid-column: 1 / -1;
+}
+
+.gm-rsvp-confirmed {
+  text-align: center;
+  padding: 18px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.gm-rsvp-confirmed-seal {
+  width: 44px;
+  height: 44px;
+  border-radius: 9999px;
+  background: var(--gm-maroon);
+  color: #fffaf4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.gm-rsvp-confirmed h3 {
+  font-family: var(--gm-font-serif);
+  font-size: 22px;
+  color: var(--gm-maroon);
+  margin: 0;
+}
+
+.gm-rsvp-confirmed p {
+  font-size: 13px;
+  color: var(--gm-muted);
+  margin: 0;
+  max-width: 400px;
+  line-height: 1.5;
 }
 
 .gm-input {
   width: 100%;
-  padding: 8px 12px;
-  border-radius: 8px;
+  padding: 9px 12px;
+  border-radius: 9px;
   border: 1px solid rgba(186, 148, 102, 0.45);
   background: #ffffff;
   color: var(--gm-ink);
@@ -1851,78 +2011,16 @@
   box-shadow: 0 0 0 2px rgba(115, 20, 38, 0.12);
 }
 
-.gm-rsvp-events-col {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  font-size: 12.5px;
-  color: var(--gm-ink);
-}
-
-.gm-radio-row {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  font-weight: 600;
-  margin-bottom: 4px;
-}
-
-.gm-radio-label,
-.gm-check-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  cursor: pointer;
-  font-size: 12px;
-  color: #4d3938;
-}
-
-.gm-radio-label input,
-.gm-check-label input {
-  accent-color: var(--gm-maroon);
-  width: 14px;
-  height: 14px;
-}
-
-.gm-rsvp-msg-col {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.gm-rsvp-msg-label {
-  font-size: 12px;
-  font-weight: 500;
-  color: #54403e;
-  margin: 0;
-}
-
 .gm-rsvp-msg-footer {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 10px;
-}
-
-.gm-guests-count {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 11.5px;
-  color: var(--gm-muted);
-}
-
-.gm-guests-count select {
-  padding: 5px 8px;
-  border-radius: 6px;
-  border: 1px solid rgba(186, 148, 102, 0.45);
-  background: #ffffff;
-  font-size: 12px;
-  color: var(--gm-ink);
+  padding-top: 2px;
 }
 
 .gm-rsvp-feedback {
-  margin-top: 8px;
+  margin-top: 4px;
   font-size: 12px;
   font-weight: 600;
   color: var(--gm-maroon);
@@ -2428,7 +2526,8 @@
   }
 
   .gm-rsvp-grid {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1fr;
+    gap: 18px;
   }
 
   .gm-split-row,
@@ -2605,7 +2704,17 @@
   .gm-wishes-cards--count-2,
   .gm-contact-grid,
   .gm-contact-grid--count-2,
-  .gm-rsvp-grid {
+  .gm-rsvp-grid,
+  .gm-rsvp-events-grid,
+  .gm-rsvp-prefs-grid--two {
+    grid-template-columns: 1fr;
+  }
+
+  .gm-rsvp-panel {
+    padding: 16px 14px;
+  }
+
+  .gm-rsvp-toggle-grid {
     grid-template-columns: 1fr;
   }
 

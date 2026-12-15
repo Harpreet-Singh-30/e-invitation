@@ -561,6 +561,19 @@ export function useMasterWeddingState(data: TemplateData, opts: UseMasterWedding
     });
   }, [rsvpEvents]);
 
+  const mealOptionsKey = Array.isArray(rsvpCfg.meal_options)
+    ? rsvpCfg.meal_options.join('\u0000')
+    : '';
+  useEffect(() => {
+    if (!rsvpMeal) return;
+    const validMeals = Array.isArray(rsvpCfg.meal_options)
+      ? rsvpCfg.meal_options.filter((m: unknown) => typeof m === 'string' && m.trim().length > 0)
+      : [];
+    if (!validMeals.includes(rsvpMeal)) {
+      setRsvpMeal('');
+    }
+  }, [mealOptionsKey, rsvpMeal]);
+
   const handleRsvpLookup = async (e: React.FormEvent) => {
     e.preventDefault();
     if (previewMode) {

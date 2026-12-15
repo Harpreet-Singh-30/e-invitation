@@ -2,6 +2,7 @@ import { motion } from 'framer-motion';
 import type { TemplateData } from '../adapter';
 import { useMasterWeddingState } from '../common/useMasterWeddingState';
 import { SharedLightboxModal, SharedVideoModal } from '../common/MediaModals';
+import { ThemedRsvpForm } from '../common/ThemedRsvpForm';
 import FloatingMusicButton from '../common/FloatingMusicButton';
 import FooterSocialLinks from '../common/FooterSocialLinks';
 import { EVENT_DEFAULT_ARTWORK_PHOTOS } from '../royal-jaipur/RoyalOrnaments';
@@ -504,88 +505,70 @@ export default function TempleKanjeevaramTemplate({ data }: { data: TemplateData
             {/* RSVP */}
             {s.hasRsvp && (
               <motion.section id="section-rsvp" className="py-16 px-4" {...SANCTUARY_REVEAL}>
-                <div className="max-w-xl mx-auto bg-[var(--tk-surface)] border-2 border-[var(--tk-zari)] rounded-2xl p-8 text-center shadow-lg">
+                <div className="max-w-xl mx-auto bg-[var(--tk-surface)] border-2 border-[var(--tk-zari)] rounded-2xl p-6 sm:p-8 text-center shadow-lg">
                   <JasmineMangoToran className="mb-3" />
                   <h2 className="tk-serif text-3xl text-[var(--tk-primary)] mb-2">{s.isNonEmpty(s.rsvpCfg.rsvp_title) ? s.rsvpCfg.rsvp_title : t('rsvp.title')}</h2>
-                  {s.isNonEmpty(s.rsvpCfg.rsvp_intro) && <p className="text-sm text-[var(--tk-muted)] mb-5">{s.rsvpCfg.rsvp_intro}</p>}
-                  {s.rsvpSubmitted ? (
-                    <div className="space-y-3">
-                      <p className="tk-serif text-2xl text-[var(--tk-leaf)]">{t('rsvp.confirmedTitle')}</p>
-                      <button type="button" onClick={() => s.setRsvpSubmitted(false)} className="tk-btn tk-btn-outline">{t('rsvp.modifyBtn')}</button>
-                    </div>
-                  ) : (
-                    <form onSubmit={s.handleRsvpSubmit} className="space-y-3 text-left">
-                      {s.rsvpHousehold ? (
-                        <div className="p-3 bg-[var(--tk-bg-alt)] rounded font-semibold">{s.rsvpHousehold.householdName}</div>
-                      ) : (
-                        <div className="space-y-2.5">
-                          <input
-                            type="text"
-                            required
-                            value={s.rsvpGuestName}
-                            onChange={(e) => s.setRsvpGuestName(e.target.value)}
-                            placeholder={t('rsvp.namePlaceholder')}
-                            className="w-full px-4 py-2.5 rounded border border-[var(--tk-border)] bg-[var(--tk-bg)] text-sm"
-                          />
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                            <input
-                              type="tel"
-                              value={s.rsvpPhone}
-                              onChange={(e) => s.setRsvpPhone(e.target.value)}
-                              placeholder={t('rsvp.phonePlaceholder')}
-                              className="w-full px-4 py-2.5 rounded border border-[var(--tk-border)] bg-[var(--tk-bg)] text-sm"
-                            />
-                            <input
-                              type="email"
-                              value={s.rsvpEmail}
-                              onChange={(e) => s.setRsvpEmail(e.target.value)}
-                              placeholder={t('rsvp.emailPlaceholder')}
-                              className="w-full px-4 py-2.5 rounded border border-[var(--tk-border)] bg-[var(--tk-bg)] text-sm"
-                            />
-                          </div>
-                        </div>
-                      )}
-                      <div className="grid grid-cols-2 gap-2 text-xs font-semibold">
-                        <button
-                          type="button"
-                          onClick={() => s.setRsvpAttending(true)}
-                          className={`py-2 px-3 rounded border transition cursor-pointer ${
-                            s.rsvpAttending
-                              ? 'border-[var(--tk-primary)] bg-[var(--tk-primary)] text-white'
-                              : 'border-[var(--tk-border)] bg-[var(--tk-bg)] text-[var(--tk-ink)]'
-                          }`}
-                        >
-                          ✓ {t('rsvp.attendingLabel')}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => s.setRsvpAttending(false)}
-                          className={`py-2 px-3 rounded border transition cursor-pointer ${
-                            !s.rsvpAttending
-                              ? 'border-[var(--tk-primary)] bg-[var(--tk-primary)] text-white'
-                              : 'border-[var(--tk-border)] bg-[var(--tk-bg)] text-[var(--tk-ink)]'
-                          }`}
-                        >
-                          ✕ {t('rsvp.regretsLabel')}
-                        </button>
-                      </div>
-                      {s.rsvpAttending &&
-                        s.rsvpEvents.map((ev) => (
-                          <div key={ev.id || ev.key} className="flex items-center justify-between p-2.5 border border-[var(--tk-border)] rounded text-xs">
-                            <span>{ev.name || ev.title}</span>
-                            <div className="flex gap-3">
-                              <label><input type="radio" checked={ev.id ? s.rsvpAttendance[ev.id] !== false : true} onChange={() => ev.id && s.setRsvpAttendance((p) => ({ ...p, [ev.id!]: true }))} /> {t('rsvp.attending')}</label>
-                              <label><input type="radio" checked={ev.id ? s.rsvpAttendance[ev.id] === false : false} onChange={() => ev.id && s.setRsvpAttendance((p) => ({ ...p, [ev.id!]: false }))} /> {t('rsvp.unable')}</label>
-                            </div>
-                          </div>
-                        ))}
-                      {s.rsvpCfg.ask_message_to_couple !== false && (
-                        <textarea rows={2} value={s.rsvpMessage} onChange={(e) => s.setRsvpMessage(e.target.value)} placeholder={t('rsvp.msgLabel')} className="w-full p-2.5 rounded border border-[var(--tk-border)] bg-[var(--tk-bg)] text-sm" />
-                      )}
-                      {s.rsvpError && <p className="text-xs text-red-700 font-semibold">{s.rsvpError}</p>}
-                      <button type="submit" disabled={s.rsvpBusy} className="tk-btn tk-btn-kumkum w-full">{t('rsvp.submitBtn')}</button>
-                    </form>
+                  {s.isNonEmpty(s.rsvpCfg.rsvp_intro) && <p className="text-sm text-[var(--tk-muted)] mb-2">{s.rsvpCfg.rsvp_intro}</p>}
+                  {s.isNonEmpty(s.rsvpDeadline) && (
+                    <p className="text-xs font-semibold uppercase tracking-wider text-[var(--tk-primary)] mb-4">
+                      {t('rsvp.deadlinePrefix')}: {s.formatFriendlyDate(s.rsvpDeadline, s.lang)}
+                    </p>
                   )}
+                  <ThemedRsvpForm
+                    rsvpCfg={s.rsvpCfg}
+                    rsvpHousehold={s.rsvpHousehold}
+                    rsvpEvents={s.rsvpEvents}
+                    rsvpGuestName={s.rsvpGuestName}
+                    setRsvpGuestName={s.setRsvpGuestName}
+                    rsvpPhone={s.rsvpPhone}
+                    setRsvpPhone={s.setRsvpPhone}
+                    rsvpEmail={s.rsvpEmail}
+                    setRsvpEmail={s.setRsvpEmail}
+                    rsvpAttending={s.rsvpAttending}
+                    setRsvpAttending={s.setRsvpAttending}
+                    rsvpAttendance={s.rsvpAttendance}
+                    setRsvpAttendance={s.setRsvpAttendance}
+                    rsvpGuests={s.rsvpGuests}
+                    setRsvpGuests={s.setRsvpGuests}
+                    rsvpMeal={s.rsvpMeal}
+                    setRsvpMeal={s.setRsvpMeal}
+                    rsvpAccom={s.rsvpAccom}
+                    setRsvpAccom={s.setRsvpAccom}
+                    rsvpQuestionAns={s.rsvpQuestionAns}
+                    setRsvpQuestionAns={s.setRsvpQuestionAns}
+                    rsvpMessage={s.rsvpMessage}
+                    setRsvpMessage={s.setRsvpMessage}
+                    rsvpSubmitted={s.rsvpSubmitted}
+                    setRsvpSubmitted={s.setRsvpSubmitted}
+                    rsvpBusy={s.rsvpBusy}
+                    rsvpError={s.rsvpError}
+                    handleRsvpSubmit={s.handleRsvpSubmit}
+                    t={t}
+                    theme={{
+                      containerClass: 'space-y-3.5 text-left mt-4',
+                      inputClass:
+                        'w-full px-4 py-2.5 rounded border border-[var(--tk-border)] bg-[var(--tk-bg)] text-sm text-[var(--tk-ink)] focus:outline-none focus:border-[var(--tk-primary)] transition',
+                      labelClass:
+                        'block text-[11px] font-semibold uppercase tracking-wider text-[var(--tk-primary)] mb-1.5',
+                      cardClass: 'rounded border border-[var(--tk-border)] bg-[var(--tk-bg-alt)]/70',
+                      householdClass:
+                        'p-3 bg-[var(--tk-bg-alt)] rounded border border-[var(--tk-border)] font-semibold flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm',
+                      toggleActiveClass:
+                        'rounded border-[var(--tk-primary)] bg-[var(--tk-primary)] text-white',
+                      toggleInactiveClass:
+                        'rounded border-[var(--tk-border)] bg-[var(--tk-bg)] text-[var(--tk-ink)]',
+                      eventRowClass: 'p-2.5 border border-[var(--tk-border)] rounded bg-[var(--tk-bg)]/70 text-xs',
+                      eventAccentClass: 'accent-[var(--tk-primary)]',
+                      submitButtonClass: 'tk-btn tk-btn-kumkum w-full',
+                      outlineButtonClass: 'tk-btn tk-btn-outline',
+                      errorClass: 'text-xs text-red-700 font-semibold',
+                      confirmedBoxClass:
+                        'p-6 rounded-xl border border-[var(--tk-border)] bg-[var(--tk-bg-alt)] text-center space-y-3 mt-4',
+                      confirmedTitleClass: 'tk-serif text-2xl text-[var(--tk-leaf)]',
+                      confirmedBodyClass: 'text-sm text-[var(--tk-muted)]',
+                      eventMode: 'radio',
+                    }}
+                  />
                 </div>
               </motion.section>
             )}

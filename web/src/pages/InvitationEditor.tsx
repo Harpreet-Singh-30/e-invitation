@@ -785,6 +785,11 @@ export default function InvitationEditorV2() {
       ...previewContact,
       contacts: keepExplicitArray(previewContact.contacts, sampleCf.contact?.contacts),
     },
+    rsvp: {
+      ...(sampleCf.rsvp || {}),
+      ...previewRsvp,
+      meal_options: keepExplicitArray(previewRsvp.meal_options, sampleCf.rsvp?.meal_options),
+    },
     settings: {
       ...previewSettings,
       visible_sections: mirroredVisibleSections,
@@ -1352,10 +1357,84 @@ export default function InvitationEditorV2() {
                 !isSectionVisible && !activeConfig.locked ? 'opacity-50' : ''
               }`}
             >
-              {fieldsBySection[activeSection]?.map((field) =>
-                renderField(field, !isSectionVisible && !activeConfig.locked)
-              )}
+              {fieldsBySection[activeSection]?.map((field) => {
+                const isMealList = field.key === 'rsvp.meal_options';
+                const mealPrefDisabled =
+                  isMealList && customFieldsJson.rsvp?.ask_meal_preference === false;
+                return (
+                  <div
+                    key={field.key}
+                    className={mealPrefDisabled ? 'opacity-60 transition-opacity' : undefined}
+                  >
+                    {renderField(field, !isSectionVisible && !activeConfig.locked)}
+                    {mealPrefDisabled && (
+                      <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5 mt-1.5">
+                        Enable &ldquo;Ask Meal Preference&rdquo; above to display these meal choices in your RSVP form.
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
             </div>
+
+            {activeSection === 'rsvp' && (
+              <div className="mt-4 p-4 rounded-xl border border-gray-200 bg-gray-50 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <h4 className="text-xs font-semibold text-gray-800">
+                      Included RSVP Events
+                    </h4>
+                    <p className="text-[11px] text-gray-500">
+                      Toggle which visible events guests can respond to in your RSVP section.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleSelectSection('events', true)}
+                    className="shrink-0 text-[11px] font-semibold text-rose-600 hover:text-rose-700 cursor-pointer"
+                  >
+                    Manage Events →
+                  </button>
+                </div>
+                {events.filter((ev) => ev.show_event !== false).length > 0 ? (
+                  <div className="flex flex-wrap gap-2">
+                    {events.map((ev, idx) => {
+                      if (ev.show_event === false) return null;
+                      const included = ev.rsvp_required_for_event !== false;
+                      return (
+                        <button
+                          key={ev.id || idx}
+                          type="button"
+                          onClick={() =>
+                            setEvents((prev) =>
+                              prev.map((item, i) =>
+                                i === idx
+                                  ? { ...item, rsvp_required_for_event: !included }
+                                  : item
+                              )
+                            )
+                          }
+                          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition cursor-pointer ${
+                            included
+                              ? 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'
+                              : 'bg-white text-gray-500 border-gray-200 hover:bg-gray-100'
+                          }`}
+                        >
+                          <span>{included ? '✓' : '+'}</span>
+                          <span className="truncate max-w-[180px]">
+                            {ev.event_name || `Event #${idx + 1}`}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <p className="text-[11px] text-gray-500">
+                    Add visible events under the Events tab to let guests choose which functions they are attending.
+                  </p>
+                )}
+              </div>
+            )}
 
             {activeSection === 'settings' && (
               <div className="mt-5 p-4 rounded-xl border border-gray-200 bg-gray-50 space-y-2.5">
