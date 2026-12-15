@@ -8,6 +8,7 @@ interface HeroProps {
   hashtag?: string;
   tagline?: string;
   image?: string;
+  imagePosition?: string;
   dateLine?: string;
   venueLine?: string;
 }
@@ -17,7 +18,7 @@ function nameScale(...names: string[]): number {
   return Math.min(1, 8 / longest);
 }
 
-export function Hero({ first, second, eyebrow, hashtag, tagline, image, dateLine, venueLine }: HeroProps) {
+export function Hero({ first, second, eyebrow, hashtag, tagline, image, imagePosition, dateLine, venueLine }: HeroProps) {
   const style = { '--ih-name-scale': nameScale(first, second) } as CSSProperties;
   return (
     <section className="adn-hero" data-section="top" aria-labelledby="adn-hero-title" style={style}>
@@ -34,7 +35,13 @@ export function Hero({ first, second, eyebrow, hashtag, tagline, image, dateLine
         <span className="adn-arch__line adn-arch__line--1" aria-hidden="true" />
         <div className="adn-arch__window">
           {image ? (
-            <img className="adn-arch__photo" src={image} alt="" decoding="async" />
+            <img
+              className="adn-arch__photo"
+              src={image}
+              alt=""
+              style={{ objectPosition: imagePosition || '50% 20%' }}
+              decoding="async"
+            />
           ) : (
             <Sunburst className="adn-arch__fan" rays={21} rings={[12, 26, 46, 72, 98]} innerRadius={12} />
           )}

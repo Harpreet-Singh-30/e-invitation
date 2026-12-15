@@ -227,12 +227,14 @@ export function RoyalEventPoster({
   coupleLine,
   posterKicker,
   safePosterUrl,
+  posterPosition,
   fallbackImg,
 }: {
   ev: TemplateEvent;
   coupleLine: string;
   posterKicker: string;
   safePosterUrl?: string;
+  posterPosition?: string;
   fallbackImg: string;
 }) {
   const artKey = (ev.eventArtwork || 'custom').toLowerCase();
@@ -248,6 +250,7 @@ export function RoyalEventPoster({
           src={bgPhoto}
           alt={`${ev.name || ev.title} Royal Poster`}
           className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+          style={{ objectPosition: posterPosition || '50% 25%' }}
           onError={(e) => {
             (e.currentTarget as HTMLImageElement).src = fallbackImg;
           }}

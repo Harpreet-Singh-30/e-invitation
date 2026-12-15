@@ -168,7 +168,16 @@ export function ItinerarySection({ groups, title, subtitle }: { groups: DayGroup
                       <img
                         src={event.posterImageUrl}
                         alt={event.title || event.venueName}
-                        style={{ width: '100%', maxWidth: '18rem', aspectRatio: '16 / 9', objectFit: 'cover', borderRadius: '4px', marginBottom: '0.75rem', border: '1px solid var(--rule)' }}
+                        style={{
+                          width: '100%',
+                          maxWidth: '18rem',
+                          aspectRatio: '16 / 9',
+                          objectFit: 'cover',
+                          objectPosition: event.imagePosition || '50% 25%',
+                          borderRadius: '4px',
+                          marginBottom: '0.75rem',
+                          border: '1px solid var(--rule)',
+                        }}
                         loading="lazy"
                       />
                     ) : null}

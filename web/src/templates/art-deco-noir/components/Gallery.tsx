@@ -162,7 +162,13 @@ function GalleryRow({ row, onOpen }: { row: Row; onOpen: (index: number) => void
           onClick={() => onOpen(row.start + i)}
           aria-label={`Open photo: ${image.alt}`}
         >
-          <img src={image.src} alt="" loading="lazy" decoding="async" />
+          <img
+            src={image.src}
+            alt=""
+            style={{ objectPosition: image.imagePosition || '50% 25%' }}
+            loading="lazy"
+            decoding="async"
+          />
           {image.caption ? <span className="adn-photo__caption">{image.caption}</span> : null}
         </button>
       ))}

@@ -306,10 +306,11 @@ export function adaptInvitationToTemplateData(input: AdaptInvitationInput): Temp
         description: e.description || undefined,
         dressCode: e.dressCode || undefined,
         eventArtwork: e.eventArtwork || 'wedding',
-        posterImageUrl: e.posterImageUrl || undefined,
+        posterImageUrl: e.posterImageUrl || e.event_poster_image || undefined,
         rsvpRequiredForEvent: e.rsvpRequiredForEvent !== false,
         showEvent: e.showEvent !== false,
-      };
+        _origIndex: idx,
+      } as TemplateEvent & { _origIndex?: number };
     });
 
     // For wedding templates, ensure at least one event has key 'wedding'
@@ -387,11 +388,13 @@ export function adaptInvitationToTemplateData(input: AdaptInvitationInput): Temp
 
   const rawCustomPhotos = Array.isArray(custom.gallery?.photos) ? custom.gallery.photos : [];
   const adaptedGallery = rawCustomPhotos
-    .map((p: any) => {
+    .map((p: any, _origIndex: number) => {
       const src = typeof p === 'string' ? p : (p?.image || p?.src || p?.url || '');
       if (!src || typeof src !== 'string') return null;
       const caption = typeof p === 'object' ? (p.caption || p.alt || '') : '';
       return {
+        id: typeof p === 'object' ? p.id : undefined,
+        _origIndex,
         src,
         url: src,
         image: src,

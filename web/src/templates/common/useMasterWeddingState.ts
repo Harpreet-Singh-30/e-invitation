@@ -20,6 +20,7 @@ import {
 
 export interface NormalizedMember {
   id?: string;
+  _origIndex?: number;
   side?: string;
   relation?: string;
   name: string;
@@ -28,6 +29,7 @@ export interface NormalizedMember {
 
 export interface NormalizedMilestone {
   id?: string;
+  _origIndex?: number;
   label?: string;
   date?: string;
   description?: string;
@@ -36,12 +38,16 @@ export interface NormalizedMilestone {
 
 export interface NormalizedAlbum {
   id?: string;
+  _origIndex?: number;
   album_name: string;
   cover_photo?: string;
 }
 
 export interface NormalizedPhoto {
   id?: string;
+  _albumIdx?: number;
+  _photoIdx?: number;
+  _origIndex?: number;
   image: string;
   caption?: string;
   album_id?: string;
@@ -50,6 +56,7 @@ export interface NormalizedPhoto {
 
 export interface NormalizedVideo {
   id?: string;
+  _origIndex?: number;
   video_title: string;
   video_category?: string;
   video_source?: string;
@@ -125,6 +132,99 @@ export function useMasterWeddingState(data: TemplateData, opts: UseMasterWedding
       return fallback;
     },
     [imagePositions]
+  );
+  const resolveFirstImagePosition = useCallback(
+    (keys: Array<string | null | undefined>, fallback = '50% 25%'): string => {
+      for (const k of keys) {
+        if (k && typeof imagePositions[k] === 'string' && imagePositions[k].trim()) {
+          return imagePositions[k].trim();
+        }
+      }
+      return fallback;
+    },
+    [imagePositions]
+  );
+  const getEventImagePosition = useCallback(
+    (ev: any, visibleIdx: number, imgUrl?: string | null, fallback = '50% 25%'): string => {
+      const origIdx = typeof ev?._origIndex === 'number' ? ev._origIndex : visibleIdx;
+      return resolveFirstImagePosition(
+        [
+          ev?.id ? `events.id.${ev.id}.event_poster_image` : null,
+          `events.${origIdx}.event_poster_image`,
+          `events.${visibleIdx}.event_poster_image`,
+          `events.${origIdx}.event_image`,
+          imgUrl,
+          ev?.posterImageUrl,
+        ],
+        fallback
+      );
+    },
+    [resolveFirstImagePosition]
+  );
+  const getMemberImagePosition = useCallback(
+    (mem: any, visibleIdx: number, fallback = '50% 20%'): string => {
+      const origIdx = typeof mem?._origIndex === 'number' ? mem._origIndex : visibleIdx;
+      return resolveFirstImagePosition(
+        [
+          mem?.id ? `family.family_members.id.${mem.id}.photo` : null,
+          `family.family_members.${origIdx}.photo`,
+          `family.family_members.${visibleIdx}.photo`,
+          mem?.photo,
+        ],
+        fallback
+      );
+    },
+    [resolveFirstImagePosition]
+  );
+  const getMilestoneImagePosition = useCallback(
+    (ms: any, visibleIdx: number, imgUrl?: string | null, fallback = '50% 25%'): string => {
+      const origIdx = typeof ms?._origIndex === 'number' ? ms._origIndex : visibleIdx;
+      return resolveFirstImagePosition(
+        [
+          ms?.id ? `story.milestones.id.${ms.id}.photo` : null,
+          `story.milestones.${origIdx}.photo`,
+          `story.milestones.${visibleIdx}.photo`,
+          imgUrl,
+          ms?.photo,
+        ],
+        fallback
+      );
+    },
+    [resolveFirstImagePosition]
+  );
+  const getGalleryImagePosition = useCallback(
+    (ph: any, visibleIdx: number, fallback = '50% 25%'): string => {
+      const origIdx = typeof ph?._origIndex === 'number' ? ph._origIndex : visibleIdx;
+      return resolveFirstImagePosition(
+        [
+          ph?.id ? `gallery.photos.id.${ph.id}.image` : null,
+          typeof ph?._albumIdx === 'number' && typeof ph?._photoIdx === 'number'
+            ? `gallery.albums.${ph._albumIdx}.photos.${ph._photoIdx}.image`
+            : null,
+          `gallery.photos.${origIdx}.image`,
+          `gallery.photos.${visibleIdx}.image`,
+          ph?.image,
+        ],
+        fallback
+      );
+    },
+    [resolveFirstImagePosition]
+  );
+  const getVideoImagePosition = useCallback(
+    (vid: any, visibleIdx: number, imgUrl?: string | null, fallback = '50% 25%'): string => {
+      const origIdx = typeof vid?._origIndex === 'number' ? vid._origIndex : visibleIdx;
+      return resolveFirstImagePosition(
+        [
+          vid?.id ? `video.videos.id.${vid.id}.thumbnail` : null,
+          `video.videos.${origIdx}.thumbnail`,
+          `video.videos.${visibleIdx}.thumbnail`,
+          imgUrl,
+          vid?.thumbnail,
+        ],
+        fallback
+      );
+    },
+    [resolveFirstImagePosition]
   );
   const heroPhotoPosition = getImagePosition('hero.hero_photo', heroPhotoSrc, '50% 20%');
   const t = useMemo(() => createTranslator(lang, brandName, coupleLine || 'the Couple'), [lang, brandName, coupleLine]);
@@ -291,7 +391,10 @@ export function useMasterWeddingState(data: TemplateData, opts: UseMasterWedding
 
   // Events
   const visibleEvents = useMemo(
-    () => (Array.isArray(data.events) ? data.events : []).filter((e) => e && e.showEvent !== false && isNonEmpty(e.name || e.title)),
+    () =>
+      (Array.isArray(data.events) ? data.events : [])
+        .map((e, origIndex) => (e ? { ...e, _origIndex: typeof (e as any)?._origIndex === 'number' ? (e as any)._origIndex : origIndex } : e))
+        .filter((e) => e && e.showEvent !== false && isNonEmpty(e.name || e.title)),
     [data.events]
   );
   const hasEvents = isSectionToggleEnabled('events') && visibleEvents.length > 0;
@@ -331,7 +434,9 @@ export function useMasterWeddingState(data: TemplateData, opts: UseMasterWedding
 
   // Family
   const familyCfg = (custom.family || {}) as Record<string, any>;
-  const familyMembers: NormalizedMember[] = (Array.isArray(familyCfg.family_members) ? familyCfg.family_members : []).filter((m: any) => m && isNonEmpty(m.name));
+  const familyMembers: NormalizedMember[] = (Array.isArray(familyCfg.family_members) ? familyCfg.family_members : [])
+    .map((m: any, _origIndex: number) => (m ? { ...m, _origIndex } : m))
+    .filter((m: any) => m && isNonEmpty(m.name));
   const compliments: string[] = (Array.isArray(familyCfg.with_best_compliments_from) ? familyCfg.with_best_compliments_from : []).filter(isNonEmpty);
   const p1Parents = [familyCfg.partner1_mother_name, familyCfg.partner1_father_name].filter(isNonEmpty).join(' & ');
   const p2Parents = [familyCfg.partner2_mother_name, familyCfg.partner2_father_name].filter(isNonEmpty).join(' & ');
@@ -342,20 +447,27 @@ export function useMasterWeddingState(data: TemplateData, opts: UseMasterWedding
   // Story
   const storyCfg = (custom.story || {}) as Record<string, any>;
   const storyParas = splitStoryParagraphs(storyCfg.story_text !== undefined ? storyCfg.story_text : data.couple?.story);
-  const milestones: NormalizedMilestone[] = (Array.isArray(storyCfg.milestones) ? storyCfg.milestones : []).filter((m: any) => m && (isNonEmpty(m.label) || isNonEmpty(m.description)));
+  const milestones: NormalizedMilestone[] = (Array.isArray(storyCfg.milestones) ? storyCfg.milestones : [])
+    .map((m: any, _origIndex: number) => (m ? { ...m, _origIndex } : m))
+    .filter((m: any) => m && (isNonEmpty(m.label) || isNonEmpty(m.description)));
   const hasStory = isSectionToggleEnabled('story') && (storyParas.length > 0 || milestones.length > 0);
 
   // Gallery
   const [activeAlbum, setActiveAlbum] = useState<string>('All');
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
   const galleryCfg = (custom.gallery || {}) as Record<string, any>;
-  const rawAlbums: NormalizedAlbum[] = (Array.isArray(galleryCfg.albums) ? galleryCfg.albums : []).filter((a: any) => a && isNonEmpty(a.album_name));
-  const albumNestedPhotos: NormalizedPhoto[] = rawAlbums.flatMap((album: any) =>
-    Array.isArray(album.photos)
+  const rawAlbums: NormalizedAlbum[] = (Array.isArray(galleryCfg.albums) ? galleryCfg.albums : [])
+    .map((a: any, _origIndex: number) => (a ? { ...a, _origIndex } : a))
+    .filter((a: any) => a && isNonEmpty(a.album_name));
+  const albumNestedPhotos: NormalizedPhoto[] = (Array.isArray(galleryCfg.albums) ? galleryCfg.albums : []).flatMap((album: any, _albumIdx: number) =>
+    album && isNonEmpty(album.album_name) && Array.isArray(album.photos)
       ? album.photos
-          .filter((p: any) => p && isNonEmpty(p.image || p.url))
-          .map((p: any) => ({
+          .map((p: any, _photoIdx: number) => ({ p, _photoIdx }))
+          .filter(({ p }: any) => p && isNonEmpty(p.image || p.url))
+          .map(({ p, _photoIdx }: any) => ({
             id: p.id,
+            _albumIdx,
+            _photoIdx,
             image: p.image || p.url,
             caption: isNonEmpty(p.caption) ? p.caption : album.caption || '',
             album_id: album.id,
@@ -367,11 +479,17 @@ export function useMasterWeddingState(data: TemplateData, opts: UseMasterWedding
     Array.isArray(galleryCfg.photos) && galleryCfg.photos.length
       ? galleryCfg.photos
       : Array.isArray(data.gallery)
-      ? data.gallery.map((g: any) => ({ image: g.url, caption: g.alt, album: g.album }))
+      ? data.gallery.map((g: any) => ({ id: g.id, image: g.url, caption: g.alt, album: g.album }))
       : []
-  ).filter((p: any) => p && isNonEmpty(p.image));
-  const rawGalleryPhotos: NormalizedPhoto[] =
-    albumNestedPhotos.length > 0 ? albumNestedPhotos : legacyOrFlatPhotos;
+  )
+    .map((p: any, _origIndex: number) => (p ? { ...p, _origIndex } : p))
+    .filter((p: any) => p && isNonEmpty(p.image));
+  const rawGalleryPhotos: NormalizedPhoto[] = (
+    albumNestedPhotos.length > 0 ? albumNestedPhotos : legacyOrFlatPhotos
+  ).map((p: NormalizedPhoto, idx: number) => ({
+    ...p,
+    _origIndex: typeof p._origIndex === 'number' ? p._origIndex : idx,
+  }));
   const hasGallery = isSectionToggleEnabled('gallery') && rawGalleryPhotos.length > 0;
   const filteredPhotos = useMemo(() => {
     if (activeAlbum === 'All') return rawGalleryPhotos;
@@ -388,11 +506,13 @@ export function useMasterWeddingState(data: TemplateData, opts: UseMasterWedding
   // Videos
   const [activeVideo, setActiveVideo] = useState<NormalizedVideo | null>(null);
   const videoCfg = (custom.video || {}) as Record<string, any>;
-  const rawVideos: NormalizedVideo[] = (Array.isArray(videoCfg.videos) ? videoCfg.videos : []).filter((v: any) => {
-    if (!v || !isNonEmpty(v.video_title)) return false;
-    const mode = resolveVideoPlayback(v, previewMode).mode;
-    return previewMode || mode !== 'none';
-  });
+  const rawVideos: NormalizedVideo[] = (Array.isArray(videoCfg.videos) ? videoCfg.videos : [])
+    .map((v: any, _origIndex: number) => (v ? { ...v, _origIndex } : v))
+    .filter((v: any) => {
+      if (!v || !isNonEmpty(v.video_title)) return false;
+      const mode = resolveVideoPlayback(v, previewMode).mode;
+      return previewMode || mode !== 'none';
+    });
   const hasVideo = isSectionToggleEnabled('video') && rawVideos.length > 0;
 
   // RSVP
@@ -674,6 +794,11 @@ export function useMasterWeddingState(data: TemplateData, opts: UseMasterWedding
     heroPhotoSrc,
     heroPhotoPosition,
     getImagePosition,
+    getEventImagePosition,
+    getMemberImagePosition,
+    getMilestoneImagePosition,
+    getGalleryImagePosition,
+    getVideoImagePosition,
     curtainOpen,
     isOpeningDoor,
     handleOpenInvitation,

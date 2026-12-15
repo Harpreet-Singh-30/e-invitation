@@ -14,6 +14,7 @@ interface RepeaterControlProps {
   disabled?: boolean;
   imagePositions?: Record<string, string>;
   onImagePositionChange?: (posKey: string, pos: string) => void;
+  onImagePositionDelete?: (posKeys: string[]) => void;
 }
 
 export default function RepeaterControl({
@@ -26,6 +27,7 @@ export default function RepeaterControl({
   disabled = false,
   imagePositions = {},
   onImagePositionChange,
+  onImagePositionDelete,
 }: RepeaterControlProps) {
   const { label, quotaKey, limits } = field;
   const items = Array.isArray(value) ? value : [];
@@ -52,10 +54,17 @@ export default function RepeaterControl({
       const fieldKey = spec.key.split('.').pop() || spec.key;
       newItem[fieldKey] = spec.defaultValue;
     });
-    if (field.key === 'gallery.albums') {
+    if (
+      field.key === 'gallery.albums' ||
+      field.key === 'family.family_members' ||
+      field.key === 'story.milestones' ||
+      field.key === 'video.videos'
+    ) {
       newItem.id =
         typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}`;
-      newItem.photos = [];
+      if (field.key === 'gallery.albums') {
+        newItem.photos = [];
+      }
     }
 
     const newItems = [...items, newItem];
@@ -85,10 +94,28 @@ export default function RepeaterControl({
     setConfirmRemoveIdx(null);
   };
 
+  const remapPositionOnReorder = (oldIdxA: number, oldIdxB: number) => {
+    if (!onImagePositionChange) return;
+    fieldSpecs
+      .filter((s) => s.type === 'media_image')
+      .forEach((s) => {
+        const fk = s.key.split('.').pop() || s.key;
+        const keyA = `${field.key}.${oldIdxA}.${fk}`;
+        const keyB = `${field.key}.${oldIdxB}.${fk}`;
+        const posA = imagePositions[keyA];
+        const posB = imagePositions[keyB];
+        if (posA) onImagePositionChange(keyB, posA);
+        else if (onImagePositionDelete) onImagePositionDelete([keyB]);
+        if (posB) onImagePositionChange(keyA, posB);
+        else if (onImagePositionDelete) onImagePositionDelete([keyA]);
+      });
+  };
+
   const handleMoveUp = (index: number) => {
     if (index === 0) return;
     const newItems = [...items];
     [newItems[index - 1], newItems[index]] = [newItems[index], newItems[index - 1]];
+    remapPositionOnReorder(index, index - 1);
     onChange(newItems);
     setExpandedIndex(index - 1);
   };
@@ -97,11 +124,20 @@ export default function RepeaterControl({
     if (index === items.length - 1) return;
     const newItems = [...items];
     [newItems[index], newItems[index + 1]] = [newItems[index + 1], newItems[index]];
+    remapPositionOnReorder(index, index + 1);
     onChange(newItems);
     setExpandedIndex(index + 1);
   };
 
   const handleItemChange = (index: number, fieldKey: string, fieldValue: any) => {
+    const prevValue = items[index]?.[fieldKey];
+    const itemId = items[index]?.id;
+    const changedSpec = fieldSpecs.find((s) => (s.key.split('.').pop() || s.key) === fieldKey);
+    if (changedSpec?.type === 'media_image' && prevValue !== fieldValue && onImagePositionDelete) {
+      const staleKeys = [`${field.key}.${index}.${fieldKey}`];
+      if (itemId) staleKeys.push(`${field.key}.id.${itemId}.${fieldKey}`);
+      onImagePositionDelete(staleKeys);
+    }
     const newItems = [...items];
     newItems[index] = { ...newItems[index], [fieldKey]: fieldValue };
     onChange(newItems);
@@ -252,10 +288,12 @@ export default function RepeaterControl({
                         }
                       }
 
-                      const posKey =
+                      const indexedKey = `${field.key}.${index}.${fieldKey}`;
+                      const idKey = item.id ? `${field.key}.id.${item.id}.${fieldKey}` : '';
+                      const sharedUrlCount =
                         typeof fieldValue === 'string' && fieldValue
-                          ? fieldValue
-                          : `${field.key}.${index}.${fieldKey}`;
+                          ? items.filter((it) => it?.[fieldKey] === fieldValue).length
+                          : 0;
 
                       return (
                         <FieldControl
@@ -266,17 +304,21 @@ export default function RepeaterControl({
                           invitationId={invitationId}
                           disabled={disabled}
                           imagePosition={
-                            (typeof fieldValue === 'string' && imagePositions[fieldValue]) ||
-                            imagePositions[posKey] ||
-                            imagePositions[`${field.key}.${index}.${fieldKey}`]
+                            (idKey && imagePositions[idKey]) ||
+                            imagePositions[indexedKey] ||
+                            (typeof fieldValue === 'string' && fieldValue && imagePositions[fieldValue]) ||
+                            undefined
                           }
                           onImagePositionChange={
                             onImagePositionChange && spec.type === 'media_image'
                               ? (pos) => {
-                                  if (typeof fieldValue === 'string' && fieldValue) {
+                                  onImagePositionChange(indexedKey, pos);
+                                  if (idKey) {
+                                    onImagePositionChange(idKey, pos);
+                                  }
+                                  if (typeof fieldValue === 'string' && fieldValue && sharedUrlCount <= 1) {
                                     onImagePositionChange(fieldValue, pos);
                                   }
-                                  onImagePositionChange(`${field.key}.${index}.${fieldKey}`, pos);
                                 }
                               : undefined
                           }
@@ -288,6 +330,9 @@ export default function RepeaterControl({
                       <div className="pt-2 border-t border-gray-200">
                         <AlbumPhotosField
                           photos={Array.isArray(item.photos) ? item.photos : []}
+                          albumIndex={index}
+                          imagePositions={imagePositions}
+                          onImagePositionChange={onImagePositionChange}
                           onChange={(nextPhotos) => {
                             const updated = [...items];
                             updated[index] = {

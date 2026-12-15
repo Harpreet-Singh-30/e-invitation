@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { ALLOWED_IMAGE_MIME_TYPES, DEFAULT_MAX_UPLOAD_BYTES } from '@invitehub/shared';
 import { uploadInvitationMedia } from '../lib/mediaUpload';
 import ConfirmModal from './ConfirmModal';
+import { FocalImageFrame } from './MediaUploadField';
 
 export interface AlbumPhotoItem {
   id?: string;
@@ -16,9 +17,12 @@ interface AlbumPhotosFieldProps {
   albumCaption?: string;
   maxTotalPhotos?: number;
   disabled?: boolean;
+  albumIndex?: number;
+  imagePositions?: Record<string, string>;
+  onImagePositionChange?: (posKey: string, pos: string) => void;
 }
 
-/** Multi-photo drag-and-drop uploader & caption editor inside each Gallery Album (eliminates duplicate uploads). */
+/** Multi-photo drag-and-drop uploader, focal-point panner & caption editor inside each Gallery Album. */
 export default function AlbumPhotosField({
   photos,
   onChange,
@@ -26,6 +30,9 @@ export default function AlbumPhotosField({
   albumCaption = '',
   maxTotalPhotos = 60,
   disabled = false,
+  albumIndex,
+  imagePositions = {},
+  onImagePositionChange,
 }: AlbumPhotosFieldProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [draggingFile, setDraggingFile] = useState(false);
@@ -175,27 +182,52 @@ export default function AlbumPhotosField({
 
       {list.length > 0 && (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-          {list.map((photo, idx) => (
-            <div
-              key={photo.id || idx}
-              className="rounded-xl border border-gray-200 bg-white overflow-hidden shadow-xs flex flex-col"
-            >
-              <div className="relative h-32 bg-gray-100">
-                <img
-                  src={photo.image}
-                  alt={photo.caption || `Album photo ${idx + 1}`}
-                  className="w-full h-full object-cover"
-                />
-                <button
-                  type="button"
-                  onClick={() => setConfirmRemoveIdx(idx)}
-                  disabled={disabled}
-                  className="absolute top-2 right-2 px-2 py-0.5 rounded-md bg-black/70 hover:bg-red-600 text-white text-[11px] font-medium transition"
-                >
-                  Remove
-                </button>
-              </div>
-              <div className="p-2">
+          {list.map((photo, idx) => {
+            const albumPosKey =
+              typeof albumIndex === 'number' ? `gallery.albums.${albumIndex}.photos.${idx}.image` : '';
+            const idPosKey = photo.id ? `gallery.photos.id.${photo.id}.image` : '';
+            const resolvedPos =
+              (idPosKey && imagePositions[idPosKey]) ||
+              (albumPosKey && imagePositions[albumPosKey]) ||
+              (photo.image && imagePositions[photo.image]) ||
+              undefined;
+            const sharedCount = list.filter((p) => p?.image === photo.image).length;
+
+            return (
+              <div
+                key={photo.id || idx}
+                className="rounded-xl border border-gray-200 bg-white overflow-hidden shadow-xs flex flex-col p-2 space-y-2"
+              >
+                <div className="relative">
+                  <FocalImageFrame
+                    src={photo.image}
+                    alt={photo.caption || `Album photo ${idx + 1}`}
+                    heightClass="h-36"
+                    disabled={disabled}
+                    imagePosition={resolvedPos}
+                    onImagePositionChange={
+                      onImagePositionChange
+                        ? (pos) => {
+                            if (idPosKey) onImagePositionChange(idPosKey, pos);
+                            if (albumPosKey) onImagePositionChange(albumPosKey, pos);
+                            if (photo.image && sharedCount <= 1) {
+                              onImagePositionChange(photo.image, pos);
+                            }
+                          }
+                        : undefined
+                    }
+                    rightAction={
+                      <button
+                        type="button"
+                        onClick={() => setConfirmRemoveIdx(idx)}
+                        disabled={disabled}
+                        className="text-red-600 hover:text-red-700 font-medium"
+                      >
+                        Remove
+                      </button>
+                    }
+                  />
+                </div>
                 <input
                   type="text"
                   value={photo.caption || ''}
@@ -210,8 +242,8 @@ export default function AlbumPhotosField({
                   className="w-full px-2.5 py-1.5 border border-gray-200 rounded-lg text-xs focus:ring-1 focus:ring-rose-500 focus:border-rose-500"
                 />
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
 

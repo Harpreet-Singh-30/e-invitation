@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { format } from 'date-fns';
 import { createAmbientPlayer } from '../common/audio';
 import FooterSocialLinks, { extractFooterSocialLinks } from '../common/FooterSocialLinks';
-import { safeHref } from '../common/invitationRuntime';
+import { resolveTemplateImagePosition, safeHref } from '../common/invitationRuntime';
 
 const MC_THEMES: Record<string, { primary: string; secondary: string; dark: string; softBg: string }> = {
   'royal-blue-silver': { primary: '#1e3a8a', secondary: '#475569', dark: '#0f172a', softBg: '#f1f5f9' },
@@ -503,6 +503,18 @@ export default function MarigoldCourtyardTemplate({ data }: TemplateProps) {
                         src={cleanStr((event as any).posterImageUrl)}
                         alt={event.title}
                         className="w-full h-44 object-cover rounded-2xl mb-4 border border-[#fed7aa]"
+                        style={{
+                          objectPosition: resolveTemplateImagePosition(
+                            custom,
+                            [
+                              (event as any).id ? `events.id.${(event as any).id}.event_poster_image` : null,
+                              `events.${typeof (event as any)._origIndex === 'number' ? (event as any)._origIndex : idx}.event_poster_image`,
+                              `events.${idx}.event_poster_image`,
+                              cleanStr((event as any).posterImageUrl),
+                            ],
+                            '50% 25%'
+                          ),
+                        }}
                         loading="lazy"
                       />
                     )}
@@ -586,7 +598,18 @@ export default function MarigoldCourtyardTemplate({ data }: TemplateProps) {
             <div className={galleryGridCls}>
               {galleryUrls.map((url, i) => (
                 <div key={i} className="aspect-square rounded-2xl overflow-hidden shadow-md border-2 border-[#fed7aa] hover:rotate-1 transition-transform">
-                  <img src={url} alt="Wedding gallery" className="w-full h-full object-cover" />
+                  <img
+                    src={url}
+                    alt="Wedding gallery"
+                    className="w-full h-full object-cover"
+                    style={{
+                      objectPosition: resolveTemplateImagePosition(
+                        custom,
+                        [`gallery.photos.${i}.image`, url],
+                        '50% 25%'
+                      ),
+                    }}
+                  />
                 </div>
               ))}
             </div>

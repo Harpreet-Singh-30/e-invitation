@@ -4,7 +4,7 @@ import './styles.css';
 import type { EventItem, GalleryItem, TemplateData } from './types';
 import { ArtDefs, Bloom, Divider, Monogram, Sprig } from './art';
 import FooterSocialLinks, { extractFooterSocialLinks } from '../common/FooterSocialLinks';
-import { safeHref } from '../common/invitationRuntime';
+import { resolveTemplateImagePosition, safeHref } from '../common/invitationRuntime';
 
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 const has = (s?: string) => typeof s === 'string' && s.trim().length > 0;
@@ -247,7 +247,19 @@ export function BotanicalRomanceTemplate({ data }: { data: TemplateData }) {
         </div>
         <div className="br-hero__p" data-reveal style={{ ['--d' as string]: '200ms' }}>
           {has(data.heroImageUrl) ? (
-            <div className="br-arch"><img src={data.heroImageUrl} alt={displayName} /></div>
+            <div className="br-arch">
+              <img
+                src={data.heroImageUrl}
+                alt={displayName}
+                style={{
+                  objectPosition: resolveTemplateImagePosition(
+                    custom,
+                    ['hero.hero_photo', data.heroImageUrl],
+                    '50% 20%'
+                  ),
+                }}
+              />
+            </div>
           ) : (
             <div className="br-arch br-arch--art" aria-hidden="true">
               <Bloom hue="blush" seed={21} className="br-sway a1" /><Bloom hue="champagne" seed={22} className="br-sway a2" /><Bloom hue="sage" seed={23} className="br-sway a3" />
@@ -325,7 +337,27 @@ export function BotanicalRomanceTemplate({ data }: { data: TemplateData }) {
               </div>
               {(e as any).posterImageUrl ? (
                 <div className="br-ch__a" data-reveal style={{ ['--d' as string]: '150ms' }}>
-                  <img src={(e as any).posterImageUrl} alt={e.title || e.name} style={{ width: '100%', height: '100%', objectFit: 'cover', inset: 0 }} loading="lazy" />
+                  <img
+                    src={(e as any).posterImageUrl}
+                    alt={e.title || e.name}
+                    style={{
+                      width: '100%',
+                      height: '100%',
+                      objectFit: 'cover',
+                      objectPosition: resolveTemplateImagePosition(
+                        custom,
+                        [
+                          (e as any).id ? `events.id.${(e as any).id}.event_poster_image` : null,
+                          `events.${typeof (e as any)._origIndex === 'number' ? (e as any)._origIndex : i}.event_poster_image`,
+                          `events.${i}.event_poster_image`,
+                          (e as any).posterImageUrl,
+                        ],
+                        '50% 25%'
+                      ),
+                      inset: 0,
+                    }}
+                    loading="lazy"
+                  />
                 </div>
               ) : (
                 <div className="br-ch__a" data-reveal style={{ ['--d' as string]: '150ms' }} aria-hidden="true">
@@ -349,7 +381,23 @@ export function BotanicalRomanceTemplate({ data }: { data: TemplateData }) {
           <div className={`br-gal__g${galCountCls}`}>
             {gallery.map((g, i) => (
               <button key={i} className={`br-ph br-ph--${i % 6}`} onClick={() => setLb(i)} data-reveal aria-label={`Open photograph ${i + 1}${g.alt ? `: ${g.alt}` : ''}`}>
-                <img src={g.url} alt={g.alt ?? ''} loading="lazy" />
+                <img
+                  src={g.url}
+                  alt={g.alt ?? ''}
+                  style={{
+                    objectPosition: resolveTemplateImagePosition(
+                      custom,
+                      [
+                        (g as any).id ? `gallery.photos.id.${(g as any).id}.image` : null,
+                        `gallery.photos.${typeof (g as any)._origIndex === 'number' ? (g as any)._origIndex : i}.image`,
+                        `gallery.photos.${i}.image`,
+                        g.url,
+                      ],
+                      '50% 25%'
+                    ),
+                  }}
+                  loading="lazy"
+                />
               </button>
             ))}
           </div>

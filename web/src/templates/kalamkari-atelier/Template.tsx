@@ -342,7 +342,12 @@ export default function KalamkariAtelierTemplate({ data }: { data: TemplateData 
                       return (
                         <motion.article key={ev.id || i} className="bg-[var(--ka-surface)] border-2 border-[var(--ka-border)] rounded-2xl overflow-hidden flex flex-col justify-between relative shadow-md" {...ATELIER_REVEAL}>
                           <div className="h-52 overflow-hidden">
-                            <img src={posterSrc} alt={ev.name || ev.title} className="w-full h-full object-cover" style={{ objectPosition: s.getImagePosition(`events.${i}.event_poster_image`, posterSrc, '50% 25%') }} />
+                            <img
+                              src={posterSrc}
+                              alt={ev.name || ev.title}
+                              className="w-full h-full object-cover"
+                              style={{ objectPosition: s.getEventImagePosition(ev, i, posterSrc, '50% 25%') }}
+                            />
                           </div>
                           <div className="p-6 space-y-3 flex-1 flex flex-col justify-between">
                             <div>
@@ -399,7 +404,13 @@ export default function KalamkariAtelierTemplate({ data }: { data: TemplateData 
                   >
                     {s.filteredPhotos.map((p, idx) => (
                       <figure key={p.id || idx} tabIndex={0} role="button" onClick={() => s.setLightboxIdx(idx)} className="cursor-pointer bg-[var(--ka-surface)] p-3 border border-[var(--ka-border)] rounded-xl shadow-sm">
-                        <img src={p.image} alt={p.caption || 'Memory'} className="w-full h-56 object-cover rounded-lg" loading="lazy" />
+                        <img
+                          src={p.image}
+                          alt={p.caption || 'Memory'}
+                          className="w-full h-56 object-cover rounded-lg"
+                          style={{ objectPosition: s.getGalleryImagePosition(p, idx) }}
+                          loading="lazy"
+                        />
                         {s.isNonEmpty(p.caption) && <figcaption className="text-xs text-center text-[var(--ka-muted)] pt-2">{p.caption}</figcaption>}
                       </figure>
                     ))}
@@ -434,7 +445,12 @@ export default function KalamkariAtelierTemplate({ data }: { data: TemplateData 
                             else s.setActiveVideo(vid);
                           }}
                         >
-                          <img src={vid.thumbnail || s.heroPhotoSrc} alt={vid.video_title} className="w-full h-full object-cover opacity-85" />
+                          <img
+                            src={vid.thumbnail || s.heroPhotoSrc}
+                            alt={vid.video_title}
+                            className="w-full h-full object-cover opacity-85"
+                            style={{ objectPosition: s.getVideoImagePosition(vid, idx, vid.thumbnail || s.heroPhotoSrc) }}
+                          />
                           <span className="absolute inset-0 flex items-center justify-center">
                             <span className="w-12 h-12 rounded-full bg-[var(--ka-terracotta)] text-white flex items-center justify-center">▶</span>
                           </span>

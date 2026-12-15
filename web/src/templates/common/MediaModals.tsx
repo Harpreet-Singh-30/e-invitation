@@ -33,11 +33,13 @@ export function SharedVideoModal({
   video,
   previewMode,
   fallbackThumb,
+  thumbPosition,
   onClose,
 }: {
   video: NormalizedVideo | null;
   previewMode: boolean;
   fallbackThumb: string;
+  thumbPosition?: string;
   onClose: () => void;
 }) {
   if (!video) return null;
@@ -69,7 +71,12 @@ export function SharedVideoModal({
           )}
           {resolved.mode === 'mock' && (
             <div className="relative w-full h-full flex items-center justify-center">
-              <img src={isNonEmpty(video.thumbnail) ? video.thumbnail : fallbackThumb} alt={video.video_title} className="w-full h-full object-cover opacity-75" />
+              <img
+                src={isNonEmpty(video.thumbnail) ? video.thumbnail : fallbackThumb}
+                alt={video.video_title}
+                className="w-full h-full object-cover opacity-75"
+                style={{ objectPosition: thumbPosition || '50% 25%' }}
+              />
             </div>
           )}
         </div>

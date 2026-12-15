@@ -20,6 +20,7 @@ import {
   formatFriendlyDate,
   getNormalizedLanguage,
   isNonEmpty,
+  resolveTemplateImagePosition,
   resolveVideoPlayback,
   resolveZonedTimestamp,
   safeHref,
@@ -240,11 +241,13 @@ export default function ImperialBurgundyTemplate({ data }: { data: TemplateData 
 
   const visibleEvents = useMemo(() => {
     return (data.events || [])
-      .filter((e) => e && e.showEvent !== false && isNonEmpty(e.name || e.title))
-      .map((e) => {
+      .map((e, origIndex) => ({ e, origIndex }))
+      .filter(({ e }) => e && e.showEvent !== false && isNonEmpty(e.name || e.title))
+      .map(({ e, origIndex }) => {
         const ts = resolveEventTimestamp(e, settingsTz);
         return {
           e,
+          origIndex,
           ts,
           d: Number.isNaN(ts) ? null : new Date(ts),
           tz: isNonEmpty(e.timezone) ? String(e.timezone) : settingsTz,
@@ -301,13 +304,17 @@ export default function ImperialBurgundyTemplate({ data }: { data: TemplateData 
   );
   const rawGallery = useMemo(() => {
     const rawList = Array.isArray(galCfg.photos) ? galCfg.photos : Array.isArray(galCfg.gallery) ? galCfg.gallery : [];
-    const fromGal = rawList.map((g: any) => ({
+    const fromGal = rawList.map((g: any, origIndex: number) => ({
+      id: g?.id || '',
+      origIndex,
       url: g?.image || g?.url || '',
       alt: g?.caption || g?.alt || '',
       albumId: g?.album_id || '',
       album: g?.album || '',
     }));
-    const fromProp = (data.gallery || []).map((g: any) => ({
+    const fromProp = (data.gallery || []).map((g: any, origIndex: number) => ({
+      id: g?.id || '',
+      origIndex,
       url: g?.url || g?.image || '',
       alt: g?.alt || g?.caption || '',
       albumId: g?.album_id || '',
@@ -705,7 +712,21 @@ export default function ImperialBurgundyTemplate({ data }: { data: TemplateData 
               <figure className="ib-arch-wrap">
                 <Mandala className="ib-arch-mandala" />
                 <div className="ib-arch">
-                  {isNonEmpty(heroImageUrl) ? <img src={heroImageUrl} alt={heroAlt} /> : <Seal initials={initials} className="in-arch" />}
+                  {isNonEmpty(heroImageUrl) ? (
+                    <img
+                      src={heroImageUrl}
+                      alt={heroAlt}
+                      style={{
+                        objectPosition: resolveTemplateImagePosition(
+                          custom,
+                          ['hero.hero_photo', heroImageUrl],
+                          '50% 20%'
+                        ),
+                      }}
+                    />
+                  ) : (
+                    <Seal initials={initials} className="in-arch" />
+                  )}
                 </div>
               </figure>
             </Section>
@@ -812,7 +833,7 @@ export default function ImperialBurgundyTemplate({ data }: { data: TemplateData 
               {isNonEmpty(evSecCfg.events_subtitle) && <p className="ib-script">{evSecCfg.events_subtitle}</p>}
               <Divider />
               <ol className="ib-timeline">
-                {visibleEvents.map(({ e, d, tz }, i) => {
+                {visibleEvents.map(({ e, origIndex, d, tz }, i) => {
                   const locked = Boolean(e.addressLocked && !rsvpHousehold);
                   const evName = e.name || e.title || '';
                   const locText = locked
@@ -842,7 +863,23 @@ export default function ImperialBurgundyTemplate({ data }: { data: TemplateData 
                         {isNonEmpty(e.description) && <p className="ib-event-desc">{e.description}</p>}
                         {isNonEmpty(e.posterImageUrl) && safeHref(e.posterImageUrl) !== '#' && (
                           <div className="ib-event-art">
-                            <img src={e.posterImageUrl} alt={`${evName} artwork`} loading="lazy" />
+                            <img
+                              src={e.posterImageUrl}
+                              alt={`${evName} artwork`}
+                              style={{
+                                objectPosition: resolveTemplateImagePosition(
+                                  custom,
+                                  [
+                                    e.id ? `events.id.${e.id}.event_poster_image` : null,
+                                    `events.${origIndex}.event_poster_image`,
+                                    `events.${i}.event_poster_image`,
+                                    e.posterImageUrl,
+                                  ],
+                                  '50% 25%'
+                                ),
+                              }}
+                              loading="lazy"
+                            />
                           </div>
                         )}
                         <div className="ib-actions" style={{ justifyContent: 'flex-start', marginTop: '.8rem' }}>
@@ -933,7 +970,7 @@ export default function ImperialBurgundyTemplate({ data }: { data: TemplateData 
                   >
                     {t('gallery.allAlbum')}
                   </button>
-                  {albums.map((al: any) => {
+                  {albums.map((al: any, alIdx: number) => {
                     const key = al.id || al.album_name;
                     return (
                       <button
@@ -944,7 +981,20 @@ export default function ImperialBurgundyTemplate({ data }: { data: TemplateData 
                         className={`ib-album-tab ${activeAlbumId === key ? 'active' : ''}`}
                         onClick={() => setActiveAlbumId(key)}
                       >
-                        {isNonEmpty(al.cover_photo) && <img src={al.cover_photo} alt="" className="ib-album-thumb" />}
+                        {isNonEmpty(al.cover_photo) && (
+                          <img
+                            src={al.cover_photo}
+                            alt=""
+                            className="ib-album-thumb"
+                            style={{
+                              objectPosition: resolveTemplateImagePosition(
+                                custom,
+                                [`gallery.albums.${alIdx}.cover_photo`, al.cover_photo],
+                                '50% 25%'
+                              ),
+                            }}
+                          />
+                        )}
                         <span>{al.album_name}</span>
                       </button>
                     );
@@ -964,7 +1014,23 @@ export default function ImperialBurgundyTemplate({ data }: { data: TemplateData 
               >
                 {filteredGallery.map((g, i) => (
                   <button key={g.url + i} className={`ib-frame f${i % 4} ib-reveal`} onClick={() => setLightbox(i)} aria-label={`Open photo ${i + 1}${g.alt ? `: ${g.alt}` : ''}`}>
-                    <img src={g.url} alt={g.alt ?? ''} loading="lazy" />
+                    <img
+                      src={g.url}
+                      alt={g.alt ?? ''}
+                      style={{
+                        objectPosition: resolveTemplateImagePosition(
+                          custom,
+                          [
+                            g.id ? `gallery.photos.id.${g.id}.image` : null,
+                            `gallery.photos.${g.origIndex}.image`,
+                            `gallery.photos.${i}.image`,
+                            g.url,
+                          ],
+                          '50% 25%'
+                        ),
+                      }}
+                      loading="lazy"
+                    />
                   </button>
                 ))}
               </div>

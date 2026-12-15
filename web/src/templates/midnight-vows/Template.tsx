@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { format } from 'date-fns';
 import { createAmbientPlayer } from '../common/audio';
 import FooterSocialLinks, { extractFooterSocialLinks } from '../common/FooterSocialLinks';
-import { safeHref } from '../common/invitationRuntime';
+import { resolveTemplateImagePosition, safeHref } from '../common/invitationRuntime';
 
 const MV_THEMES: Record<string, { bg: string; darkBand: string; accent: string; ink: string }> = {
   'royal-blue-silver': { bg: '#0a1428', darkBand: '#060c1a', accent: '#cbd5e1', ink: '#f8fafc' },
@@ -433,6 +433,18 @@ export default function MidnightVowsTemplate({ data }: TemplateProps) {
                           src={cleanStr((event as any).posterImageUrl)}
                           alt={event.title}
                           className="w-full max-w-sm h-40 object-cover rounded-xl mb-4 border border-[#c5a059]/30"
+                          style={{
+                            objectPosition: resolveTemplateImagePosition(
+                              custom,
+                              [
+                                (event as any).id ? `events.id.${(event as any).id}.event_poster_image` : null,
+                                `events.${typeof (event as any)._origIndex === 'number' ? (event as any)._origIndex : index}.event_poster_image`,
+                                `events.${index}.event_poster_image`,
+                                cleanStr((event as any).posterImageUrl),
+                              ],
+                              '50% 25%'
+                            ),
+                          }}
                           loading="lazy"
                         />
                       )}
@@ -500,7 +512,18 @@ export default function MidnightVowsTemplate({ data }: TemplateProps) {
             <div className={galleryGridCls}>
               {galleryUrls.map((url, i) => (
                 <div key={i} className="aspect-square rounded-2xl overflow-hidden border border-[#c5a059]/30 shadow-lg group">
-                  <img src={url} alt="Wedding gallery" className="w-full h-full object-cover group-hover:scale-105 transition duration-700 opacity-90 group-hover:opacity-100" />
+                  <img
+                    src={url}
+                    alt="Wedding gallery"
+                    className="w-full h-full object-cover group-hover:scale-105 transition duration-700 opacity-90 group-hover:opacity-100"
+                    style={{
+                      objectPosition: resolveTemplateImagePosition(
+                        custom,
+                        [`gallery.photos.${i}.image`, url],
+                        '50% 25%'
+                      ),
+                    }}
+                  />
                 </div>
               ))}
             </div>

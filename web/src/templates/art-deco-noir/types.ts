@@ -30,6 +30,8 @@ export interface WeddingEvent {
   title?: string;
   /** Optional custom poster/image uploaded for this event. */
   posterImageUrl?: string;
+  /** Optional CSS object-position focal string (e.g. "50% 25%"). */
+  imagePosition?: string;
   /** IANA time zone of the venue, e.g. "America/Chicago". Falls back to the viewer's zone. */
   timeZone?: string;
 }
@@ -38,6 +40,8 @@ export interface GalleryImage {
   src: string;
   alt: string;
   caption?: string;
+  /** Optional CSS object-position focal string (e.g. "50% 25%"). */
+  imagePosition?: string;
 }
 
 export interface StoryChapter {

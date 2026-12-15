@@ -283,7 +283,10 @@ export default function RoyalJaipurTemplate({ data }: { data: TemplateData }) {
 
   // Events & Sections
   const visibleEvents = useMemo(
-    () => (Array.isArray(data.events) ? data.events : []).filter((e) => e && e.showEvent !== false && isNonEmpty(e.name || e.title)),
+    () =>
+      (Array.isArray(data.events) ? data.events : [])
+        .map((e, _origIndex) => (e ? { ...e, _origIndex } : e))
+        .filter((e) => e && e.showEvent !== false && isNonEmpty(e.name || e.title)),
     [data.events]
   );
   const hasEvents = isSectionToggleEnabled('events') && visibleEvents.length > 0;
@@ -313,7 +316,11 @@ export default function RoyalJaipurTemplate({ data }: { data: TemplateData }) {
   const hasWelcome = isSectionToggleEnabled('welcome') && (isNonEmpty(welcomeCfg.welcome_title) || isNonEmpty(welcomeMsgFallback) || isNonEmpty(welcomeCfg.closing_note));
 
   const familyCfg = (custom.family || {}) as Record<string, any>;
-  const familyMembers: NormalizedMember[] = (Array.isArray(familyCfg.family_members) ? familyCfg.family_members : []).filter((m: any) => m && isNonEmpty(m.name));
+  const familyMembers: (NormalizedMember & { _origIndex?: number })[] = (
+    Array.isArray(familyCfg.family_members) ? familyCfg.family_members : []
+  )
+    .map((m: any, _origIndex: number) => (m ? { ...m, _origIndex } : m))
+    .filter((m: any) => m && isNonEmpty(m.name));
   const compliments: string[] = (Array.isArray(familyCfg.with_best_compliments_from) ? familyCfg.with_best_compliments_from : []).filter(isNonEmpty);
   const p1Parents = [familyCfg.partner1_mother_name, familyCfg.partner1_father_name].filter(isNonEmpty).join(' & ');
   const p2Parents = [familyCfg.partner2_mother_name, familyCfg.partner2_father_name].filter(isNonEmpty).join(' & ');
@@ -323,17 +330,28 @@ export default function RoyalJaipurTemplate({ data }: { data: TemplateData }) {
 
   const storyCfg = (custom.story || {}) as Record<string, any>;
   const storyParas = splitStoryParagraphs(storyCfg.story_text !== undefined ? storyCfg.story_text : data.couple?.story);
-  const milestones: NormalizedMilestone[] = (Array.isArray(storyCfg.milestones) ? storyCfg.milestones : []).filter((m: any) => m && (isNonEmpty(m.label) || isNonEmpty(m.description)));
+  const milestones: (NormalizedMilestone & { _origIndex?: number })[] = (
+    Array.isArray(storyCfg.milestones) ? storyCfg.milestones : []
+  )
+    .map((m: any, _origIndex: number) => (m ? { ...m, _origIndex } : m))
+    .filter((m: any) => m && (isNonEmpty(m.label) || isNonEmpty(m.description)));
   const hasStory = isSectionToggleEnabled('story') && (storyParas.length > 0 || milestones.length > 0);
 
   const galleryCfg = (custom.gallery || {}) as Record<string, any>;
-  const rawAlbums: NormalizedAlbum[] = (Array.isArray(galleryCfg.albums) ? galleryCfg.albums : []).filter((a: any) => a && isNonEmpty(a.album_name));
-  const albumNestedPhotos: NormalizedPhoto[] = rawAlbums.flatMap((album: any) =>
-    Array.isArray(album.photos)
+  const rawAlbums: NormalizedAlbum[] = (Array.isArray(galleryCfg.albums) ? galleryCfg.albums : [])
+    .map((a: any, _origIndex: number) => (a ? { ...a, _origIndex } : a))
+    .filter((a: any) => a && isNonEmpty(a.album_name));
+  const albumNestedPhotos: (NormalizedPhoto & { _albumIdx?: number; _photoIdx?: number; _origIndex?: number })[] = (
+    Array.isArray(galleryCfg.albums) ? galleryCfg.albums : []
+  ).flatMap((album: any, _albumIdx: number) =>
+    album && isNonEmpty(album.album_name) && Array.isArray(album.photos)
       ? album.photos
-          .filter((p: any) => p && isNonEmpty(p.image || p.url))
-          .map((p: any) => ({
+          .map((p: any, _photoIdx: number) => ({ p, _photoIdx }))
+          .filter(({ p }: any) => p && isNonEmpty(p.image || p.url))
+          .map(({ p, _photoIdx }: any) => ({
             id: p.id,
+            _albumIdx,
+            _photoIdx,
             image: p.image || p.url,
             caption: isNonEmpty(p.caption) ? p.caption : album.caption || '',
             album_id: album.id,
@@ -341,17 +359,29 @@ export default function RoyalJaipurTemplate({ data }: { data: TemplateData }) {
           }))
       : []
   );
-  const legacyFlatPhotos: NormalizedPhoto[] = (
+  const legacyFlatPhotos: (NormalizedPhoto & { _origIndex?: number })[] = (
     Array.isArray(galleryCfg.photos) && galleryCfg.photos.length
       ? galleryCfg.photos
       : Array.isArray(data.gallery)
-      ? data.gallery.map((g: any) => ({ image: g.url, caption: g.alt, album: g.album }))
+      ? data.gallery.map((g: any) => ({ id: g.id, image: g.url, caption: g.alt, album: g.album }))
       : []
-  ).filter((p: any) => p && isNonEmpty(p.image));
-  const rawGalleryPhotos: NormalizedPhoto[] = albumNestedPhotos.length > 0 ? albumNestedPhotos : legacyFlatPhotos;
+  )
+    .map((p: any, _origIndex: number) => (p ? { ...p, _origIndex } : p))
+    .filter((p: any) => p && isNonEmpty(p.image));
+  const rawGalleryPhotos: (NormalizedPhoto & { _albumIdx?: number; _photoIdx?: number; _origIndex?: number })[] = (
+    albumNestedPhotos.length > 0 ? albumNestedPhotos : legacyFlatPhotos
+  ).map((p, idx) => ({ ...p, _origIndex: typeof p._origIndex === 'number' ? p._origIndex : idx }));
   const imagePositions = (custom.image_positions && typeof custom.image_positions === 'object' ? custom.image_positions : {}) as Record<string, string>;
-  const getRjImagePos = (key?: string, url?: string | null, fallback = '50% 25%') =>
+  const getRjImagePos = (key?: string | null, url?: string | null, fallback = '50% 25%') =>
     (key && imagePositions[key]) || (url && imagePositions[url]) || fallback;
+  const resolveRjFirstPos = (keys: Array<string | null | undefined>, fallback = '50% 25%') => {
+    for (const k of keys) {
+      if (k && typeof imagePositions[k] === 'string' && imagePositions[k].trim()) {
+        return imagePositions[k].trim();
+      }
+    }
+    return fallback;
+  };
   const hasGallery = isSectionToggleEnabled('gallery') && rawGalleryPhotos.length > 0;
   const filteredPhotos = useMemo(() => {
     if (activeAlbum === 'All') return rawGalleryPhotos;
@@ -788,7 +818,17 @@ export default function RoyalJaipurTemplate({ data }: { data: TemplateData }) {
                           src={isNonEmpty(m.photo) ? m.photo : fallbackSvgUri(m.name)}
                           alt={m.name}
                           className="w-full h-full rounded-full object-cover border-2 border-[var(--rj-surface)]"
-                          style={{ objectPosition: getRjImagePos(`family.family_members.${idx}.photo`, m.photo, '50% 20%') }}
+                          style={{
+                            objectPosition: resolveRjFirstPos(
+                              [
+                                m.id ? `family.family_members.id.${m.id}.photo` : null,
+                                `family.family_members.${m._origIndex ?? idx}.photo`,
+                                `family.family_members.${idx}.photo`,
+                                m.photo,
+                              ],
+                              '50% 20%'
+                            ),
+                          }}
                           onError={(e) => { (e.currentTarget as HTMLImageElement).src = fallbackSvgUri(m.name); }}
                         />
                       </div>
@@ -836,7 +876,17 @@ export default function RoyalJaipurTemplate({ data }: { data: TemplateData }) {
                               src={m.photo}
                               alt={m.label || 'Milestone'}
                               className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                              style={{ objectPosition: getRjImagePos(`story.milestones.${i}.photo`, m.photo, '50% 25%') }}
+                              style={{
+                                objectPosition: resolveRjFirstPos(
+                                  [
+                                    m.id ? `story.milestones.id.${m.id}.photo` : null,
+                                    `story.milestones.${m._origIndex ?? i}.photo`,
+                                    `story.milestones.${i}.photo`,
+                                    m.photo,
+                                  ],
+                                  '50% 25%'
+                                ),
+                              }}
                               onError={(e) => { (e.currentTarget as HTMLImageElement).src = fallbackSvgUri(m.label || 'Milestone'); }}
                             />
                           </div>
@@ -988,6 +1038,15 @@ export default function RoyalJaipurTemplate({ data }: { data: TemplateData }) {
                         coupleLine={coupleLine}
                         posterKicker={t('events.posterKicker')}
                         safePosterUrl={customPoster}
+                        posterPosition={resolveRjFirstPos(
+                          [
+                            ev.id ? `events.id.${ev.id}.event_poster_image` : null,
+                            `events.${(ev as any)._origIndex ?? i}.event_poster_image`,
+                            `events.${i}.event_poster_image`,
+                            customPoster,
+                          ],
+                          '50% 25%'
+                        )}
                         fallbackImg={fallbackSvgUri(ev.name || ev.title)}
                       />
                     </div>
@@ -1029,6 +1088,15 @@ export default function RoyalJaipurTemplate({ data }: { data: TemplateData }) {
                           src={safeHref(a.cover_photo)}
                           alt=""
                           className="rj-album-thumb"
+                          style={{
+                            objectPosition: resolveRjFirstPos(
+                              [
+                                `gallery.albums.${idx}.cover_photo`,
+                                a.cover_photo,
+                              ],
+                              '50% 25%'
+                            ),
+                          }}
                           onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
                         />
                       )}
@@ -1060,6 +1128,20 @@ export default function RoyalJaipurTemplate({ data }: { data: TemplateData }) {
                           src={p.image}
                           alt={p.caption || p.album || 'Photo'}
                           className="w-full h-64 object-cover transition-transform duration-500 group-hover:scale-105"
+                          style={{
+                            objectPosition: resolveRjFirstPos(
+                              [
+                                p.id ? `gallery.photos.id.${p.id}.image` : null,
+                                typeof p._albumIdx === 'number' && typeof p._photoIdx === 'number'
+                                  ? `gallery.albums.${p._albumIdx}.photos.${p._photoIdx}.image`
+                                  : null,
+                                `gallery.photos.${p._origIndex ?? idx}.image`,
+                                `gallery.photos.${idx}.image`,
+                                p.image,
+                              ],
+                              '50% 25%'
+                            ),
+                          }}
                           loading="lazy"
                           onError={(e) => { (e.currentTarget as HTMLImageElement).src = fallbackSvgUri(p.album || 'Memory'); }}
                         />
@@ -1107,6 +1189,16 @@ export default function RoyalJaipurTemplate({ data }: { data: TemplateData }) {
                         src={isNonEmpty(vid.thumbnail) ? vid.thumbnail : fallbackSvgUri(vid.video_title)}
                         alt={vid.video_title}
                         className="w-full h-full object-cover opacity-90 transition-transform duration-500 group-hover:scale-105"
+                        style={{
+                          objectPosition: resolveRjFirstPos(
+                            [
+                              vid.id ? `video.videos.id.${vid.id}.thumbnail` : null,
+                              `video.videos.${idx}.thumbnail`,
+                              vid.thumbnail,
+                            ],
+                            '50% 25%'
+                          ),
+                        }}
                         onError={(e) => { (e.currentTarget as HTMLImageElement).src = fallbackSvgUri(vid.video_title); }}
                       />
                       <span className="absolute inset-0 flex items-center justify-center">
@@ -1468,7 +1560,21 @@ export default function RoyalJaipurTemplate({ data }: { data: TemplateData }) {
                 if (resolved.mode === 'mock' && previewMode) {
                   return (
                     <div className="relative w-full h-full flex items-center justify-center">
-                      <img src={isNonEmpty(activeVideo.thumbnail) ? activeVideo.thumbnail : fallbackSvgUri(activeVideo.video_title)} alt={activeVideo.video_title} className="w-full h-full object-cover opacity-75" />
+                      <img
+                        src={isNonEmpty(activeVideo.thumbnail) ? activeVideo.thumbnail : fallbackSvgUri(activeVideo.video_title)}
+                        alt={activeVideo.video_title}
+                        className="w-full h-full object-cover opacity-75"
+                        style={{
+                          objectPosition: resolveRjFirstPos(
+                            [
+                              activeVideo.id ? `video.videos.id.${activeVideo.id}.thumbnail` : null,
+                              `video.videos.${rawVideos.indexOf(activeVideo)}.thumbnail`,
+                              activeVideo.thumbnail,
+                            ],
+                            '50% 25%'
+                          ),
+                        }}
+                      />
                       {data.previewWatermark !== '' && (
                         <span className="absolute top-3 left-3 px-3 py-1 rounded-full bg-black/70 text-[#EAD39E] text-xs">{data.previewWatermark || t('preview.watermark')}</span>
                       )}

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import type { EventItem, TemplateData } from './types';
 import { EVENT_TILE, PAL, stitch, tile, uri, type EventStyle } from './patterns';
 import FooterSocialLinks, { extractFooterSocialLinks } from '../common/FooterSocialLinks';
-import { safeHref } from '../common/invitationRuntime';
+import { resolveTemplateImagePosition, safeHref } from '../common/invitationRuntime';
 import './styles.css';
 
 const parseT = (t?: string): [number, number] | null => {
@@ -186,7 +186,21 @@ export function PhulkariCelebrationTemplate({ data }: { data: TemplateData }) {
             {main?.venueName && <p className="ihpc-where">{main.venueName}</p>}
           </div>
           <div className="ihpc-hero-art" aria-hidden={heroImage ? undefined : true}>
-            {heroImage ? <img src={heroImage} alt={`${couple.bride} and ${couple.groom}`} /> : <div className="ihpc-medallion"><span>{initials}</span></div>}
+            {heroImage ? (
+              <img
+                src={heroImage}
+                alt={`${couple.bride} and ${couple.groom}`}
+                style={{
+                  objectPosition: resolveTemplateImagePosition(
+                    custom,
+                    ['hero.hero_photo', heroImage],
+                    '50% 20%'
+                  ),
+                }}
+              />
+            ) : (
+              <div className="ihpc-medallion"><span>{initials}</span></div>
+            )}
           </div>
         </div>
         <div className="ihpc-border" />
@@ -241,7 +255,27 @@ export function PhulkariCelebrationTemplate({ data }: { data: TemplateData }) {
                 <article key={e.id ?? i} className="ihpc-card" data-ev={s} style={css({ '--ev-tile': uri(EVENT_TILE[s]) })}>
                   <div className="ihpc-card-band" aria-hidden="true" />
                   {posterUrl && (
-                    <img src={posterUrl} alt={e.name} style={{ width: '100%', height: '11rem', objectFit: 'cover', borderBottom: '2px solid var(--ev-c, var(--fuchsia))' }} loading="lazy" />
+                    <img
+                      src={posterUrl}
+                      alt={e.name}
+                      style={{
+                        width: '100%',
+                        height: '11rem',
+                        objectFit: 'cover',
+                        objectPosition: resolveTemplateImagePosition(
+                          custom,
+                          [
+                            e.id ? `events.id.${e.id}.event_poster_image` : null,
+                            `events.${typeof (e as any)._origIndex === 'number' ? (e as any)._origIndex : i}.event_poster_image`,
+                            `events.${i}.event_poster_image`,
+                            posterUrl,
+                          ],
+                          '50% 25%'
+                        ),
+                        borderBottom: '2px solid var(--ev-c, var(--fuchsia))',
+                      }}
+                      loading="lazy"
+                    />
                   )}
                   <div className="ihpc-card-body">
                     {d && <div className="ihpc-badge"><b>{d.getDate()}</b><span>{d.toLocaleDateString('en-GB', { month: 'short' })}</span></div>}
@@ -298,7 +332,24 @@ export function PhulkariCelebrationTemplate({ data }: { data: TemplateData }) {
           {cleanStr(galleryCfg.gallery_subtitle) && <p style={{ textAlign: 'center', marginTop: '-1rem', marginBottom: '1.5rem', fontStyle: 'italic' }}>{cleanStr(galleryCfg.gallery_subtitle)}</p>}
           <div className={`ihpc-masonry${pics.length === 1 ? ' ihpc-masonry--1' : pics.length === 2 ? ' ihpc-masonry--2' : ''}`}>
             {pics.map((p, i) => (
-              <button key={i} onClick={() => setLight(i)} aria-label={`Open photo ${i + 1} of ${pics.length}`}><img src={p.src} alt={p.alt ?? ''} /></button>
+              <button key={i} onClick={() => setLight(i)} aria-label={`Open photo ${i + 1} of ${pics.length}`}>
+                <img
+                  src={p.src}
+                  alt={p.alt ?? ''}
+                  style={{
+                    objectPosition: resolveTemplateImagePosition(
+                      custom,
+                      [
+                        (p as any).id ? `gallery.photos.id.${(p as any).id}.image` : null,
+                        `gallery.photos.${typeof (p as any)._origIndex === 'number' ? (p as any)._origIndex : i}.image`,
+                        `gallery.photos.${i}.image`,
+                        p.src,
+                      ],
+                      '50% 25%'
+                    ),
+                  }}
+                />
+              </button>
             ))}
           </div>
         </section>

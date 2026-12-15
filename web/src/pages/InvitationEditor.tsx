@@ -860,6 +860,22 @@ export default function InvitationEditorV2() {
     }));
   };
 
+  const deleteImagePositions = (posKeys: string[]) => {
+    if (!posKeys.length) return;
+    setCustomFieldsJson((prev) => {
+      if (!prev.image_positions || typeof prev.image_positions !== 'object') return prev;
+      const next = { ...prev.image_positions };
+      let changed = false;
+      for (const k of posKeys) {
+        if (k in next) {
+          delete next[k];
+          changed = true;
+        }
+      }
+      return changed ? { ...prev, image_positions: next } : prev;
+    });
+  };
+
   const renderField = (field: RegistryFieldSpec, isDisabled = false) => {
     // Album-managed photos live inside each Album card under gallery.albums (removes duplicate uploads)
     if (field.key === 'gallery.photos') {
@@ -896,6 +912,7 @@ export default function InvitationEditorV2() {
             disabled={isDisabled}
             imagePositions={customFieldsJson.image_positions || {}}
             onImagePositionChange={updateImagePosition}
+            onImagePositionDelete={deleteImagePositions}
           />
         </div>
       );
@@ -1001,7 +1018,7 @@ export default function InvitationEditorV2() {
     const positionsMap = customFieldsJson.image_positions || {};
     const imagePos =
       field.type === 'media_image'
-        ? (typeof fieldVal === 'string' && positionsMap[fieldVal]) || positionsMap[field.key]
+        ? positionsMap[field.key] || (typeof fieldVal === 'string' && positionsMap[fieldVal]) || undefined
         : undefined;
 
     return (
@@ -1009,7 +1026,12 @@ export default function InvitationEditorV2() {
         <FieldControl
           field={field}
           value={fieldVal}
-          onChange={(value) => setFieldValue(field.key, value)}
+          onChange={(value) => {
+            if (field.type === 'media_image' && fieldVal !== value) {
+              deleteImagePositions([field.key]);
+            }
+            setFieldValue(field.key, value);
+          }}
           invitationId={id || ''}
           disabled={isDisabled}
           imagePosition={imagePos}
@@ -1732,6 +1754,15 @@ export default function InvitationEditorV2() {
                   src={customFieldsJson.settings?.share_image || customFieldsJson.hero?.hero_photo}
                   alt="Link share preview"
                   className="w-full h-36 object-cover bg-slate-900"
+                  style={{
+                    objectPosition: customFieldsJson.settings?.share_image
+                      ? customFieldsJson.image_positions?.['settings.share_image'] ||
+                        customFieldsJson.image_positions?.[customFieldsJson.settings.share_image] ||
+                        '50% 25%'
+                      : customFieldsJson.image_positions?.['hero.hero_photo'] ||
+                        customFieldsJson.image_positions?.[customFieldsJson.hero?.hero_photo] ||
+                        '50% 20%',
+                  }}
                 />
               ) : (
                 <div className="w-full h-24 bg-slate-900 flex items-center justify-center text-xs text-slate-500">

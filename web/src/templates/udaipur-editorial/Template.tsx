@@ -107,7 +107,8 @@ export default function UdaipurEditorialTemplate({ data }: { data: TemplateData 
             <img
               src={s.heroPhotoSrc}
               alt={coupleLine}
-              className="w-full h-full object-cover object-center"
+              className="w-full h-full object-cover"
+              style={{ objectPosition: s.heroPhotoPosition }}
               onError={(e) => {
                 (e.currentTarget as HTMLImageElement).src = '/images/royal-jaipur/hero-couple.jpg';
               }}
@@ -576,7 +577,12 @@ export default function UdaipurEditorialTemplate({ data }: { data: TemplateData 
                           </div>
 
                           <div className="lg:col-span-6 relative min-h-[340px] bg-[var(--ue-bg-alt)] overflow-hidden">
-                            <img src={posterSrc} alt={ev.name || ev.title} className="w-full h-full object-cover" style={{ objectPosition: s.getImagePosition(`events.${i}.event_poster_image`, posterSrc, '50% 25%') }} />
+                            <img
+                              src={posterSrc}
+                              alt={ev.name || ev.title}
+                              className="w-full h-full object-cover"
+                              style={{ objectPosition: s.getEventImagePosition(ev, i, posterSrc, '50% 25%') }}
+                            />
                           </div>
                         </motion.article>
                       );
@@ -642,7 +648,13 @@ export default function UdaipurEditorialTemplate({ data }: { data: TemplateData 
                         className="group cursor-pointer bg-[var(--ue-surface)] p-3 border border-[var(--ue-border)]"
                       >
                         <div className="overflow-hidden aspect-[4/5]">
-                          <img src={p.image} alt={p.caption || 'Lookbook photo'} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" loading="lazy" />
+                          <img
+                            src={p.image}
+                            alt={p.caption || 'Lookbook photo'}
+                            className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                            style={{ objectPosition: s.getGalleryImagePosition(p, idx) }}
+                            loading="lazy"
+                          />
                         </div>
                         <figcaption className="pt-3 flex items-center justify-between text-xs text-[var(--ue-muted)]">
                           <span className="truncate">{p.caption || p.album || 'Editorial'}</span>
@@ -684,7 +696,12 @@ export default function UdaipurEditorialTemplate({ data }: { data: TemplateData 
                             else s.setActiveVideo(vid);
                           }}
                         >
-                          <img src={vid.thumbnail || s.heroPhotoSrc} alt={vid.video_title} className="w-full h-full object-cover opacity-85" />
+                          <img
+                            src={vid.thumbnail || s.heroPhotoSrc}
+                            alt={vid.video_title}
+                            className="w-full h-full object-cover opacity-85"
+                            style={{ objectPosition: s.getVideoImagePosition(vid, idx, vid.thumbnail || s.heroPhotoSrc) }}
+                          />
                           <span className="absolute inset-0 flex items-center justify-center">
                             <span className="w-12 h-12 rounded-full border border-white/80 bg-black/50 text-white flex items-center justify-center">▶</span>
                           </span>

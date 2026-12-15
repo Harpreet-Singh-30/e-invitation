@@ -13,13 +13,132 @@ interface MediaUploadFieldProps {
   onImagePositionChange?: (position: string) => void;
 }
 
-function parseObjectPosition(pos?: string): { x: number; y: number } {
+export function parseObjectPosition(pos?: string): { x: number; y: number } {
   const match = /^\s*(\d+(?:\.\d+)?)%\s+(\d+(?:\.\d+)?)%\s*$/.exec(pos || '');
   if (!match) return { x: 50, y: 25 };
   return {
     x: Math.min(100, Math.max(0, Number(match[1]))),
     y: Math.min(100, Math.max(0, Number(match[2]))),
   };
+}
+
+export interface FocalImageFrameProps {
+  src: string;
+  alt: string;
+  imagePosition?: string;
+  onImagePositionChange?: (position: string) => void;
+  disabled?: boolean;
+  heightClass?: string;
+  rightAction?: React.ReactNode;
+}
+
+/** Shared interactive drag-to-fit image focal frame used across single media fields & gallery albums. */
+export function FocalImageFrame({
+  src,
+  alt,
+  imagePosition,
+  onImagePositionChange,
+  disabled = false,
+  heightClass = 'h-48',
+  rightAction,
+}: FocalImageFrameProps) {
+  const [isPanning, setIsPanning] = useState(false);
+  const panningRef = useRef(false);
+  const panStartRef = useRef<{ clientX: number; clientY: number; x: number; y: number } | null>(null);
+  const parsedPos = parseObjectPosition(imagePosition);
+  const currentPosCss = `${parsedPos.x}% ${parsedPos.y}%`;
+
+  const startPan = (clientX: number, clientY: number) => {
+    if (!onImagePositionChange || disabled) return;
+    panningRef.current = true;
+    setIsPanning(true);
+    panStartRef.current = { clientX, clientY, x: parsedPos.x, y: parsedPos.y };
+  };
+
+  const movePan = (clientX: number, clientY: number) => {
+    if (!panningRef.current || !panStartRef.current || !onImagePositionChange) return;
+    const dx = clientX - panStartRef.current.clientX;
+    const dy = clientY - panStartRef.current.clientY;
+    // Dragging image right reveals left side (smaller X%); dragging down reveals top (smaller Y%)
+    const nextX = Math.round(Math.min(100, Math.max(0, panStartRef.current.x - dx * 0.45)));
+    const nextY = Math.round(Math.min(100, Math.max(0, panStartRef.current.y - dy * 0.45)));
+    onImagePositionChange(`${nextX}% ${nextY}%`);
+  };
+
+  const endPan = () => {
+    panningRef.current = false;
+    setIsPanning(false);
+    panStartRef.current = null;
+  };
+
+  return (
+    <div className="space-y-1.5">
+      <div
+        className={`relative w-full ${heightClass} rounded-lg overflow-hidden bg-slate-900 select-none touch-none ${
+          onImagePositionChange && !disabled ? (isPanning ? 'cursor-grabbing' : 'cursor-grab') : ''
+        }`}
+        onPointerDown={(e) => {
+          if (onImagePositionChange && !disabled) {
+            e.stopPropagation();
+            try {
+              (e.currentTarget as HTMLDivElement).setPointerCapture(e.pointerId);
+            } catch {
+              // synthetic pointer events in tests may not expose active pointerId
+            }
+            startPan(e.clientX, e.clientY);
+          }
+        }}
+        onPointerMove={(e) => movePan(e.clientX, e.clientY)}
+        onPointerUp={endPan}
+        onPointerCancel={endPan}
+      >
+        <img
+          src={src}
+          alt={alt}
+          draggable={false}
+          onDragStart={(e) => e.preventDefault()}
+          className="w-full h-full object-cover pointer-events-none select-none"
+          style={{ objectPosition: currentPosCss }}
+        />
+        {onImagePositionChange && !disabled && (
+          <>
+            <div
+              aria-hidden="true"
+              className={`pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-[0_0_0_2px_rgba(0,0,0,0.55)] transition-opacity ${
+                isPanning ? 'w-4 h-4 bg-rose-500/80 opacity-100 scale-110' : 'w-3 h-3 bg-white/40 opacity-75'
+              }`}
+              style={{ left: `${parsedPos.x}%`, top: `${parsedPos.y}%` }}
+            />
+            <div className="pointer-events-none absolute bottom-2 left-2 right-2 flex items-center justify-between gap-2 text-[10px] font-medium text-white bg-black/60 backdrop-blur-xs px-2.5 py-1 rounded-md">
+              <span>✋ Drag photo to adjust fit</span>
+              <span>{Math.round(parsedPos.x)}% · {Math.round(parsedPos.y)}%</span>
+            </div>
+          </>
+        )}
+      </div>
+      {onImagePositionChange && !disabled && (
+        <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => onImagePositionChange('50% 15%')}
+              className="px-2 py-0.5 rounded bg-white border border-gray-200 hover:border-rose-300 text-gray-700"
+            >
+              Fit Top / Faces
+            </button>
+            <button
+              type="button"
+              onClick={() => onImagePositionChange('50% 50%')}
+              className="px-2 py-0.5 rounded bg-white border border-gray-200 hover:border-rose-300 text-gray-700"
+            >
+              Center
+            </button>
+          </div>
+          {rightAction}
+        </div>
+      )}
+    </div>
+  );
 }
 
 export default function MediaUploadField({
@@ -37,8 +156,6 @@ export default function MediaUploadField({
   const [error, setError] = useState('');
   const [dragActive, setDragActive] = useState(false);
   const [confirmRemoveOpen, setConfirmRemoveOpen] = useState(false);
-  const [isPanning, setIsPanning] = useState(false);
-  const panStartRef = useRef<{ clientX: number; clientY: number; x: number; y: number } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const processFile = async (file: File) => {
@@ -126,30 +243,6 @@ export default function MediaUploadField({
     return '📎';
   };
 
-  const parsedPos = parseObjectPosition(imagePosition);
-  const currentPosCss = `${parsedPos.x}% ${parsedPos.y}%`;
-
-  const startPan = (clientX: number, clientY: number) => {
-    if (!onImagePositionChange || disabled) return;
-    setIsPanning(true);
-    panStartRef.current = { clientX, clientY, x: parsedPos.x, y: parsedPos.y };
-  };
-
-  const movePan = (clientX: number, clientY: number) => {
-    if (!isPanning || !panStartRef.current || !onImagePositionChange) return;
-    const dx = clientX - panStartRef.current.clientX;
-    const dy = clientY - panStartRef.current.clientY;
-    // Dragging image right reveals left side (smaller X%); dragging down reveals top (smaller Y%)
-    const nextX = Math.round(Math.min(100, Math.max(0, panStartRef.current.x - dx * 0.45)));
-    const nextY = Math.round(Math.min(100, Math.max(0, panStartRef.current.y - dy * 0.45)));
-    onImagePositionChange(`${nextX}% ${nextY}%`);
-  };
-
-  const endPan = () => {
-    setIsPanning(false);
-    panStartRef.current = null;
-  };
-
   return (
     <div>
       <label className="block text-sm font-medium text-gray-700 mb-1">{label}</label>
@@ -174,63 +267,23 @@ export default function MediaUploadField({
           {/* Preview (+ Drag-to-fit focal frame for images & file-drop replacement) */}
           <div className="border border-gray-200 rounded-xl p-2.5 bg-gray-50 space-y-2">
             {type === 'media_image' && (
-              <>
-                <div
-                  className={`relative w-full h-48 rounded-lg overflow-hidden bg-slate-900 select-none ${
-                    onImagePositionChange && !disabled ? (isPanning ? 'cursor-grabbing' : 'cursor-grab') : ''
-                  }`}
-                  onPointerDown={(e) => {
-                    if (onImagePositionChange && !disabled) {
-                      (e.currentTarget as HTMLDivElement).setPointerCapture(e.pointerId);
-                      startPan(e.clientX, e.clientY);
-                    }
-                  }}
-                  onPointerMove={(e) => movePan(e.clientX, e.clientY)}
-                  onPointerUp={endPan}
-                  onPointerCancel={endPan}
-                >
-                  <img
-                    src={value}
-                    alt={label}
-                    draggable={false}
-                    className="w-full h-full object-cover pointer-events-none"
-                    style={{ objectPosition: currentPosCss }}
-                  />
-                  {onImagePositionChange && !disabled && (
-                    <div className="pointer-events-none absolute bottom-2 left-2 right-2 flex items-center justify-between gap-2 text-[10px] font-medium text-white bg-black/60 backdrop-blur-xs px-2.5 py-1 rounded-md">
-                      <span>✋ Drag photo to adjust fit</span>
-                      <span>{Math.round(parsedPos.x)}% · {Math.round(parsedPos.y)}%</span>
-                    </div>
-                  )}
-                </div>
-                {onImagePositionChange && !disabled && (
-                  <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => onImagePositionChange('50% 15%')}
-                        className="px-2 py-0.5 rounded bg-white border border-gray-200 hover:border-rose-300 text-gray-700"
-                      >
-                        Fit Top / Faces
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onImagePositionChange('50% 50%')}
-                        className="px-2 py-0.5 rounded bg-white border border-gray-200 hover:border-rose-300 text-gray-700"
-                      >
-                        Center
-                      </button>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => fileInputRef.current?.click()}
-                      className="text-rose-600 hover:text-rose-700 font-medium"
-                    >
-                      Replace or drop new file
-                    </button>
-                  </div>
-                )}
-              </>
+              <FocalImageFrame
+                src={value}
+                alt={label}
+                imagePosition={imagePosition}
+                onImagePositionChange={onImagePositionChange}
+                disabled={disabled}
+                heightClass="h-48"
+                rightAction={
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="text-rose-600 hover:text-rose-700 font-medium"
+                  >
+                    Replace or drop new file
+                  </button>
+                }
+              />
             )}
             {type === 'media_audio' && (
               <audio controls className="w-full">

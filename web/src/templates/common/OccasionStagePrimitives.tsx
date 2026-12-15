@@ -512,12 +512,14 @@ export function CelebrationEventPoster3D({
   ev,
   index,
   fallbackPhoto,
+  posterPosition,
   onDownloadIcs,
   labels,
 }: {
   ev: TemplateEvent;
   index: number;
   fallbackPhoto: string;
+  posterPosition?: string;
   onDownloadIcs: (ev: any) => void;
   labels: {
     dateLabel: string;
@@ -543,6 +545,7 @@ export function CelebrationEventPoster3D({
             src={posterPhoto}
             alt={ev.name || ev.title}
             className="w-full h-full object-cover"
+            style={{ objectPosition: posterPosition || '50% 25%' }}
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
           <div

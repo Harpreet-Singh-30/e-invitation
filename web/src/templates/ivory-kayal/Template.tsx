@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { format } from 'date-fns';
 import { createAmbientPlayer } from '../common/audio';
 import FooterSocialLinks, { extractFooterSocialLinks } from '../common/FooterSocialLinks';
-import { safeHref } from '../common/invitationRuntime';
+import { resolveTemplateImagePosition, safeHref } from '../common/invitationRuntime';
 
 const IK_THEMES: Record<string, { primary: string; dark: string; accent: string; bg: string; cream: string }> = {
   'royal-blue-silver': { primary: '#1e3a5f', dark: '#142844', accent: '#94a3b8', bg: '#f6f8fc', cream: '#e9eff7' },
@@ -463,6 +463,18 @@ export default function IvoryKayalTemplate({ data }: TemplateProps) {
                       src={cleanStr((event as any).posterImageUrl)}
                       alt={event.title}
                       className="w-full h-48 object-cover rounded-xl mb-5 border border-[#c5a059]/25"
+                      style={{
+                        objectPosition: resolveTemplateImagePosition(
+                          custom,
+                          [
+                            (event as any).id ? `events.id.${(event as any).id}.event_poster_image` : null,
+                            `events.${typeof (event as any)._origIndex === 'number' ? (event as any)._origIndex : index}.event_poster_image`,
+                            `events.${index}.event_poster_image`,
+                            cleanStr((event as any).posterImageUrl),
+                          ],
+                          '50% 25%'
+                        ),
+                      }}
                       loading="lazy"
                     />
                   )}
@@ -552,7 +564,18 @@ export default function IvoryKayalTemplate({ data }: TemplateProps) {
             <div className={galleryGridCls}>
               {galleryUrls.map((imgUrl, i) => (
                 <div key={i} className="aspect-square rounded-xl overflow-hidden shadow-sm border border-[#c5a059]/20">
-                  <img src={imgUrl} alt="Couple memory" className="w-full h-full object-cover hover:scale-105 transition duration-500" />
+                  <img
+                    src={imgUrl}
+                    alt="Couple memory"
+                    className="w-full h-full object-cover hover:scale-105 transition duration-500"
+                    style={{
+                      objectPosition: resolveTemplateImagePosition(
+                        custom,
+                        [`gallery.photos.${i}.image`, imgUrl],
+                        '50% 25%'
+                      ),
+                    }}
+                  />
                 </div>
               ))}
             </div>

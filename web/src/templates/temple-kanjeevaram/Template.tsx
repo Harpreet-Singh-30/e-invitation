@@ -381,7 +381,12 @@ export default function TempleKanjeevaramTemplate({ data }: { data: TemplateData
                         <motion.article key={ev.id || i} className="relative bg-[var(--tk-surface)] border border-[var(--tk-border)] rounded-2xl overflow-hidden shadow-md grid grid-cols-1 sm:grid-cols-12" {...SANCTUARY_REVEAL}>
                           <span className="absolute -left-[33px] sm:-left-[49px] top-7 w-4 h-4 rounded-full bg-[var(--tk-zari)] border-4 border-[var(--tk-bg-alt)]" aria-hidden="true" />
                           <div className="sm:col-span-4 min-h-[200px]">
-                            <img src={posterSrc} alt={ev.name || ev.title} className="w-full h-full object-cover" style={{ objectPosition: s.getImagePosition(`events.${i}.event_poster_image`, posterSrc, '50% 25%') }} />
+                            <img
+                              src={posterSrc}
+                              alt={ev.name || ev.title}
+                              className="w-full h-full object-cover"
+                              style={{ objectPosition: s.getEventImagePosition(ev, i, posterSrc, '50% 25%') }}
+                            />
                           </div>
                           <div className="sm:col-span-8 p-6 space-y-3">
                             <p className="tk-cinzel text-[10px] tracking-[0.2em] uppercase text-[var(--tk-zari)]">
@@ -437,7 +442,13 @@ export default function TempleKanjeevaramTemplate({ data }: { data: TemplateData
                   >
                     {s.filteredPhotos.map((p, idx) => (
                       <figure key={p.id || idx} tabIndex={0} role="button" onClick={() => s.setLightboxIdx(idx)} className="cursor-pointer bg-[var(--tk-surface)] p-2.5 border-2 border-[var(--tk-zari)]/45 rounded-xl">
-                        <img src={p.image} alt={p.caption || 'Photo'} className="w-full aspect-square object-cover rounded-lg" loading="lazy" />
+                        <img
+                          src={p.image}
+                          alt={p.caption || 'Photo'}
+                          className="w-full aspect-square object-cover rounded-lg"
+                          style={{ objectPosition: s.getGalleryImagePosition(p, idx) }}
+                          loading="lazy"
+                        />
                         {s.isNonEmpty(p.caption) && <figcaption className="text-xs text-center text-[var(--tk-muted)] pt-2">{p.caption}</figcaption>}
                       </figure>
                     ))}
@@ -472,7 +483,12 @@ export default function TempleKanjeevaramTemplate({ data }: { data: TemplateData
                             else s.setActiveVideo(vid);
                           }}
                         >
-                          <img src={vid.thumbnail || s.heroPhotoSrc} alt={vid.video_title} className="w-full h-full object-cover opacity-85" />
+                          <img
+                            src={vid.thumbnail || s.heroPhotoSrc}
+                            alt={vid.video_title}
+                            className="w-full h-full object-cover opacity-85"
+                            style={{ objectPosition: s.getVideoImagePosition(vid, idx, vid.thumbnail || s.heroPhotoSrc) }}
+                          />
                           <span className="absolute inset-0 flex items-center justify-center">
                             <span className="w-12 h-12 rounded-full bg-[var(--tk-zari)] text-[#2A1A14] flex items-center justify-center font-bold">▶</span>
                           </span>

@@ -241,10 +241,7 @@ export function OccasionBodySections({
                       alt={member.name}
                       className="w-16 h-16 rounded-full object-cover border-2 border-[var(--occ-border)] shrink-0"
                       style={{
-                        objectPosition: s.getImagePosition(
-                          `family.family_members.${idx}.photo`,
-                          member.photo
-                        ),
+                        objectPosition: s.getMemberImagePosition(member, idx),
                       }}
                     />
                   ) : (
@@ -344,10 +341,7 @@ export function OccasionBodySections({
                           alt={ms.label || `Milestone ${idx + 1}`}
                           className="w-full h-full object-cover"
                           style={{
-                            objectPosition: s.getImagePosition(
-                              `story.milestones.${idx}.photo`,
-                              ms.photo
-                            ),
+                            objectPosition: s.getMilestoneImagePosition(ms, idx, ms.photo),
                           }}
                         />
                       </div>
@@ -407,6 +401,11 @@ export function OccasionBodySections({
                 ev={ev}
                 index={idx}
                 fallbackPhoto={heroFallbackPhoto}
+                posterPosition={s.getEventImagePosition(
+                  ev,
+                  idx,
+                  ev.posterImageUrl || heroFallbackPhoto
+                )}
                 onDownloadIcs={s.downloadIcs}
                 labels={{
                   dateLabel: t('events.dateLabel'),
@@ -507,6 +506,7 @@ export function OccasionBodySections({
                       src={ph.image}
                       alt={ph.caption || `Memory ${idx + 1}`}
                       className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      style={{ objectPosition: s.getGalleryImagePosition(ph, idx) }}
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
                     {ph.caption && (
@@ -564,6 +564,13 @@ export function OccasionBodySections({
                     src={vid.thumbnail || s.heroPhotoSrc}
                     alt={vid.video_title}
                     className="w-full h-full object-cover opacity-80"
+                    style={{
+                      objectPosition: s.getVideoImagePosition(
+                        vid,
+                        idx,
+                        vid.thumbnail || s.heroPhotoSrc
+                      ),
+                    }}
                   />
                   <div className="absolute inset-0 bg-black/35 flex flex-col items-center justify-center p-4 text-center">
                     <button
@@ -1067,6 +1074,15 @@ export function OccasionBodySections({
             video={s.activeVideo}
             previewMode={s.previewMode}
             fallbackThumb={s.heroPhotoSrc}
+            thumbPosition={
+              s.activeVideo
+                ? s.getVideoImagePosition(
+                    s.activeVideo,
+                    s.rawVideos.indexOf(s.activeVideo),
+                    s.activeVideo.thumbnail || s.heroPhotoSrc
+                  )
+                : undefined
+            }
             onClose={() => s.setActiveVideo(null)}
           />
         </>

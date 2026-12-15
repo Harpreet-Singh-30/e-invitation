@@ -774,10 +774,26 @@ export default function GulabMahalTemplate({ data }: { data: TemplateData }) {
                     {/* Stacked 3-layer Postcard Deck */}
                     <div className="gm-photo-deck">
                       <div className="gm-deck-card gm-deck-card--back1">
-                        <img src={backDeckPhoto1} alt="" />
+                        <img
+                          src={backDeckPhoto1}
+                          alt=""
+                          style={{
+                            objectPosition: s.rawGalleryPhotos[1]
+                              ? s.getGalleryImagePosition(s.rawGalleryPhotos[1], 1)
+                              : s.getImagePosition(undefined, backDeckPhoto1, '50% 25%'),
+                          }}
+                        />
                       </div>
                       <div className="gm-deck-card gm-deck-card--back2">
-                        <img src={backDeckPhoto2} alt="" />
+                        <img
+                          src={backDeckPhoto2}
+                          alt=""
+                          style={{
+                            objectPosition: s.rawGalleryPhotos[2]
+                              ? s.getGalleryImagePosition(s.rawGalleryPhotos[2], 2)
+                              : s.getImagePosition(undefined, backDeckPhoto2, '50% 25%'),
+                          }}
+                        />
                       </div>
                       <div className="gm-deck-card gm-deck-card--front">
                         <img
@@ -870,6 +886,13 @@ export default function GulabMahalTemplate({ data }: { data: TemplateData }) {
                             <img
                               src={side1Photo}
                               alt={s.familyCfg.partner1_family_name || `${p1} Family`}
+                              style={{
+                                objectPosition: s.getImagePosition(
+                                  'family.partner1_photo',
+                                  side1Photo,
+                                  '50% 25%'
+                                ),
+                              }}
                             />
                           </div>
                           <div className="gm-family-info">
@@ -910,6 +933,13 @@ export default function GulabMahalTemplate({ data }: { data: TemplateData }) {
                             <img
                               src={side2Photo}
                               alt={s.familyCfg.partner2_family_name || `${p2} Family`}
+                              style={{
+                                objectPosition: s.getImagePosition(
+                                  'family.partner2_photo',
+                                  side2Photo,
+                                  '50% 25%'
+                                ),
+                              }}
                             />
                           </div>
                           <div className="gm-family-info">
@@ -968,7 +998,11 @@ export default function GulabMahalTemplate({ data }: { data: TemplateData }) {
                       {s.familyMembers.map((mem, mi) => (
                         <div key={mem.id || mi} className="gm-vip-chip">
                           {s.isNonEmpty(mem.photo) && (
-                            <img src={mem.photo} alt={mem.name} />
+                            <img
+                              src={mem.photo}
+                              alt={mem.name}
+                              style={{ objectPosition: s.getMemberImagePosition(mem, mi, '50% 20%') }}
+                            />
                           )}
                           <div>
                             <div className="text-xs font-bold text-[#3c2828]">
@@ -1081,6 +1115,9 @@ export default function GulabMahalTemplate({ data }: { data: TemplateData }) {
                                   <img
                                     src={msImg}
                                     alt={ms.label || `Milestone ${mi + 1}`}
+                                    style={{
+                                      objectPosition: s.getMilestoneImagePosition(ms, mi, msImg, '50% 25%'),
+                                    }}
                                   />
                                 </div>
                                 <div className="gm-milestone-title">
@@ -1153,7 +1190,13 @@ export default function GulabMahalTemplate({ data }: { data: TemplateData }) {
                       return (
                         <article key={ev.id || ei} className="gm-event-card">
                           <div className="gm-event-photo">
-                            <img src={evImg} alt={ev.name || ev.title} />
+                            <img
+                              src={evImg}
+                              alt={ev.name || ev.title}
+                              style={{
+                                objectPosition: s.getEventImagePosition(ev, ei, evImg, '50% 25%'),
+                              }}
+                            />
                           </div>
 
                           <div className="gm-event-head">
@@ -1278,7 +1321,11 @@ export default function GulabMahalTemplate({ data }: { data: TemplateData }) {
                           onClick={() => s.setLightboxIdx(idx)}
                           aria-label={ph.caption || `View wedding photo ${idx + 1}`}
                         >
-                          <img src={ph.image} alt={ph.caption || 'Wedding memory'} />
+                          <img
+                            src={ph.image}
+                            alt={ph.caption || 'Wedding memory'}
+                            style={{ objectPosition: s.getGalleryImagePosition(ph, idx) }}
+                          />
                         </button>
                       ))}
                     </div>
@@ -1332,7 +1379,11 @@ export default function GulabMahalTemplate({ data }: { data: TemplateData }) {
                           onClick={() => s.setActiveVideo(vid)}
                           aria-label={`Play ${vid.video_title}`}
                         >
-                          <img src={thumb} alt={vid.video_title} />
+                          <img
+                            src={thumb}
+                            alt={vid.video_title}
+                            style={{ objectPosition: s.getVideoImagePosition(vid, vi, thumb) }}
+                          />
                           <span className="gm-video-scrim">
                             <span className="gm-video-play" aria-hidden="true">
                               <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
@@ -1977,6 +2028,7 @@ export default function GulabMahalTemplate({ data }: { data: TemplateData }) {
                     src={ph.image}
                     alt={ph.caption || `Photo ${idx + 1}`}
                     className="w-full h-full object-cover hover:scale-105 transition-transform"
+                    style={{ objectPosition: s.getGalleryImagePosition(ph, idx) }}
                   />
                 </button>
               ))}
@@ -1994,6 +2046,15 @@ export default function GulabMahalTemplate({ data }: { data: TemplateData }) {
         video={s.activeVideo}
         previewMode={Boolean(data.isPreview)}
         fallbackThumb={storyPhoto}
+        thumbPosition={
+          s.activeVideo
+            ? s.getVideoImagePosition(
+                s.activeVideo,
+                s.rawVideos.indexOf(s.activeVideo),
+                s.activeVideo.thumbnail || storyPhoto
+              )
+            : undefined
+        }
         onClose={() => s.setActiveVideo(null)}
       />
     </div>

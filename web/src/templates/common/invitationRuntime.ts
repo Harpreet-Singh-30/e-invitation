@@ -283,3 +283,38 @@ export function downloadEventIcsFile(input: Parameters<typeof buildEventIcsConte
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+/**
+ * Resolve CSS `object-position` from `customFieldsJson.image_positions` by checking
+ * ordered candidate keys (`id`-scoped key, original index key, fallback URL, etc.).
+ */
+export function resolveImagePosition(
+  imagePositions: Record<string, string> | null | undefined,
+  candidates: Array<string | null | undefined>,
+  fallback = '50% 25%'
+): string {
+  if (!imagePositions || typeof imagePositions !== 'object') return fallback;
+  for (const candidate of candidates) {
+    if (typeof candidate === 'string') {
+      const k = candidate.trim();
+      if (k && typeof imagePositions[k] === 'string' && imagePositions[k].trim()) {
+        return imagePositions[k].trim();
+      }
+    }
+  }
+  return fallback;
+}
+
+/** Convenience wrapper resolving CSS `object-position` directly from a template `data` prop. */
+export function resolveTemplateImagePosition(
+  customFieldsJson: Record<string, any> | null | undefined,
+  candidates: Array<string | null | undefined>,
+  fallback = '50% 25%'
+): string {
+  const map =
+    customFieldsJson?.image_positions && typeof customFieldsJson.image_positions === 'object'
+      ? (customFieldsJson.image_positions as Record<string, string>)
+      : undefined;
+  return resolveImagePosition(map, candidates, fallback);
+}
+
+

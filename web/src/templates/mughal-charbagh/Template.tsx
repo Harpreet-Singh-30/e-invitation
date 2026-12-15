@@ -373,7 +373,12 @@ export default function MughalCharbaghTemplate({ data }: { data: TemplateData })
                       return (
                         <motion.article key={ev.id || i} className="mc-card rounded-3xl overflow-hidden grid grid-cols-1 md:grid-cols-12" {...NOCTURNAL_REVEAL}>
                           <div className={`md:col-span-5 min-h-[260px] ${i % 2 === 1 ? 'md:order-2' : ''}`}>
-                            <img src={posterSrc} alt={ev.name || ev.title} className="w-full h-full object-cover" />
+                            <img
+                              src={posterSrc}
+                              alt={ev.name || ev.title}
+                              className="w-full h-full object-cover"
+                              style={{ objectPosition: s.getEventImagePosition(ev, i, posterSrc, '50% 25%') }}
+                            />
                           </div>
                           <div className="md:col-span-7 p-6 sm:p-8 flex flex-col justify-between gap-4">
                             <div>
@@ -428,7 +433,13 @@ export default function MughalCharbaghTemplate({ data }: { data: TemplateData })
                   >
                     {s.filteredPhotos.map((p, idx) => (
                       <figure key={p.id || idx} tabIndex={0} role="button" onClick={() => s.setLightboxIdx(idx)} className="cursor-pointer mc-card p-2.5 rounded-t-full overflow-hidden">
-                        <img src={p.image} alt={p.caption || 'Memory'} className="w-full h-64 object-cover rounded-t-full" loading="lazy" />
+                        <img
+                          src={p.image}
+                          alt={p.caption || 'Memory'}
+                          className="w-full h-64 object-cover rounded-t-full"
+                          style={{ objectPosition: s.getGalleryImagePosition(p, idx) }}
+                          loading="lazy"
+                        />
                         {s.isNonEmpty(p.caption) && <figcaption className="text-xs text-center text-[var(--mc-muted)] p-2">{p.caption}</figcaption>}
                       </figure>
                     ))}
@@ -463,7 +474,12 @@ export default function MughalCharbaghTemplate({ data }: { data: TemplateData })
                             else s.setActiveVideo(vid);
                           }}
                         >
-                          <img src={vid.thumbnail || s.heroPhotoSrc} alt={vid.video_title} className="w-full h-full object-cover opacity-80" />
+                          <img
+                            src={vid.thumbnail || s.heroPhotoSrc}
+                            alt={vid.video_title}
+                            className="w-full h-full object-cover opacity-80"
+                            style={{ objectPosition: s.getVideoImagePosition(vid, idx, vid.thumbnail || s.heroPhotoSrc) }}
+                          />
                           <span className="absolute inset-0 flex items-center justify-center">
                             <span className="w-12 h-12 rounded-full bg-[var(--mc-gold)] text-[#0B1622] flex items-center justify-center">▶</span>
                           </span>

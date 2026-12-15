@@ -18,7 +18,7 @@ import type { VenueInfo } from './components/Sections';
 import { usePrefersReducedMotion, useScrollLock, useSmoothScroll } from './lib/hooks';
 import { resolveTrack } from './lib/tracks';
 import { extractFooterSocialLinks } from '../common/FooterSocialLinks';
-import { safeHref } from '../common/invitationRuntime';
+import { resolveTemplateImagePosition, safeHref } from '../common/invitationRuntime';
 import {
   formatClock,
   formatLongDate,
@@ -168,6 +168,7 @@ export default function ArtDecoNoirTemplate({ data }: TemplateProps) {
           hashtag={clean(heroCfg.hashtag) || undefined}
           tagline={model.tagline}
           image={model.heroImage}
+          imagePosition={resolveTemplateImagePosition(custom, ['hero.hero_photo', model.heroImage], '50% 20%')}
           dateLine={model.heroDate}
           venueLine={model.heroVenue}
         />
@@ -228,6 +229,22 @@ function buildModel(data: TemplateData) {
   const second = brideFirst ? groom : bride;
 
   const events = (data.events ?? [])
+    .map((ev: any, origIndex: number) =>
+      ev
+        ? {
+            ...ev,
+            imagePosition: resolveTemplateImagePosition(
+              (data as any)?.customFieldsJson,
+              [
+                ev.id ? `events.id.${ev.id}.event_poster_image` : null,
+                `events.${typeof ev._origIndex === 'number' ? ev._origIndex : origIndex}.event_poster_image`,
+                ev.posterImageUrl,
+              ],
+              '50% 25%'
+            ),
+          }
+        : ev
+    )
     .filter((e) => parseDate(e.eventDate) !== null)
     .slice()
     .sort((a, b) => sortKey(a) - sortKey(b));
@@ -264,7 +281,21 @@ function buildModel(data: TemplateData) {
     : null;
 
   const lead = events[0];
-  const gallery: GalleryImage[] = (data.gallery ?? []).filter((g) => clean(g?.src));
+  const gallery: GalleryImage[] = (data.gallery ?? [])
+    .filter((g) => clean(g?.src))
+    .map((g: any, idx: number) => ({
+      ...g,
+      imagePosition: resolveTemplateImagePosition(
+        (data as any)?.customFieldsJson,
+        [
+          g.id ? `gallery.photos.id.${g.id}.image` : null,
+          `gallery.photos.${typeof g._origIndex === 'number' ? g._origIndex : idx}.image`,
+          `gallery.photos.${idx}.image`,
+          g.src,
+        ],
+        '50% 25%'
+      ),
+    }));
   const track = data.music?.enabled ? resolveTrack(data.music.trackId) : null;
 
   const nav: Array<{ key: string; label: string }> = [];

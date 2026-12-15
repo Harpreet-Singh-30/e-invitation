@@ -13,7 +13,7 @@ import heroFallback from './assets/hero.svg';
 import storyFallback from './assets/story.svg';
 import venueFallback from './assets/venue.svg';
 import FooterSocialLinks, { extractFooterSocialLinks } from '../common/FooterSocialLinks';
-import { safeHref } from '../common/invitationRuntime';
+import { resolveTemplateImagePosition, safeHref } from '../common/invitationRuntime';
 
 export type { TemplateData } from './types';
 
@@ -351,7 +351,17 @@ export function CoastalPearlTemplate({ data }: { data: TemplateData }) {
         {/* 2 — hero */}
         <section id="ih-cp-hero" className="ih-hero">
           <div className="ih-hero__media">
-            <img src={heroImg} alt="" />
+            <img
+              src={heroImg}
+              alt=""
+              style={{
+                objectPosition: resolveTemplateImagePosition(
+                  custom,
+                  ['hero.hero_photo', heroImg],
+                  '50% 20%'
+                ),
+              }}
+            />
             <div className="ih-hero__veil" />
           </div>
           <Frond className="ih-hero__frond ih-hero__frond--l" />
@@ -419,7 +429,18 @@ export function CoastalPearlTemplate({ data }: { data: TemplateData }) {
             <div className="ih-story__grid">
               <div className="ih-story__media" data-reveal>
                 <div className="ih-arch">
-                  <img src={clean(data.story?.image) || storyFallback} alt="" loading="lazy" />
+                  <img
+                    src={clean(data.story?.image) || storyFallback}
+                    alt=""
+                    style={{
+                      objectPosition: resolveTemplateImagePosition(
+                        custom,
+                        ['story.story_photo', clean(data.story?.image)],
+                        '50% 25%'
+                      ),
+                    }}
+                    loading="lazy"
+                  />
                 </div>
                 <Sprig className="ih-story__sprig" />
               </div>
@@ -488,7 +509,24 @@ export function CoastalPearlTemplate({ data }: { data: TemplateData }) {
                               <img
                                 src={clean((e as any).posterImageUrl)}
                                 alt={clean(e.title) || 'Event'}
-                                style={{ width: '100%', maxWidth: '18rem', aspectRatio: '16 / 9', objectFit: 'cover', borderRadius: '14px', marginBottom: '0.75rem' }}
+                                style={{
+                                  width: '100%',
+                                  maxWidth: '18rem',
+                                  aspectRatio: '16 / 9',
+                                  objectFit: 'cover',
+                                  objectPosition: resolveTemplateImagePosition(
+                                    custom,
+                                    [
+                                      (e as any).id ? `events.id.${(e as any).id}.event_poster_image` : null,
+                                      `events.${typeof (e as any)._origIndex === 'number' ? (e as any)._origIndex : i}.event_poster_image`,
+                                      `events.${i}.event_poster_image`,
+                                      clean((e as any).posterImageUrl),
+                                    ],
+                                    '50% 25%'
+                                  ),
+                                  borderRadius: '14px',
+                                  marginBottom: '0.75rem',
+                                }}
                                 loading="lazy"
                               />
                             )}
@@ -516,7 +554,18 @@ export function CoastalPearlTemplate({ data }: { data: TemplateData }) {
         {venues.length > 0 && (
           <section id="ih-cp-venue" className="ih-section ih-venue">
             <div className="ih-venue__stage" data-reveal>
-              <img src={clean(venues[0].venueImage) || venueFallback} alt="" loading="lazy" />
+              <img
+                src={clean(venues[0].venueImage) || venueFallback}
+                alt=""
+                style={{
+                  objectPosition: resolveTemplateImagePosition(
+                    custom,
+                    ['venue.image', clean(venues[0].venueImage)],
+                    '50% 25%'
+                  ),
+                }}
+                loading="lazy"
+              />
               <div className="ih-venue__shade" />
               <div className="ih-venue__card">
                 <p className="ih-eyebrow">The venue</p>
@@ -575,7 +624,23 @@ export function CoastalPearlTemplate({ data }: { data: TemplateData }) {
               <div className={`ih-gallery__grid${gallery.length === 1 ? ' ih-gallery__grid--1' : gallery.length === 2 ? ' ih-gallery__grid--2' : ''}`}>
                 {gallery.map((g, i) => (
                   <button key={i} className="ih-tile" onClick={() => setLb(i)} data-reveal style={{ ['--d' as string]: `${(i % 3) * 90}ms` }} aria-label={`Open photo ${i + 1}${g.alt ? `: ${g.alt}` : ''}`}>
-                    <img src={g.src} alt={g.alt ?? ''} loading="lazy" />
+                    <img
+                      src={g.src}
+                      alt={g.alt ?? ''}
+                      style={{
+                        objectPosition: resolveTemplateImagePosition(
+                          custom,
+                          [
+                            (g as any).id ? `gallery.photos.id.${(g as any).id}.image` : null,
+                            `gallery.photos.${typeof (g as any)._origIndex === 'number' ? (g as any)._origIndex : i}.image`,
+                            `gallery.photos.${i}.image`,
+                            g.src,
+                          ],
+                          '50% 25%'
+                        ),
+                      }}
+                      loading="lazy"
+                    />
                   </button>
                 ))}
               </div>
