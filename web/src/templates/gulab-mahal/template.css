@@ -63,6 +63,7 @@
   --gm-maroon-grad: linear-gradient(180deg, #2b477d 0%, #1a2d52 100%);
   --gm-footer: #1d2f56;
   --gm-gold: #8d9cb2;
+  --gm-gold-border: rgba(141, 156, 178, 0.34);
   --gm-blush: linear-gradient(135deg, #eef2fa 0%, #faf9fc 50%, #edf1f8 100%);
 }
 
@@ -2223,13 +2224,25 @@
 
 .gm-wishes-layout {
   display: grid;
-  grid-template-columns: 2.05fr 0.95fr;
+  grid-template-columns: minmax(0, 1fr) minmax(275px, 320px);
   align-items: center;
+  gap: 20px;
+}
+
+.gm-wishes-layout--count-1 {
+  grid-template-columns: minmax(250px, 310px) minmax(280px, 325px);
+  justify-content: center;
   gap: 24px;
 }
 
+.gm-wishes-layout--count-2 {
+  grid-template-columns: minmax(0, 560px) minmax(280px, 325px);
+  justify-content: center;
+  gap: 22px;
+}
+
 .gm-wishes-layout--form-only {
-  grid-template-columns: minmax(280px, 440px);
+  grid-template-columns: minmax(280px, 380px);
   justify-content: center;
 }
 
@@ -2240,89 +2253,70 @@
 .gm-wishes-cards {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
+  gap: 14px;
   align-items: stretch;
 }
 
 .gm-wishes-cards--count-1 {
-  grid-template-columns: minmax(260px, 460px);
+  grid-template-columns: minmax(240px, 310px);
   justify-content: center;
 }
 
 .gm-wishes-cards--count-2 {
-  grid-template-columns: repeat(2, minmax(220px, 340px));
+  grid-template-columns: repeat(2, minmax(210px, 275px));
   justify-content: center;
 }
 
 .gm-wish-card {
-  background: linear-gradient(180deg, #fffdf9 0%, #fcf6ed 100%);
-  border: 1px solid rgba(200, 155, 75, 0.34);
-  border-top: 2px solid rgba(200, 155, 75, 0.62);
+  background: rgba(255, 253, 249, 0.94);
+  border: 1px solid var(--gm-gold-border);
   border-radius: 12px;
-  padding: 16px 18px 14px;
+  padding: 15px 16px;
   box-shadow: var(--gm-shadow-card);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  align-items: stretch;
   gap: 10px;
-  min-height: 124px;
 }
 
 .gm-wishes-cards--count-1 .gm-wish-card {
   text-align: center;
   align-items: center;
-  padding: 20px 24px 18px;
-  min-height: 142px;
-}
-
-.gm-wish-mark {
-  font-family: var(--gm-font-serif);
-  font-size: 26px;
-  line-height: 0.7;
-  color: var(--gm-gold);
-  opacity: 0.82;
-  user-select: none;
+  justify-content: center;
+  padding: 16px 18px;
 }
 
 .gm-wish-quote {
+  font-family: var(--gm-font-body);
   font-size: 13px;
-  line-height: 1.55;
+  line-height: 1.5;
   color: var(--gm-ink);
   overflow-wrap: anywhere;
   margin: 0;
 }
 
-.gm-wish-footer {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  width: 100%;
-  margin-top: auto;
-}
-
-.gm-wish-rule {
-  display: block;
-  width: 34px;
-  height: 1px;
-  background: rgba(200, 155, 75, 0.45);
-}
-
-.gm-wishes-cards--count-1 .gm-wish-rule {
-  margin: 0 auto;
-}
-
 .gm-wish-author {
+  margin: 0;
+  line-height: 1.35;
+}
+
+.gm-wish-name {
+  font-family: var(--gm-font-serif);
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--gm-maroon);
+}
+
+.gm-wish-rel {
   font-family: var(--gm-font-body);
   font-style: italic;
   font-size: 11.5px;
   color: var(--gm-muted);
-  margin: 0;
 }
 
 .gm-leave-wish-card {
   background: rgba(255, 252, 248, 0.94);
-  border: 1px solid rgba(200, 155, 75, 0.38);
+  border: 1px solid var(--gm-gold-border);
   border-radius: 13px;
   padding: 16px;
   box-shadow: var(--gm-shadow-card);
@@ -2558,17 +2552,27 @@
   }
 
   .gm-wishes-layout,
+  .gm-wishes-layout--count-1,
+  .gm-wishes-layout--count-2,
   .gm-wishes-layout--form-only,
   .gm-wishes-layout--wishes-only {
     grid-template-columns: 1fr;
+    gap: 18px;
   }
 
   .gm-wishes-cards {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 290px));
+    justify-content: center;
   }
 
   .gm-wishes-cards--count-1 {
-    grid-template-columns: minmax(240px, 460px);
+    grid-template-columns: minmax(240px, 320px);
+  }
+
+  .gm-leave-wish-card {
+    max-width: 380px;
+    width: 100%;
+    margin: 0 auto;
   }
 
   .gm-footer-grid,
@@ -2727,6 +2731,7 @@
 
   .gm-video-grid,
   .gm-wishes-cards,
+  .gm-wishes-cards--count-1,
   .gm-wishes-cards--count-2,
   .gm-contact-grid,
   .gm-contact-grid--count-2,

@@ -1877,6 +1877,10 @@ export default function GulabMahalTemplate({ data }: { data: TemplateData }) {
                 ? 'gm-wishes-layout--form-only'
                 : !s.allowWishes
                 ? 'gm-wishes-layout--wishes-only'
+                : wishesVisibleCount === 1
+                ? 'gm-wishes-layout--count-1'
+                : wishesVisibleCount === 2
+                ? 'gm-wishes-layout--count-2'
                 : '';
             const wishesCardsCountClass =
               wishesVisibleCount === 1
@@ -1912,23 +1916,20 @@ export default function GulabMahalTemplate({ data }: { data: TemplateData }) {
                   <div className={`gm-wishes-layout ${wishesLayoutClass}`}>
                     {wishesVisibleCount > 0 && (
                       <div className={`gm-wishes-cards ${wishesCardsCountClass}`}>
-                        {s.localWishes.slice(0, 6).map((w, wi) => (
-                          <article key={w.id || wi} className="gm-wish-card">
-                            <span className="gm-wish-mark" aria-hidden="true">
-                              &ldquo;
-                            </span>
-                            <p className="gm-wish-quote">{w.message}</p>
-                            <div className="gm-wish-footer">
-                              <span className="gm-wish-rule" aria-hidden="true" />
+                        {s.localWishes.slice(0, 6).map((w, wi) => {
+                          const rel = s.isNonEmpty(w.relationship || w.relation)
+                            ? w.relationship || w.relation
+                            : null;
+                          return (
+                            <article key={w.id || wi} className="gm-wish-card">
+                              <p className="gm-wish-quote">&ldquo;{w.message}&rdquo;</p>
                               <p className="gm-wish-author">
-                                &mdash; {w.name}
-                                {s.isNonEmpty(w.relationship || w.relation)
-                                  ? ` (${w.relationship || w.relation})`
-                                  : ''}
+                                <span className="gm-wish-name">&mdash; {w.name}</span>
+                                {rel ? <span className="gm-wish-rel"> ({rel})</span> : null}
                               </p>
-                            </div>
-                          </article>
-                        ))}
+                            </article>
+                          );
+                        })}
                       </div>
                     )}
 
