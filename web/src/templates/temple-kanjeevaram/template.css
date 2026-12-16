@@ -42,6 +42,14 @@
   display: none;
 }
 
+.mobile-preview-body .ih-temple-kanjeevaram .tk-3d-top-hud.has-watermark {
+  padding-top: clamp(16px, 3.6vh, 30px);
+}
+
+.mobile-preview-body .ih-temple-kanjeevaram .tk-3d-skip-wrap.has-watermark {
+  top: 14px;
+}
+
 /* Presets */
 .ih-temple-kanjeevaram[data-theme="royal-blue-silver"],
 .ih-temple-kanjeevaram[data-theme="peacock-brass"] {
@@ -92,7 +100,7 @@
   pointer-events: none;
 }
 
-/* Carved Rosewood Chettinad Gate */
+/* Kanchipuram Sanctuary Gate (Photorealistic Hinged Doors & Fallback) */
 .ih-temple-kanjeevaram .tk-gate {
   position: relative;
   height: 100%;
@@ -100,9 +108,599 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: radial-gradient(circle at center, #5c2614 0%, #2a140d 72%, #1a0b06 100%);
+  background: radial-gradient(circle at center, #3b1c18 0%, #1d1112 70%, #120a0b 100%);
   color: #fbf6ec;
   overflow: hidden;
+}
+
+.ih-temple-kanjeevaram .tk-gate.tk-sanctuary-gate {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+  background: #140d0a;
+  transition: opacity 0.45s ease;
+}
+
+.ih-temple-kanjeevaram .tk-gate.tk-sanctuary-gate.is-exiting {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Gaussian-blurred mirror stage on desktop (MyInvitations ambient framing pattern) */
+.ih-temple-kanjeevaram .tk-ambient-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.ih-temple-kanjeevaram .tk-ambient-backdrop-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(1.18);
+  filter: blur(28px) saturate(1.18) brightness(0.62);
+  transition: filter 1.6s ease;
+}
+
+.ih-temple-kanjeevaram .tk-sanctuary-gate.is-opening .tk-ambient-backdrop-img {
+  filter: blur(28px) saturate(1.22) brightness(0.76);
+}
+
+.ih-temple-kanjeevaram .tk-ambient-veil {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 45%, rgba(64, 30, 18, 0.18) 0%, rgba(18, 9, 7, 0.68) 100%);
+}
+
+.ih-temple-kanjeevaram .tk-ambient-rail {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 14px;
+  z-index: 2;
+  background: repeating-linear-gradient(
+    180deg,
+    rgba(212, 175, 55, 0.38) 0px,
+    rgba(212, 175, 55, 0.38) 8px,
+    rgba(139, 30, 36, 0.5) 8px,
+    rgba(139, 30, 36, 0.5) 16px
+  );
+  border-inline: 1px solid rgba(244, 216, 138, 0.45);
+}
+.ih-temple-kanjeevaram .tk-ambient-rail.is-left { left: 0; }
+.ih-temple-kanjeevaram .tk-ambient-rail.is-right { right: 0; }
+
+/* Centered 9:16 Sanctuary Stage */
+.ih-temple-kanjeevaram .tk-sanctuary-stage {
+  position: relative;
+  z-index: 3;
+  flex-shrink: 0;
+  overflow: hidden;
+  transform: perspective(1600px) rotateX(var(--tk-tilt-x, 0deg)) rotateY(var(--tk-tilt-y, 0deg));
+  transition: box-shadow 1.2s ease;
+}
+
+.ih-temple-kanjeevaram .tk-sanctuary-stage.is-framed {
+  box-shadow:
+    0 24px 70px rgba(0, 0, 0, 0.72),
+    0 0 0 1px rgba(212, 175, 55, 0.38);
+}
+
+.ih-temple-kanjeevaram .tk-layer-sanctum-open {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  z-index: 1;
+  transform: translate3d(var(--tk-px, 0px), var(--tk-py, 0px), 0) scale(1.015);
+  transition: transform 2.2s cubic-bezier(0.22, 0.85, 0.3, 1);
+  pointer-events: none;
+}
+
+.ih-temple-kanjeevaram .tk-sanctuary-gate.is-opening .tk-layer-sanctum-open {
+  transform: translate3d(var(--tk-px, 0px), var(--tk-py, 0px), 0) scale(1.045);
+}
+
+/* Warm golden dawn bloom emerging through opening doorway */
+.ih-temple-kanjeevaram .tk-sanctum-dawn-bloom {
+  position: absolute;
+  inset: 14% 15% 14% 15%;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    ellipse at 50% 48%,
+    rgba(255, 244, 204, 0.92) 0%,
+    rgba(255, 212, 128, 0.56) 42%,
+    rgba(255, 180, 72, 0) 76%
+  );
+  transform: scale(0.55);
+  transition: opacity 0.85s ease 0.25s, transform 1.4s cubic-bezier(0.22, 1, 0.36, 1) 0.2s;
+}
+
+.ih-temple-kanjeevaram .tk-sanctuary-gate.is-opening .tk-sanctum-dawn-bloom {
+  opacity: 0.9;
+  transform: scale(1.18);
+}
+
+.ih-temple-kanjeevaram .tk-sanctuary-gate.is-revealed .tk-sanctum-dawn-bloom {
+  opacity: 0.14;
+  transition: opacity 1.1s ease;
+}
+
+/* Live Typography Inside Opened Cream-Ivory Sanctum Alcove */
+.ih-temple-kanjeevaram .tk-sanctum-proclamation {
+  position: absolute;
+  top: 34.2%;
+  left: 29.8%;
+  right: 29.8%;
+  bottom: 29.8%;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: calc(var(--tk-stage-w, 400px) * 0.018);
+  border-radius: 16px;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(251, 241, 214, 0.56) 0%,
+    rgba(251, 241, 214, 0.24) 58%,
+    rgba(251, 241, 214, 0) 82%
+  );
+  opacity: 0;
+  transform: translateY(12px);
+  pointer-events: none;
+  transition: opacity 0.72s ease 1.32s, transform 0.85s cubic-bezier(0.22, 1, 0.36, 1) 1.32s;
+}
+
+.ih-temple-kanjeevaram .tk-sanctuary-gate.is-opening .tk-sanctum-proclamation {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.ih-temple-kanjeevaram .tk-alcove-blessing {
+  font-size: clamp(9.5px, calc(var(--tk-stage-w, 400px) * 0.027), 13.5px);
+  font-weight: 700;
+  color: var(--tk-primary);
+  margin: 0 0 calc(var(--tk-stage-w, 400px) * 0.008);
+  line-height: 1.25;
+}
+
+.ih-temple-kanjeevaram .tk-alcove-eyebrow {
+  font-size: clamp(6.5px, calc(var(--tk-stage-w, 400px) * 0.0155), 8.5px);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #5c4335;
+  margin: 0 0 calc(var(--tk-stage-w, 400px) * 0.012);
+  line-height: 1.32;
+}
+
+.ih-temple-kanjeevaram .tk-alcove-names {
+  font-size: clamp(16px, calc(var(--tk-stage-w, 400px) * 0.056), 27px);
+  font-weight: 600;
+  line-height: 1.08;
+  color: var(--tk-primary);
+  margin: 0;
+  max-width: 100%;
+  overflow-wrap: break-word;
+  text-shadow: 0 1px 0 rgba(255, 252, 244, 0.75);
+}
+
+.ih-temple-kanjeevaram .tk-alcove-amp {
+  font-style: italic;
+  color: #a6780a;
+}
+
+.ih-temple-kanjeevaram .tk-alcove-rule {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 68%;
+  margin: calc(var(--tk-stage-w, 400px) * 0.02) auto;
+}
+
+.ih-temple-kanjeevaram .tk-alcove-rule span {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(166, 120, 10, 0.7), transparent);
+}
+
+.ih-temple-kanjeevaram .tk-alcove-rule i {
+  width: 5px;
+  height: 5px;
+  background: #b8860b;
+  transform: rotate(45deg);
+}
+
+.ih-temple-kanjeevaram .tk-alcove-details {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--tk-stage-w, 400px) * 0.008);
+  color: #2a1a14;
+}
+
+.ih-temple-kanjeevaram .tk-alcove-date {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: clamp(11px, calc(var(--tk-stage-w, 400px) * 0.032), 15.5px);
+  font-weight: 700;
+  color: var(--tk-primary);
+  margin: 0;
+}
+
+.ih-temple-kanjeevaram .tk-alcove-time {
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: clamp(8.5px, calc(var(--tk-stage-w, 400px) * 0.0205), 10.5px);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: #5c4538;
+  margin: 0;
+}
+
+.ih-temple-kanjeevaram .tk-alcove-venue {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: clamp(10.5px, calc(var(--tk-stage-w, 400px) * 0.027), 13.5px);
+  font-weight: 600;
+  line-height: 1.24;
+  color: #2a1a14;
+  margin: 2px 0 0;
+}
+
+/* Hinged 3D Carved Teakwood Double Doors */
+.ih-temple-kanjeevaram .tk-door-perspective {
+  position: absolute;
+  left: 15.476%;
+  top: 14.435%;
+  width: 68.783%;
+  height: 70.833%;
+  perspective: 1350px;
+  transform-style: preserve-3d;
+  z-index: 4;
+  cursor: pointer;
+}
+
+.ih-temple-kanjeevaram .tk-sanctuary-gate.is-opening .tk-door-perspective {
+  cursor: default;
+  pointer-events: none;
+}
+
+.ih-temple-kanjeevaram .tk-door-leaf {
+  position: absolute;
+  top: 0;
+  width: 50%;
+  height: 100%;
+  backface-visibility: hidden;
+  transform-style: preserve-3d;
+  will-change: transform, opacity;
+  transition:
+    transform 1.85s cubic-bezier(0.22, 0.85, 0.3, 1),
+    opacity 0.55s ease 1.3s;
+}
+
+.ih-temple-kanjeevaram .tk-door-leaf.is-left {
+  left: 0;
+  transform-origin: 0% 50%;
+}
+
+.ih-temple-kanjeevaram .tk-door-leaf.is-right {
+  right: 0;
+  transform-origin: 100% 50%;
+}
+
+.ih-temple-kanjeevaram .tk-sanctuary-gate.is-opening .tk-door-leaf.is-left {
+  transform: rotateY(-85deg);
+  opacity: 0;
+}
+
+.ih-temple-kanjeevaram .tk-sanctuary-gate.is-opening .tk-door-leaf.is-right {
+  transform: rotateY(85deg);
+  opacity: 0;
+}
+
+.ih-temple-kanjeevaram .tk-door-img {
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  display: block;
+}
+
+.ih-temple-kanjeevaram .tk-door-shadow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(90deg, rgba(14, 7, 4, 0.55) 0%, rgba(14, 7, 4, 0.12) 100%);
+  transition: opacity 0.9s ease;
+}
+
+.ih-temple-kanjeevaram .tk-door-leaf.is-right .tk-door-shadow {
+  background: linear-gradient(270deg, rgba(14, 7, 4, 0.55) 0%, rgba(14, 7, 4, 0.12) 100%);
+}
+
+.ih-temple-kanjeevaram .tk-sanctuary-gate.is-opening .tk-door-shadow {
+  opacity: 1;
+}
+
+/* Foreground Pallava Arch, Mallipoo Jasmine Toranam & Kuthuvilakku Lamps */
+.ih-temple-kanjeevaram .tk-layer-arch-fg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  z-index: 6;
+  pointer-events: none;
+}
+
+.ih-temple-kanjeevaram .tk-lamp-glow {
+  position: absolute;
+  top: 75.5%;
+  width: calc(var(--tk-stage-w, 400px) * 0.13);
+  height: calc(var(--tk-stage-w, 400px) * 0.13);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 7;
+  background: radial-gradient(circle, rgba(255, 224, 130, 0.65) 0%, rgba(255, 160, 48, 0.22) 48%, transparent 74%);
+  mix-blend-mode: screen;
+  animation: tk-flicker 2.4s ease-in-out infinite;
+}
+
+.ih-temple-kanjeevaram .tk-lamp-glow.is-left { left: 10.2%; }
+.ih-temple-kanjeevaram .tk-lamp-glow.is-right { left: 89.8%; animation-delay: 0.7s; }
+
+/* Closed State Interactive Overlay (keeps brass knockers at ~50% unobstructed!) */
+.ih-temple-kanjeevaram .tk-closed-ui {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  pointer-events: none;
+  transition: opacity 0.45s ease, transform 0.45s ease;
+}
+
+.ih-temple-kanjeevaram .tk-closed-ui.is-hidden {
+  opacity: 0;
+  transform: scale(0.98);
+}
+
+.ih-temple-kanjeevaram .tk-closed-top-crest {
+  position: absolute;
+  top: 26.8%;
+  left: 17%;
+  right: 17%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: calc(var(--tk-stage-w, 400px) * 0.025) calc(var(--tk-stage-w, 400px) * 0.03);
+  border-radius: 14px;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(28, 14, 8, 0.72) 0%,
+    rgba(28, 14, 8, 0.42) 72%,
+    rgba(28, 14, 8, 0) 100%
+  );
+}
+
+.ih-temple-kanjeevaram .tk-closed-seal {
+  width: clamp(36px, calc(var(--tk-stage-w, 400px) * 0.095), 48px);
+  height: clamp(36px, calc(var(--tk-stage-w, 400px) * 0.095), 48px);
+  border-radius: 999px;
+  border: 1.5px solid #e6be58;
+  background: radial-gradient(circle at 35% 30%, #9b2229 0%, #5c1015 100%);
+  color: #fae5a5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: clamp(11px, calc(var(--tk-stage-w, 400px) * 0.03), 14px);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55), inset 0 0 10px rgba(244, 216, 138, 0.22);
+  margin-bottom: 4px;
+}
+
+.ih-temple-kanjeevaram .tk-closed-blessing {
+  font-size: clamp(10.5px, calc(var(--tk-stage-w, 400px) * 0.029), 14px);
+  font-weight: 600;
+  color: #fae4a8;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85);
+  margin: 0 0 2px;
+}
+
+.ih-temple-kanjeevaram .tk-closed-eyebrow {
+  font-size: clamp(7.5px, calc(var(--tk-stage-w, 400px) * 0.02), 9.5px);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(251, 246, 236, 0.85);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.85);
+  margin: 0 0 2px;
+}
+
+.ih-temple-kanjeevaram .tk-closed-names {
+  font-size: clamp(22px, calc(var(--tk-stage-w, 400px) * 0.078), 38px);
+  font-weight: 600;
+  line-height: 1.06;
+  color: #fffaf0;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.85);
+  margin: 0;
+}
+
+.ih-temple-kanjeevaram .tk-closed-amp {
+  font-style: italic;
+  color: #f0ca69;
+}
+
+.ih-temple-kanjeevaram .tk-closed-bottom-cta {
+  position: absolute;
+  bottom: 12%;
+  left: 17%;
+  right: 17%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+}
+
+.ih-temple-kanjeevaram .tk-closed-tagline {
+  font-size: clamp(10.5px, calc(var(--tk-stage-w, 400px) * 0.0285), 14px);
+  color: #fff6e4;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.95), 0 0 18px rgba(24, 12, 6, 0.9);
+  background: radial-gradient(
+    ellipse at center,
+    rgba(22, 10, 5, 0.72) 0%,
+    rgba(22, 10, 5, 0.36) 72%,
+    rgba(22, 10, 5, 0) 100%
+  );
+  padding: 3px 12px;
+  border-radius: 999px;
+  margin: 0;
+  max-width: 94%;
+}
+
+/* Ornate Gold-Filigree Ivory Plaque CTA (Shubh Patrika style) */
+.ih-temple-kanjeevaram .tk-filigree-btn {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px;
+  min-width: clamp(156px, calc(var(--tk-stage-w, 400px) * 0.44), 210px);
+  max-width: calc(100% - 20px);
+  border-radius: 999px;
+  background: linear-gradient(135deg, #f3dc96 0%, #b8860b 50%, #f3dc96 100%);
+  box-shadow:
+    0 10px 26px rgba(0, 0, 0, 0.65),
+    0 0 18px rgba(212, 175, 55, 0.35);
+  cursor: pointer;
+  transition: transform 0.22s ease, filter 0.22s ease;
+}
+
+.ih-temple-kanjeevaram .tk-filigree-btn:hover {
+  transform: translateY(-1px) scale(1.015);
+  filter: brightness(1.05);
+}
+
+.ih-temple-kanjeevaram .tk-filigree-btn-inner {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: clamp(0.54rem, calc(var(--tk-stage-w, 400px) * 0.017), 0.72rem)
+    clamp(1.05rem, calc(var(--tk-stage-w, 400px) * 0.036), 1.45rem);
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fffdf8 0%, #f6e7c8 100%);
+  border: 1px solid rgba(139, 30, 36, 0.28);
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: clamp(9.8px, calc(var(--tk-stage-w, 400px) * 0.027), 12.5px);
+  font-weight: 700;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: #6a161b;
+}
+
+.ih-temple-kanjeevaram .tk-revealed-footer {
+  position: absolute;
+  bottom: 3.4%;
+  left: 10%;
+  right: 10%;
+  z-index: 12;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  animation: tk-fade-up 0.6s ease forwards;
+}
+
+@keyframes tk-fade-up {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Floating Drifting Petals */
+.ih-temple-kanjeevaram .tk-petal-field {
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.ih-temple-kanjeevaram .tk-petal {
+  position: absolute;
+  top: -8%;
+  border-radius: 75% 15% 75% 25%;
+  opacity: 0;
+  animation-name: tk-petal-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+.ih-temple-kanjeevaram .tk-petal.is-jasmine {
+  background: radial-gradient(circle at 35% 35%, #fffef8 0%, #f2e8d0 100%);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+}
+
+.ih-temple-kanjeevaram .tk-petal.is-rose {
+  background: radial-gradient(circle at 35% 35%, #f5a3b0 0%, #b43146 100%);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+}
+
+@keyframes tk-petal-fall {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0) rotate(0deg);
+  }
+  12% {
+    opacity: 0.85;
+  }
+  85% {
+    opacity: 0.72;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--tk-drift, 20px), 108vh, 0) rotate(260deg);
+  }
+}
+
+.ih-temple-kanjeevaram .tk-3d-skip-wrap {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 20;
+}
+
+.ih-temple-kanjeevaram .tk-3d-skip-wrap.has-watermark {
+  top: 42px;
+}
+
+.ih-temple-kanjeevaram .tk-3d-ghost-pill {
+  pointer-events: auto;
+  padding: 0.54rem 1.05rem;
+  border-radius: 999px;
+  background: rgba(24, 12, 8, 0.68);
+  backdrop-filter: blur(8px);
+  color: #f4d88a;
+  border: 1px solid rgba(212, 175, 55, 0.5);
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.ih-temple-kanjeevaram .tk-3d-ghost-pill:hover {
+  background: rgba(42, 20, 14, 0.88);
+  border-color: rgba(244, 216, 138, 0.85);
 }
 
 .ih-temple-kanjeevaram .tk-gate-panel {
@@ -170,10 +768,16 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ih-temple-kanjeevaram .tk-flame {
+  .ih-temple-kanjeevaram .tk-flame,
+  .ih-temple-kanjeevaram .tk-lamp-glow,
+  .ih-temple-kanjeevaram .tk-petal {
     animation: none !important;
   }
-  .ih-temple-kanjeevaram .tk-gate-panel {
+  .ih-temple-kanjeevaram .tk-gate-panel,
+  .ih-temple-kanjeevaram .tk-door-leaf,
+  .ih-temple-kanjeevaram .tk-sanctum-dawn-bloom,
+  .ih-temple-kanjeevaram .tk-sanctum-proclamation,
+  .ih-temple-kanjeevaram .tk-layer-sanctum-open {
     transition: none !important;
   }
 }

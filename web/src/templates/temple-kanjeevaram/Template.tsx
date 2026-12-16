@@ -1,4 +1,10 @@
+import { Component, Suspense, lazy, useCallback, useMemo, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
+import '@fontsource/cinzel/600.css';
+import '@fontsource/cinzel/700.css';
+import '@fontsource/cormorant-garamond/500.css';
+import '@fontsource/cormorant-garamond/600.css';
+import '@fontsource/cormorant-garamond/400-italic.css';
 import type { TemplateData } from '../adapter';
 import { useMasterWeddingState } from '../common/useMasterWeddingState';
 import { SharedLightboxModal, SharedVideoModal } from '../common/MediaModals';
@@ -7,7 +13,26 @@ import FloatingMusicButton from '../common/FloatingMusicButton';
 import FooterSocialLinks from '../common/FooterSocialLinks';
 import { EVENT_DEFAULT_ARTWORK_PHOTOS } from '../royal-jaipur/RoyalOrnaments';
 import { BrassKuthuvilakku, JasmineMangoToran, KanjeevaramZariBorder } from './TempleSanctuaryArt';
+import { TempleGateFallback, type SanctuaryProclamationInfo } from './TempleGateFallback';
 import './template.css';
+
+const LazyTempleSanctuaryGate = lazy(() => import('./TempleSanctuaryGate'));
+
+class GateErrorBoundary extends Component<
+  { fallback: ReactNode; children: ReactNode },
+  { hasError: boolean }
+> {
+  state = { hasError: false };
+
+  static getDerivedStateFromError(): { hasError: boolean } {
+    return { hasError: true };
+  }
+
+  render() {
+    if (this.state.hasError) return this.props.fallback;
+    return this.props.children;
+  }
+}
 
 const TEMPLE_PRESETS = [
   'maroon-gold',
@@ -31,18 +56,93 @@ const HERO_DEFAULT = '/images/royal-jaipur/family-blessings.jpg';
 
 /**
  * Kanchipuram Sanctuary — Serene South Indian temple courtyard & handloom Kanjeevaram Zari Silk.
- * Features Chettinad rosewood gates, lit brass kuthuvilakku lamps, zari border stripes,
- * Muhurtham timeline spine, and full Master Wedding section parity.
+ * Features an interactive 3D Agni & Kuthuvilakku threshold opening, lit brass oil lamps,
+ * carved temple architecture, zari border stripes, Muhurtham timeline spine, and full Master Wedding section parity.
  */
 export default function TempleKanjeevaramTemplate({ data }: { data: TemplateData }) {
   const s = useMasterWeddingState(data, {
     defaultHeroPhoto: HERO_DEFAULT,
     defaultPreset: 'maroon-gold',
     allowedPresets: TEMPLE_PRESETS,
-    revealDelayMs: 680,
+    revealDelayMs: 0,
   });
 
   const { t, heroCfg, coupleLine, p1, p2 } = s;
+
+  const primaryEvent = useMemo(() => {
+    if (!s.visibleEvents.length) return null;
+    const rawWeddingDate = String(s.weddingDate || '').split('T')[0];
+    return (
+      s.visibleEvents.find(
+        (ev) =>
+          (rawWeddingDate && String(ev.eventDate || ev.date || '').startsWith(rawWeddingDate)) ||
+          String(ev.eventArtwork || '').toLowerCase() === 'wedding'
+      ) || s.visibleEvents[0]
+    );
+  }, [s.visibleEvents, s.weddingDate]);
+
+  const proclamation: SanctuaryProclamationInfo = useMemo(() => {
+    const effectiveDate = s.weddingDate || primaryEvent?.eventDate || primaryEvent?.date || '';
+    const dateText = s.isNonEmpty(effectiveDate)
+      ? s.formatFriendlyDate(effectiveDate, s.lang)
+      : '';
+    const timeText = primaryEvent ? s.formatEventTimeRange(primaryEvent) : '';
+
+    const rawVenueName = primaryEvent ? primaryEvent.venueName || primaryEvent.venue || '' : '';
+    const rawVenueCity = primaryEvent
+      ? primaryEvent.addressLocked
+        ? primaryEvent.venueAreaPublic || primaryEvent.venueCity || s.weddingCity
+        : primaryEvent.venueCity || s.weddingCity
+      : s.weddingCity;
+
+    const venueParts = [
+      rawVenueName,
+      rawVenueCity && !rawVenueName.toLowerCase().includes(String(rawVenueCity).toLowerCase())
+        ? rawVenueCity
+        : '',
+    ].filter(s.isNonEmpty);
+
+    return {
+      blessingLine: s.isNonEmpty(heroCfg.blessing_line) ? String(heroCfg.blessing_line) : '',
+      eyebrowLine: s.isNonEmpty(heroCfg.intro_line) ? String(heroCfg.intro_line) : 'SUBHA MUHURTHAM',
+      p1: String(p1 || ''),
+      p2: String(p2 || ''),
+      initial1: s.unicodeInitial(p1, 'A'),
+      initial2: p2 ? s.unicodeInitial(p2, 'M') : '',
+      tagline: String(heroCfg.tagline || data.couple?.tagline || ''),
+      dateText,
+      timeText,
+      venueText: venueParts.join(', '),
+    };
+  }, [
+    data.couple?.tagline,
+    heroCfg.blessing_line,
+    heroCfg.intro_line,
+    heroCfg.tagline,
+    p1,
+    p2,
+    primaryEvent,
+    s,
+  ]);
+
+  const handleStartAudio = useCallback(() => {
+    const autoplay = Boolean(s.custom.settings?.music_autoplay || data.music?.autoplay);
+    if (autoplay && (s.safeAudioUrl || s.previewMode) && !s.musicPlaying) {
+      s.toggleMusic(true);
+    }
+  }, [data.music?.autoplay, s]);
+
+  const hasWatermark = Boolean(s.previewMode && data.previewWatermark !== '');
+
+  const fallbackGate = (
+    <TempleGateFallback
+      proclamation={proclamation}
+      openCtaLabel={t('curtain.openCta')}
+      isOpening={s.isOpeningDoor}
+      onOpen={s.handleOpenInvitation}
+      hasWatermark={hasWatermark}
+    />
+  );
 
   return (
     <div
@@ -51,53 +151,26 @@ export default function TempleKanjeevaramTemplate({ data }: { data: TemplateData
       lang={s.lang}
       data-entered={s.curtainOpen ? 'true' : undefined}
     >
-      {s.previewMode && data.previewWatermark !== '' && (
+      {hasWatermark && (
         <div className="tk-watermark" aria-live="polite">
           {data.previewWatermark || t('preview.watermark')}
         </div>
       )}
 
-      {/* Carved Rosewood Sanctuary Gate */}
+      {/* Kanchipuram Sanctuary Photorealistic Carved Temple Doorway */}
       {!s.curtainOpen && (
-        <section
-          className={`tk-gate ${s.isOpeningDoor ? 'is-opening' : ''}`}
-          role="dialog"
-          aria-modal="true"
-          aria-label="Temple Sanctuary Cover"
-        >
-          <div className="tk-gate-panel is-left" aria-hidden="true" />
-          <div className="tk-gate-panel is-right" aria-hidden="true" />
-
-          <motion.div
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.65 }}
-            className="relative z-10 max-w-md w-[90%] text-center bg-[#FBF6EC] text-[#2A1A14] rounded-2xl p-8 sm:p-10 shadow-2xl border-2 border-[#B8860B]"
-          >
-            <KanjeevaramZariBorder className="mb-4" />
-            <div className="flex items-center justify-center gap-5 mb-2">
-              <BrassKuthuvilakku className="w-9 h-16" />
-              <div className="w-16 h-16 rounded-full border-2 border-[#B8860B] bg-[#8B1E24] text-[#FBF6EC] flex items-center justify-center tk-cinzel text-lg">
-                {s.unicodeInitial(p1, 'A')}&amp;{s.unicodeInitial(p2, 'M')}
-              </div>
-              <BrassKuthuvilakku className="w-9 h-16" />
-            </div>
-            {s.isNonEmpty(heroCfg.blessing_line) && (
-              <p className="text-sm font-semibold text-[#8B1E24] mb-1">{heroCfg.blessing_line}</p>
-            )}
-            <p className="tk-cinzel text-[10px] tracking-[0.26em] uppercase text-[#685549]">SUBHA MUHURTHAM</p>
-            <h1 className="tk-serif text-4xl sm:text-5xl text-[#8B1E24] font-semibold my-2">
-              {p1} {p2 ? <span className="italic text-[#B8860B]">&amp;</span> : null} {p2}
-            </h1>
-            {s.isNonEmpty(heroCfg.tagline || data.couple?.tagline) && (
-              <p className="tk-serif italic text-base text-[#685549] mb-4">&ldquo;{heroCfg.tagline || data.couple?.tagline}&rdquo;</p>
-            )}
-            <button type="button" onClick={s.handleOpenInvitation} className="tk-btn tk-btn-zari w-full justify-center">
-              {t('curtain.openCta')} ✨
-            </button>
-            <KanjeevaramZariBorder className="mt-5" />
-          </motion.div>
-        </section>
+        <GateErrorBoundary fallback={fallbackGate}>
+          <Suspense fallback={fallbackGate}>
+            <LazyTempleSanctuaryGate
+              themePreset={s.themePreset}
+              proclamation={proclamation}
+              openCtaLabel={t('curtain.openCta')}
+              hasWatermark={hasWatermark}
+              onStartAudio={handleStartAudio}
+              onComplete={s.handleOpenInvitation}
+            />
+          </Suspense>
+        </GateErrorBoundary>
       )}
 
       {s.curtainOpen && (
