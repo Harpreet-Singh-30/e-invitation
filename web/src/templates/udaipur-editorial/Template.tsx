@@ -92,8 +92,8 @@ export default function UdaipurEditorialTemplate({ data }: { data: TemplateData 
         <>
           {/* Magazine Masthead Nav */}
           <header className="ue-masthead">
-            <div className="max-w-6xl mx-auto px-5 py-3 flex items-center justify-between gap-4">
-              <a href="#section-hero" className="ue-serif text-xl sm:text-2xl tracking-wide text-[var(--ue-ink)]">
+            <div className="max-w-6xl mx-auto px-4 sm:px-5 py-2.5 sm:py-3 flex items-center justify-between gap-2.5 sm:gap-4">
+              <a href="#section-hero" className="ue-serif text-base sm:text-2xl tracking-wide text-[var(--ue-ink)] whitespace-nowrap truncate min-w-0">
                 {coupleLine || 'The Wedding Issue'}
               </a>
               <nav className="hidden lg:flex items-center gap-6" aria-label="Main navigation">
@@ -107,19 +107,28 @@ export default function UdaipurEditorialTemplate({ data }: { data: TemplateData 
                   </a>
                 ))}
               </nav>
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2 sm:gap-3 shrink-0">
                 {s.hasRsvp && (
-                  <a href="#section-rsvp" className="ue-btn ue-btn-ink py-2 px-4 text-[10px]">
+                  <a href="#section-rsvp" className="ue-btn ue-btn-ink !py-1.5 !px-3 sm:!py-2 sm:!px-4 text-[10px] whitespace-nowrap shrink-0">
                     {t('hero.rsvpCta')}
                   </a>
                 )}
                 <button
                   type="button"
                   onClick={() => s.setMobileNavOpen((v) => !v)}
-                  className="lg:hidden ue-mono text-xs px-2.5 py-1.5 border border-[var(--ue-border)]"
-                  aria-label="Menu"
+                  className="lg:hidden inline-flex items-center justify-center w-9 h-9 border border-[var(--ue-border)] text-[var(--ue-ink)] hover:bg-[var(--ue-ink)]/5 transition-colors"
+                  aria-label={s.mobileNavOpen ? 'Close menu' : 'Open menu'}
+                  aria-expanded={s.mobileNavOpen}
                 >
-                  {s.mobileNavOpen ? 'CLOSE' : 'INDEX'}
+                  {s.mobileNavOpen ? (
+                    <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                  ) : (
+                    <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M4 7h16M4 12h16M4 17h16" />
+                    </svg>
+                  )}
                 </button>
               </div>
             </div>

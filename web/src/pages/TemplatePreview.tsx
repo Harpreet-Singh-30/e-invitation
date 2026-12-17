@@ -1,5 +1,5 @@
 import { Suspense, useState, useEffect } from 'react';
-import { Link, useParams, useNavigate } from 'react-router-dom';
+import { Link, useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { resolveTemplate, registerThemeInCatalog } from '../templates/registry';
 import { adaptInvitationToTemplateData } from '../templates/adapter';
 import {
@@ -2323,6 +2323,7 @@ const TEMPLATE_INFO: Record<string, any> = {
 export default function TemplatePreview() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { isAuthenticated, user } = useAuth();
   const [viewMode, setViewMode] = useState<'desktop' | 'mobile'>('desktop');
   const [dbTheme, setDbTheme] = useState<any>(null);
@@ -2397,8 +2398,14 @@ export default function TemplatePreview() {
       return;
     }
     // Store selected template in sessionStorage for use after auth / on create
+    const activeBreadcrumbCat =
+      new URLSearchParams(window.location.search).get('category') ||
+      sessionStorage.getItem('ih_breadcrumb_category') ||
+      templateInfo.category;
     sessionStorage.setItem('selectedTemplate', slug || templateDef?.slug || '');
     sessionStorage.setItem('selectedOccasion', templateInfo.category);
+    sessionStorage.setItem('ih_breadcrumb_category', activeBreadcrumbCat || templateInfo.category);
+    sessionStorage.setItem('ih_breadcrumb_template_name', templateInfo.name);
     sessionStorage.setItem('selectedThemeId', templateInfo.themeId || slug || '');
     if (isAuthenticated) {
       navigate('/invitations/new');
@@ -2682,6 +2689,17 @@ export default function TemplatePreview() {
     );
 
   const isDesktopMode = viewMode === 'desktop';
+  const rawCategory =
+    searchParams.get('category') ||
+    (typeof window !== 'undefined' ? sessionStorage.getItem('ih_breadcrumb_category') : null) ||
+    templateInfo.category;
+  const breadcrumbCategory = rawCategory && rawCategory !== 'all' ? String(rawCategory) : '';
+  const breadcrumbCategoryLabel = breadcrumbCategory
+    ? breadcrumbCategory
+        .split('_')
+        .map((w: string) => w.charAt(0).toUpperCase() + w.slice(1))
+        .join(' ')
+    : '';
 
   return (
     <div className={isDesktopMode ? 'h-[100dvh] flex flex-col overflow-hidden bg-[#FAF9F6]' : 'min-h-screen bg-[#FAF9F6]'}>
@@ -2689,20 +2707,33 @@ export default function TemplatePreview() {
       <div className="bg-[#FFFDF9]/95 backdrop-blur-md border-b border-[#D4AF37]/35 sticky top-0 z-[100] shadow-xs shrink-0">
         <div className="max-w-7xl mx-auto px-4 py-3.5">
           <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center space-x-4 min-w-0">
-              <Link
-                to="/templates"
-                className="flex items-center space-x-1.5 text-[#0F2D56] hover:text-[#B58E24] transition shrink-0 text-sm font-semibold"
-              >
-                <svg className="w-4 h-4 text-[#D4AF37]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M15 19l-7-7 7-7" />
-                </svg>
-                <span>Back to Themes</span>
-              </Link>
-              <div className="hidden md:block min-w-0 border-l border-[#D4AF37]/30 pl-4">
-                <h1 className="text-lg font-serif font-bold text-[#0F2D56] truncate">{templateInfo.name}</h1>
-                <p className="text-xs text-[#4A5B78] truncate">{templateInfo.description}</p>
-              </div>
+            <div className="flex items-center gap-3 min-w-0">
+              <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 sm:gap-2 min-w-0 text-xs sm:text-sm">
+                <Link
+                  to="/templates"
+                  className="text-[#0F2D56]/75 hover:text-[#B58E24] transition font-semibold shrink-0"
+                >
+                  Themes
+                </Link>
+                {breadcrumbCategory && (
+                  <>
+                    <span className="text-[#D4AF37] shrink-0" aria-hidden="true">›</span>
+                    <Link
+                      to={`/templates?category=${encodeURIComponent(breadcrumbCategory)}`}
+                      className="text-[#0F2D56]/75 hover:text-[#B58E24] transition font-semibold shrink-0"
+                    >
+                      {breadcrumbCategoryLabel}
+                    </Link>
+                  </>
+                )}
+                <span className="text-[#D4AF37] shrink-0" aria-hidden="true">›</span>
+                <span className="font-serif font-bold text-[#0F2D56] truncate">
+                  {templateInfo.name}
+                </span>
+              </nav>
+              <p className="hidden xl:block text-xs text-[#4A5B78] truncate border-l border-[#D4AF37]/30 pl-3 max-w-xs">
+                {templateInfo.description}
+              </p>
             </div>
 
             <div className="flex items-center space-x-2 sm:space-x-3 shrink-0">

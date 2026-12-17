@@ -91,7 +91,7 @@ export default function ArtDecoNoirTemplate({ data }: TemplateProps) {
   }, [isThumb, skipGate, (data as any)?.previewOpened]);
 
   useScrollLock(!isThumb && phase !== 'open', root);
-  useSmoothScroll(!reduced, root);
+  useSmoothScroll(!reduced && !isThumb, root);
 
   const model = useMemo(() => buildModel(data), [data]);
   const leadEvent = useMemo(() => {

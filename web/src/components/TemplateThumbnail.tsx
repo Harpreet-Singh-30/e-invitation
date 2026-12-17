@@ -930,27 +930,27 @@ const TemplateThumbnail = memo(({
 
         if (direction > 0 && nextTop >= maxScroll) {
           scrollPosRef.current = maxScroll;
-          win.scrollTo(0, maxScroll);
+          win.scrollTo({ top: maxScroll, behavior: 'instant' as ScrollBehavior });
           direction = -1;
           pauseUntil = now + 900;
         } else if (direction < 0 && nextTop <= 0) {
           scrollPosRef.current = 0;
-          win.scrollTo(0, 0);
+          win.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
           direction = 1;
           pauseUntil = now + 700;
         } else {
           scrollPosRef.current = nextTop;
-          win.scrollTo(0, nextTop);
+          win.scrollTo({ top: nextTop, behavior: 'instant' as ScrollBehavior });
         }
         rafId = window.requestAnimationFrame(tick);
       } else if (scrollPosRef.current > 1) {
         const nextBack = Math.max(0, scrollPosRef.current - Math.max(14, scrollPosRef.current * 0.16));
         scrollPosRef.current = nextBack;
-        win.scrollTo(0, nextBack);
+        win.scrollTo({ top: nextBack, behavior: 'instant' as ScrollBehavior });
         rafId = window.requestAnimationFrame(tick);
       } else if (scrollPosRef.current !== 0) {
         scrollPosRef.current = 0;
-        win.scrollTo(0, 0);
+        win.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
       }
     };
 

@@ -264,23 +264,11 @@
   position: relative;
   border-radius: 1.15rem;
   border: 1px solid var(--occ-border);
-  background: linear-gradient(170deg, color-mix(in srgb, var(--occ-surface) 92%, #fff 8%), color-mix(in srgb, var(--occ-bg) 90%, #000 10%));
+  background: linear-gradient(170deg, color-mix(in srgb, var(--occ-surface) 94%, #fff 6%), color-mix(in srgb, var(--occ-bg) 92%, #000 8%));
   box-shadow:
-    0 18px 34px -16px rgba(0, 0, 0, 0.55),
-    inset 0 1px 0 rgba(255, 255, 255, 0.15);
+    0 14px 28px -16px rgba(0, 0, 0, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
   overflow: hidden;
-}
-
-.occ-countdown-tile::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 50%;
-  height: 1px;
-  background: rgba(0, 0, 0, 0.28);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08);
-  pointer-events: none;
 }
 
 /* --------------------------------------------------------------------------

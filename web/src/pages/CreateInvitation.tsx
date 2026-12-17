@@ -223,12 +223,40 @@ export default function CreateInvitation() {
       <header className="bg-[#FAF9F6]/95 backdrop-blur-md border-b border-[#D4AF37]/30 sticky top-0 z-20 shadow-xs">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
           <div className="flex items-center justify-between gap-4">
-            <Link to="/dashboard" className="flex items-center space-x-2 text-[#0F2D56]/75 hover:text-[#0F2D56] transition">
-              <svg className="w-4 h-4 text-[#D4AF37]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M15 19l-7-7 7-7" />
-              </svg>
-              <span className="font-semibold text-xs sm:text-sm">Back to Dashboard</span>
-            </Link>
+            {selectedTemplate ? (
+              <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 sm:gap-2 min-w-0 text-xs sm:text-sm">
+                <Link to="/templates" className="text-[#0F2D56]/75 hover:text-[#B58E24] transition font-semibold shrink-0">
+                  Themes
+                </Link>
+                {occasionType && (
+                  <>
+                    <span className="text-[#D4AF37] shrink-0" aria-hidden="true">›</span>
+                    <Link
+                      to={`/templates?category=${encodeURIComponent(occasionType)}`}
+                      className="text-[#0F2D56]/75 hover:text-[#B58E24] transition font-semibold shrink-0"
+                    >
+                      {OCCASION_TYPES.find((o) => o.value === occasionType)?.label || occasionType}
+                    </Link>
+                  </>
+                )}
+                <span className="text-[#D4AF37] shrink-0" aria-hidden="true">›</span>
+                <Link
+                  to={`/templates/${selectedTemplate}${occasionType ? `?category=${encodeURIComponent(occasionType)}` : ''}`}
+                  className="text-[#0F2D56]/75 hover:text-[#B58E24] transition font-semibold truncate max-w-[140px] sm:max-w-[220px]"
+                >
+                  {TEMPLATE_NAMES[selectedTemplate] || selectedTemplate}
+                </Link>
+                <span className="text-[#D4AF37] shrink-0 hidden sm:inline" aria-hidden="true">›</span>
+                <span className="font-bold text-[#0F2D56] hidden sm:inline shrink-0">Customize</span>
+              </nav>
+            ) : (
+              <Link to="/dashboard" className="flex items-center space-x-2 text-[#0F2D56]/75 hover:text-[#0F2D56] transition">
+                <svg className="w-4 h-4 text-[#D4AF37]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M15 19l-7-7 7-7" />
+                </svg>
+                <span className="font-semibold text-xs sm:text-sm">Back to Dashboard</span>
+              </Link>
+            )}
             <BrandLogo to="/" variant="horizontal" theme="light" showTagline={false} />
           </div>
         </div>

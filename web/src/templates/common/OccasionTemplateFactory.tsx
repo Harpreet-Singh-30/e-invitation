@@ -878,42 +878,79 @@ export function createThemedTemplate(config: ThemedTemplateConfig) {
 
         {/* Sticky Navigation Rail */}
         {!isThumbnail && (
-          <nav className="sticky top-0 z-40 backdrop-blur-xl border-b border-[var(--occ-border)] bg-[var(--occ-bg)]/82 px-4 sm:px-8 h-16 flex items-center justify-between gap-4">
-            <a href="#section-hero" className="flex items-center gap-2.5 min-w-0">
-              <span className="text-[var(--occ-accent)] shrink-0">
-                <OccasionCrestSvg
-                  kind={config.crestKind || inferred.crestKind}
-                  className="w-7 h-7"
-                />
-              </span>
-              <span className="ih-stage-display font-semibold text-sm sm:text-base tracking-wide text-[var(--occ-ink)] truncate">
-                {coupleLine || displayPrimaryName}
-              </span>
-            </a>
-
-            <div className="hidden lg:flex items-center gap-5 text-xs font-medium tracking-wider uppercase text-[var(--occ-muted)]">
-              {s.navItems.slice(0, 7).map((item) => (
-                <a
-                  key={item.id}
-                  href={`#${item.id}`}
-                  className="hover:text-[var(--occ-accent)] transition-colors whitespace-nowrap"
-                >
-                  {item.label}
-                </a>
-              ))}
-            </div>
-
-            {s.hasRsvp && (
-              <a
-                href="#section-rsvp"
-                className="px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-widest shrink-0 shadow-md transition-transform hover:scale-105"
-                style={{
-                  background: 'var(--occ-btn-bg)',
-                  color: 'var(--occ-btn-ink)',
-                }}
-              >
-                {t('nav.rsvpBtn')}
+          <nav className="sticky top-0 z-40 backdrop-blur-xl border-b border-[var(--occ-border)] bg-[var(--occ-bg)]/82">
+            <div className="px-4 sm:px-8 h-16 flex items-center justify-between gap-3">
+              <a href="#section-hero" className="flex items-center gap-2.5 min-w-0">
+                <span className="text-[var(--occ-accent)] shrink-0">
+                  <OccasionCrestSvg
+                    kind={config.crestKind || inferred.crestKind}
+                    className="w-7 h-7"
+                  />
+                </span>
+                <span className="ih-stage-display font-semibold text-sm sm:text-base tracking-wide text-[var(--occ-ink)] truncate">
+                  {coupleLine || displayPrimaryName}
+                </span>
               </a>
+
+              <div className="hidden lg:flex items-center gap-5 text-xs font-medium tracking-wider uppercase text-[var(--occ-muted)]">
+                {s.navItems.slice(0, 7).map((item) => (
+                  <a
+                    key={item.id}
+                    href={`#${item.id}`}
+                    className="hover:text-[var(--occ-accent)] transition-colors whitespace-nowrap"
+                  >
+                    {item.label}
+                  </a>
+                ))}
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                {s.hasRsvp && (
+                  <a
+                    href="#section-rsvp"
+                    className="px-3.5 sm:px-4 py-1.5 rounded-full text-[11px] sm:text-xs font-bold uppercase tracking-widest shrink-0 shadow-md transition-transform hover:scale-105 whitespace-nowrap"
+                    style={{
+                      background: 'var(--occ-btn-bg)',
+                      color: 'var(--occ-btn-ink)',
+                    }}
+                  >
+                    {t('nav.rsvpBtn')}
+                  </a>
+                )}
+                {s.navItems.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => s.setMobileNavOpen((v) => !v)}
+                    className="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-lg border border-[var(--occ-border)] text-[var(--occ-ink)] hover:bg-[var(--occ-card)] transition-colors"
+                    aria-label={s.mobileNavOpen ? 'Close menu' : 'Open menu'}
+                    aria-expanded={s.mobileNavOpen}
+                  >
+                    {s.mobileNavOpen ? (
+                      <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                      </svg>
+                    ) : (
+                      <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M4 7h16M4 12h16M4 17h16" />
+                      </svg>
+                    )}
+                  </button>
+                )}
+              </div>
+            </div>
+            {s.mobileNavOpen && (
+              <div className="lg:hidden border-t border-[var(--occ-border)] bg-[var(--occ-bg)]/95 px-4 py-3 flex flex-col gap-1.5">
+                {s.navItems.slice(0, 8).map((item) => (
+                  <a
+                    key={item.id}
+                    href={`#${item.id}`}
+                    onClick={() => s.setMobileNavOpen(false)}
+                    className="py-2 text-xs font-semibold uppercase tracking-wider text-[var(--occ-ink)] hover:text-[var(--occ-accent)] border-b border-[var(--occ-border)]/40 last:border-b-0"
+                  >
+                    {item.label}
+                  </a>
+                ))}
+              </div>
             )}
           </nav>
         )}

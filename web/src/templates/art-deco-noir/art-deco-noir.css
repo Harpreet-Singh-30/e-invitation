@@ -605,21 +605,23 @@
   flex-direction: column;
   align-items: center;
   transform: translate(-50%, -50%);
+  width: max-content;
+  max-width: min(92vw, 44rem);
   font-family: var(--f-display);
   font-weight: 400;
-  font-size: calc(clamp(2.2rem, 8.5vw, 7.5rem) * var(--ih-name-scale, 1));
-  line-height: 0.95;
-  letter-spacing: 0.02em;
+  font-size: calc(clamp(1.75rem, 4.2vw, 3.6rem) * var(--ih-name-scale, 1));
+  line-height: 1.04;
+  letter-spacing: 0.03em;
   text-transform: uppercase;
   text-align: center;
-  max-width: 90%;
   text-wrap: balance;
-  word-break: break-word;
+  word-break: normal;
+  overflow-wrap: normal;
   color: var(--ivory);
 }
 @supports (height: 100svh) {
   .ih-art-deco-noir .adn-hero__names {
-    font-size: calc(min(clamp(2.2rem, 8.5vw, 7.5rem), 15svh) * var(--ih-name-scale, 1));
+    font-size: calc(min(clamp(1.75rem, 4.2vw, 3.6rem), 7.5svh) * var(--ih-name-scale, 1));
   }
 }
 .ih-art-deco-noir .adn-hero__amp {
@@ -1406,10 +1408,11 @@
     max-width: calc(100% - 36px);
   }
   .ih-art-deco-noir .adn-hero__names {
-    font-size: calc(clamp(1.5rem, 6.8vw, 2.6rem) * var(--ih-name-scale, 1));
+    font-size: calc(clamp(1.35rem, 6vw, 2.2rem) * var(--ih-name-scale, 1));
     white-space: normal;
     text-align: center;
-    max-width: 90%;
+    width: max-content;
+    max-width: calc(100vw - 2.5rem);
   }
   .ih-art-deco-noir .adn-music__text {
     position: absolute;

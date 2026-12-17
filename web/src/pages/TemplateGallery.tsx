@@ -1071,6 +1071,8 @@ export default function TemplateGallery() {
     }
     sessionStorage.setItem('selectedTemplate', template.slug);
     sessionStorage.setItem('selectedOccasion', template.category);
+    sessionStorage.setItem('ih_breadcrumb_category', selectedCategory !== 'all' ? selectedCategory : template.category);
+    sessionStorage.setItem('ih_breadcrumb_template_name', template.name);
     if (template.themeId) {
       sessionStorage.setItem('selectedThemeId', template.themeId);
     }
@@ -1426,7 +1428,15 @@ export default function TemplateGallery() {
                       {/* Responsive Action Stack */}
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
                         <Link
-                          to={`/templates/${template.slug}`}
+                          to={
+                            selectedCategory && selectedCategory !== 'all'
+                              ? `/templates/${template.slug}?category=${encodeURIComponent(selectedCategory)}`
+                              : `/templates/${template.slug}`
+                          }
+                          onClick={() => {
+                            sessionStorage.setItem('ih_breadcrumb_category', selectedCategory || 'all');
+                            sessionStorage.setItem('ih_breadcrumb_template_name', template.name);
+                          }}
                           className="order-3 md:order-1 py-2.5 px-3 rounded-full border border-[#0F2D56]/25 bg-[#FFFDF9] hover:border-[#D4AF37] hover:bg-[#FAF9F6] text-[#0F2D56] text-center text-[13px] font-semibold transition"
                         >
                           Preview

@@ -32,6 +32,7 @@ export function attachPreviewIframeSync(
   options: PreviewIframeSyncOptions = {}
 ): () => void {
   let observer: MutationObserver | null = null;
+  let cleanupHashClick: (() => void) | null = null;
   let settleRaf1 = 0;
   let settleRaf2 = 0;
   let fallbackTimer = 0;
@@ -261,9 +262,31 @@ export function attachPreviewIframeSync(
 
     doc.body.style.margin = '0';
     doc.body.style.padding = '0';
-    doc.body.style.overflowX = 'hidden';
+    doc.body.style.overflowX = 'clip';
     doc.body.style.backgroundColor = '#ffffff';
     doc.body.className = bodyClassName;
+
+    cleanupHashClick?.();
+    const handleHashClick = (e: MouseEvent) => {
+      const anchor = (e.target as HTMLElement | null)?.closest('a[href^="#"]') as HTMLAnchorElement | null;
+      if (!anchor) return;
+      const href = anchor.getAttribute('href') || '';
+      if (!href.startsWith('#') || href.length < 2) return;
+      const targetId = href.slice(1);
+      const escapedId = typeof CSS !== 'undefined' && typeof CSS.escape === 'function' ? CSS.escape(targetId) : targetId;
+      const targetEl =
+        doc.getElementById(targetId) ||
+        doc.querySelector<HTMLElement>(`[data-section="${escapedId}"]`) ||
+        doc.querySelector<HTMLElement>(`[data-section="section-${escapedId}"]`);
+      e.preventDefault();
+      if (targetEl) {
+        targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else if (targetId === 'top' || targetId === 'section-hero') {
+        doc.defaultView?.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    };
+    doc.addEventListener('click', handleHashClick);
+    cleanupHashClick = () => doc.removeEventListener('click', handleHashClick);
 
     const isStyleMutationNode = (node: Node): boolean => {
       if (node.nodeType !== Node.ELEMENT_NODE) return false;
@@ -304,6 +327,7 @@ export function attachPreviewIframeSync(
     disposed = true;
     iframe.removeEventListener('load', initIframe);
     observer?.disconnect();
+    cleanupHashClick?.();
     if (settleRaf1) window.cancelAnimationFrame(settleRaf1);
     if (settleRaf2) window.cancelAnimationFrame(settleRaf2);
     window.clearTimeout(fallbackTimer);
