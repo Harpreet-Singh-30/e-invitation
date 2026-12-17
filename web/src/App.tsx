@@ -6,6 +6,19 @@ import { ProtectedRoute } from './components/ProtectedRoute';
 import { AdminProtectedRoute } from './components/AdminProtectedRoute';
 import { PartnerProtectedRoute } from './components/PartnerProtectedRoute';
 import {
+  getLoadedTemplateGalleryComponent,
+  loadTemplateGalleryChunk,
+} from './lib/preloadRoutes';
+import { getCachedPublicThemesSnapshot, loadPublicThemes } from './lib/publicThemesCache';
+
+if (typeof window !== 'undefined' && window.location.pathname === '/templates') {
+  void loadTemplateGalleryChunk().catch(() => {});
+  const snap = getCachedPublicThemesSnapshot();
+  if (!snap || snap.isStale) {
+    void loadPublicThemes({ forceRefresh: Boolean(snap) }).catch(() => {});
+  }
+}
+import {
   REFERRAL_PROMO_EVENT,
   ReferralPromoChangeDetail,
   captureReferralPromoFromSearch,
@@ -39,7 +52,11 @@ function lazyWithRetry<T extends React.ComponentType<any>>(
 const Home = lazyWithRetry(() => import('./pages/Home'), 'Home');
 const About = lazyWithRetry(() => import('./pages/About'), 'About');
 const Contact = lazyWithRetry(() => import('./pages/Contact'), 'Contact');
-const TemplateGallery = lazyWithRetry(() => import('./pages/TemplateGallery'), 'TemplateGallery');
+const LazyTemplateGallery = lazy(loadTemplateGalleryChunk);
+function TemplateGalleryRoute() {
+  const Loaded = getLoadedTemplateGalleryComponent();
+  return Loaded ? <Loaded /> : <LazyTemplateGallery />;
+}
 const TemplatePreview = lazyWithRetry(() => import('./pages/TemplatePreview'), 'TemplatePreview');
 const Login = lazyWithRetry(() => import('./pages/Login'), 'Login');
 const Signup = lazyWithRetry(() => import('./pages/Signup'), 'Signup');
@@ -191,7 +208,7 @@ function App() {
           <Route path="/" element={<Home />} />
           <Route path="/about" element={<About />} />
           <Route path="/contact" element={<Contact />} />
-          <Route path="/templates" element={<TemplateGallery />} />
+          <Route path="/templates" element={<TemplateGalleryRoute />} />
           <Route path="/templates/:slug" element={<TemplatePreview />} />
           <Route path="/templates/:slug/preview" element={<TemplatePreview />} />
           <Route path="/templates/:slug/use" element={<TemplatePreview />} />

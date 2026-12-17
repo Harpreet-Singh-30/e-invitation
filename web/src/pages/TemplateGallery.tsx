@@ -12,8 +12,8 @@ import SiteHeader from '../components/SiteHeader';
 import SiteFooter from '../components/SiteFooter';
 import CategoryLineIcon from '../components/CategoryLineIcon';
 import { useAuth } from '../contexts/AuthContext';
-import { registerThemeInCatalog } from '../templates/registry';
 import { captureReferralPromoFromSearch, getSavedReferralPromo } from '../utils/referralPromo';
+import { getCachedPublicThemesSnapshot, loadPublicThemes } from '../lib/publicThemesCache';
 import api from '../lib/api';
 
 interface Template {
@@ -951,69 +951,91 @@ const AVAILABLE_TEMPLATES: Template[] = [
   },
 ];
 
+function mapPublicThemesPayload(rawThemes: any[]): Template[] {
+  return rawThemes.map((t: any) => ({
+    id: t.slug,
+    name: t.name,
+    slug: t.slug,
+    description: t.description || '',
+    category: t.category,
+    previewImageUrl: t.previewImageUrl || '/templates/default-preview.jpg',
+    priceTier: t.priceTier || 'premium',
+    priceAmount: t.priceAmount || 49900,
+    isFeatured: Boolean(t.isFeatured),
+    templateComponent: t.templateComponent || 'ImperialBurgundyTemplate',
+    themeId: t.id,
+    defaultColors: t.defaultColors,
+    defaultFonts: t.defaultFonts,
+    sampleData: t.sampleData,
+  }));
+}
+
 export default function TemplateGallery() {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const { isAuthenticated, user } = useAuth();
+  const [initialCache] = useState(() => getCachedPublicThemesSnapshot());
   const [selectedCategory, setSelectedCategory] = useState(searchParams.get('category') || 'all');
   const [searchQuery, setSearchQuery] = useState(searchParams.get('search') || '');
-  const [dbTemplates, setDbTemplates] = useState<Template[]>([]);
-  const [dbLoaded, setDbLoaded] = useState(false);
+  const [dbTemplates, setDbTemplates] = useState<Template[]>(() =>
+    initialCache ? mapPublicThemesPayload(initialCache.payload.themes) : []
+  );
+  const [dbLoaded, setDbLoaded] = useState<boolean>(() => Boolean(initialCache));
   const [apiFailed, setApiFailed] = useState(false);
   const [pendingTitle] = useState(sessionStorage.getItem('invitationTitle') || '');
-  const [supportWhatsappNumber, setSupportWhatsappNumber] = useState<string>(DEFAULT_SUPPORT_WHATSAPP_NUMBER);
+  const [supportWhatsappNumber, setSupportWhatsappNumber] = useState<string>(
+    () => initialCache?.payload.supportWhatsappNumber || DEFAULT_SUPPORT_WHATSAPP_NUMBER
+  );
   const [hoveredCardId, setHoveredCardId] = useState<string | null>(null);
   const [tappedScrollId, setTappedScrollId] = useState<string | null>(null);
   const isLoading = !dbLoaded && !apiFailed;
 
   useEffect(() => {
-    // Dynamically fetch only enabled/available themes from the backend database
-    api.get('/api/public/themes')
-      .then((res) => {
-        if (typeof res.data?.supportWhatsappNumber === 'string' && res.data.supportWhatsappNumber.trim()) {
-          setSupportWhatsappNumber(res.data.supportWhatsappNumber.trim());
-        }
-        if (res.data?.themes && Array.isArray(res.data.themes)) {
-          // Register dynamic database themes into the template catalog registry
-          res.data.themes.forEach((t: any) => registerThemeInCatalog(t));
+    let active = true;
+    const snap = getCachedPublicThemesSnapshot();
 
-          const mapped: Template[] = res.data.themes.map((t: any) => ({
-            id: t.slug,
-            name: t.name,
-            slug: t.slug,
-            description: t.description || '',
-            category: t.category,
-            previewImageUrl: t.previewImageUrl || '/templates/default-preview.jpg',
-            priceTier: t.priceTier || 'premium',
-            priceAmount: t.priceAmount || 49900,
-            isFeatured: Boolean(t.isFeatured),
-            templateComponent: t.templateComponent || 'ImperialBurgundyTemplate',
-            themeId: t.id,
-            defaultColors: t.defaultColors,
-            defaultFonts: t.defaultFonts,
-            sampleData: t.sampleData,
-          }));
-          setDbTemplates(mapped);
-          setDbLoaded(true);
-        } else {
-          setApiFailed(true);
-        }
-      })
-      .catch((err) => {
-        console.warn('Using local fallback templates:', err.message);
-        setApiFailed(true);
-      });
+    const applyPayload = (payload: { themes: any[]; supportWhatsappNumber?: string }) => {
+      if (!active) return;
+      if (payload.supportWhatsappNumber) {
+        setSupportWhatsappNumber(payload.supportWhatsappNumber);
+      }
+      setDbTemplates(mapPublicThemesPayload(payload.themes));
+      setDbLoaded(true);
+    };
 
-    // Always pull fresh uncached support WhatsApp setting so Admin updates reflect immediately
-    api.get('/api/public/site-config')
-      .then((res) => {
-        if (typeof res.data?.supportWhatsappNumber === 'string' && res.data.supportWhatsappNumber.trim()) {
-          setSupportWhatsappNumber(res.data.supportWhatsappNumber.trim());
-        }
-      })
-      .catch(() => {
-        // Fallback default already initialized
-      });
+    if (!snap || snap.isStale) {
+      loadPublicThemes({ forceRefresh: Boolean(snap) })
+        .then((payload) => {
+          applyPayload(payload);
+          if (!payload.supportWhatsappNumber) {
+            api.get('/api/public/site-config')
+              .then((res) => {
+                if (active && typeof res.data?.supportWhatsappNumber === 'string' && res.data.supportWhatsappNumber.trim()) {
+                  setSupportWhatsappNumber(res.data.supportWhatsappNumber.trim());
+                }
+              })
+              .catch(() => {});
+          }
+        })
+        .catch((err) => {
+          if (!active) return;
+          console.warn('Using local fallback templates:', err?.message || err);
+          if (!snap) {
+            setApiFailed(true);
+            api.get('/api/public/site-config')
+              .then((res) => {
+                if (active && typeof res.data?.supportWhatsappNumber === 'string' && res.data.supportWhatsappNumber.trim()) {
+                  setSupportWhatsappNumber(res.data.supportWhatsappNumber.trim());
+                }
+              })
+              .catch(() => {});
+          }
+        });
+    }
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {

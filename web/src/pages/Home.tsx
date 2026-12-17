@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { isPartnerRole } from '@invitehub/shared';
 import { useAuth } from '../contexts/AuthContext';
+import { prefetchTemplateGalleryExperience } from '../lib/publicThemesCache';
 import SiteHeader from '../components/SiteHeader';
 import SiteFooter from '../components/SiteFooter';
 import BrandLogo from '../components/BrandLogo';
@@ -151,6 +152,20 @@ export default function Home() {
     return () => window.removeEventListener('resize', syncWidth);
   }, []);
 
+  useEffect(() => {
+    // Warm the /templates route chunk and published catalog payload right after initial paint
+    const w = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof w.requestIdleCallback === 'function') {
+      const idleId = w.requestIdleCallback(() => prefetchTemplateGalleryExperience(), { timeout: 150 });
+      return () => w.cancelIdleCallback?.(idleId);
+    }
+    const timer = window.setTimeout(prefetchTemplateGalleryExperience, 80);
+    return () => window.clearTimeout(timer);
+  }, []);
+
   const activeShowcase =
     HERO_SHOWCASE_TEMPLATES[heroShowcaseIdx] || HERO_SHOWCASE_TEMPLATES[0];
   const heroFrameWidth = isCompactHeroPhone ? 248 : 276;
@@ -254,6 +269,9 @@ export default function Home() {
                 <div className="mt-7 flex flex-col sm:flex-row items-center gap-3.5 w-full sm:w-auto">
                   <Link
                     to="/templates"
+                    onMouseEnter={prefetchTemplateGalleryExperience}
+                    onPointerDown={prefetchTemplateGalleryExperience}
+                    onFocus={prefetchTemplateGalleryExperience}
                     className="w-full sm:w-auto px-8 py-3.5 rounded-full bg-gradient-to-r from-[#DFBA52] via-[#D4AF37] to-[#B58E24] text-[#0F2D56] font-bold text-sm shadow-[0_12px_28px_-6px_rgba(212,175,55,0.45)] hover:brightness-105 active:scale-[0.98] transition-all flex items-center justify-center gap-2 border border-[#F3E5AB]"
                   >
                     <span>Explore Themes</span>

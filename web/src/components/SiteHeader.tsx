@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { Plus, Search } from 'lucide-react';
 import { isAdminRole, isPartnerRole } from '@invitehub/shared';
 import { useAuth } from '../contexts/AuthContext';
+import { prefetchTemplateGalleryExperience } from '../lib/publicThemesCache';
 import BrandLogo from './BrandLogo';
 
 interface SiteHeaderProps {
@@ -56,7 +57,14 @@ export default function SiteHeader({ activeNav }: SiteHeaderProps) {
           <Link to="/" className={navLinkClass(currentNav === 'home')}>
             Home
           </Link>
-          <Link to="/templates" className={navLinkClass(currentNav === 'themes')}>
+          <Link
+            to="/templates"
+            onMouseEnter={prefetchTemplateGalleryExperience}
+            onPointerDown={prefetchTemplateGalleryExperience}
+            onFocus={prefetchTemplateGalleryExperience}
+            onTouchStart={prefetchTemplateGalleryExperience}
+            className={navLinkClass(currentNav === 'themes')}
+          >
             Themes
           </Link>
           <Link to="/about" className={navLinkClass(currentNav === 'about')}>
@@ -71,6 +79,9 @@ export default function SiteHeader({ activeNav }: SiteHeaderProps) {
         <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
           <Link
             to="/templates"
+            onMouseEnter={prefetchTemplateGalleryExperience}
+            onPointerDown={prefetchTemplateGalleryExperience}
+            onFocus={prefetchTemplateGalleryExperience}
             aria-label="Search Templates"
             className="p-1.5 sm:p-2 rounded-full bg-[#FAF9F6] border border-[#D4AF37]/40 text-[#0F2D56] hover:bg-[#F7CBD3]/25 transition-colors shadow-2xs"
           >
@@ -96,6 +107,12 @@ export default function SiteHeader({ activeNav }: SiteHeaderProps) {
           {!isPartner && (
             <Link
               to={isAuthenticated ? '/invitations/new' : '/templates'}
+              onMouseEnter={() => {
+                if (!isAuthenticated) prefetchTemplateGalleryExperience();
+              }}
+              onPointerDown={() => {
+                if (!isAuthenticated) prefetchTemplateGalleryExperience();
+              }}
               className="inline-flex items-center gap-1 sm:gap-1.5 px-3 sm:px-5 py-1.5 sm:py-2.5 rounded-full bg-gradient-to-r from-[#DFBA52] via-[#D4AF37] to-[#B58E24] text-[#0F2D56] font-bold text-[11px] sm:text-xs tracking-wide shadow-[0_8px_22px_-6px_rgba(212,175,55,0.45)] hover:brightness-105 active:scale-95 transition-all whitespace-nowrap border border-[#F3E5AB]"
             >
               <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
@@ -135,6 +152,9 @@ export default function SiteHeader({ activeNav }: SiteHeaderProps) {
           </Link>
           <Link
             to="/templates"
+            onMouseEnter={prefetchTemplateGalleryExperience}
+            onPointerDown={prefetchTemplateGalleryExperience}
+            onTouchStart={prefetchTemplateGalleryExperience}
             onClick={() => setMobileMenuOpen(false)}
             className="block px-3.5 py-2.5 text-sm font-medium text-[#0F2D56] hover:bg-[#F7CBD3]/20 rounded-xl"
           >

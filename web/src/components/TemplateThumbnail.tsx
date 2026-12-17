@@ -1,4 +1,4 @@
-import { Component, memo, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Component, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { MotionConfig } from 'framer-motion';
 import {
@@ -493,6 +493,85 @@ class ThumbnailErrorBoundary extends Component<
   }
 }
 
+/**
+ * Fires after React commits a lazy template inside the portal AND all currently injected
+ * stylesheet links in both parent and iframe heads have finished parsing/applying.
+ */
+function PortalMountReady({
+  slug,
+  iframeRef,
+  onReady,
+}: {
+  slug: string;
+  iframeRef: { current: HTMLIFrameElement | null };
+  onReady: () => void;
+}) {
+  useEffect(() => {
+    let cancelled = false;
+    let raf1 = 0;
+    let raf2 = 0;
+    let pollTimer = 0;
+    const deadline = Date.now() + 1100;
+
+    const areAllHeadLinksLoaded = (head: HTMLHeadElement | null | undefined): boolean => {
+      if (!head) return true;
+      const links = Array.from(head.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]'));
+      return links.every((l) => {
+        if (l.sheet) return true;
+        // Treat external font CDNs as non-blocking if only Google Fonts is still fetching
+        const href = l.getAttribute('href') || '';
+        return href.startsWith('http') && !href.includes(window.location.host);
+      });
+    };
+
+    const waitAndCommit = () => {
+      if (cancelled) return;
+      const iframeDoc = iframeRef.current?.contentDocument;
+      const hostLinks = Array.from(
+        document.head.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')
+      );
+      const localHostHrefs = hostLinks
+        .map((l) => l.getAttribute('href') || l.href)
+        .filter((h) => Boolean(h) && (!h.startsWith('http') || h.includes(window.location.host)));
+      const iframeLoadedHrefs = new Set(
+        Array.from(iframeDoc?.head?.querySelectorAll<HTMLLinkElement>('link[data-synced-href]') || [])
+          .filter((l) => Boolean(l.sheet))
+          .map((l) => l.getAttribute('data-synced-href') || l.getAttribute('href') || '')
+      );
+      const parentSettled = hostLinks.every((l) => {
+        if (l.sheet) return true;
+        const href = l.getAttribute('href') || '';
+        return href.startsWith('http') && !href.includes(window.location.host);
+      });
+      const iframeSettled =
+        areAllHeadLinksLoaded(iframeDoc?.head) &&
+        localHostHrefs.every((href) => iframeLoadedHrefs.has(href));
+
+      if ((parentSettled && iframeSettled) || Date.now() >= deadline) {
+        raf1 = window.requestAnimationFrame(() => {
+          raf2 = window.requestAnimationFrame(() => {
+            if (!cancelled) onReady();
+          });
+        });
+        return;
+      }
+      pollTimer = window.setTimeout(waitAndCommit, 20);
+    };
+
+    // Wait one micro-tick so Vite/MutationObserver finishes appending this lazy module's CSS link
+    pollTimer = window.setTimeout(waitAndCommit, 0);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(pollTimer);
+      window.cancelAnimationFrame(raf1);
+      window.cancelAnimationFrame(raf2);
+    };
+  }, [slug, iframeRef, onReady]);
+
+  return null;
+}
+
 const TemplateThumbnail = memo(({
   slug,
   name,
@@ -512,6 +591,8 @@ const TemplateThumbnail = memo(({
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const scrollPosRef = useRef<number>(0);
   const [mountNode, setMountNode] = useState<HTMLElement | null>(null);
+  const [stylesReady, setStylesReady] = useState<boolean>(false);
+  const [contentMounted, setContentMounted] = useState<boolean>(false);
   const [isNearViewport, setIsNearViewport] = useState<boolean>(
     () => typeof IntersectionObserver === 'undefined'
   );
@@ -755,9 +836,9 @@ const TemplateThumbnail = memo(({
     };
   }, [slug, name, effCat, templateDef, description, sampleData, defaultColors, defaultFonts, isPhoneVariant]);
 
-  // Lazy-mount real 390px viewport iframe only while card is in or near the viewport
+  // Lazy-mount real 390px viewport iframe once the card enters near-viewport and keep it alive on scroll back up
   useEffect(() => {
-    if (!isPhoneVariant) return;
+    if (!isPhoneVariant || isNearViewport) return;
     const node = viewportWrapperRef.current;
     if (!node || typeof IntersectionObserver === 'undefined') {
       setIsNearViewport(true);
@@ -766,20 +847,31 @@ const TemplateThumbnail = memo(({
     const io = new IntersectionObserver(
       (entries) => {
         const entry = entries[0];
-        if (entry) {
-          setIsNearViewport(entry.isIntersecting);
+        if (entry?.isIntersecting) {
+          setIsNearViewport(true);
+          io.disconnect();
         }
       },
-      { rootMargin: '700px 0px' }
+      { rootMargin: '420px 0px' }
     );
     io.observe(node);
     return () => io.disconnect();
-  }, [isPhoneVariant]);
+  }, [isPhoneVariant, isNearViewport]);
+
+  useEffect(() => {
+    setContentMounted(false);
+  }, [slug, templateComponent]);
+
+  const handlePortalContentReady = useCallback(() => {
+    setContentMounted(true);
+  }, []);
 
   // Attach portal stylesheet + viewport sync so responsive rules run at 390px width
   useEffect(() => {
     if (!isPhoneVariant || !isNearViewport) {
       setMountNode(null);
+      setStylesReady(false);
+      setContentMounted(false);
       return;
     }
     const iframe = iframeRef.current;
@@ -787,6 +879,7 @@ const TemplateThumbnail = memo(({
     return attachPreviewIframeSync(iframe, 'mobile-preview-body', setMountNode, {
       hideScrollbars: true,
       disableStudioChrome: true,
+      onStylesReady: setStylesReady,
     });
   }, [isPhoneVariant, isNearViewport]);
 
@@ -922,6 +1015,11 @@ const TemplateThumbnail = memo(({
   } as React.CSSProperties;
 
   if (isPhoneVariant) {
+    const isVisualReady = Boolean(mountNode && stylesReady && contentMounted);
+    const placeholderBg = defaultColors?.background || '#FAF8F4';
+    const placeholderText = defaultColors?.text || '#0F2D56';
+    const placeholderAccent = defaultColors?.accent || '#D4AF37';
+
     return (
       <div
         ref={viewportWrapperRef}
@@ -932,11 +1030,27 @@ const TemplateThumbnail = memo(({
         style={{
           width: `${frameWidth}px`,
           height: `${frameHeight}px`,
-          background: defaultColors?.background || '#14111E',
+          background: placeholderBg,
         }}
       >
         {isNearViewport ? (
           <>
+            {!isVisualReady && (
+              <div
+                className="absolute inset-0 flex flex-col items-center justify-center p-5 text-center z-10"
+                style={{ background: placeholderBg, color: placeholderText }}
+              >
+                <span
+                  className="text-[11px] tracking-[0.22em] uppercase font-semibold mb-1.5"
+                  style={{ color: placeholderAccent }}
+                >
+                  ✦ {name}
+                </span>
+                <span className="text-[10px] opacity-65 line-clamp-2">
+                  {description || 'Bespoke Celebration Suite'}
+                </span>
+              </div>
+            )}
             <iframe
               ref={iframeRef}
               title={`${name} preview`}
@@ -950,7 +1064,9 @@ const TemplateThumbnail = memo(({
                 transformOrigin: 'top left',
                 pointerEvents: 'none',
                 display: 'block',
-                background: defaultColors?.background || '#14111E',
+                background: placeholderBg,
+                opacity: isVisualReady ? 1 : 0,
+                transition: 'opacity 180ms ease-out',
               }}
             />
             {mountNode &&
@@ -974,13 +1090,13 @@ const TemplateThumbnail = memo(({
                           className="w-full h-full flex flex-col items-center justify-center p-10 text-center"
                           style={{
                             minHeight: `${virtualMobileHeight}px`,
-                            background: defaultColors?.background || '#14111E',
-                            color: defaultColors?.text || '#FAF7F0',
+                            background: placeholderBg,
+                            color: placeholderText,
                           }}
                         >
                           <span
                             className="text-2xl tracking-[0.25em] uppercase font-semibold mb-3"
-                            style={{ color: defaultColors?.accent || '#D4AF37' }}
+                            style={{ color: placeholderAccent }}
                           >
                             ✦ {name}
                           </span>
@@ -994,13 +1110,13 @@ const TemplateThumbnail = memo(({
                             className="w-full h-full flex flex-col items-center justify-center p-10 text-center"
                             style={{
                               minHeight: `${virtualMobileHeight}px`,
-                              background: defaultColors?.background || '#14111E',
-                              color: defaultColors?.text || '#FAF7F0',
+                              background: placeholderBg,
+                              color: placeholderText,
                             }}
                           >
                             <span
                               className="text-2xl tracking-[0.25em] uppercase font-semibold mb-3"
-                              style={{ color: defaultColors?.accent || '#D4AF37' }}
+                              style={{ color: placeholderAccent }}
                             >
                               ✦ {name}
                             </span>
@@ -1009,6 +1125,11 @@ const TemplateThumbnail = memo(({
                         }
                       >
                         <TemplateComponent data={thumbnailData} />
+                        <PortalMountReady
+                          slug={`${slug}-${templateComponent || ''}`}
+                          iframeRef={iframeRef}
+                          onReady={handlePortalContentReady}
+                        />
                       </Suspense>
                     </ThumbnailErrorBoundary>
                   </MotionConfig>
@@ -1020,13 +1141,13 @@ const TemplateThumbnail = memo(({
           <div
             className="w-full h-full flex flex-col items-center justify-center p-5 text-center"
             style={{
-              background: defaultColors?.background || '#14111E',
-              color: defaultColors?.text || '#FAF7F0',
+              background: placeholderBg,
+              color: placeholderText,
             }}
           >
             <span
               className="text-xs tracking-[0.22em] uppercase font-semibold mb-2"
-              style={{ color: defaultColors?.accent || '#D4AF37' }}
+              style={{ color: placeholderAccent }}
             >
               ✦ {name}
             </span>

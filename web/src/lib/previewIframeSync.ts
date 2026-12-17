@@ -17,11 +17,13 @@ const SECTION_LABELS: Record<string, string> = {
 export interface PreviewIframeSyncOptions {
   hideScrollbars?: boolean;
   disableStudioChrome?: boolean;
+  onStylesReady?: (ready: boolean) => void;
 }
 
 /**
- * Synchronizes host stylesheets and safe reveal overrides into a preview iframe document
- * so responsive templates render at true device viewport widths without parent-page style bleed.
+ * Synchronizes host stylesheets incrementally and installs safe reveal overrides into a preview
+ * iframe document so responsive templates render at true device viewport widths without
+ * parent-page style bleed or FOUC flashes when sibling templates lazy-load styles.
  */
 export function attachPreviewIframeSync(
   iframe: HTMLIFrameElement,
@@ -30,9 +32,14 @@ export function attachPreviewIframeSync(
   options: PreviewIframeSyncOptions = {}
 ): () => void {
   let observer: MutationObserver | null = null;
-  const { hideScrollbars = false, disableStudioChrome = false } = options;
+  let settleRaf1 = 0;
+  let settleRaf2 = 0;
+  let fallbackTimer = 0;
+  let disposed = false;
+  const { hideScrollbars = false, disableStudioChrome = false, onStylesReady } = options;
 
   const initIframe = () => {
+    if (disposed) return;
     const doc = iframe.contentDocument;
     if (!doc) return;
 
@@ -43,20 +50,8 @@ export function attachPreviewIframeSync(
       doc.head.appendChild(meta);
     }
 
-    const syncStyles = () => {
-      doc.head.querySelectorAll('[data-synced-style]').forEach((el) => el.remove());
-
-      const hostElements = document.querySelectorAll('style, link[rel="stylesheet"]');
-      hostElements.forEach((el) => {
-        const clone = el.cloneNode(true) as HTMLElement;
-        clone.setAttribute('data-synced-style', 'true');
-        doc.head.appendChild(clone);
-      });
-
-      const overrideStyle = doc.createElement('style');
-      overrideStyle.setAttribute('data-synced-style', 'true');
-      const scrollbarCss = hideScrollbars
-        ? `
+    const scrollbarCss = hideScrollbars
+      ? `
         html, body {
           scrollbar-width: none !important;
           -ms-overflow-style: none !important;
@@ -66,10 +61,10 @@ export function attachPreviewIframeSync(
           display: none !important;
         }
       `
-        : '';
-      const studioChromeCss = disableStudioChrome
-        ? ''
-        : `
+      : '';
+    const studioChromeCss = disableStudioChrome
+      ? ''
+      : `
         [data-studio-section] {
           position: relative;
           transition: outline-color 0.18s ease, box-shadow 0.18s ease;
@@ -107,6 +102,11 @@ export function attachPreviewIframeSync(
           content: "Editing: " attr(data-studio-label);
         }
       `;
+
+    let overrideStyle = doc.head.querySelector<HTMLStyleElement>('[data-synced-override="true"]');
+    if (!overrideStyle) {
+      overrideStyle = doc.createElement('style');
+      overrideStyle.setAttribute('data-synced-override', 'true');
       overrideStyle.textContent = `
         ${scrollbarCss}
         .ih-phone-thumb-stage *,
@@ -145,6 +145,116 @@ export function attachPreviewIframeSync(
         ${studioChromeCss}
       `;
       doc.head.appendChild(overrideStyle);
+    }
+
+    const syncedLinksByHref = new Map<string, HTMLLinkElement>();
+    const syncedStyles: Array<{ src: HTMLStyleElement; clone: HTMLStyleElement }> = [];
+    const pendingLinks = new Set<HTMLLinkElement>();
+    let readyReported = false;
+
+    const clearSettleSchedule = () => {
+      if (settleRaf1) window.cancelAnimationFrame(settleRaf1);
+      if (settleRaf2) window.cancelAnimationFrame(settleRaf2);
+      settleRaf1 = 0;
+      settleRaf2 = 0;
+    };
+
+    const scheduleReadyCheck = () => {
+      if (disposed || readyReported || !onStylesReady) return;
+      if (pendingLinks.size > 0) return;
+
+      clearSettleSchedule();
+      settleRaf1 = window.requestAnimationFrame(() => {
+        settleRaf2 = window.requestAnimationFrame(() => {
+          if (!disposed && !readyReported && pendingLinks.size === 0) {
+            readyReported = true;
+            window.clearTimeout(fallbackTimer);
+            onStylesReady(true);
+          }
+        });
+      });
+    };
+
+    if (onStylesReady) {
+      onStylesReady(false);
+      fallbackTimer = window.setTimeout(() => {
+        if (!disposed && !readyReported) {
+          readyReported = true;
+          onStylesReady(true);
+        }
+      }, 1200);
+    }
+
+    const syncStyles = () => {
+      if (disposed) return;
+
+      const hostLinks = new Map<string, HTMLLinkElement>();
+      const hostStyles = new Set<HTMLStyleElement>();
+
+      document.querySelectorAll('style, link[rel="stylesheet"]').forEach((el) => {
+        if (el.tagName === 'LINK') {
+          const link = el as HTMLLinkElement;
+          const href = link.getAttribute('href') || link.href;
+          if (href) hostLinks.set(href, link);
+        } else if (el.tagName === 'STYLE') {
+          hostStyles.add(el as HTMLStyleElement);
+        }
+      });
+
+      // Remove only orphaned stylesheet links no longer present in parent <head>
+      for (const [href, clone] of syncedLinksByHref.entries()) {
+        if (!hostLinks.has(href)) {
+          pendingLinks.delete(clone);
+          clone.remove();
+          syncedLinksByHref.delete(href);
+        }
+      }
+
+      // Append only newly added <link rel="stylesheet"> nodes; never wipe existing stylesheets!
+      for (const [href, hostLink] of hostLinks.entries()) {
+        if (!syncedLinksByHref.has(href)) {
+          const clone = hostLink.cloneNode(true) as HTMLLinkElement;
+          clone.setAttribute('data-synced-style', 'true');
+          clone.setAttribute('data-synced-href', href);
+
+          if (!clone.sheet) {
+            pendingLinks.add(clone);
+            const onSettled = () => {
+              clone.removeEventListener('load', onSettled);
+              clone.removeEventListener('error', onSettled);
+              pendingLinks.delete(clone);
+              scheduleReadyCheck();
+            };
+            clone.addEventListener('load', onSettled);
+            clone.addEventListener('error', onSettled);
+          }
+
+          doc.head.insertBefore(clone, overrideStyle);
+          syncedLinksByHref.set(href, clone);
+        }
+      }
+
+      // Remove only orphaned <style> clones; update changed <style> text in place
+      for (let i = syncedStyles.length - 1; i >= 0; i--) {
+        const entry = syncedStyles[i];
+        if (!hostStyles.has(entry.src)) {
+          entry.clone.remove();
+          syncedStyles.splice(i, 1);
+        } else if (entry.clone.textContent !== entry.src.textContent) {
+          entry.clone.textContent = entry.src.textContent;
+        }
+      }
+
+      for (const hostStyle of hostStyles) {
+        if (!syncedStyles.some((e) => e.src === hostStyle)) {
+          const clone = hostStyle.cloneNode(true) as HTMLStyleElement;
+          clone.setAttribute('data-synced-style', 'true');
+          doc.head.insertBefore(clone, overrideStyle);
+          syncedStyles.push({ src: hostStyle, clone });
+        }
+      }
+
+      scheduleReadyCheck();
     };
 
     syncStyles();
@@ -191,8 +301,12 @@ export function attachPreviewIframeSync(
   }
 
   return () => {
+    disposed = true;
     iframe.removeEventListener('load', initIframe);
     observer?.disconnect();
+    if (settleRaf1) window.cancelAnimationFrame(settleRaf1);
+    if (settleRaf2) window.cancelAnimationFrame(settleRaf2);
+    window.clearTimeout(fallbackTimer);
   };
 }
 

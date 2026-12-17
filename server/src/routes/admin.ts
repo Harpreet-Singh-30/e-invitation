@@ -38,6 +38,7 @@ import {
 } from '../services/geminiTemplateService';
 import adminOpsRouter from './adminOps';
 import adminPartnersRouter from './adminPartners';
+import { clearPublicThemesCache } from './publicInvitations';
 
 const router = Router();
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -1449,6 +1450,7 @@ router.post('/themes', requirePermission('catalog.write'), async (req: Request, 
       return res.status(400).json({ error: 'UPSERT_FAILED', message: 'Unable to save theme' });
     }
 
+    clearPublicThemesCache();
     res.status(201).json({ theme: formatThemeResponse(saved), message: 'Theme saved successfully' });
   } catch (error) {
     if (error instanceof z.ZodError) {
@@ -1486,6 +1488,7 @@ router.post(
         return results;
       }, DEFAULT_TX_OPTIONS);
 
+      clearPublicThemesCache();
       res.status(201).json({
         importedCount: imported.length,
         themes: imported.map(formatThemeResponse),
@@ -1523,6 +1526,7 @@ router.put('/themes/:id', requirePermission('catalog.write'), async (req: Reques
       return res.status(404).json({ error: 'NOT_FOUND', message: 'Theme not found' });
     }
 
+    clearPublicThemesCache();
     res.json({ theme: formatThemeResponse(updated), message: 'Theme updated successfully' });
   } catch (error) {
     if (error instanceof z.ZodError) {
@@ -1576,6 +1580,7 @@ router.put(
         return res.status(404).json({ error: 'NOT_FOUND', message: 'Theme not found' });
       }
 
+      clearPublicThemesCache();
       res.json({ theme: formatThemeResponse(updated), message: `Theme visibility set to ${updated.availability}` });
     } catch (error) {
       next(error);
@@ -1651,6 +1656,7 @@ router.put(
         return res.status(404).json({ error: 'NOT_FOUND', message: 'Theme not found' });
       }
 
+      clearPublicThemesCache();
       res.json({ pricing: result, message: 'Theme pricing updated' });
     } catch (error) {
       if (error instanceof z.ZodError) {

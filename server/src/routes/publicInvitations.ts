@@ -866,14 +866,33 @@ router.post(
   }
 });
 
+const PUBLIC_THEMES_CACHE = new Map<
+  string,
+  { expiresAt: number; payload: { success: boolean; themes: any[]; total: number; supportWhatsappNumber: string } }
+>();
+const PUBLIC_THEMES_TTL_MS = 30_000;
+
+export function clearPublicThemesCache(): void {
+  PUBLIC_THEMES_CACHE.clear();
+}
+
 /**
  * GET /api/public/themes
  * Returns all public catalog themes with server-authored TemplatePricing metadata.
+ * Accepts `?mode=gallery` for lightweight listing without bulky schema/default-sample payloads.
  */
 router.get('/themes', async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const { category, currency = 'INR' } = req.query;
+    const { category, currency = 'INR', mode } = req.query;
+    const isGalleryMode = mode === 'gallery';
     const cur = String(currency).toUpperCase();
+    const cacheKey = `${category ? String(category) : 'all'}:${cur}:${isGalleryMode ? 'gallery' : 'full'}`;
+    const cached = PUBLIC_THEMES_CACHE.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) {
+      res.setHeader('Cache-Control', 'public, max-age=15, s-maxage=60, stale-while-revalidate=300');
+      res.json(cached.payload);
+      return;
+    }
 
     const where: any = {
       availability: TemplateAvailability.AVAILABLE,
@@ -888,10 +907,32 @@ router.get('/themes', async (req: Request, res: Response, next: NextFunction) =>
         prisma.theme.findMany({
           where,
           orderBy: [{ isFeatured: 'desc' }, { createdAt: 'desc' }],
-          include: {
-            archetype: { select: { componentKey: true, tokenSchemaJson: true } },
-            primaryContentType: { select: { slug: true, name: true } },
-            pricing: { where: { currency: cur, isActive: true } },
+          select: {
+            id: true,
+            name: true,
+            slug: true,
+            description: true,
+            previewImageUrl: true,
+            isFeatured: true,
+            designTokensJson: true,
+            typographyJson: true,
+            features: !isGalleryMode,
+            sampleContentJson: true,
+            archetype: {
+              select: {
+                componentKey: true,
+                tokenSchemaJson: !isGalleryMode,
+              },
+            },
+            primaryContentType: { select: { slug: true } },
+            pricing: {
+              where: { currency: cur, isActive: true },
+              select: {
+                basePriceMinor: true,
+                promoDiscountType: true,
+                promoDiscountValue: true,
+              },
+            },
           },
         }),
         prisma.platformSetting.findUnique({
@@ -912,13 +953,35 @@ router.get('/themes', async (req: Request, res: Response, next: NextFunction) =>
       const existingSample = (t.sampleContentJson && typeof t.sampleContentJson === 'object'
         ? t.sampleContentJson
         : {}) as Record<string, any>;
+      const hasCustomSample = Object.keys(existingSample).length > 0;
+
+      if (isGalleryMode) {
+        return {
+          id: t.id,
+          name: t.name,
+          slug: t.slug,
+          category: catSlug,
+          description: t.description,
+          templateComponent: t.archetype.componentKey,
+          previewImageUrl: t.previewImageUrl,
+          priceTier: 'paid',
+          priceAmount: pr?.basePriceMinor ?? 0,
+          currency: cur,
+          promoDiscountType: pr?.promoDiscountType ?? 'NONE',
+          promoDiscountValue: pr?.promoDiscountValue ?? 0,
+          isFeatured: t.isFeatured,
+          defaultColors: t.designTokensJson,
+          defaultFonts: t.typographyJson,
+          ...(hasCustomSample ? { sampleData: existingSample } : {}),
+        };
+      }
+
       const fallbackSample = catSlug !== 'wedding' ? getOccasionSampleData(catSlug, t.slug) : null;
-      const mergedSample =
-        Object.keys(existingSample).length > 0
-          ? existingSample
-          : fallbackSample
-          ? { ...fallbackSample.customFields, events: fallbackSample.events, guestbookWishes: fallbackSample.wishes }
-          : existingSample;
+      const mergedSample = hasCustomSample
+        ? existingSample
+        : fallbackSample
+        ? { ...fallbackSample.customFields, events: fallbackSample.events, guestbookWishes: fallbackSample.wishes }
+        : existingSample;
       const rawSchema = ((t.archetype.tokenSchemaJson as Record<string, any>) || {});
       const tokenSchema =
         catSlug !== 'wedding'
@@ -946,13 +1009,16 @@ router.get('/themes', async (req: Request, res: Response, next: NextFunction) =>
       };
     });
 
-    res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=30, stale-while-revalidate=120');
-    res.json({
+    const payload = {
       success: true,
       themes: mappedThemes,
       total: mappedThemes.length,
       supportWhatsappNumber: rawWhatsapp,
-    });
+    };
+    PUBLIC_THEMES_CACHE.set(cacheKey, { expiresAt: Date.now() + PUBLIC_THEMES_TTL_MS, payload });
+
+    res.setHeader('Cache-Control', 'public, max-age=15, s-maxage=60, stale-while-revalidate=300');
+    res.json(payload);
   } catch (error) {
     next(error);
   }
