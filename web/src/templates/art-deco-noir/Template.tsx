@@ -1,8 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import '@fontsource/cinzel/600.css';
+import '@fontsource/cinzel/700.css';
+import '@fontsource/cormorant-garamond/600.css';
+import '@fontsource/cormorant-garamond/400-italic.css';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { MouseEvent } from 'react';
 import './art-deco-noir.css';
 import type { GalleryImage, TemplateData, TemplateProps, WeddingEvent } from './types';
-import { Gate } from './components/Gate';
+import { LazyHeritageGate } from '../common/LazyHeritageGate';
 import { Hero } from './components/Hero';
 import { MusicToggle } from './components/MusicToggle';
 import { GallerySection } from './components/Gallery';
@@ -90,20 +94,13 @@ export default function ArtDecoNoirTemplate({ data }: TemplateProps) {
   useSmoothScroll(!reduced, root);
 
   const model = useMemo(() => buildModel(data), [data]);
-
-  const open = useCallback(() => {
-    setPhase((current) => (current === 'closed' ? 'opening' : current));
-  }, []);
-
-  useEffect(() => {
-    if (phase !== 'opening') return;
-    const id = window.setTimeout(() => {
-      setPhase('open');
-      const title = root.current?.querySelector<HTMLElement>('#adn-hero-title');
-      title?.focus({ preventScroll: true });
-    }, reduced ? 200 : 1500);
-    return () => window.clearTimeout(id);
-  }, [phase, reduced]);
+  const leadEvent = useMemo(() => {
+    const valid = (data.events ?? [])
+      .filter((e) => parseDate(e.eventDate) !== null)
+      .slice()
+      .sort((a, b) => sortKey(a) - sortKey(b));
+    return valid[0];
+  }, [data.events]);
 
   useEffect(() => {
     const doc = root.current?.ownerDocument ?? document;
@@ -141,7 +138,32 @@ export default function ArtDecoNoirTemplate({ data }: TemplateProps) {
   return (
     <div ref={root} className={classes.join(' ')} data-phase={phase} data-theme={adnTheme}>
       {phase !== 'open' ? (
-        <Gate initials={model.initials} dateLabel={model.gateDate} opening={phase === 'opening'} onOpen={open} />
+        <LazyHeritageGate
+          themeKey="art-deco-noir"
+          proclamation={{
+            blessingLine: clean(heroCfg.blessing_line),
+            eyebrowLine:
+              clean(heroCfg.greeting) ||
+              ((data as any)?.occasionType
+                ? `${String((data as any).occasionType).replace('_', ' ')} celebration`
+                : 'Together With Their Families'),
+            p1: model.first,
+            p2: model.second,
+            initial1: model.initials[0] || 'A',
+            initial2: model.initials[1] || '',
+            tagline: model.tagline,
+            dateText: model.heroDate,
+            timeText: leadEvent ? formatClock(leadEvent.startTime) : '',
+            venueText: model.heroVenue,
+          }}
+          openCtaLabel="Open the invitation"
+          hasWatermark={Boolean((data as any)?.isPreview && (data as any)?.previewWatermark !== '')}
+          onComplete={() => {
+            setPhase('open');
+            const title = root.current?.querySelector<HTMLElement>('#adn-hero-title');
+            title?.focus({ preventScroll: true });
+          }}
+        />
       ) : null}
 
       <header className={`adn-bar${scrolled ? ' is-scrolled' : ''}`}>

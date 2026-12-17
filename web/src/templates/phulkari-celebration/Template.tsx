@@ -1,7 +1,12 @@
+import '@fontsource/cinzel/600.css';
+import '@fontsource/cinzel/700.css';
+import '@fontsource/cormorant-garamond/600.css';
+import '@fontsource/cormorant-garamond/400-italic.css';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { EventItem, TemplateData } from './types';
 import { EVENT_TILE, PAL, stitch, tile, uri, type EventStyle } from './patterns';
 import FooterSocialLinks, { extractFooterSocialLinks } from '../common/FooterSocialLinks';
+import { LazyHeritageGate } from '../common/LazyHeritageGate';
 import { resolveTemplateImagePosition, safeHref } from '../common/invitationRuntime';
 import './styles.css';
 
@@ -96,7 +101,6 @@ export function PhulkariCelebrationTemplate({ data }: { data: TemplateData }) {
     doc.body.style.overflow = phase === 'open' ? '' : 'hidden';
     return () => { doc.body.style.overflow = ''; };
   }, [phase, isThumb]);
-  const open = () => { setPhase('opening'); window.setTimeout(() => setPhase('open'), 1500); };
 
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => { const t = window.setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
@@ -156,17 +160,29 @@ export function PhulkariCelebrationTemplate({ data }: { data: TemplateData }) {
   return (
     <div ref={root} className="ih-phulkari-celebration" style={css({ '--t-field': T.field, '--t-rani': T.rani, '--t-indigo': T.indigo, '--t-stitch': T.stitch, '--t-stitch-pink': T.stitchPink })} data-phase={phase} data-theme={themeAttr}>
       {phase !== 'open' && (
-        <div className="ihpc-cover" aria-hidden={phase === 'opening'}>
-          <div className="ihpc-curtain ihpc-curtain-l" /><div className="ihpc-curtain ihpc-curtain-r" />
-          <div className="ihpc-seal">
-            <div className="ihpc-frame">
-              <div className="ihpc-mono" aria-hidden="true"><span>{initials}</span></div>
-              <p className="ihpc-cover-names">{hasBoth ? <>{first(couple.bride)} <i>and</i> {first(couple.groom)}</> : displayName}</p>
-              {mainDate && <p className="ihpc-cover-date">{longDate(mainDate)}</p>}
-              <button className="ihpc-btn ihpc-btn-gold" onClick={open} disabled={phase === 'opening'}>Open the invitation</button>
-            </div>
-          </div>
-        </div>
+        <LazyHeritageGate
+          themeKey="phulkari-celebration"
+          proclamation={{
+            blessingLine: cleanStr(heroCfg.blessing_line),
+            eyebrowLine: heroKicker,
+            p1: hasBoth ? couple.bride || first(couple.bride) : displayName,
+            p2: hasBoth ? couple.groom || first(couple.groom) : '',
+            initial1: initials[0] || 'P',
+            initial2: initials[1] || '',
+            tagline: couple.tagline || '',
+            dateText: mainDate ? longDate(mainDate) : '',
+            timeText: main?.startTime ? fmtT(main.startTime) : '',
+            venueText: [main?.venueName, (main as any)?.venueCity].filter(Boolean).join(', '),
+          }}
+          openCtaLabel="Open the invitation"
+          hasWatermark={Boolean((data as any)?.isPreview && (data as any)?.previewWatermark !== '')}
+          onStartAudio={() => {
+            if ((music as any)?.autoplay && audio.current && audio.current.paused) {
+              audio.current.play().then(() => setPlaying(true)).catch(() => {});
+            }
+          }}
+          onComplete={() => setPhase('open')}
+        />
       )}
 
       <header className="ihpc-nav">

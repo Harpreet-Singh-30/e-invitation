@@ -1,14 +1,18 @@
+import '@fontsource/cinzel/600.css';
+import '@fontsource/cinzel/700.css';
+import '@fontsource/cormorant-garamond/600.css';
+import '@fontsource/cormorant-garamond/400-italic.css';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import api from '../../lib/api';
 import type { TemplateData } from '../adapter';
 import FloatingMusicButton from '../common/FloatingMusicButton';
 import FooterSocialLinks, { extractFooterSocialLinks } from '../common/FooterSocialLinks';
+import { LazyHeritageGate } from '../common/LazyHeritageGate';
 import { ThemedRsvpForm } from '../common/ThemedRsvpForm';
 import { INVITATION_SECTION_CONFIG } from '@invitehub/shared';
 import {
   createTranslator,
-  deriveYearFromDate,
   formatEventTimeRange,
   formatFriendlyDate,
   formatFriendlyTime,
@@ -138,23 +142,16 @@ export default function RoyalJaipurTemplate({ data }: { data: TemplateData }) {
     return visibleFlags[key] !== false && (!dbKey || visibleFlags[dbKey] !== false);
   };
 
-  const [curtainOpen, setCurtainOpen] = useState(() => Boolean(data.previewOpened || data.options?.intro === false));
-  const [isOpeningDoor, setIsOpeningDoor] = useState(false);
-  const openTimerRef = useRef<number | null>(null);
+  const [curtainOpen, setCurtainOpen] = useState(() =>
+    Boolean((data as any)?._isThumbnail || data.previewOpened || data.options?.intro === false)
+  );
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   useEffect(() => {
     if (data.previewOpened !== undefined) {
-      setIsOpeningDoor(false);
-      setCurtainOpen(Boolean(data.previewOpened || data.options?.intro === false));
+      setCurtainOpen(Boolean((data as any)?._isThumbnail || data.previewOpened || data.options?.intro === false));
     }
-  }, [data.previewOpened, data.options?.intro]);
-
-  useEffect(() => {
-    return () => {
-      if (openTimerRef.current !== null) window.clearTimeout(openTimerRef.current);
-    };
-  }, []);
+  }, [data.previewOpened, data.options?.intro, (data as any)?._isThumbnail]);
   const [musicPlaying, setMusicPlaying] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const activeAudioUrlRef = useRef<string>('');
@@ -552,16 +549,6 @@ export default function RoyalJaipurTemplate({ data }: { data: TemplateData }) {
   const stripCols = visibleEvents.length <= 5 ? visibleEvents.length : visibleEvents.length === 6 ? 3 : 4;
   const stripColsSm = Math.min(3, Math.max(1, visibleEvents.length));
 
-  const handleOpenInvitation = () => {
-    if (isOpeningDoor || curtainOpen) return;
-    setIsOpeningDoor(true);
-    if (musicAutoplay && (safeAudioUrl || previewMode)) toggleMusic(true);
-    openTimerRef.current = window.setTimeout(() => {
-      setCurtainOpen(true);
-      setIsOpeningDoor(false);
-    }, 680);
-  };
-
   return (
     <div
       className="ih-royal-jaipur"
@@ -576,50 +563,29 @@ export default function RoyalJaipurTemplate({ data }: { data: TemplateData }) {
       )}
 
       {!curtainOpen && (
-        <section
-          className={`rj-curtain ${isOpeningDoor ? 'is-opening' : ''}`}
-          role="dialog"
-          aria-modal="true"
-          aria-label="Wedding Invitation Cover"
-        >
-          <div className="rj-gate-door is-left" aria-hidden="true" />
-          <div className="rj-gate-door is-right" aria-hidden="true" />
-          <FloatingRoyalPetals />
-
-          <motion.div
-            initial={{ opacity: 0, scale: 0.96, y: 12 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
-            className="rj-curtain-frame"
-          >
-            <JharokhaCorners light />
-            <div className="rj-seal-ring">
-              <RotatingMandala />
-              <div className="rj-seal-core rj-cinzel text-2xl text-[#EAD39E] font-semibold">
-                {unicodeInitial(p1, 'A')} <span className="mx-1 italic text-base opacity-80">&amp;</span> {unicodeInitial(p2, 'M')}
-              </div>
-            </div>
-            {isNonEmpty(heroCfg.blessing_line) && <p className="text-lg text-[#EAD39E] mb-1.5 tracking-wide">{heroCfg.blessing_line}</p>}
-            <p className="rj-cinzel text-[11px] sm:text-xs tracking-[0.28em] uppercase text-[#F5E7C6]/85 mb-2">{t('curtain.invitedLine')}</p>
-            <h1 className="rj-serif text-4xl sm:text-6xl text-white mb-2 leading-tight [text-shadow:0_4px_20px_rgba(0,0,0,0.45)]">
-              {p1} <span className="italic text-[#EAD39E]">&amp;</span> {p2}
-            </h1>
-            {(isNonEmpty(weddingCity) || isNonEmpty(weddingDate)) && (
-              <p className="inline-block px-4 py-1 rounded-full border border-[#EAD39E]/35 bg-black/25 text-[11px] sm:text-xs tracking-[0.2em] uppercase text-[#EAD39E] mb-6">
-                {[weddingCity, [formatShortBadgeDate(weddingDate), deriveYearFromDate(weddingDate)].filter(Boolean).join(' ')].filter(Boolean).join(' • ')}
-              </p>
-            )}
-            <div>
-              <button
-                type="button"
-                className="rj-btn rj-btn-gold px-7 py-3 text-xs sm:text-sm"
-                onClick={handleOpenInvitation}
-              >
-                {t('curtain.openCta')} ✨
-              </button>
-            </div>
-          </motion.div>
-        </section>
+        <LazyHeritageGate
+          themeKey="royal-jaipur"
+          proclamation={{
+            blessingLine: isNonEmpty(heroCfg.blessing_line) ? heroCfg.blessing_line : '',
+            eyebrowLine: isNonEmpty(t('curtain.invitedLine')) ? t('curtain.invitedLine') : 'Together With Our Families',
+            p1,
+            p2,
+            initial1: unicodeInitial(p1, 'A'),
+            initial2: unicodeInitial(p2, 'M'),
+            tagline: isNonEmpty(heroCfg.tagline) ? heroCfg.tagline : (data.couple?.tagline || ''),
+            dateText: isNonEmpty(weddingDate) ? formatFriendlyDate(weddingDate, lang) : '',
+            timeText: isNonEmpty(visibleEvents[0]?.startTime)
+              ? formatFriendlyTime(visibleEvents[0].startTime)
+              : '',
+            venueText: [visibleEvents[0]?.venueName, weddingCity].filter(isNonEmpty).join(', '),
+          }}
+          openCtaLabel={t('curtain.openCta')}
+          hasWatermark={Boolean(previewMode && data.previewWatermark !== '')}
+          onStartAudio={() => {
+            if (musicAutoplay && (safeAudioUrl || previewMode)) toggleMusic(true);
+          }}
+          onComplete={() => setCurtainOpen(true)}
+        />
       )}
 
       {curtainOpen && (

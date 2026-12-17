@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import '@fontsource/cinzel/600.css';
 import './fonts';
 import './styles.css';
 import type { EventItem, GalleryItem, TemplateData } from './types';
 import { ArtDefs, Bloom, Divider, Monogram, Sprig } from './art';
 import FooterSocialLinks, { extractFooterSocialLinks } from '../common/FooterSocialLinks';
+import { LazyHeritageGate } from '../common/LazyHeritageGate';
 import { resolveTemplateImagePosition, safeHref } from '../common/invitationRuntime';
 
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
@@ -82,11 +84,19 @@ function useMusic(enabled: boolean, trackId?: string) {
 }
 
 export function BotanicalRomanceTemplate({ data }: { data: TemplateData }) {
+  const skipGate = Boolean((data as any)?._isThumbnail || (data as any)?.previewOpened || (data as any)?.options?.intro === false);
+  const [entered, setEntered] = useState(skipGate);
   const reduced = useReducedMotion();
   const root = useRef<HTMLDivElement>(null);
   const [scrolled, setScrolled] = useState(false);
   const [lb, setLb] = useState<number | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
+
+  useEffect(() => {
+    if ((data as any)?.previewOpened !== undefined || (data as any)?._isThumbnail) {
+      setEntered(skipGate);
+    }
+  }, [skipGate, (data as any)?.previewOpened, (data as any)?._isThumbnail]);
 
   const couple = data?.couple;
   const bride = couple?.bride?.trim() ?? '';
@@ -150,7 +160,7 @@ export function BotanicalRomanceTemplate({ data }: { data: TemplateData }) {
   useEffect(() => {
     const doc = root.current?.ownerDocument ?? document;
     const win = doc.defaultView ?? window;
-    const f = () => setScrolled(win.scrollY > win.innerHeight * 0.6);
+    const f = () => setScrolled(win.scrollY > 140);
     f(); win.addEventListener('scroll', f, { passive: true });
     return () => win.removeEventListener('scroll', f);
   }, []);
@@ -205,28 +215,37 @@ export function BotanicalRomanceTemplate({ data }: { data: TemplateData }) {
   return (
     <div className="ih-botanical-romance" ref={root} data-theme={themeAttr}>
       <ArtDefs />
+      {!entered && (
+        <LazyHeritageGate
+          themeKey="botanical-romance"
+          proclamation={{
+            blessingLine: typeof heroCfg.blessing_line === 'string' ? heroCfg.blessing_line : '',
+            eyebrowLine: heroKicker,
+            p1: bride || groom,
+            p2: bride && groom ? groom : '',
+            initial1: ini(bride || groom || 'A'),
+            initial2: bride && groom ? ini(groom) : '',
+            tagline: couple.tagline || '',
+            dateText: first?.eventDate ? fmtDate(first.eventDate, true) : '',
+            timeText: first?.startTime ? fmtTime(first.startTime) : '',
+            venueText: first?.venueName || '',
+          }}
+          openCtaLabel="Open the invitation"
+          hasWatermark={Boolean((data as any)?.isPreview && (data as any)?.previewWatermark !== '')}
+          onStartAudio={() => {
+            if (music.available && (data?.music as any)?.autoplay && !music.playing) {
+              music.toggle();
+            }
+          }}
+          onComplete={() => setEntered(true)}
+        />
+      )}
       <nav className={`br-nav${scrolled ? ' is-on' : ''}`} aria-label="Invitation sections">
-        <a href="#br-top" className="br-nav__mono" onClick={go('top')}>{hasBoth ? `${ini(bride)} & ${ini(groom)}` : (ini(groom) || ini(bride))}</a>
+        <a href="#br-couple" className="br-nav__mono" onClick={go('couple')}>{hasBoth ? `${ini(bride)} & ${ini(groom)}` : (ini(groom) || ini(bride))}</a>
         <ul>{nav.map((n) => <li key={n.id}><a href={`#br-${n.id}`} onClick={go(n.id)}>{n.label}</a></li>)}</ul>
       </nav>
 
-      {/* 1 — opening */}
-      <header className="br-open" id="br-top">
-        <Bloom hue="blush" seed={3} className="br-sway br-open__b1" />
-        <Bloom hue="champagne" seed={8} className="br-sway br-open__b2" />
-        <Bloom hue="sage" seed={5} className="br-sway br-open__b3" />
-        <Bloom hue="blush" seed={11} className="br-sway br-open__b4" />
-        <Sprig seed={2} className="br-sway br-open__s1" leaves={10} />
-        <Sprig seed={6} className="br-sway br-open__s2" leaves={8} flip />
-        <div className="br-open__c">
-          <Monogram a={ini(bride)} b={ini(groom)} />
-          <p className="br-open__n">{displayName}</p>
-          <p className="br-open__d">{first?.eventDate ? fmtDate(first.eventDate, false) : has(couple.tagline) ? couple.tagline : occasionLabel}</p>
-          <a className="br-btn" href="#br-couple" onClick={go('couple')}>Open the invitation</a>
-        </div>
-      </header>
-
-      {/* 2 — hero */}
+      {/* 1 — hero */}
       <section className="br-hero" id="br-couple">
         <div className="br-hero__t">
           <p className="br-small capitalize" data-reveal>{heroKicker}</p>

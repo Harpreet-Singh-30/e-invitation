@@ -1,4 +1,9 @@
+import { useCallback, useMemo } from 'react';
 import { motion } from 'framer-motion';
+import '@fontsource/cinzel/600.css';
+import '@fontsource/cinzel/700.css';
+import '@fontsource/cormorant-garamond/600.css';
+import '@fontsource/cormorant-garamond/400-italic.css';
 import type { TemplateData } from '../adapter';
 import { useMasterWeddingState } from '../common/useMasterWeddingState';
 import { SharedLightboxModal, SharedVideoModal } from '../common/MediaModals';
@@ -7,6 +12,7 @@ import FloatingMusicButton from '../common/FloatingMusicButton';
 import FooterSocialLinks from '../common/FooterSocialLinks';
 import { EVENT_DEFAULT_ARTWORK_PHOTOS } from '../royal-jaipur/RoyalOrnaments';
 import { FanoosLantern, MeenakariStarDivider } from './CharbaghArt';
+import { LazyHeritageGate, buildMasterProclamation } from '../common/LazyHeritageGate';
 import './template.css';
 
 const CHARBAGH_PRESETS = [
@@ -39,10 +45,22 @@ export default function MughalCharbaghTemplate({ data }: { data: TemplateData })
     defaultHeroPhoto: HERO_DEFAULT,
     defaultPreset: 'maroon-gold',
     allowedPresets: CHARBAGH_PRESETS,
-    revealDelayMs: 680,
+    revealDelayMs: 0,
   });
 
   const { t, heroCfg, coupleLine, p1, p2 } = s;
+
+  const gateProclamation = useMemo(
+    () => buildMasterProclamation(s, data, 'NOOR-E-SHAB • STARLIGHT INVITATION'),
+    [s, data]
+  );
+
+  const handleGateStartAudio = useCallback(() => {
+    const autoplay = Boolean(s.custom.settings?.music_autoplay || data.music?.autoplay);
+    if (autoplay && (s.safeAudioUrl || s.previewMode) && !s.musicPlaying) {
+      s.toggleMusic(true);
+    }
+  }, [data.music?.autoplay, s]);
 
   return (
     <div
@@ -57,45 +75,17 @@ export default function MughalCharbaghTemplate({ data }: { data: TemplateData })
         </div>
       )}
 
-      {/* Moonlit Jaali Lattice Gate */}
+      {/* Moonlit Pierced Jaali Palace Doors */}
       {!s.curtainOpen && (
-        <section
-          className={`mc-gate ${s.isOpeningDoor ? 'is-opening' : ''}`}
-          role="dialog"
-          aria-modal="true"
-          aria-label="Starlight Courtyard Cover"
-        >
-          <div className="mc-jaali-lattice" aria-hidden="true" />
-          <div className="absolute top-0 left-10 hidden sm:block">
-            <FanoosLantern />
-          </div>
-          <div className="absolute top-0 right-10 hidden sm:block">
-            <FanoosLantern />
-          </div>
-
-          <motion.div
-            initial={{ opacity: 0, scale: 0.94 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.65 }}
-            className="relative z-10 max-w-md w-[90%] mc-card rounded-[32px] p-8 sm:p-10 text-center"
-          >
-            <p className="mc-cinzel text-[10px] tracking-[0.28em] uppercase text-[var(--mc-gold)] mb-3">
-              NOOR-E-SHAB • STARLIGHT INVITATION
-            </p>
-            <MeenakariStarDivider className="mb-4" />
-            <h1 className="mc-serif text-4xl sm:text-5xl text-[var(--mc-ink)] font-normal mb-2">
-              {p1} {p2 ? <span className="italic text-[var(--mc-gold)]">&amp;</span> : null} {p2}
-            </h1>
-            {s.isNonEmpty(heroCfg.tagline || data.couple?.tagline) && (
-              <p className="mc-serif italic text-lg text-[var(--mc-muted)] mb-5">
-                &ldquo;{heroCfg.tagline || data.couple?.tagline}&rdquo;
-              </p>
-            )}
-            <button type="button" onClick={s.handleOpenInvitation} className="mc-btn mc-btn-gold w-full justify-center">
-              {t('curtain.openCta')} ✦
-            </button>
-          </motion.div>
-        </section>
+        <LazyHeritageGate
+          themeKey="mughal-charbagh"
+          proclamation={gateProclamation}
+          openCtaLabel={t('curtain.openCta')}
+          isOpening={s.isOpeningDoor}
+          hasWatermark={Boolean(s.previewMode && data.previewWatermark !== '')}
+          onStartAudio={handleGateStartAudio}
+          onComplete={s.handleOpenInvitation}
+        />
       )}
 
       {s.curtainOpen && (

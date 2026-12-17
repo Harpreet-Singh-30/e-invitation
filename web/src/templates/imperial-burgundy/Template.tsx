@@ -13,6 +13,7 @@ import royalEvening from './assets/royal-evening.wav';
 import type { TemplateData, TemplateEvent } from './types';
 import FooterSocialLinks, { extractFooterSocialLinks } from '../common/FooterSocialLinks';
 import { ThemedRsvpForm } from '../common/ThemedRsvpForm';
+import { LazyHeritageGate } from '../common/LazyHeritageGate';
 import {
   createTranslator,
   deriveYearFromDate,
@@ -161,7 +162,6 @@ export default function ImperialBurgundyTemplate({ data }: { data: TemplateData 
 
   const showIntro = settings.show_intro !== false && !data.previewOpened && data.options?.intro !== false;
   const [entered, setEntered] = useState(() => !showIntro);
-  const [opening, setOpening] = useState(false);
   const [lightbox, setLightbox] = useState<number | null>(null);
   const [activeAlbumId, setActiveAlbumId] = useState('all');
   const [activeVideo, setActiveVideo] = useState<any | null>(null);
@@ -417,7 +417,7 @@ export default function ImperialBurgundyTemplate({ data }: { data: TemplateData 
     }
   }, [playing, trackSrc, data.music?.enabled, stopChime, startChimeFallback]);
 
-  const handleOpenIntro = () => {
+  const startIntroAudio = useCallback(() => {
     if (data.music?.enabled && data.music?.autoplay && !playing) {
       if (trackSrc) {
         if (!audioRef.current) {
@@ -430,13 +430,7 @@ export default function ImperialBurgundyTemplate({ data }: { data: TemplateData 
         startChimeFallback();
       }
     }
-    if (reduce) {
-      setEntered(true);
-      return;
-    }
-    setOpening(true);
-    window.setTimeout(() => setEntered(true), 1700);
-  };
+  }, [data.music?.autoplay, data.music?.enabled, playing, startChimeFallback, trackSrc]);
 
   useEffect(() => () => { audioRef.current?.pause(); stopChime(); }, [stopChime]);
 
@@ -642,6 +636,23 @@ export default function ImperialBurgundyTemplate({ data }: { data: TemplateData 
   const footerQuote = isNonEmpty(footerCfg.footer_message || footerCfg.closing_quote) ? (footerCfg.footer_message || footerCfg.closing_quote) : 'With love and gratitude, we look forward to celebrating with you.';
   const footerSocialLinks = useMemo(() => extractFooterSocialLinks(footerCfg, safeHref), [footerCfg]);
 
+  const ibProclamation = useMemo(() => {
+    const primaryVenue = venues[0]?.name || venues[0]?.area || '';
+    const rawTime = firstEvent?.e?.startTime || firstEvent?.e?.time || '';
+    return {
+      blessingLine: isNonEmpty(heroCfg.blessing_line) ? String(heroCfg.blessing_line) : '',
+      eyebrowLine: occasionScript,
+      p1: String(firstName || ''),
+      p2: hasBoth ? String(secondName || '') : '',
+      initial1: unicodeInitial(firstName, 'A'),
+      initial2: hasBoth ? unicodeInitial(secondName, 'M') : '',
+      tagline: String(tagline || ''),
+      dateText: dateRange || '',
+      timeText: String(rawTime),
+      venueText: String(primaryVenue),
+    };
+  }, [dateRange, firstEvent, firstName, hasBoth, heroCfg.blessing_line, occasionScript, secondName, tagline, venues]);
+
   return (
     <div
       className="ih-imperial-burgundy"
@@ -658,29 +669,14 @@ export default function ImperialBurgundyTemplate({ data }: { data: TemplateData 
       )}
 
       {!entered && (
-        <div className={`ib-intro ${opening ? 'is-opening' : ''}`} role="dialog" aria-label="Invitation cover">
-          <div className="ib-door ib-door-l" /><div className="ib-door ib-door-r" />
-          <Corner className="ib-intro-corner c1" /><Corner className="ib-intro-corner c2" />
-          <Corner className="ib-intro-corner c3" /><Corner className="ib-intro-corner c4" />
-          <div className="ib-intro-body">
-            {isNonEmpty(heroCfg.blessing_line) && <p className="ib-script">{heroCfg.blessing_line}</p>}
-            <p className="ib-script capitalize">{occasionScript}</p>
-            <Seal initials={initials} />
-            <h1 className="ib-intro-names">
-              {hasBoth ? (
-                <>
-                  {firstName} <i>&amp;</i> {secondName}
-                </>
-              ) : (
-                <span>{displayName}</span>
-              )}
-            </h1>
-            <button className="ib-btn" onClick={handleOpenIntro} autoFocus>
-              {isNonEmpty(settings.intro_button_text) ? settings.intro_button_text : t('curtain.openCta')}
-            </button>
-            <button className="ib-skip" onClick={() => setEntered(true)}>Skip intro</button>
-          </div>
-        </div>
+        <LazyHeritageGate
+          themeKey="imperial-burgundy"
+          proclamation={ibProclamation}
+          openCtaLabel={isNonEmpty(settings.intro_button_text) ? String(settings.intro_button_text) : t('curtain.openCta')}
+          hasWatermark={Boolean(previewMode && data.previewWatermark !== '')}
+          onStartAudio={startIntroAudio}
+          onComplete={() => setEntered(true)}
+        />
       )}
 
       {entered && (

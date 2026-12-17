@@ -1,4 +1,9 @@
+import { useCallback, useMemo } from 'react';
 import { motion } from 'framer-motion';
+import '@fontsource/cinzel/600.css';
+import '@fontsource/cinzel/700.css';
+import '@fontsource/cormorant-garamond/600.css';
+import '@fontsource/cormorant-garamond/400-italic.css';
 import type { TemplateData } from '../adapter';
 import { useMasterWeddingState } from '../common/useMasterWeddingState';
 import { SharedLightboxModal, SharedVideoModal } from '../common/MediaModals';
@@ -6,7 +11,8 @@ import { ThemedRsvpForm } from '../common/ThemedRsvpForm';
 import FloatingMusicButton from '../common/FloatingMusicButton';
 import FooterSocialLinks from '../common/FooterSocialLinks';
 import { EVENT_DEFAULT_ARTWORK_PHOTOS } from '../royal-jaipur/RoyalOrnaments';
-import { CoutureLotusRule, EditorialMonogramSeal, PrintRegistrationMarks } from './EditorialMotifs';
+import { CoutureLotusRule, PrintRegistrationMarks } from './EditorialMotifs';
+import { LazyHeritageGate, buildMasterProclamation } from '../common/LazyHeritageGate';
 import './template.css';
 
 const EDITORIAL_PRESETS = [
@@ -39,10 +45,22 @@ export default function UdaipurEditorialTemplate({ data }: { data: TemplateData 
     defaultHeroPhoto: HERO_DEFAULT,
     defaultPreset: 'maroon-gold',
     allowedPresets: EDITORIAL_PRESETS,
-    revealDelayMs: 680,
+    revealDelayMs: 0,
   });
 
   const { t, heroCfg, coupleLine, p1, p2 } = s;
+
+  const gateProclamation = useMemo(
+    () => buildMasterProclamation(s, data, 'ISSUE NO. 01 • WEDDING INVITE'),
+    [s, data]
+  );
+
+  const handleGateStartAudio = useCallback(() => {
+    const autoplay = Boolean(s.custom.settings?.music_autoplay || data.music?.autoplay);
+    if (autoplay && (s.safeAudioUrl || s.previewMode) && !s.musicPlaying) {
+      s.toggleMusic(true);
+    }
+  }, [data.music?.autoplay, s]);
 
   return (
     <div
@@ -57,69 +75,17 @@ export default function UdaipurEditorialTemplate({ data }: { data: TemplateData 
         </div>
       )}
 
-      {/* Collector's Issue Split Magazine Cover */}
+      {/* Collector Silk Hardcover Booklet Reveal */}
       {!s.curtainOpen && (
-        <section
-          className={`ue-cover ${s.isOpeningDoor ? 'is-opening' : ''}`}
-          role="dialog"
-          aria-modal="true"
-          aria-label="Editorial Wedding Cover"
-        >
-          <div className="ue-cover-left flex flex-col justify-between p-8 sm:p-12 border-r border-white/10">
-            <div className="flex items-center justify-between ue-mono text-[10px] tracking-[0.26em] uppercase text-[#D9C39B]">
-              <span>ISSUE NO. 01</span>
-              <span>{s.weddingCity || 'UDAIPUR'}</span>
-            </div>
-
-            <div className="my-auto py-8 space-y-5">
-              <EditorialMonogramSeal p1Initial={s.unicodeInitial(p1, 'A')} p2Initial={s.unicodeInitial(p2, 'M')} />
-              {s.isNonEmpty(heroCfg.intro_line) && (
-                <p className="ue-mono text-[10px] tracking-[0.28em] uppercase text-[#D9C39B]/80">{heroCfg.intro_line}</p>
-              )}
-              <h1 className="ue-serif text-5xl sm:text-6xl lg:text-7xl font-normal leading-[0.95] text-[#FAF7F2]">
-                {p1}
-                {p2 ? (
-                  <>
-                    <span className="block italic text-[#D9C39B] text-4xl sm:text-5xl my-1">&amp;</span>
-                    {p2}
-                  </>
-                ) : null}
-              </h1>
-              {s.isNonEmpty(heroCfg.tagline || data.couple?.tagline) && (
-                <p className="ue-serif italic text-lg sm:text-xl text-white/75 max-w-sm">
-                  &ldquo;{heroCfg.tagline || data.couple?.tagline}&rdquo;
-                </p>
-              )}
-              <div className="pt-2">
-                <button type="button" onClick={s.handleOpenInvitation} className="ue-cover-cta">
-                  <span>{t('curtain.openCta')}</span>
-                  <span>→</span>
-                </button>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between ue-mono text-[10px] tracking-[0.22em] uppercase text-white/50">
-              <span>{s.isNonEmpty(s.weddingDate) ? s.formatFriendlyDate(s.weddingDate, s.lang) : 'SPECIAL EDITION'}</span>
-              <span>COLLECTOR&apos;S ARCHIVE</span>
-            </div>
-          </div>
-
-          <div className="ue-cover-right hidden md:block relative overflow-hidden">
-            <img
-              src={s.heroPhotoSrc}
-              alt={coupleLine}
-              className="w-full h-full object-cover"
-              style={{ objectPosition: s.heroPhotoPosition }}
-              onError={(e) => {
-                (e.currentTarget as HTMLImageElement).src = '/images/royal-jaipur/hero-couple.jpg';
-              }}
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-black/20" />
-            <span className="ue-mono absolute bottom-6 right-8 text-[10px] tracking-[0.26em] uppercase text-[#FAF7F2]/80">
-              PLATE 00 • COVER PORTRAIT
-            </span>
-          </div>
-        </section>
+        <LazyHeritageGate
+          themeKey="udaipur-editorial"
+          proclamation={gateProclamation}
+          openCtaLabel={t('curtain.openCta')}
+          isOpening={s.isOpeningDoor}
+          hasWatermark={Boolean(s.previewMode && data.previewWatermark !== '')}
+          onStartAudio={handleGateStartAudio}
+          onComplete={s.handleOpenInvitation}
+        />
       )}
 
       {s.curtainOpen && (

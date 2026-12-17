@@ -1,5 +1,10 @@
+import '@fontsource/cinzel/600.css';
+import '@fontsource/cinzel/700.css';
+import '@fontsource/cormorant-garamond/600.css';
+import '@fontsource/cormorant-garamond/400-italic.css';
 import { motion } from 'framer-motion';
 import type { TemplateData } from '../adapter';
+import { buildMasterProclamation, LazyHeritageGate } from '../common/LazyHeritageGate';
 import { useMasterWeddingState } from '../common/useMasterWeddingState';
 import { SharedLightboxModal, SharedVideoModal } from '../common/MediaModals';
 import { ThemedRsvpForm } from '../common/ThemedRsvpForm';
@@ -39,7 +44,7 @@ export default function KalamkariAtelierTemplate({ data }: { data: TemplateData 
     defaultHeroPhoto: HERO_DEFAULT,
     defaultPreset: 'maroon-gold',
     allowedPresets: KALAMKARI_PRESETS,
-    revealDelayMs: 620,
+    revealDelayMs: 0,
   });
 
   const { t, heroCfg, coupleLine, p1, p2 } = s;
@@ -57,38 +62,21 @@ export default function KalamkariAtelierTemplate({ data }: { data: TemplateData 
         </div>
       )}
 
-      {/* Wax-Sealed Painted Scroll Gate */}
+      {/* Hand-Painted Kalamkari Gatefold Opening */}
       {!s.curtainOpen && (
-        <section
-          className={`ka-gate ${s.isOpeningDoor ? 'is-opening' : ''}`}
-          role="dialog"
-          aria-modal="true"
-          aria-label="Kalamkari Keepsake Cover"
-        >
-          <motion.div
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-            className="ka-scroll-card relative z-10 max-w-md w-[90%] bg-[#FCF8EE] text-[#24211C] rounded-2xl p-8 sm:p-10 text-center border-2 border-[#B84A27]/60 shadow-2xl"
-          >
-            <WoodblockCorners />
-            <PichwaiLotusCrest className="mx-auto mb-2" />
-            {s.isNonEmpty(heroCfg.blessing_line) && (
-              <p className="text-sm font-semibold text-[#B84A27] mb-1">{heroCfg.blessing_line}</p>
-            )}
-            <p className="text-[11px] uppercase tracking-[0.24em] text-[#425C3A] font-bold">HANDPAINTED INVITATION</p>
-            <h1 className="ka-serif text-4xl sm:text-5xl text-[#1E3D58] font-bold my-2">
-              {p1} {p2 ? <span className="italic text-[#B84A27]">&amp;</span> : null} {p2}
-            </h1>
-            {s.isNonEmpty(heroCfg.tagline || data.couple?.tagline) && (
-              <p className="ka-serif italic text-lg text-[#665D4F] mb-5">&ldquo;{heroCfg.tagline || data.couple?.tagline}&rdquo;</p>
-            )}
-            <button type="button" onClick={s.handleOpenInvitation} className="ka-btn ka-btn-terracotta w-full justify-center">
-              <span>{t('curtain.openCta')}</span>
-              <span>🪷</span>
-            </button>
-          </motion.div>
-        </section>
+        <LazyHeritageGate
+          themeKey="kalamkari-atelier"
+          proclamation={buildMasterProclamation(s, data, 'Handpainted Invitation')}
+          openCtaLabel={t('curtain.openCta')}
+          isOpening={s.isOpeningDoor}
+          hasWatermark={Boolean(s.previewMode && data.previewWatermark !== '')}
+          onStartAudio={() => {
+            if (Boolean(s.custom.settings?.music_autoplay || data.music?.autoplay) && (s.safeAudioUrl || s.previewMode)) {
+              s.toggleMusic(true);
+            }
+          }}
+          onComplete={s.handleOpenInvitation}
+        />
       )}
 
       {s.curtainOpen && (

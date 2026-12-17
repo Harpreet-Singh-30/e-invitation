@@ -1,4 +1,9 @@
+import { useCallback, useMemo } from 'react';
 import { motion } from 'framer-motion';
+import '@fontsource/cinzel/600.css';
+import '@fontsource/cinzel/700.css';
+import '@fontsource/cormorant-garamond/600.css';
+import '@fontsource/cormorant-garamond/400-italic.css';
 import type { TemplateData } from '../adapter';
 import { useMasterWeddingState } from '../common/useMasterWeddingState';
 import { SharedLightboxModal, SharedVideoModal } from '../common/MediaModals';
@@ -7,6 +12,7 @@ import FloatingMusicButton from '../common/FloatingMusicButton';
 import FooterSocialLinks from '../common/FooterSocialLinks';
 import { EVENT_DEFAULT_ARTWORK_PHOTOS } from '../royal-jaipur/RoyalOrnaments';
 import { KaleereHangings, PhulkariChakri, PhulkariStitchBand } from './PhulkariArt';
+import { LazyHeritageGate, buildMasterProclamation } from '../common/LazyHeritageGate';
 import './template.css';
 
 const BHANGRA_PRESETS = [
@@ -39,10 +45,22 @@ export default function BhangraMelaTemplate({ data }: { data: TemplateData }) {
     defaultHeroPhoto: HERO_DEFAULT,
     defaultPreset: 'maroon-gold',
     allowedPresets: BHANGRA_PRESETS,
-    revealDelayMs: 650,
+    revealDelayMs: 0,
   });
 
   const { t, heroCfg, coupleLine, p1, p2 } = s;
+
+  const gateProclamation = useMemo(
+    () => buildMasterProclamation(s, data, 'ANAND KARAJ INVITATION'),
+    [s, data]
+  );
+
+  const handleGateStartAudio = useCallback(() => {
+    const autoplay = Boolean(s.custom.settings?.music_autoplay || data.music?.autoplay);
+    if (autoplay && (s.safeAudioUrl || s.previewMode) && !s.musicPlaying) {
+      s.toggleMusic(true);
+    }
+  }, [data.music?.autoplay, s]);
 
   return (
     <div
@@ -57,52 +75,17 @@ export default function BhangraMelaTemplate({ data }: { data: TemplateData }) {
         </div>
       )}
 
-      {/* Embroidered Phulkari Kaleere Gate */}
+      {/* Gurdwara Darshani Deori Photorealistic Carved Doors */}
       {!s.curtainOpen && (
-        <section
-          className={`bm-gate ${s.isOpeningDoor ? 'is-opening' : ''}`}
-          role="dialog"
-          aria-modal="true"
-          aria-label="Punjabi Wedding Cover"
-        >
-          <div className="bm-gate-wing is-left" aria-hidden="true" />
-          <div className="bm-gate-wing is-right" aria-hidden="true" />
-
-          <motion.div
-            initial={{ opacity: 0, scale: 0.92 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.6 }}
-            className="relative z-10 max-w-md w-[90%] text-center bg-[#FFFBF2] text-[#2B1820] rounded-3xl p-8 sm:p-10 shadow-2xl border-4 border-[#F5B700]"
-          >
-            <div className="flex justify-center -mt-10 mb-2">
-              <div className="bg-[#FFFBF2] p-2 rounded-full border-2 border-[#F5B700] shadow-md">
-                <PhulkariChakri className="w-16 h-16" />
-              </div>
-            </div>
-            <PhulkariStitchBand />
-            {s.isNonEmpty(heroCfg.blessing_line) && (
-              <p className="text-sm font-semibold text-[#9E1B52] mt-2">{heroCfg.blessing_line}</p>
-            )}
-            <h1 className="bm-display text-4xl sm:text-5xl text-[#9E1B52] my-3">
-              {p1} {p2 ? <span className="text-[#E08D00]">&amp;</span> : null} {p2}
-            </h1>
-            {s.isNonEmpty(heroCfg.tagline || data.couple?.tagline) && (
-              <p className="bm-serif italic text-base text-[#6C505A] mb-4">
-                &ldquo;{heroCfg.tagline || data.couple?.tagline}&rdquo;
-              </p>
-            )}
-            {(s.isNonEmpty(s.weddingDate) || s.isNonEmpty(s.weddingCity)) && (
-              <p className="text-xs font-bold uppercase tracking-widest text-[#1B7A43] mb-6">
-                {[s.formatFriendlyDate(s.weddingDate, s.lang), s.weddingCity].filter(s.isNonEmpty).join(' • ')}
-              </p>
-            )}
-            <button type="button" onClick={s.handleOpenInvitation} className="bm-btn bm-btn-primary w-full justify-center">
-              <span>{t('curtain.openCta')}</span>
-              <span>🥁</span>
-            </button>
-            <PhulkariStitchBand className="mt-4" />
-          </motion.div>
-        </section>
+        <LazyHeritageGate
+          themeKey="bhangra-mela"
+          proclamation={gateProclamation}
+          openCtaLabel={t('curtain.openCta')}
+          isOpening={s.isOpeningDoor}
+          hasWatermark={Boolean(s.previewMode && data.previewWatermark !== '')}
+          onStartAudio={handleGateStartAudio}
+          onComplete={s.handleOpenInvitation}
+        />
       )}
 
       {s.curtainOpen && (
